@@ -9,10 +9,23 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { API_URL } from "@/lib/api";
-import { confirmJoinCode, getJoinOverview, requestJoinCode, type JoinOverview } from "@/lib/clubmgmt-api";
+import { confirmJoinCode, confirmJoinInvite, getJoinOverview, requestJoinCode, type JoinOverview } from "@/lib/clubmgmt-api";
 import { formatDisplayDate } from "@/lib/date-display";
 
-const JOIN_ERRORS = ["rate_email", "rate_ip", "rate_submit", "rate_link", "code_invalid", "email_failed", "email_invalid"] as const;
+const JOIN_ERRORS = [
+  "rate_email",
+  "rate_ip",
+  "rate_submit",
+  "rate_link",
+  "code_invalid",
+  "email_failed",
+  "email_invalid",
+  "invite_used",
+  "invite_expired",
+  "invite_revoked",
+  "invite_off",
+  "invite_bound",
+] as const;
 
 export function ClubJoinOverview({ token }: { token: string }) {
   const t = useTranslations("Join");
@@ -35,8 +48,8 @@ export function ClubJoinOverview({ token }: { token: string }) {
       .catch((error: unknown) => {
         if (cancelled) return;
         const detail = error instanceof Error ? error.message : "";
-        if (detail === "rate_link") {
-          setNotice(t("rate_link"));
+        if ((JOIN_ERRORS as readonly string[]).includes(detail)) {
+          setNotice(t(detail as (typeof JOIN_ERRORS)[number]));
         }
         setMissing(true);
       });
@@ -181,6 +194,29 @@ export function ClubJoinOverview({ token }: { token: string }) {
 
       <section className="space-y-3 border-t border-border pt-4">
         <h2 className="text-sm font-semibold text-foreground">{t("emailTitle")}</h2>
+        {overview.access === "invite" && overview.bound_email ? (
+          <>
+            <p className="text-sm text-muted">{t("inviteHint")}</p>
+            <p className="text-sm font-medium text-foreground">{overview.bound_email}</p>
+            {confirmed ? <p className="text-sm text-foreground">{t("emailConfirmed")}</p> : null}
+            {notice && !missing ? <p className="text-sm text-destructive">{notice}</p> : null}
+            <Button
+              type="button"
+              disabled={busy || confirmed}
+              onClick={() => {
+                setBusy(true);
+                setNotice("");
+                void confirmJoinInvite(token)
+                  .then(() => setConfirmed(true))
+                  .catch((error: unknown) => setNotice(explain(error)))
+                  .finally(() => setBusy(false));
+              }}
+            >
+              {t("inviteConfirm")}
+            </Button>
+          </>
+        ) : (
+          <>
         <p className="text-sm text-muted">{t("emailHint")}</p>
         {confirmed ? <p className="text-sm text-foreground">{t("emailConfirmed")}</p> : null}
         {notice && !missing ? <p className="text-sm text-destructive">{notice}</p> : null}
@@ -229,6 +265,8 @@ export function ClubJoinOverview({ token }: { token: string }) {
             </Button>
           </div>
         ) : null}
+          </>
+        )}
       </section>
     </article>
   );

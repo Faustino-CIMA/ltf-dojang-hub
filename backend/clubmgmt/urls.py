@@ -73,6 +73,7 @@ from .training_views import (
     TrainingSessionView,
 )
 from .onboarding_views import (
+    ClubOnboardingInviteView,
     ClubOnboardingLinkView,
     ClubOnboardingQrView,
     ClubOnboardingView,
@@ -80,6 +81,7 @@ from .onboarding_views import (
     ClubRulesVersionView,
     PublicJoinCodeCheckView,
     PublicJoinCodeView,
+    PublicJoinInviteConfirmView,
     PublicOnboardingRulesFileView,
     PublicOnboardingView,
 )
@@ -120,7 +122,13 @@ urlpatterns = [
         name="clubmgmt-onboarding-code-check",
     ),
     path("onboarding/", ClubOnboardingView.as_view(), name="clubmgmt-onboarding"),
+    path(
+        "onboarding/public/<str:token>/invite/confirm/",
+        PublicJoinInviteConfirmView.as_view(),
+        name="clubmgmt-onboarding-invite-confirm",
+    ),
     path("onboarding/link/", ClubOnboardingLinkView.as_view(), name="clubmgmt-onboarding-link"),
+    path("onboarding/invites/", ClubOnboardingInviteView.as_view(), name="clubmgmt-onboarding-invites"),
     path("onboarding/qr/", ClubOnboardingQrView.as_view(), name="clubmgmt-onboarding-qr"),
     path("onboarding/rules/", ClubRulesVersionView.as_view(), name="clubmgmt-onboarding-rules"),
     path(

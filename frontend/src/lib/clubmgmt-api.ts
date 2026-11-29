@@ -1318,6 +1318,23 @@ export function rotateJoinLink(clubId: number, locale = "en") {
   });
 }
 
+export function createJoinInvite(clubId: number, locale = "en", email = "") {
+  return apiRequest<{ detail: string; url?: string; expires_at: string }>(
+    `/api/club-management/onboarding/invites/?club=${clubId}&locale=${locale}`,
+    {
+      method: "POST",
+      body: JSON.stringify(email ? { email } : {}),
+    },
+  );
+}
+
+export function confirmJoinInvite(token: string) {
+  return apiRequest<{ detail: string; proof: string }>(
+    `/api/club-management/onboarding/public/${encodeURIComponent(token)}/invite/confirm/`,
+    { method: "POST" },
+  );
+}
+
 export function getJoinQr(clubId: number, locale = "en") {
   return apiRequest<{ png: string }>(`/api/club-management/onboarding/qr/?club=${clubId}&locale=${locale}`);
 }
@@ -1362,6 +1379,8 @@ export type JoinOverview = {
   rules: { version: number; effective_on: string; kind: "file" | "url"; url: string; filename: string } | null;
   committee: Array<{ role: string; title: string; name: string }>;
   coaches: string[];
+  access: "link" | "invite";
+  bound_email: string;
 };
 
 export function getJoinOverview(token: string) {
