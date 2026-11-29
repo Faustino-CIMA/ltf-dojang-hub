@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   addClubRulesVersion,
+  createJoinInvite,
   getClubOnboarding,
   getJoinQr,
   openClubRulesFile,
@@ -47,12 +48,18 @@ export function ClubOnboardingSettings({
   const [rulesUrl, setRulesUrl] = useState("");
   const [rulesFile, setRulesFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
+  const [invitesLive, setInvitesLive] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [copiedInvite, setCopiedInvite] = useState("");
 
   useEffect(() => {
     let cancelled = false;
     getClubOnboarding(clubId, locale)
       .then((row) => {
-        if (!cancelled) setSettings(row);
+        if (!cancelled) {
+          setSettings(row);
+          setInvitesLive(row.invites_enabled);
+        }
       })
       .catch((error: unknown) => {
         if (!cancelled) onError(error instanceof Error ? error.message : t("onboardingLoadError"));
@@ -76,6 +83,7 @@ export function ClubOnboardingSettings({
         medico_requirement: settings.medico_requirement,
       }, locale);
       setSettings(saved);
+      setInvitesLive(saved.invites_enabled);
       onSuccess(t("onboardingSettingsSaved"));
     } catch (error) {
       onError(error instanceof Error ? error.message : t("onboardingLoadError"));
@@ -189,6 +197,53 @@ export function ClubOnboardingSettings({
             <span className="mt-1 block text-muted">{t("onboardingInvitesHint")}</span>
           </span>
         </label>
+        {invitesLive ? (
+          <div className="space-y-2 pl-6">
+            <Label htmlFor="onboarding-invite-email">{t("onboardingInviteEmail")}</Label>
+            <Input id="onboarding-invite-email" type="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} />
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={saving || !inviteEmail.trim()}
+                onClick={() => {
+                  setSaving(true);
+                  void createJoinInvite(clubId, locale, inviteEmail.trim())
+                    .then(() => {
+                      setInviteEmail("");
+                      onSuccess(t("onboardingInviteSent"));
+                    })
+                    .catch((error: unknown) => onError(error instanceof Error ? error.message : t("onboardingLoadError")))
+                    .finally(() => setSaving(false));
+                }}
+              >
+                {t("onboardingInviteSend")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={saving}
+                onClick={() => {
+                  setSaving(true);
+                  void createJoinInvite(clubId, locale)
+                    .then((created) => {
+                      setCopiedInvite(created.url || "");
+                      if (created.url) {
+                        void navigator.clipboard.writeText(created.url).catch(() => undefined);
+                      }
+                      onSuccess(t("onboardingInviteCopied"));
+                    })
+                    .catch((error: unknown) => onError(error instanceof Error ? error.message : t("onboardingLoadError")))
+                    .finally(() => setSaving(false));
+                }}
+              >
+                {t("onboardingInviteCopy")}
+              </Button>
+            </div>
+            {copiedInvite ? <Input readOnly value={copiedInvite} aria-label={t("onboardingInviteOnce")} /> : null}
+            <p className="text-xs text-muted">{t("onboardingInviteOnce")}</p>
+          </div>
+        ) : null}
       </div>
 
       <div className="space-y-2">

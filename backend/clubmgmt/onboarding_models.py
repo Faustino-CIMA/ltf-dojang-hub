@@ -73,6 +73,28 @@ class ClubRulesVersion(models.Model):
         return f"{self.club_id} v{self.version}"
 
 
+class JoinInvite(models.Model):
+    """One-time join link. Only the hash of the token is stored."""
+
+    club = models.ForeignKey("clubs.Club", on_delete=models.CASCADE, related_name="join_invites")
+    token_hash = models.CharField(max_length=64, unique=True)
+    email = models.EmailField(blank=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="join_invites_created",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+
 class JoinEmailCode(models.Model):
     """A one-time code for the reusable join link. The plain code is not stored."""
 

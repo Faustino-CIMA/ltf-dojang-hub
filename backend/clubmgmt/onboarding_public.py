@@ -198,6 +198,8 @@ def public_overview(club: Club) -> dict:
         "rules": _rules(club),
         "committee": _committee(club),
         "coaches": _coaches(club),
+        "access": getattr(club, "_join_access", "link"),
+        "bound_email": getattr(club, "_join_email", ""),
     }
 
 

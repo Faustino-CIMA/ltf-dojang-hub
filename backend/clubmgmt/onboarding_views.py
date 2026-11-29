@@ -15,8 +15,9 @@ from rest_framework.views import APIView
 from clubs.models import Club
 
 from .onboarding_code import JoinCodeError, check_join_code, guard_public_link, join_url, send_join_code
+from .onboarding_invite import confirm_invite, invite_state, issue_invite, mark_invite_used
 from .onboarding_models import ClubOnboardingSettings, ClubRulesVersion
-from .onboarding_public import current_rules_file, open_club, public_overview
+from .onboarding_public import current_rules_file, public_overview
 from .views import ClubMgmtPermission, _require_club
 
 REQUIREMENTS = {choice for choice, _label in ClubOnboardingSettings.Requirement.choices}
@@ -154,15 +155,20 @@ class ClubRulesVersionView(APIView):
         return Response(rules_payload(version), status=201)
 
 
+def _join_club(token: str):
+    kind, club = invite_state(token)
+    if kind != "open":
+        status = 404 if kind == "not_found" else 410
+        return None, Response({"detail": kind}, status=status)
+    return club, None
+
+
 def _public_club(request, token: str):
     try:
         guard_public_link(request)
     except JoinCodeError as exc:
         return None, Response({"detail": exc.code}, status=exc.status)
-    club = open_club(token)
-    if club is None:
-        return None, Response({"detail": "not_found"}, status=404)
-    return club, None
+    return _join_club(token)
 
 
 class PublicOnboardingView(APIView):
@@ -195,9 +201,11 @@ class PublicJoinCodeView(APIView):
     authentication_classes = []
 
     def post(self, request, token: str):
-        club = open_club(token)
-        if club is None:
-            return Response({"detail": "not_found"}, status=404)
+        club, error = _join_club(token)
+        if error is not None:
+            return error
+        if getattr(club, "_join_email", ""):
+            return Response({"detail": "invite_bound"}, status=400)
         try:
             send_join_code(request, club, request.data.get("email"), str(request.data.get("locale") or "en"))
         except JoinCodeError as exc:
@@ -210,14 +218,52 @@ class PublicJoinCodeCheckView(APIView):
     authentication_classes = []
 
     def post(self, request, token: str):
-        club = open_club(token)
-        if club is None:
-            return Response({"detail": "not_found"}, status=404)
+        club, error = _join_club(token)
+        if error is not None:
+            return error
+        if getattr(club, "_join_email", ""):
+            return Response({"detail": "invite_bound"}, status=400)
         try:
             proof = check_join_code(request, club, request.data.get("email"), request.data.get("code"))
         except JoinCodeError as exc:
             return Response({"detail": exc.code}, status=exc.status)
+        invite = getattr(club, "_join_invite", None)
+        if invite is not None:
+            mark_invite_used(invite)
         return Response({"detail": "code_ok", "proof": proof})
+
+
+class PublicJoinInviteConfirmView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request, token: str):
+        club, error = _join_club(token)
+        if error is not None:
+            return error
+        invite = getattr(club, "_join_invite", None)
+        if invite is None or not invite.email:
+            return Response({"detail": "not_found"}, status=404)
+        proof = confirm_invite(invite)
+        return Response({"detail": "invite_ok", "proof": proof})
+
+
+class ClubOnboardingInviteView(APIView):
+    permission_classes = [ClubMgmtPermission]
+
+    def post(self, request):
+        club_id = _require_club(request)
+        club = Club.objects.get(pk=club_id)
+        try:
+            payload = issue_invite(
+                club,
+                request.user,
+                str(request.data.get("email") or ""),
+                str(request.query_params.get("locale") or "en"),
+            )
+        except JoinCodeError as exc:
+            return Response({"detail": exc.code}, status=exc.status)
+        return Response(payload, status=201)
 
 
 class ClubOnboardingLinkView(APIView):

@@ -19,6 +19,7 @@ jest.mock("@/lib/clubmgmt-api", () => ({
   openClubRulesFile: jest.fn(),
   rotateJoinLink: jest.fn(),
   getJoinQr: jest.fn(),
+  createJoinInvite: jest.fn(),
 }));
 
 const loaded = {

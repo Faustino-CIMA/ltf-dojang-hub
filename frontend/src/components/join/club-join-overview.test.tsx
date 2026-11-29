@@ -19,6 +19,7 @@ jest.mock("@/lib/clubmgmt-api", () => ({
   getJoinOverview: (...args: unknown[]) => getJoinOverview(...args),
   requestJoinCode: jest.fn(),
   confirmJoinCode: jest.fn(),
+  confirmJoinInvite: jest.fn(),
 }));
 
 const overview = {
@@ -51,6 +52,8 @@ const overview = {
   },
   committee: [{ role: "president", title: "", name: "KELLER Lea" }],
   coaches: ["Silva Noa"],
+  access: "link",
+  bound_email: "",
 };
 
 describe("ClubJoinOverview", () => {
