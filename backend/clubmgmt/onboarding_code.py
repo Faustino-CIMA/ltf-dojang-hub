@@ -20,6 +20,9 @@ EMAIL_LIMIT = 5
 IP_EMAIL_LIMIT = 20
 SUBMIT_LIMIT = 10
 LINK_LIMIT = 60
+# One address can take a postcode lookup plus a street lookup on each pause in typing.
+ADDRESS_IP_LIMIT = 120
+ADDRESS_TOKEN_LIMIT = 120
 
 _MAIL = {
     "en": ("Your code to join {club}", "Your code is {code}. It works for 10 minutes. If you did not ask for it, ignore this message."),
@@ -74,6 +77,12 @@ def guard_public_link(request) -> None:
 
 def guard_join_submit(request) -> None:
     _allow(f"join-adult:{_client_ip(request)}", SUBMIT_LIMIT, "rate_submit")
+
+
+def guard_join_address(request, token: str) -> None:
+    _allow(f"join-address-ip:{_client_ip(request)}", ADDRESS_IP_LIMIT, "rate_address")
+    digest = hashlib.sha256(str(token or "").encode("utf-8")).hexdigest()
+    _allow(f"join-address-token:{digest}", ADDRESS_TOKEN_LIMIT, "rate_address")
 
 
 def join_url(token: str, locale: str) -> str:

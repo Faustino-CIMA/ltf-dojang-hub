@@ -5,6 +5,7 @@ import { ClubJoinOverview } from "./club-join-overview";
 const getJoinOverview = jest.fn();
 const requestJoinCode = jest.fn();
 const confirmJoinCode = jest.fn();
+const lookupJoinAddress = jest.fn();
 
 jest.mock("next-intl", () => ({
   useTranslations: () => (key: string, values?: Record<string, string | number>) =>
@@ -24,6 +25,7 @@ jest.mock("@/lib/clubmgmt-api", () => ({
   confirmJoinInvite: jest.fn(),
   submitAdultJoin: jest.fn(),
   lookupLuAddress: jest.fn().mockResolvedValue({ postal_code: "", localities: [], streets: [], houses: [] }),
+  lookupJoinAddress: (...args: unknown[]) => lookupJoinAddress(...args),
 }));
 
 const overview = {
@@ -45,6 +47,10 @@ const overview = {
   bound_email: "",
   photo_requirement: "hidden",
   medico_requirement: "hidden",
+  health_questions: [
+    { code: "asthma", allows_note: false, label_en: "Asthma", label_fr: "Asthme", label_de: "Asthma", label_lb: "Asthma" },
+    { code: "other", allows_note: true, label_en: "Other", label_fr: "Autre", label_de: "Andere", label_lb: "Aner" },
+  ],
 };
 
 describe("adult join form", () => {
@@ -55,6 +61,8 @@ describe("adult join form", () => {
     getJoinOverview.mockResolvedValue(overview);
     requestJoinCode.mockResolvedValue({ detail: "code_sent" });
     confirmJoinCode.mockResolvedValue({ detail: "code_ok", proof: "proof-1" });
+    lookupJoinAddress.mockReset();
+    lookupJoinAddress.mockResolvedValue({ postal_code: "1234", localities: ["Exampleville"], streets: ["Rue des Exemples"], houses: [] });
   });
 
   it("keeps the step order, the name order, an unticked health notice, and nothing in local storage", async () => {
@@ -80,10 +88,28 @@ describe("adult join form", () => {
     expect(lastName.compareDocumentPosition(firstName) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(firstName.compareDocumentPosition(signature) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: "healthConsent" })).not.toBeChecked();
+    expect(screen.queryByLabelText("healthSummary")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("lastName")).toBe(lastName);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Asthma" }));
+    expect(screen.getByRole("checkbox", { name: "Asthma" })).toBeChecked();
+    expect(screen.queryByLabelText("healthSummary")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Other" }));
+    expect(screen.getByLabelText("healthSummary")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "healthNone" }));
+    expect(screen.getByRole("checkbox", { name: "healthNone" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Asthma" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Asthma" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Other" })).not.toBeChecked();
+    expect(screen.queryByLabelText("healthSummary")).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("postalCode"), { target: { value: "1234" } });
+    expect(lookupJoinAddress).toHaveBeenCalledWith("join-token", "1234", "");
 
     const writes = setItem.mock.calls.length;
     fireEvent.change(screen.getByLabelText("ssnNumber"), { target: { value: "1893120105732" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "healthNone" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Other" }));
     fireEvent.change(screen.getByLabelText("healthSummary"), { target: { value: "Inhaler in the kit bag." } });
     expect(setItem.mock.calls.length).toBe(writes);
     expect(setItem.mock.calls.some((call) => call.some((part) => String(part).includes("1893120105732")))).toBe(false);

@@ -202,7 +202,24 @@ def public_overview(club: Club) -> dict:
         "bound_email": getattr(club, "_join_email", ""),
         "photo_requirement": settings.photo_requirement,
         "medico_requirement": settings.medico_requirement,
+        "health_questions": _health_questions(),
     }
+
+
+def _health_questions() -> list[dict]:
+    from .onboarding_models import HealthQuestion
+
+    return [
+        {
+            "code": row.code,
+            "allows_note": row.allows_note,
+            "label_en": row.label_en,
+            "label_fr": row.label_fr,
+            "label_de": row.label_de,
+            "label_lb": row.label_lb,
+        }
+        for row in HealthQuestion.objects.all()
+    ]
 
 
 def current_rules_file(club: Club) -> ClubRulesVersion | None:

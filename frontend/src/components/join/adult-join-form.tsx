@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { LuAddressFields, type AddressValue } from "@/components/clubmgmt/lu-address-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { submitAdultJoin } from "@/lib/clubmgmt-api";
+import { lookupJoinAddress, submitAdultJoin, type JoinHealthQuestion } from "@/lib/clubmgmt-api";
 import { formatDisplayDate } from "@/lib/date-display";
 import { nationalityOptions } from "@/lib/nationalities";
 
@@ -30,6 +30,11 @@ const ADULT_ERRORS = [
   "signer_mismatch",
   "signer_required",
   "health_consent",
+  "health_unknown",
+  "health_conflict",
+  "summary_required",
+  "summary_refused",
+  "rate_address",
   "photo_required",
   "medico_required",
   "photo_invalid",
@@ -67,6 +72,13 @@ const RELATIONS = [
 
 type Contact = { lastName: string; firstName: string; relation: string; phone: string };
 type Requirement = "hidden" | "optional" | "required";
+
+function questionLabel(question: JoinHealthQuestion, locale: string) {
+  if (locale === "fr") return question.label_fr;
+  if (locale === "de") return question.label_de;
+  if (locale === "lb") return question.label_lb;
+  return question.label_en;
+}
 
 const emptyAddress: AddressValue = {
   postal_code: "",
@@ -172,6 +184,7 @@ export function AdultJoinForm({
   rulesVersion,
   photoRequirement,
   medicoRequirement,
+  healthQuestions = [],
 }: {
   token: string;
   proof: string;
@@ -180,6 +193,7 @@ export function AdultJoinForm({
   rulesVersion: number | null;
   photoRequirement: Requirement;
   medicoRequirement: Requirement;
+  healthQuestions?: JoinHealthQuestion[];
 }) {
   const t = useTranslations("Join");
   const locale = useLocale();
@@ -196,7 +210,9 @@ export function AdultJoinForm({
   const [phoneMobile, setPhoneMobile] = useState("");
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [healthNone, setHealthNone] = useState(false);
+  const [healthCodes, setHealthCodes] = useState<string[]>([]);
   const [summary, setSummary] = useState("");
+  const lookupAddress = useCallback((postal: string, street = "") => lookupJoinAddress(token, postal, street), [token]);
   const [healthConsent, setHealthConsent] = useState(false);
   const [publication, setPublication] = useState<Record<string, boolean>>({});
   const [rulesAccepted, setRulesAccepted] = useState(false);
@@ -234,7 +250,9 @@ export function AdultJoinForm({
         return t("contact_invalid");
       }
     }
-    if ((healthNone || summary.trim()) && !healthConsent) return t("health_consent");
+    const otherTicked = healthCodes.includes("other");
+    if (otherTicked && !summary.trim()) return t("summary_required");
+    if ((healthNone || healthCodes.length > 0 || summary.trim()) && !healthConsent) return t("health_consent");
     if (photoRequirement === "required" && !photo) return t("photo_required");
     if (medicoRequirement === "required" && !medico) return t("medico_required");
     if (rulesVersion == null) return t("rules_missing");
@@ -315,7 +333,8 @@ export function AdultJoinForm({
             );
             body.set("publication", JSON.stringify(publication));
             body.set("health_none", healthNone ? "true" : "false");
-            body.set("medical_summary", summary);
+            body.set("health_codes", JSON.stringify(healthCodes));
+            body.set("medical_summary", healthCodes.includes("other") ? summary : "");
             body.set("health_consent", healthConsent ? "true" : "false");
             body.set("rules_accepted", rulesAccepted ? "true" : "false");
             body.set("signer_name", signerName);
@@ -377,7 +396,7 @@ export function AdultJoinForm({
               <Label htmlFor="join-ssn">{t("ssnNumber")}</Label>
               <Input id="join-ssn" autoComplete="off" value={ssn} onChange={(event) => setSsn(event.target.value)} />
             </div>
-            <LuAddressFields idPrefix="join-address" value={address} onChange={setAddress} />
+            <LuAddressFields idPrefix="join-address" value={address} onChange={setAddress} lookupAddress={lookupAddress} />
             <div className="space-y-2">
               <Label htmlFor="join-email-fixed">{t("emailLabel")}</Label>
               <p id="join-email-fixed" className="text-sm font-medium text-foreground">
@@ -437,20 +456,54 @@ export function AdultJoinForm({
 
           <div className="space-y-3">
             <h2 className="text-sm font-semibold text-foreground">{t("healthTitle")}</h2>
+            {healthQuestions.map((question) => (
+              <label key={question.code} className="flex items-start gap-2 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={healthCodes.includes(question.code)}
+                  disabled={healthNone}
+                  onChange={(event) => {
+                    const checked = event.target.checked;
+                    setHealthNone(false);
+                    setHealthCodes((current) => {
+                      const next = checked ? [...current, question.code] : current.filter((code) => code !== question.code);
+                      if (!next.includes("other")) setSummary("");
+                      return next;
+                    });
+                  }}
+                />
+                <span>{questionLabel(question, locale)}</span>
+              </label>
+            ))}
             <label className="flex items-start gap-2 text-sm text-foreground">
-              <input type="checkbox" className="mt-1" checked={healthNone} onChange={(event) => setHealthNone(event.target.checked)} />
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={healthNone}
+                onChange={(event) => {
+                  const checked = event.target.checked;
+                  setHealthNone(checked);
+                  if (checked) {
+                    setHealthCodes([]);
+                    setSummary("");
+                  }
+                }}
+              />
               <span>{t("healthNone")}</span>
             </label>
-            <div className="space-y-2">
-              <Label htmlFor="join-summary">{t("healthSummary")}</Label>
-              <textarea
-                id="join-summary"
-                className="min-h-24 w-full rounded-[var(--radius-form)] border border-border bg-[var(--field-background)] px-3 py-2 text-sm text-[var(--field-foreground)]"
-                value={summary}
-                onChange={(event) => setSummary(event.target.value)}
-              />
-              <p className="text-sm text-muted">{t("healthSummaryHint")}</p>
-            </div>
+            {healthCodes.includes("other") ? (
+              <div className="space-y-2">
+                <Label htmlFor="join-summary">{t("healthSummary")}</Label>
+                <textarea
+                  id="join-summary"
+                  className="min-h-24 w-full rounded-[var(--radius-form)] border border-border bg-[var(--field-background)] px-3 py-2 text-sm text-[var(--field-foreground)]"
+                  value={summary}
+                  onChange={(event) => setSummary(event.target.value)}
+                />
+                <p className="text-sm text-muted">{t("healthSummaryHint")}</p>
+              </div>
+            ) : null}
             <label className="flex items-start gap-2 text-sm text-foreground">
               <input
                 type="checkbox"
