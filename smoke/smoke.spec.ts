@@ -94,7 +94,7 @@ test("a phone can open the club navigation", async ({ page }) => {
     await expect(open).toBeVisible();
     await open.click();
     await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
-    await page.getByRole("button", { name: "Close navigation" }).first().click();
+    await page.locator("aside").getByRole("button", { name: "Close navigation" }).click();
     await expect(page.getByRole("button", { name: "Open navigation" })).toBeVisible();
   }
 });
