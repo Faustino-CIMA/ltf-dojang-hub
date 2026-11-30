@@ -476,8 +476,8 @@ test("an adult join in English and French stops when the signature is missing", 
   await page.getByRole("button", { name: "Confirm code" }).click();
   await expect(page.getByRole("heading", { name: "Who is joining" })).toBeVisible();
   await page.getByRole("button", { name: "Myself, 18 or over" }).click();
-  await page.getByLabel("Last name").fill("Keller");
-  await page.getByLabel("First name").fill("Lea");
+  await page.getByLabel("Last name", { exact: true }).fill("Keller");
+  await page.getByLabel("First name", { exact: true }).fill("Lea");
   await page.getByLabel("Date of birth").fill("1893-12-01");
   await page.getByLabel("Sex").selectOption("F");
   await page.getByLabel("Nationality").selectOption("LU");
