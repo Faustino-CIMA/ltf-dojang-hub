@@ -307,6 +307,7 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
     contacts = _contacts(data.get("emergency"))
     publication = _publication(data.get("publication"))
     none, codes, summary = _health(data)
+    consent = _flag(data.get("health_consent"))
     if not _flag(data.get("rules_accepted")):
         raise JoinCodeError("rules_required", 400)
     rules = ClubRulesVersion.objects.filter(club=club, is_current=True).first()

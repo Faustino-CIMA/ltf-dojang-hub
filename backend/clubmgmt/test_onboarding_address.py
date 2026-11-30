@@ -6,7 +6,6 @@ from unittest.mock import patch
 from accounts.models import User
 from clubs.models import Club
 
-from .onboarding_code import ADDRESS_IP_LIMIT
 from .onboarding_models import ClubOnboardingSettings
 
 PAYLOAD = {"postal_code": "1234", "localities": ["Exampleville"], "streets": ["Rue des Exemples"], "street_rows": [], "houses": []}
@@ -40,12 +39,17 @@ class PublicJoinAddressTests(TestCase):
         self.assertEqual(closed.data["detail"], "not_found")
 
     def test_the_address_lookup_is_rate_limited(self):
+        cache.clear()
         url = f"/api/club-management/onboarding/public/{self.settings.link_token}/address/?postal_code=1234"
-        with patch("clubmgmt.onboarding_views.lookup_luxembourg", return_value=PAYLOAD):
-            for _ in range(ADDRESS_IP_LIMIT):
-                allowed = self.client.get(url)
-                self.assertEqual(allowed.status_code, 200)
-            blocked = self.client.get(url)
+        caller = {"HTTP_X_FORWARDED_FOR": "203.0.113.50"}
+        with (
+            patch("clubmgmt.onboarding_code.ADDRESS_IP_LIMIT", 2),
+            patch("clubmgmt.onboarding_code.ADDRESS_TOKEN_LIMIT", 2),
+            patch("clubmgmt.onboarding_views.lookup_luxembourg", return_value=PAYLOAD),
+        ):
+            self.assertEqual(self.client.get(url, **caller).status_code, 200)
+            self.assertEqual(self.client.get(url, **caller).status_code, 200)
+            blocked = self.client.get(url, **caller)
         self.assertEqual(blocked.status_code, 429)
         self.assertEqual(blocked.data["detail"], "rate_address")
 
