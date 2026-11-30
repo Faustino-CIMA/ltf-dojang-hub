@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** After Send code on the join page, the note says to check the inbox and that the code works for 10 minutes. It is not shown as an error. A failed send still has its own message.
 - **Members:** A join application can wait in its own place, encrypted, until a club admin decides. The number, health answers, summary, médico file, and signature are not stored in the clear. If the encryption key is missing, the application is refused. An application nobody has opened is deleted after 30 days, including its files. That wait is one setting, starting at 30 days. The form and the review screen are not in this step.
 - **Members:** A club admin can send a one-time join link, or create one to copy. It lasts 7 days, works once, and only its hash is stored. A new invite for the same email replaces the unused one. The person confirms the address on the page. The application form is not on this page yet. Invites stay off until that switch is saved.
 - **Members:** The shared join link is a token the club can copy, replace, or download as a QR code. The old address stops working when the link is replaced. The page asks for an email code before any personal details. Too many codes, too many tries, and too many visits each say so on their own. The application form is not on this page yet.
