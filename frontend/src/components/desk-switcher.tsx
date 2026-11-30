@@ -45,7 +45,7 @@ export function DeskSwitcher({
         <Button
           type="button"
           variant="outline"
-          className="max-w-[16rem]"
+          className="w-full min-w-0 max-w-[16rem] overflow-hidden"
           aria-label={menuLabel}
           aria-haspopup="dialog"
         >

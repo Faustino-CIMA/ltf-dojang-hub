@@ -86,6 +86,19 @@ async function expectStaticGuideChrome(page: Page, highlight: Locator, bubble: L
 
 test.describe.configure({ mode: "serial" });
 
+test("a phone can open the club navigation", async ({ page }) => {
+  await signIn(page, process.env.SMOKE_USERNAME || "smoke-club");
+  for (const width of [320, 375, 430]) {
+    await page.setViewportSize({ width, height: 900 });
+    const open = page.getByRole("button", { name: "Open navigation" });
+    await expect(open).toBeVisible();
+    await open.click();
+    await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+    await page.getByRole("button", { name: "Close navigation" }).first().click();
+    await expect(page.getByRole("button", { name: "Open navigation" })).toBeVisible();
+  }
+});
+
 test("a club admin signs in and sees the three card-check states", async ({ page }) => {
   test.skip(!openId || !missingId || !verifiedId, "Seed the smoke club before this run.");
   await signIn(page, process.env.SMOKE_USERNAME || "smoke-club");
