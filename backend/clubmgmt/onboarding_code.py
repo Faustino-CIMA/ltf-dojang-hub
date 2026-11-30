@@ -72,6 +72,10 @@ def guard_public_link(request) -> None:
     _allow(f"join-link:{_client_ip(request)}", LINK_LIMIT, "rate_link")
 
 
+def guard_join_submit(request) -> None:
+    _allow(f"join-adult:{_client_ip(request)}", SUBMIT_LIMIT, "rate_submit")
+
+
 def join_url(token: str, locale: str) -> str:
     from django.conf import settings
 

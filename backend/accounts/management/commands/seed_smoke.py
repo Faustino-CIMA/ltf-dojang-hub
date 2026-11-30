@@ -4,16 +4,19 @@ The authenticator secret is the same well-known test secret the Django auth
 smoke already uses. It only opens this fixture account.
 """
 
-from datetime import date, datetime
+import hashlib
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from allauth.account.models import EmailAddress
 from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
 from allauth.mfa.totp.internal.auth import TOTP
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 
 from accounts.models import User
 from clubmgmt.models import MemberRecord
+from clubmgmt.onboarding_models import ClubOnboardingSettings, ClubRulesVersion, JoinEmailCode
 from clubs.models import Club
 from members.models import Member, MemberVerification
 from members.ssn_countries import luxembourg_check_digits
@@ -96,6 +99,28 @@ class Command(BaseCommand):
             number="",
             user=member_user,
         )
+        join_settings = ClubOnboardingSettings.objects.create(
+            club=club,
+            public_link_enabled=True,
+            photo_requirement=ClubOnboardingSettings.Requirement.HIDDEN,
+            medico_requirement=ClubOnboardingSettings.Requirement.HIDDEN,
+        )
+        ClubRulesVersion.objects.create(
+            club=club,
+            version=1,
+            effective_on=date(2026, 1, 1),
+            url="https://example.test/rules",
+            sha256="ab" * 32,
+            is_current=True,
+            created_by=admin,
+        )
+        join_code = "482913"
+        JoinEmailCode.objects.create(
+            club=club,
+            email="lea.keller@example.test",
+            code_hash=hashlib.sha256(join_code.encode("utf-8")).hexdigest(),
+            expires_at=timezone.now() + timedelta(hours=2),
+        )
         lines = {
             "SMOKE_CLUB_ID": club.id,
             "SMOKE_OPEN_ID": open_member.id,
@@ -106,6 +131,9 @@ class Command(BaseCommand):
             "SMOKE_MEMBER_USERNAME": member_user.username,
             "SMOKE_PASSWORD": SMOKE_PASSWORD,
             "SMOKE_TOTP_SECRET": SMOKE_TOTP_SECRET,
+            "SMOKE_JOIN_TOKEN": join_settings.link_token,
+            "SMOKE_JOIN_CODE": join_code,
+            "SMOKE_JOIN_EMAIL": "lea.keller@example.test",
         }
         if options["env"]:
             for key, value in lines.items():

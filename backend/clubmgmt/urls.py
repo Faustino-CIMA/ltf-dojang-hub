@@ -79,6 +79,7 @@ from .onboarding_views import (
     ClubOnboardingView,
     ClubRulesFileView,
     ClubRulesVersionView,
+    PublicAdultJoinView,
     PublicJoinCodeCheckView,
     PublicJoinCodeView,
     PublicJoinInviteConfirmView,
@@ -120,6 +121,11 @@ urlpatterns = [
         "onboarding/public/<str:token>/code/check/",
         PublicJoinCodeCheckView.as_view(),
         name="clubmgmt-onboarding-code-check",
+    ),
+    path(
+        "onboarding/public/<str:token>/adult/",
+        PublicAdultJoinView.as_view(),
+        name="clubmgmt-onboarding-adult",
     ),
     path("onboarding/", ClubOnboardingView.as_view(), name="clubmgmt-onboarding"),
     path(

@@ -13,8 +13,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from clubs.models import Club
+from licenses.fields import MissingFernetKey
 
-from .onboarding_code import JoinCodeError, check_join_code, guard_public_link, join_url, send_join_code
+from .onboarding_adult import submit_adult
+from .onboarding_code import JoinCodeError, check_join_code, guard_join_submit, guard_public_link, join_url, send_join_code
 from .onboarding_invite import confirm_invite, invite_state, issue_invite, mark_invite_used
 from .onboarding_models import ClubOnboardingSettings, ClubRulesVersion
 from .onboarding_public import current_rules_file, public_overview
@@ -246,6 +248,21 @@ class PublicJoinInviteConfirmView(APIView):
             return Response({"detail": "not_found"}, status=404)
         proof = confirm_invite(invite)
         return Response({"detail": "invite_ok", "proof": proof})
+
+
+class PublicAdultJoinView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request, token: str):
+        try:
+            guard_join_submit(request)
+            row = submit_adult(request, token)
+        except JoinCodeError as exc:
+            return Response({"detail": exc.code}, status=exc.status)
+        except MissingFernetKey:
+            return Response({"detail": "fernet_missing"}, status=503)
+        return Response({"detail": "application_stored", "id": row.id}, status=201)
 
 
 class ClubOnboardingInviteView(APIView):

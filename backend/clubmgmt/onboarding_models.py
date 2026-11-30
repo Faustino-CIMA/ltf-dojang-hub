@@ -118,6 +118,10 @@ def pdf_upload(instance, filename: str) -> str:
     return _private_path(instance, "pdf", filename)
 
 
+def photo_upload(instance, filename: str) -> str:
+    return _private_path(instance, "photo", filename)
+
+
 class OnboardingRetention(models.Model):
     """One row. How long an untouched submission waits before it is deleted."""
 
@@ -154,8 +158,10 @@ class OnboardingSubmission(models.Model):
     audit_payload = EncryptedTextField(blank=True)
     medico_file = models.FileField(upload_to=medico_upload, blank=True)
     signature_file = models.FileField(upload_to=signature_upload, blank=True)
+    photo_file = models.FileField(upload_to=photo_upload, blank=True)
     pdf_file = models.FileField(upload_to=pdf_upload, blank=True)
     pdf_sha256 = models.CharField(max_length=64, blank=True)
+    application = models.JSONField(blank=True, default=dict)
 
     class Meta:
         ordering = ["-filed_at", "-id"]
@@ -183,8 +189,10 @@ class OnboardingSubmission(models.Model):
         """Drop the secrets after a rejection. Keep the club, the decision, and the time."""
         self._delete_named(self.medico_file)
         self._delete_named(self.signature_file)
+        self._delete_named(self.photo_file)
         self.medico_file = ""
         self.signature_file = ""
+        self.photo_file = ""
         self.social_security_number = ""
         self.health_answers = ""
         self.medical_summary = ""
@@ -198,6 +206,7 @@ class OnboardingSubmission(models.Model):
     def delete_files(self) -> None:
         self._delete_named(self.medico_file)
         self._delete_named(self.signature_file)
+        self._delete_named(self.photo_file)
         self._delete_named(self.pdf_file)
 
     def _store_encrypted(self, field, kind: str, name: str, data: bytes) -> None:
@@ -238,6 +247,7 @@ class JoinEmailProof(models.Model):
     email = models.EmailField()
     token_hash = models.CharField(max_length=64, unique=True)
     expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

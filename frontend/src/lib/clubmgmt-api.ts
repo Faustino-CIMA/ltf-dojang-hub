@@ -1381,7 +1381,16 @@ export type JoinOverview = {
   coaches: string[];
   access: "link" | "invite";
   bound_email: string;
+  photo_requirement?: "hidden" | "optional" | "required";
+  medico_requirement?: "hidden" | "optional" | "required";
 };
+
+export function submitAdultJoin(token: string, body: FormData) {
+  return apiRequest<{ detail: string; id: number }>(
+    `/api/club-management/onboarding/public/${encodeURIComponent(token)}/adult/`,
+    { method: "POST", body },
+  );
+}
 
 export function getJoinOverview(token: string) {
   return apiRequest<JoinOverview>(`/api/club-management/onboarding/public/${encodeURIComponent(token)}/`);
