@@ -200,6 +200,8 @@ def public_overview(club: Club) -> dict:
         "coaches": _coaches(club),
         "access": getattr(club, "_join_access", "link"),
         "bound_email": getattr(club, "_join_email", ""),
+        "photo_requirement": settings.photo_requirement,
+        "medico_requirement": settings.medico_requirement,
     }
 
 

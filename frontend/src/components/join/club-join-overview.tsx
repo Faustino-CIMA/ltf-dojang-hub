@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { AdultJoinForm } from "@/components/join/adult-join-form";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,7 @@ export function ClubJoinOverview({ token }: { token: string }) {
   const [code, setCode] = useState("");
   const [codeSent, setCodeSent] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
+  const [proof, setProof] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -207,7 +209,10 @@ export function ClubJoinOverview({ token }: { token: string }) {
                 setBusy(true);
                 setNotice("");
                 void confirmJoinInvite(token)
-                  .then(() => setConfirmed(true))
+                  .then((result) => {
+                    setProof(result.proof || "");
+                    setConfirmed(true);
+                  })
                   .catch((error: unknown) => setNotice(explain(error)))
                   .finally(() => setBusy(false));
               }}
@@ -253,7 +258,8 @@ export function ClubJoinOverview({ token }: { token: string }) {
                 setBusy(true);
                 setNotice("");
                 void confirmJoinCode(token, email, code)
-                  .then(() => {
+                  .then((result) => {
+                    setProof(result.proof || "");
                     setConfirmed(true);
                     setNotice("");
                   })
@@ -268,6 +274,17 @@ export function ClubJoinOverview({ token }: { token: string }) {
           </>
         )}
       </section>
+      {confirmed && proof ? (
+        <AdultJoinForm
+          token={token}
+          proof={proof}
+          email={overview.bound_email || email}
+          clubName={overview.name}
+          rulesVersion={overview.rules?.version ?? null}
+          photoRequirement={overview.photo_requirement ?? "optional"}
+          medicoRequirement={overview.medico_requirement ?? "optional"}
+        />
+      ) : null}
     </article>
   );
 }

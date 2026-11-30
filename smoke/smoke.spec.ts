@@ -446,6 +446,54 @@ test("a tiny import can be checked, saved, and undone", async ({ page }) => {
   await expect(page.getByText("The import was undone. Grade promotions were kept.")).toBeVisible();
 });
 
+test("an adult join in English and French stops when the signature is missing", async ({ page }) => {
+  const token = process.env.SMOKE_JOIN_TOKEN;
+  const code = process.env.SMOKE_JOIN_CODE;
+  const email = process.env.SMOKE_JOIN_EMAIL;
+  test.skip(!token || !code || !email, "Seed the smoke club before this run.");
+
+  await page.goto(`/fr/join/${token}`);
+  await expect(page.getByRole("heading", { name: "Confirmez votre adresse" })).toBeVisible();
+
+  await page.route("**/onboarding/public/**", async (route) => {
+    const url = route.request().url().split("?")[0];
+    if (route.request().method() === "POST" && url.endsWith("/code/")) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "code_sent" }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto(`/en/join/${token}`);
+  await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("Code").fill(code);
+  await page.getByRole("button", { name: "Confirm code" }).click();
+  await expect(page.getByRole("heading", { name: "Who is joining" })).toBeVisible();
+  await page.getByRole("button", { name: "Myself, 18 or over" }).click();
+  await page.getByLabel("Last name").fill("Keller");
+  await page.getByLabel("First name").fill("Lea");
+  await page.getByLabel("Date of birth").fill("1893-12-01");
+  await page.getByLabel("Sex").selectOption("F");
+  await page.getByLabel("Nationality").selectOption("LU");
+  await page.getByLabel("Social security country").selectOption("LU");
+  await page.getByLabel("Social security number").fill("1893120105732");
+  await page.getByLabel("Postal code").fill("1234");
+  await page.getByLabel("City / locality").fill("Exampleville");
+  await page.getByLabel("Street").fill("Rue des Exemples");
+  await page.getByLabel("House number").fill("12");
+  await page.getByLabel("Mobile").fill("621000000");
+  await page.getByRole("checkbox", { name: /Règlement d'ordre intérieur du Example Club/ }).check();
+  await page.getByLabel("Type your name, last name then first name").fill("KELLER Lea");
+  await page.getByRole("button", { name: "Send the application" }).click();
+  await expect(page.getByText("Draw your signature before sending.")).toBeVisible();
+});
+
 async function readAll(stream: NodeJS.ReadableStream) {
   const chunks: Buffer[] = [];
   for await (const chunk of stream) {
