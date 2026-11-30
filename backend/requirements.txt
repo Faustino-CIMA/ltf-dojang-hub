@@ -19,6 +19,8 @@ celery[redis]==5.7.0
 stripe==17.1.0
 cryptography==50.0.2
 weasyprint==70.0
+# Hyphenation for WeasyPrint. Pinned so a newer release does not fail the lock check.
+pyphen==0.18.1
 qrcode==8.2
 django-simple-history==3.13.0
 Pillow==13.0.0
