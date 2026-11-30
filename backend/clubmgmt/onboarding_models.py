@@ -1,8 +1,14 @@
 import secrets
+import uuid
+from pathlib import Path
 
 from django.conf import settings
+from django.core.files.base import ContentFile
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
+
+from licenses.fields import EncryptedTextField, MissingFernetKey, decrypt_bytes, encrypt_bytes
 
 
 def rules_upload_to(instance, filename: str) -> str:
@@ -93,6 +99,122 @@ class JoinInvite(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+
+
+def _private_path(instance, kind: str, filename: str) -> str:
+    suffix = Path(filename).suffix.lower()[:10]
+    return f"club-onboarding/private/{instance.storage_key}/{kind}{suffix}"
+
+
+def medico_upload(instance, filename: str) -> str:
+    return _private_path(instance, "medico", filename)
+
+
+def signature_upload(instance, filename: str) -> str:
+    return _private_path(instance, "signature", filename)
+
+
+def pdf_upload(instance, filename: str) -> str:
+    return _private_path(instance, "pdf", filename)
+
+
+class OnboardingRetention(models.Model):
+    """One row. How long an untouched submission waits before it is deleted."""
+
+    purge_after_days = models.PositiveIntegerField(default=30)
+
+    @classmethod
+    def load(cls) -> "OnboardingRetention":
+        row, _created = cls.objects.get_or_create(pk=1, defaults={"purge_after_days": 30})
+        return row
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+
+class OnboardingSubmission(models.Model):
+    """Waiting application. Not a member, family, person, or login."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    club = models.ForeignKey("clubs.Club", on_delete=models.CASCADE, related_name="onboarding_submissions")
+    storage_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    filed_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_reason = models.CharField(max_length=255, blank=True)
+    ssn_country = models.CharField(max_length=2, blank=True)
+    social_security_number = EncryptedTextField(blank=True)
+    health_answers = EncryptedTextField(blank=True)
+    medical_summary = EncryptedTextField(blank=True)
+    audit_payload = EncryptedTextField(blank=True)
+    medico_file = models.FileField(upload_to=medico_upload, blank=True)
+    signature_file = models.FileField(upload_to=signature_upload, blank=True)
+    pdf_file = models.FileField(upload_to=pdf_upload, blank=True)
+    pdf_sha256 = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        ordering = ["-filed_at", "-id"]
+
+    def save(self, *args, **kwargs):
+        from licenses.fields import _get_fernets
+
+        if not _get_fernets():
+            raise MissingFernetKey()
+        super().save(*args, **kwargs)
+
+    def store_medico(self, data: bytes, name: str = "medico.bin") -> None:
+        self._store_encrypted(self.medico_file, "medico", name, data)
+
+    def store_signature(self, data: bytes, name: str = "signature.bin") -> None:
+        self._store_encrypted(self.signature_file, "signature", name, data)
+
+    def read_medico(self) -> bytes:
+        return self._read_encrypted(self.medico_file)
+
+    def read_signature(self) -> bytes:
+        return self._read_encrypted(self.signature_file)
+
+    def wipe_sensitive(self, reason: str = "") -> None:
+        """Drop the secrets after a rejection. Keep the club, the decision, and the time."""
+        self._delete_named(self.medico_file)
+        self._delete_named(self.signature_file)
+        self.medico_file = ""
+        self.signature_file = ""
+        self.social_security_number = ""
+        self.health_answers = ""
+        self.medical_summary = ""
+        self.audit_payload = ""
+        self.ssn_country = ""
+        self.status = self.Status.REJECTED
+        self.decision_reason = str(reason or "")[:255]
+        self.decided_at = timezone.now()
+        self.save()
+
+    def delete_files(self) -> None:
+        self._delete_named(self.medico_file)
+        self._delete_named(self.signature_file)
+        self._delete_named(self.pdf_file)
+
+    def _store_encrypted(self, field, kind: str, name: str, data: bytes) -> None:
+        self._delete_named(field)
+        field.save(f"{kind}-{name}", ContentFile(encrypt_bytes(data)), save=False)
+
+    def _read_encrypted(self, field) -> bytes:
+        if not field:
+            return b""
+        with field.open("rb") as handle:
+            return decrypt_bytes(handle.read())
+
+    @staticmethod
+    def _delete_named(field) -> None:
+        name = getattr(field, "name", "")
+        if name:
+            field.storage.delete(name)
 
 
 class JoinEmailCode(models.Model):

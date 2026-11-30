@@ -589,6 +589,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "clubmgmt.tasks.refresh_luxembourg_addresses",
         "schedule": crontab(day_of_month="6", hour=3, minute=40),
     },
+    "purge-onboarding-submissions-daily": {
+        "task": "clubmgmt.tasks.purge_onboarding_submissions",
+        "schedule": crontab(hour=3, minute=25),
+    },
 }
 CELERY_TASK_ROUTES = {
     "licenses.tasks.execute_print_job_task": {"queue": CELERY_PRINT_JOB_QUEUE},
