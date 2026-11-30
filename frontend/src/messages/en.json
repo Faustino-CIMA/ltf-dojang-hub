@@ -77,7 +77,7 @@
     "emailSend": "Send code",
     "emailCode": "Code",
     "emailCheck": "Confirm code",
-    "emailSent": "If the message can be sent, the code is on its way.",
+    "emailSent": "Check your inbox. The code works for 10 minutes.",
     "emailConfirmed": "Email confirmed.",
     "rate_email": "Too many codes for this email. Wait an hour and try again.",
     "rate_ip": "Too many codes from this network. Wait an hour and try again.",

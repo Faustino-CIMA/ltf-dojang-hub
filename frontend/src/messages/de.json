@@ -77,7 +77,7 @@
     "emailSend": "Code senden",
     "emailCode": "Code",
     "emailCheck": "Code bestätigen",
-    "emailSent": "Wenn die Nachricht hinaus kann, ist der Code unterwegs.",
+    "emailSent": "Schauen Sie in Ihr Postfach. Der Code gilt 10 Minuten.",
     "emailConfirmed": "E-Mail bestätigt.",
     "rate_email": "Zu viele Codes für diese E-Mail. Warten Sie eine Stunde und versuchen Sie es erneut.",
     "rate_ip": "Zu viele Codes aus diesem Netz. Warten Sie eine Stunde und versuchen Sie es erneut.",

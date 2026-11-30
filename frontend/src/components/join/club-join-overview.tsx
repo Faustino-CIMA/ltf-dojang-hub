@@ -39,6 +39,7 @@ export function ClubJoinOverview({ token }: { token: string }) {
   const [confirmed, setConfirmed] = useState(false);
   const [proof, setProof] = useState("");
   const [notice, setNotice] = useState("");
+  const [sentNote, setSentNote] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -224,6 +225,7 @@ export function ClubJoinOverview({ token }: { token: string }) {
           <>
         <p className="text-sm text-muted">{t("emailHint")}</p>
         {confirmed ? <p className="text-sm text-foreground">{t("emailConfirmed")}</p> : null}
+        {sentNote ? <p className="text-sm text-foreground">{sentNote}</p> : null}
         {notice && !missing ? <p className="text-sm text-destructive">{notice}</p> : null}
         <div className="space-y-2">
           <Label htmlFor="join-email">{t("emailLabel")}</Label>
@@ -235,10 +237,11 @@ export function ClubJoinOverview({ token }: { token: string }) {
           onClick={() => {
             setBusy(true);
             setNotice("");
+            setSentNote("");
             void requestJoinCode(token, email, locale)
               .then(() => {
                 setCodeSent(true);
-                setNotice(t("emailSent"));
+                setSentNote(t("emailSent"));
               })
               .catch((error: unknown) => setNotice(explain(error)))
               .finally(() => setBusy(false));
