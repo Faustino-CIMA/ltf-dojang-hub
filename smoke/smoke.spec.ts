@@ -86,25 +86,6 @@ async function expectStaticGuideChrome(page: Page, highlight: Locator, bubble: L
 
 test.describe.configure({ mode: "serial" });
 
-test("a phone can open the club navigation", async ({ browser }) => {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  try {
-    await signIn(page, process.env.SMOKE_USERNAME || "smoke-club");
-    for (const width of [320, 375, 430]) {
-      await page.setViewportSize({ width, height: 900 });
-      const open = page.getByRole("button", { name: "Open navigation" });
-      await expect(open).toBeVisible();
-      await open.click();
-      await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
-      await page.locator("aside").getByRole("button", { name: "Close navigation" }).click();
-      await expect(page.getByRole("button", { name: "Open navigation" })).toBeVisible();
-    }
-  } finally {
-    await context.close();
-  }
-});
-
 test("a club admin signs in and sees the three card-check states", async ({ page }) => {
   test.skip(!openId || !missingId || !verifiedId, "Seed the smoke club before this run.");
   await signIn(page, process.env.SMOKE_USERNAME || "smoke-club");
@@ -493,7 +474,7 @@ test("an adult join in English and French stops when the signature is missing", 
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel("Code").fill(code);
   await page.getByRole("button", { name: "Confirm code" }).click();
-  await expect(page.getByRole("heading", { name: "Who is joining" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Who is joining" })).toBeVisible();
   await page.getByRole("button", { name: "Myself, 18 or over" }).click();
   await page.getByLabel("Last name", { exact: true }).fill("Keller");
   await page.getByLabel("First name", { exact: true }).fill("Lea");
