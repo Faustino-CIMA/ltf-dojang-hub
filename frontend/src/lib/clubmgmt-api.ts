@@ -1383,7 +1383,25 @@ export type JoinOverview = {
   bound_email: string;
   photo_requirement?: "hidden" | "optional" | "required";
   medico_requirement?: "hidden" | "optional" | "required";
+  health_questions?: JoinHealthQuestion[];
 };
+
+export type JoinHealthQuestion = {
+  code: string;
+  allows_note: boolean;
+  label_en: string;
+  label_fr: string;
+  label_de: string;
+  label_lb: string;
+};
+
+export function lookupJoinAddress(token: string, postalCode: string, street = "") {
+  const query = new URLSearchParams({ postal_code: postalCode });
+  if (street) query.set("street", street);
+  return apiRequest<AddressLookup>(
+    `/api/club-management/onboarding/public/${encodeURIComponent(token)}/address/?${query.toString()}`,
+  );
+}
 
 export function submitAdultJoin(token: string, body: FormData) {
   return apiRequest<{ detail: string; id: number }>(

@@ -89,7 +89,8 @@ class AdultJoinTests(TestCase):
             "phone_mobile": "621000000",
             "emergency": "[]",
             "publication": json.dumps({"publish_webpage": True}),
-            "health_none": "true",
+            "health_none": "false",
+            "health_codes": '["other"]',
             "medical_summary": SUMMARY,
             "health_consent": "true",
             "rules_accepted": "true",
@@ -133,11 +134,15 @@ class AdultJoinTests(TestCase):
         blob = self._raw(row.pk)
         self.assertNotIn(SSN, blob)
         self.assertNotIn("Inhaler", blob)
+        self.assertNotIn("Asthma", blob)
         self.assertNotIn(SIGNER, blob)
         self.assertNotIn("signer_name", json.dumps(row.application))
+        self.assertNotIn("Inhaler", json.dumps(row.application))
+        self.assertNotIn("Asthma", json.dumps(row.application))
         row.refresh_from_db()
         self.assertEqual(row.social_security_number, SSN)
         self.assertEqual(row.medical_summary, SUMMARY)
+        self.assertIn('"codes":["other"]', row.health_answers)
         self.assertIn(SIGNER, row.audit_payload)
         self.assertEqual(row.application["last_name"], "KELLER")
         self.assertEqual(row.application["first_name"], "Lea")
@@ -214,4 +219,22 @@ class AdultJoinTests(TestCase):
         self.assertEqual(response.data["detail"], "fernet_missing")
         self.assertNotIn(SSN, response.content.decode())
         self.assertNotIn("Inhaler", response.content.decode())
+        self.assertFalse(OnboardingSubmission.objects.exists())
+
+    def test_health_codes_are_checked(self):
+        unknown = self._post(health_codes='["not_a_condition"]', signature=False)
+        self.assertEqual(unknown.status_code, 400)
+        self.assertEqual(unknown.data["detail"], "health_unknown")
+        missing_summary = self._post(health_codes='["other"]', medical_summary="", signature=False)
+        self.assertEqual(missing_summary.status_code, 400)
+        self.assertEqual(missing_summary.data["detail"], "summary_required")
+        extra_summary = self._post(health_codes='["asthma"]', medical_summary=SUMMARY, signature=False)
+        self.assertEqual(extra_summary.status_code, 400)
+        self.assertEqual(extra_summary.data["detail"], "summary_refused")
+        both = self._post(health_none="true", health_codes='["asthma"]', medical_summary="", signature=False)
+        self.assertEqual(both.status_code, 400)
+        self.assertEqual(both.data["detail"], "health_conflict")
+        silent = self._post(health_none="true", health_codes="[]", medical_summary="", health_consent="false", signature=False)
+        self.assertEqual(silent.status_code, 400)
+        self.assertEqual(silent.data["detail"], "health_consent")
         self.assertFalse(OnboardingSubmission.objects.exists())

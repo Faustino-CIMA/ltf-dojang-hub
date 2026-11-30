@@ -226,6 +226,24 @@ class OnboardingSubmission(models.Model):
             field.storage.delete(name)
 
 
+class HealthQuestion(models.Model):
+    """Federation catalogue. A club cannot add a question."""
+
+    code = models.SlugField(max_length=64, unique=True)
+    label_en = models.CharField(max_length=200)
+    label_fr = models.CharField(max_length=200)
+    label_de = models.CharField(max_length=200)
+    label_lb = models.CharField(max_length=200)
+    allows_note = models.BooleanField(default=False)
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "code"]
+
+    def __str__(self) -> str:
+        return self.code
+
+
 class JoinEmailCode(models.Model):
     """A one-time code for the reusable join link. The plain code is not stored."""
 

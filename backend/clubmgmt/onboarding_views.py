@@ -15,8 +15,17 @@ from rest_framework.views import APIView
 from clubs.models import Club
 from licenses.fields import MissingFernetKey
 
-from .onboarding_adult import submit_adult
-from .onboarding_code import JoinCodeError, check_join_code, guard_join_submit, guard_public_link, join_url, send_join_code
+from .addresses import lookup_luxembourg
+from .onboarding_adult import _club_for_submit, submit_adult
+from .onboarding_code import (
+    JoinCodeError,
+    check_join_code,
+    guard_join_address,
+    guard_join_submit,
+    guard_public_link,
+    join_url,
+    send_join_code,
+)
 from .onboarding_invite import confirm_invite, invite_state, issue_invite, mark_invite_used
 from .onboarding_models import ClubOnboardingSettings, ClubRulesVersion
 from .onboarding_public import current_rules_file, public_overview
@@ -263,6 +272,21 @@ class PublicAdultJoinView(APIView):
         except MissingFernetKey:
             return Response({"detail": "fernet_missing"}, status=503)
         return Response({"detail": "application_stored", "id": row.id}, status=201)
+
+
+class PublicJoinAddressView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, token: str):
+        try:
+            guard_join_address(request, token)
+            _club_for_submit(token)
+        except JoinCodeError as exc:
+            return Response({"detail": exc.code}, status=exc.status)
+        postal_code = str(request.query_params.get("postal_code") or "")
+        street = str(request.query_params.get("street") or "")
+        return Response(lookup_luxembourg(postal_code, street))
 
 
 class ClubOnboardingInviteView(APIView):

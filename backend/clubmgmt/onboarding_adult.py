@@ -17,7 +17,14 @@ from members.ssn_countries import COUNTRIES, SsnError, birth_agrees, validate_ss
 from .models import MemberContact
 from .onboarding_code import JoinCodeError
 from .onboarding_invite import invite_state
-from .onboarding_models import ClubOnboardingSettings, ClubRulesVersion, JoinEmailProof, JoinInvite, OnboardingSubmission
+from .onboarding_models import (
+    ClubOnboardingSettings,
+    ClubRulesVersion,
+    HealthQuestion,
+    JoinEmailProof,
+    JoinInvite,
+    OnboardingSubmission,
+)
 
 FILE_LIMIT = 8 * 1024 * 1024
 SIGNATURE_LIMIT = 2 * 1024 * 1024
@@ -218,6 +225,40 @@ def _publication(raw) -> dict:
     return {field: _flag(loaded.get(field)) for field in CHANNELS}
 
 
+def _health(data) -> tuple[bool, list[str], str]:
+    questions = list(HealthQuestion.objects.all())
+    known = {row.code for row in questions}
+    loaded = data.get("health_codes")
+    if isinstance(loaded, str):
+        loaded = _load(loaded, [], "health_unknown")
+    if loaded is None:
+        loaded = []
+    if not isinstance(loaded, list):
+        raise JoinCodeError("health_unknown", 400)
+    chosen = []
+    for item in loaded:
+        code = str(item or "").strip()
+        if not code:
+            continue
+        if code not in known or code in chosen:
+            if code not in known:
+                raise JoinCodeError("health_unknown", 400)
+            continue
+        chosen.append(code)
+    codes = [row.code for row in questions if row.code in set(chosen)]
+    none = _flag(data.get("health_none"))
+    summary = _clip(data.get("medical_summary"), SUMMARY_LIMIT)
+    if none and codes:
+        raise JoinCodeError("health_conflict", 400)
+    if "other" in codes and not summary:
+        raise JoinCodeError("summary_required", 400)
+    if summary and "other" not in codes:
+        raise JoinCodeError("summary_refused", 400)
+    if (none or codes or summary) and not _flag(data.get("health_consent")):
+        raise JoinCodeError("health_consent", 400)
+    return none, codes, summary
+
+
 def submit_adult(request, token: str) -> OnboardingSubmission:
     club = _club_for_submit(token)
     data = request.data
@@ -265,11 +306,8 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
         phones.append({"label": "mobile", "number": mobile})
     contacts = _contacts(data.get("emergency"))
     publication = _publication(data.get("publication"))
-    summary = _clip(data.get("medical_summary"), SUMMARY_LIMIT)
-    none = _flag(data.get("health_none"))
+    none, codes, summary = _health(data)
     consent = _flag(data.get("health_consent"))
-    if (none or summary) and not consent:
-        raise JoinCodeError("health_consent", 400)
     if not _flag(data.get("rules_accepted")):
         raise JoinCodeError("rules_required", 400)
     rules = ClubRulesVersion.objects.filter(club=club, is_current=True).first()
@@ -316,7 +354,7 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
             club=club,
             ssn_country=country,
             social_security_number=number,
-            health_answers=json.dumps({"none": none}, separators=(",", ":")),
+            health_answers=json.dumps({"none": none, "codes": codes}, separators=(",", ":")),
             medical_summary=summary,
             audit_payload=json.dumps(audit, separators=(",", ":")),
             application=application,

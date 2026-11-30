@@ -140,11 +140,11 @@ The ticks are the ones `MemberRecord` already has: Facebook, Instagram, X, TikTo
 
 ### Health questions
 
-The condition list is data, not a hard-coded form. A federation-level catalogue (empty until the LTF medical expert fills it) supplies the questions: a stable code, a label in en, fr, de, and lb, and whether a free-text note is offered. The club cannot add its own medical questions.
+The condition list is data, not a hard-coded form. A federation-level catalogue supplies the questions: a stable code, a label in en, fr, de, and lb, and whether a free-text note is offered. The club cannot add its own medical questions. The catalogue is seeded with six questions from a club's paper form, in this order: Diabetes, Epilepsy, Asthma, Heart condition, Allergy, Other. The LTF medical expert can revise that list later. Only Other offers the free-text note.
 
-Each answer is yes, no, or, when the question allows it, a short note. "No to every question" is a valid declaration.
+Each answer is yes or no. "No to every question" is a valid declaration, and it cannot be combined with a ticked condition.
 
-Beside the answers, each person writes a short medical summary in plain words: what a coach should do to help them in training. Example for a fake applicant: "Inhaler in the kit bag if the session is long." The summary is stored encrypted next to the answers, not in the plain `medical_notes` text. Coaches read the summary. They do not get the raw checklist.
+The short medical summary is asked only when Other is ticked, and it is required then. Example for a fake applicant: "Inhaler in the kit bag if the session is long." The summary is stored encrypted next to the answers, not in the plain `medical_notes` text. Coaches read the summary. They do not get the raw checklist.
 
 A separate checkbox, not ticked by default, is the GDPR Article 9 consent. The sentence names who can see the training view, in section 5.
 

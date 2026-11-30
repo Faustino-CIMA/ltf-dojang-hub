@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** On the public join form, a Luxembourg postcode offers street suggestions without a login. The health questions are Diabetes, Epilepsy, Asthma, Heart condition, Allergy, and Other. The short summary appears only when Other is ticked. No to every question still clears the others.
 - **Members:** An adult can fill the join form, draw a signature, and send it. The application is stored for a club admin. The social security number, health answers, summary, médico file, and signature stay encrypted. A child form, the signed PDF, and approve or reject are not in this step.
 - **Members:** After Send code on the join page, the note says to check the inbox and that the code works for 10 minutes. It is not shown as an error. A failed send still has its own message.
 - **Members:** A join application can wait in its own place, encrypted, until a club admin decides. The number, health answers, summary, médico file, and signature are not stored in the clear. If the encryption key is missing, the application is refused. An application nobody has opened is deleted after 30 days, including its files. That wait is one setting, starting at 30 days. The form and the review screen are not in this step.

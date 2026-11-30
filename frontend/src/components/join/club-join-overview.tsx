@@ -286,6 +286,7 @@ export function ClubJoinOverview({ token }: { token: string }) {
           rulesVersion={overview.rules?.version ?? null}
           photoRequirement={overview.photo_requirement ?? "optional"}
           medicoRequirement={overview.medico_requirement ?? "optional"}
+          healthQuestions={overview.health_questions ?? []}
         />
       ) : null}
     </article>
