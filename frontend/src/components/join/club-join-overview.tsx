@@ -38,6 +38,8 @@ export function ClubJoinOverview({ token }: { token: string }) {
   const [codeSent, setCodeSent] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [proof, setProof] = useState("");
+  const [adultOpen, setAdultOpen] = useState(false);
+  const [childNote, setChildNote] = useState(false);
   const [notice, setNotice] = useState("");
   const [sentNote, setSentNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -74,6 +76,30 @@ export function ClubJoinOverview({ token }: { token: string }) {
   }
   if (!overview) {
     return <EmptyState title={t("loadingTitle")} description={t("loadingBody")} loading />;
+  }
+  if (confirmed && proof && adultOpen) {
+    return (
+      <article className="min-w-0 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="truncate text-section text-foreground">{overview.name}</h1>
+            {overview.city ? <p className="text-sm text-muted">{overview.city}</p> : null}
+          </div>
+          <LanguageSwitcher compact />
+        </div>
+        <AdultJoinForm
+          token={token}
+          proof={proof}
+          email={overview.bound_email || email}
+          clubName={overview.name}
+          rulesVersion={overview.rules?.version ?? null}
+          photoRequirement={overview.photo_requirement ?? "optional"}
+          medicoRequirement={overview.medico_requirement ?? "optional"}
+          healthQuestions={overview.health_questions ?? []}
+          onLeave={() => setAdultOpen(false)}
+        />
+      </article>
+    );
   }
 
   const rulesHref = overview.rules
@@ -278,16 +304,18 @@ export function ClubJoinOverview({ token }: { token: string }) {
         )}
       </section>
       {confirmed && proof ? (
-        <AdultJoinForm
-          token={token}
-          proof={proof}
-          email={overview.bound_email || email}
-          clubName={overview.name}
-          rulesVersion={overview.rules?.version ?? null}
-          photoRequirement={overview.photo_requirement ?? "optional"}
-          medicoRequirement={overview.medico_requirement ?? "optional"}
-          healthQuestions={overview.health_questions ?? []}
-        />
+        <section className="space-y-3 border-t border-border pt-4">
+          <h2 className="text-sm font-semibold text-foreground">{t("whoTitle")}</h2>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button type="button" onClick={() => setAdultOpen(true)}>
+              {t("adultChoice")}
+            </Button>
+            <Button type="button" variant="outline" aria-pressed={childNote} onClick={() => setChildNote(true)}>
+              {t("childChoice")}
+            </Button>
+          </div>
+          {childNote ? <p className="text-sm text-foreground">{t("childLater")}</p> : null}
+        </section>
       ) : null}
     </article>
   );

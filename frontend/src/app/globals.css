@@ -419,6 +419,27 @@
   }
 }
 
+@keyframes wizard-step {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.wizard-step-in {
+  animation: wizard-step 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wizard-step-in {
+    animation: none;
+  }
+}
+
 @keyframes app-spin {
   to {
     transform: rotate(360deg);
