@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { apiRequest } from "@/lib/api";
 import ClubDashboardLayout from "@/app/[locale]/dashboard/club/layout";
@@ -158,6 +158,25 @@ describe("sidebar navigation", () => {
     expect(members.querySelector("svg")?.getAttribute("class")).toContain("sidebar-nav-icon");
     expect(overview.querySelector("svg")?.getAttribute("class")).toContain("sidebar-nav-icon");
     expect(screen.getByRole("navigation").className).toContain("sidebar-scroll");
+  });
+
+  it("keeps the phone menu button visible and opens the navigation", async () => {
+    render(
+      <ClubDashboardLayout>
+        <ClubAdminLayout title="Members" subtitle="Roster">
+          <p>Members body</p>
+        </ClubAdminLayout>
+      </ClubDashboardLayout>
+    );
+    const open = await screen.findByRole("button", { name: "navOpen" });
+    expect(open.className).toContain("shrink-0");
+    expect(open.className).toContain("lg:hidden");
+    expect(open.className).not.toContain("hidden ");
+    fireEvent.click(open);
+    const close = screen.getAllByRole("button", { name: "navClose" });
+    expect(close.length).toBeGreaterThan(0);
+    fireEvent.click(close[0]);
+    expect(screen.queryByRole("button", { name: "navClose" })).not.toBeInTheDocument();
   });
 
   it("hides Data from a coach", async () => {

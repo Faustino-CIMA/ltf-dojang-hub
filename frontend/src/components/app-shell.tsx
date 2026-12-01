@@ -702,23 +702,23 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, chil
         <header className="z-40 shrink-0 border-b border-border/80 bg-surface/90 backdrop-blur-md">
           <div
             className={cn(
-              "flex min-h-[var(--topbar-height)] flex-nowrap items-center justify-between gap-2",
+              "flex min-h-[var(--topbar-height)] min-w-0 flex-nowrap items-center gap-2",
               isWorkspace ? "px-3 py-1.5" : "px-[var(--page-padding-x)] py-1.5"
             )}
           >
-            <div className="flex min-w-0 items-center gap-3">
-              {isWorkspace ? null : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="lg:hidden"
-                  onClick={() => setNavOpen(true)}
-                  aria-label={t("navOpen")}
-                >
-                  <Menu className="size-4" />
-                </Button>
-              )}
+            {isWorkspace ? null : (
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="shrink-0 lg:hidden"
+                onClick={() => setNavOpen(true)}
+                aria-label={t("navOpen")}
+              >
+                <Menu className="size-4" />
+              </Button>
+            )}
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <div className="min-w-0">
                 {tone === "brand" || tone === "overview" ? (
                   <h1 className="sr-only">{title}</h1>
@@ -739,7 +739,7 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, chil
               </div>
             </div>
 
-            <div className="flex min-w-0 items-center justify-end gap-2">
+            <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
               {showLegacyClubPicker(desks.length) && showClubSelector ? (
                 <ClubSwitcher
                   clubs={clubs}
@@ -763,23 +763,26 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, chil
               ) : null}
 
               {desks.length > 1 ? (
-                <DeskSwitcher
-                  desks={desks}
-                  active={activeDesk}
-                  names={deskNames}
-                  viewOnlyLabel={t("deskViewOnly")}
-                  menuLabel={t("deskSwitcherLabel")}
-                  onSelect={requestSwitch}
-                />
+                <div className="min-w-0 flex-1">
+                  <DeskSwitcher
+                    desks={desks}
+                    active={activeDesk}
+                    names={deskNames}
+                    viewOnlyLabel={t("deskViewOnly")}
+                    menuLabel={t("deskSwitcherLabel")}
+                    onSelect={requestSwitch}
+                  />
+                </div>
               ) : null}
 
+              <div className="flex shrink-0 items-center gap-2">
               {activeDesk?.desk === "member" || (!activeDesk && me?.role === "member") ? (
                 <AdminNoticeBell audience="member" />
               ) : null}
               {!deskReadOnly && (activeDesk?.desk === "club_admin" || activeDesk?.desk === "ltf_admin" || (!activeDesk && (me?.role === "club_admin" || me?.role === "ltf_admin"))) ? (
                 <AdminNoticeBell namespace={activeDesk?.desk === "ltf_admin" || (!activeDesk && me?.role === "ltf_admin") ? "LtfAdmin" : "ClubAdmin"} />
               ) : null}
-              <Button type="button" variant="outline" onClick={() => setHelpOpen(true)}>
+              <Button type="button" variant="outline" className="shrink-0" onClick={() => setHelpOpen(true)}>
                 <CircleHelp aria-hidden />
                 {t("help")}
               </Button>
@@ -804,6 +807,7 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, chil
                     : undefined
                 }
               />
+              </div>
             </div>
           </div>
         </header>

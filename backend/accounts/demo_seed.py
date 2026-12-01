@@ -504,7 +504,11 @@ def _license_dates(kind: str) -> tuple[str, int, date, date]:
         if start > end:
             start = end - timedelta(days=30)
         return License.Status.ACTIVE, today.year, start, end
-    return License.Status.ACTIVE, today.year, date(today.year, 1, 1), date(today.year, 12, 31)
+    end = date(today.year, 12, 31)
+    # December is inside the 30-day window, so the year-end date is no longer "later".
+    if end <= today + timedelta(days=30):
+        end = today + timedelta(days=60)
+    return License.Status.ACTIVE, today.year, date(today.year, 1, 1), end
 
 
 def _ensure_licenses(members: list[Member]) -> None:
