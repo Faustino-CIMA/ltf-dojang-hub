@@ -270,3 +270,62 @@ class JoinEmailProof(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+
+
+def handoff_signature_upload(instance, filename: str) -> str:
+    return f"club-onboarding/private/handoff/{instance.storage_key}/signature.png"
+
+
+class JoinSignatureHandoff(models.Model):
+    """A short-lived drawing, not an application. The raw token is not stored."""
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        USED = "used", "Used"
+        CANCELLED = "cancelled", "Cancelled"
+        EXPIRED = "expired", "Expired"
+
+    club = models.ForeignKey("clubs.Club", on_delete=models.CASCADE, related_name="signature_handoffs")
+    proof = models.ForeignKey(JoinEmailProof, on_delete=models.CASCADE, related_name="signature_handoffs")
+    storage_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    token_hash = models.CharField(max_length=64, unique=True)
+    first_name = EncryptedTextField()
+    rules_version = models.ForeignKey(
+        ClubRulesVersion,
+        on_delete=models.PROTECT,
+        related_name="signature_handoffs",
+    )
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.OPEN)
+    signature_file = models.FileField(upload_to=handoff_signature_upload, blank=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(fields=["proof", "status"], name="clubmgmt_handoff_proof_status"),
+        ]
+
+    def save(self, *args, **kwargs):
+        from licenses.fields import _get_fernets
+
+        if not _get_fernets():
+            raise MissingFernetKey()
+        super().save(*args, **kwargs)
+
+    def store_signature(self, data: bytes) -> None:
+        self.delete_signature()
+        self.signature_file.save("signature.png", ContentFile(encrypt_bytes(data)), save=False)
+
+    def read_signature(self) -> bytes:
+        if not self.signature_file:
+            return b""
+        with self.signature_file.open("rb") as handle:
+            return decrypt_bytes(handle.read())
+
+    def delete_signature(self) -> None:
+        if self.signature_file:
+            self.signature_file.delete(save=False)

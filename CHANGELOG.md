@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** A computer can ask for a short-lived signing code for the join form. The phone can leave a drawing, and the computer can collect it once. The drawing is encrypted and then deleted. The page that shows the code is not in this step.
 - **Members:** A spec describes a QR hand-off so an adult can sign the join form on a phone and then continue on the computer. No app change in this step.
 - **Members:** After “Myself, 18 or over”, the join form opens as a short wizard. When it is sent, the page welcomes the person to the club.
 - **Navigation:** On a phone, the header keeps the menu button. The club or role name shortens when the row is full. Mail, Help, and More stay on the row.

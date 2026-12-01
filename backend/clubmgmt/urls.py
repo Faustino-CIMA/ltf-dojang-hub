@@ -82,6 +82,9 @@ from .onboarding_views import (
     PublicAdultJoinView,
     PublicJoinAddressView,
     PublicJoinCodeCheckView,
+    PublicSignatureHandoffCreateView,
+    PublicSignatureHandoffPhoneView,
+    PublicSignatureHandoffPollView,
     PublicJoinCodeView,
     PublicJoinInviteConfirmView,
     PublicOnboardingRulesFileView,
@@ -132,6 +135,21 @@ urlpatterns = [
         "onboarding/public/<str:token>/address/",
         PublicJoinAddressView.as_view(),
         name="clubmgmt-onboarding-address",
+    ),
+    path(
+        "onboarding/public/<str:token>/signature-handoff/",
+        PublicSignatureHandoffCreateView.as_view(),
+        name="clubmgmt-onboarding-signature-handoff",
+    ),
+    path(
+        "onboarding/public/<str:token>/signature-handoff/<str:handoff_token>/",
+        PublicSignatureHandoffPollView.as_view(),
+        name="clubmgmt-onboarding-signature-handoff-poll",
+    ),
+    path(
+        "onboarding/signature-handoff/<str:handoff_token>/",
+        PublicSignatureHandoffPhoneView.as_view(),
+        name="clubmgmt-onboarding-signature-handoff-phone",
     ),
     path("onboarding/", ClubOnboardingView.as_view(), name="clubmgmt-onboarding"),
     path(
