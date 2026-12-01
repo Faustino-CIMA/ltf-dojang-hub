@@ -4,7 +4,7 @@ Status: spec only. No app code until this spec is merged and the maintainer says
 
 This sits on the adult join wizard from pull request 308 (`/{locale}/join/{token}`). The signature pad is on the club-rules step of that wizard. Drawing it with a mouse is awkward. The person can sign on a phone or a tablet, then carry on at the computer. The pad on the computer stays, and still counts.
 
-The child and guardian path is not in this spec. It is not built yet. See the open questions.
+The child and guardian path is not built in this work. When it is built, it reuses this hand-off for the guardian's one signature, and the phone shows only the guardian's first name.
 
 Examples are fake. Example Dojang and Lea Keller are not real. `1893120105732` is the existing checksum fixture, not a person.
 
@@ -16,7 +16,7 @@ Lea is at a laptop, on the rules step, and has ticked the club rules. Beside the
 
 The phone opens a small page. It shows Example Dojang, the first name Lea, the rules sentence she is signing, and a large pad. She draws with a finger and taps Done. The phone then says she can go back to the computer. It does not show her date of birth, address, health answers, or social security number.
 
-The laptop has been waiting. When the drawing arrives it replaces the empty pad with a preview. She can send the application as she would after drawing on the laptop, or tap Re-sign, or cancel the code. If she draws on the laptop instead, that drawing is the one that is sent. The later drawing wins.
+The laptop has been waiting. When the drawing arrives it replaces the empty pad with a preview. She can send the application as she would after drawing on the laptop, or tap Re-sign, or cancel the code. The last drawing wins. A later stroke on the laptop replaces the phone drawing, and a phone drawing that arrives later replaces the laptop stroke. The phone does not ask her to type her name. That line stays on the laptop.
 
 On a phone, the join wizard does not show a QR code. The person signs on that phone.
 
@@ -32,9 +32,9 @@ The QR block is shown only when all of these are true:
 - the browser reports hover, and
 - the viewport is at least 768px wide.
 
-A phone fails that test, including an iPhone 12 Pro Max in Brave at about 430px, and at 320px and 375px. An iPad is a coarse pointer, so it does not show the QR either. The person signs on the iPad. A touch laptop with no mouse does not show the QR.
+A phone fails that test, including an iPhone 12 Pro Max in Brave at about 430px, and at 320px and 375px. A tablet does not show the QR either, including an iPad in landscape. The person signs on that screen. A touch laptop with no mouse does not show the QR.
 
-The block sits beside the existing pad on the rules step. It does not add a wizard step. The pad, Clear signature, and the typed name stay as they are today.
+The block sits beside the existing pad on the rules step. It does not add a wizard step. The pad, Clear signature, and the typed name stay on the computer. The phone does not ask for the typed name.
 
 The block contains:
 
@@ -46,7 +46,7 @@ The block contains:
 
 While the phone has not finished, the computer shows a waiting sentence. It is not an error and it is not red.
 
-When the drawing arrives, the pad area shows the picture. Two buttons: Re-sign, and Cancel QR. Re-sign clears the picture and starts a new code. The previous code stops working. Cancel QR stops the code and returns to the empty pad. A drawing already made on the computer is kept when Cancel QR is used. Re-sign clears every drawing, including one made on the computer.
+When the drawing arrives, the pad area shows the picture. Two buttons: Re-sign, and Cancel QR. Re-sign clears the picture and starts a new code. The previous code stops working. Cancel QR stops the code and returns to the empty pad. A drawing already made on the computer is kept when Cancel QR is used. Re-sign clears every drawing, including one made on the computer. A stroke on the pad after the phone drawing replaces it. A phone drawing that arrives after a pad stroke replaces that stroke. The drawing held last is the one that is sent.
 
 Next on this step still requires a signature, the same check as today. A phone drawing satisfies it. The rest of the wizard is unchanged. The review step and the send request still upload `signature.png` the way they do now.
 
@@ -67,7 +67,7 @@ The page shows, and only shows:
 - Clear, and Done (each is an icon plus a label)
 - after Done: "You can go back to your computer."
 
-No email, last name, date of birth, address, phones, health questions, summary, social security number, photo, or médico file. No wizard steps. No language switcher that would navigate into the club join form. A small language switcher on this page is allowed if it stays on this same token.
+No email, last name, date of birth, address, phones, health questions, summary, social security number, photo, or médico file. No typed-name field. No wizard steps. No language switcher that would navigate into the club join form. A small language switcher on this page is allowed if it stays on this same token.
 
 Done is refused when the canvas is empty. The message is the existing "Draw your signature before sending." It is the only red text, and it uses `text-destructive`.
 
@@ -238,7 +238,7 @@ Rate limits use the cache bucket in `onboarding_code.py`, with their own keys, p
 | Poll | IP, and the token hash | 400 per IP, 400 per token | `rate_link` |
 | Cancel | IP, and the proof hash | 20 per IP, 10 per proof | `rate_submit` |
 
-The poll cap fits one tab at 2 seconds, then 5 seconds, for 10 minutes (about 200 requests), with headroom for one retry storm. It must not reuse the adult-submit cap of 10, or the computer would lock itself out. These numbers are a proposal. See the open questions.
+The poll cap fits one tab at 2 seconds, then 5 seconds, for 10 minutes (about 200 requests), with headroom for one retry storm. It must not reuse the adult-submit cap of 10, or the computer would lock itself out. These caps are the ones to build, including 400 polls an hour per token.
 
 Creating a hand-off does not spend the email proof. Filing the application still spends it, once, as today.
 
@@ -285,9 +285,9 @@ Backend:
 
 Frontend:
 
-- A fine pointer and a wide viewport render the QR from `handoffQrMarkup` and do not call a new library. A coarse pointer, and a 430px viewport, render the pad and no QR.
-- Waiting, then a ready poll, shows the preview and lets Next proceed. Re-sign clears it and blocks Next again.
-- The phone page renders club, first name, rules sentence, and refuses Done when the canvas is empty.
+- A fine pointer and a wide viewport render the QR from `handoffQrMarkup` and do not call a new library. A coarse pointer, a tablet-width touch viewport, and a 430px viewport render the pad and no QR.
+- Waiting, then a ready poll, shows the preview and lets Next proceed. A later pad stroke replaces that preview. Re-sign clears it and blocks Next again.
+- The phone page renders club, first name, rules sentence, and refuses Done when the canvas is empty. It does not render a typed-name field.
 - `prefers-reduced-motion` does not start a motion class.
 - `Storage.prototype.setItem` is not called with the drawing or the token.
 
@@ -310,11 +310,13 @@ Each one branches from the latest `develop`, targets `develop`, and is not stack
 3. The QR, the waiting state, the preview, Re-sign, and Cancel QR on the rules step. The existing submit starts sending the phone drawing. Frontend tests, including the coarse-pointer and reduced-motion cases.
 4. Only if the smoke or a manual note needs a sentence. Do not add a smoke that signs in or that changes the shared viewport.
 
-## Open questions
+## Decisions (1 Dec 2026)
 
-1. Is about 10 minutes the right life, or do you want 5 or 15?
-2. Should the child and guardian path, when it is built, use this same hand-off for the guardian's one signature, showing only the guardian's first name?
-3. The typed name (last name, then first name) stays on the computer. Should the phone ask for it too?
-4. Are the rate-limit caps in the table right, especially 400 polls an hour per token?
-5. An iPad does not show a QR, because it can sign on its own screen. Do you want a QR on a tablet anyway?
-6. If the person draws on the computer and the phone drawing arrives afterwards, the phone drawing replaces it. Is last-write-wins what you want?
+Faustino decided:
+
+1. The hand-off lasts about 10 minutes.
+2. When the child and guardian path is built, it reuses this hand-off for the guardian's one signature. The phone shows only the guardian's first name. That path is not part of this work.
+3. The typed name stays on the computer. The phone does not ask for it.
+4. The rate-limit caps in the table above are the ones to build, including 400 polls an hour per token.
+5. A tablet does not show a QR. The person signs on that screen.
+6. The last drawing wins. A later drawing on the pad or from the phone replaces the one already held.
