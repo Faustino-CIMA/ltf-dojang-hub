@@ -23,6 +23,17 @@ LINK_LIMIT = 60
 # One address can take a postcode lookup plus a street lookup on each pause in typing.
 ADDRESS_IP_LIMIT = 120
 ADDRESS_TOKEN_LIMIT = 120
+# One computer tab polls every few seconds for the 10 minute life of a signing code.
+HANDOFF_CREATE_IP_LIMIT = 20
+HANDOFF_CREATE_PROOF_LIMIT = 8
+HANDOFF_READ_IP_LIMIT = 60
+HANDOFF_READ_TOKEN_LIMIT = 30
+HANDOFF_DONE_IP_LIMIT = 10
+HANDOFF_DONE_TOKEN_LIMIT = 5
+HANDOFF_POLL_IP_LIMIT = 400
+HANDOFF_POLL_TOKEN_LIMIT = 400
+HANDOFF_CANCEL_IP_LIMIT = 20
+HANDOFF_CANCEL_PROOF_LIMIT = 10
 
 _MAIL = {
     "en": ("Your code to join {club}", "Your code is {code}. It works for 10 minutes. If you did not ask for it, ignore this message."),
@@ -83,6 +94,43 @@ def guard_join_address(request, token: str) -> None:
     _allow(f"join-address-ip:{_client_ip(request)}", ADDRESS_IP_LIMIT, "rate_address")
     digest = hashlib.sha256(str(token or "").encode("utf-8")).hexdigest()
     _allow(f"join-address-token:{digest}", ADDRESS_TOKEN_LIMIT, "rate_address")
+
+
+def _secret_digest(value: str) -> str:
+    return hashlib.sha256(str(value or "").encode("utf-8")).hexdigest()
+
+
+def guard_handoff_create(request, proof: str) -> None:
+    ip = _client_ip(request)
+    _allow(f"join-handoff-create-ip:{ip}", HANDOFF_CREATE_IP_LIMIT, "rate_submit")
+    _allow(f"join-handoff-create-proof:{_secret_digest(proof)}", HANDOFF_CREATE_PROOF_LIMIT, "rate_submit")
+
+
+def guard_handoff_read(request, token: str) -> None:
+    ip = _client_ip(request)
+    digest = _secret_digest(token)
+    _allow(f"join-handoff-read-ip:{ip}", HANDOFF_READ_IP_LIMIT, "rate_link")
+    _allow(f"join-handoff-read-token:{digest}", HANDOFF_READ_TOKEN_LIMIT, "rate_link")
+
+
+def guard_handoff_done(request, token: str) -> None:
+    ip = _client_ip(request)
+    digest = _secret_digest(token)
+    _allow(f"join-handoff-done-ip:{ip}", HANDOFF_DONE_IP_LIMIT, "rate_submit")
+    _allow(f"join-handoff-done-token:{digest}", HANDOFF_DONE_TOKEN_LIMIT, "rate_submit")
+
+
+def guard_handoff_poll(request, token: str) -> None:
+    ip = _client_ip(request)
+    digest = _secret_digest(token)
+    _allow(f"join-handoff-poll-ip:{ip}", HANDOFF_POLL_IP_LIMIT, "rate_link")
+    _allow(f"join-handoff-poll-token:{digest}", HANDOFF_POLL_TOKEN_LIMIT, "rate_link")
+
+
+def guard_handoff_cancel(request, proof: str) -> None:
+    ip = _client_ip(request)
+    _allow(f"join-handoff-cancel-ip:{ip}", HANDOFF_CANCEL_IP_LIMIT, "rate_submit")
+    _allow(f"join-handoff-cancel-proof:{_secret_digest(proof)}", HANDOFF_CANCEL_PROOF_LIMIT, "rate_submit")
 
 
 def join_url(token: str, locale: str) -> str:

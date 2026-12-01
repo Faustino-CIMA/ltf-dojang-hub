@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from .onboarding_handoff import purge_expired_signature_handoffs
 from .onboarding_models import OnboardingRetention, OnboardingSubmission
 
 
@@ -20,4 +21,5 @@ def purge_expired_onboarding_submissions(now=None) -> int:
     for row in rows:
         row.delete_files()
         row.delete()
+    purge_expired_signature_handoffs(moment)
     return len(rows)

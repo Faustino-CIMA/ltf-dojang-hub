@@ -17,6 +17,13 @@ from licenses.fields import MissingFernetKey
 
 from .addresses import lookup_luxembourg
 from .onboarding_adult import _club_for_submit, submit_adult
+from .onboarding_handoff import (
+    cancel_signature_handoff,
+    create_signature_handoff,
+    poll_signature_handoff,
+    read_signature_handoff,
+    submit_signature_handoff,
+)
 from .onboarding_code import (
     JoinCodeError,
     check_join_code,
@@ -272,6 +279,77 @@ class PublicAdultJoinView(APIView):
         except MissingFernetKey:
             return Response({"detail": "fernet_missing"}, status=503)
         return Response({"detail": "application_stored", "id": row.id}, status=201)
+
+
+class PublicSignatureHandoffCreateView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request, token: str):
+        try:
+            payload = create_signature_handoff(
+                request,
+                token,
+                request.data.get("proof"),
+                request.data.get("first_name"),
+            )
+        except JoinCodeError as exc:
+            return Response({"detail": exc.code}, status=exc.status)
+        except MissingFernetKey:
+            return Response({"detail": "fernet_missing"}, status=503)
+        return Response(payload, status=201)
+
+
+class PublicSignatureHandoffPhoneView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, handoff_token: str):
+        try:
+            payload = read_signature_handoff(
+                request,
+                handoff_token,
+                str(request.query_params.get("locale") or "en"),
+            )
+        except JoinCodeError as exc:
+            return Response({"detail": exc.code}, status=exc.status)
+        return Response(payload)
+
+    def post(self, request, handoff_token: str):
+        try:
+            submit_signature_handoff(request, handoff_token)
+        except JoinCodeError as exc:
+            return Response({"detail": exc.code}, status=exc.status)
+        except MissingFernetKey:
+            return Response({"detail": "fernet_missing"}, status=503)
+        return Response({"detail": "signature_stored"})
+
+
+class PublicSignatureHandoffPollView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, token: str, handoff_token: str):
+        try:
+            payload = poll_signature_handoff(
+                request,
+                token,
+                handoff_token,
+                request.query_params.get("proof"),
+            )
+        except JoinCodeError as exc:
+            return Response({"detail": exc.code}, status=exc.status)
+        return Response(payload)
+
+    def delete(self, request, token: str, handoff_token: str):
+        proof = request.query_params.get("proof")
+        if proof in (None, ""):
+            proof = request.data.get("proof")
+        try:
+            payload = cancel_signature_handoff(request, token, handoff_token, proof)
+        except JoinCodeError as exc:
+            return Response({"detail": exc.code}, status=exc.status)
+        return Response(payload)
 
 
 class PublicJoinAddressView(APIView):
