@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Send } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { LuAddressFields, type AddressValue } from "@/components/clubmgmt/lu-address-fields";
@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SignaturePad } from "@/components/join/signature-pad";
-import { lookupJoinAddress, submitAdultJoin, type JoinHealthQuestion } from "@/lib/clubmgmt-api";
+import { SignatureHandoffDesk, useSignatureQrScreen } from "@/components/join/signature-handoff-desk";
+import { cancelSignatureHandoff, lookupJoinAddress, submitAdultJoin, type JoinHealthQuestion } from "@/lib/clubmgmt-api";
 import { formatDisplayDate } from "@/lib/date-display";
 import { nationalityOptions } from "@/lib/nationalities";
 
@@ -145,6 +146,40 @@ export function AdultJoinForm({
   const [rulesAccepted, setRulesAccepted] = useState(false);
   const [signerName, setSignerName] = useState("");
   const [signature, setSignature] = useState<Blob | null>(null);
+  const [signatureFrom, setSignatureFrom] = useState<"" | "pad" | "phone">("");
+  const [phonePreview, setPhonePreview] = useState("");
+  const signatureFromRef = useRef<"" | "pad" | "phone">("");
+  const qrScreen = useSignatureQrScreen();
+  const handoffTokenRef = useRef("");
+  useEffect(() => {
+    return () => {
+      const current = handoffTokenRef.current;
+      handoffTokenRef.current = "";
+      if (!current) return;
+      void cancelSignatureHandoff(token, current, proof).catch(() => undefined);
+    };
+  }, [proof, token]);
+
+  function rememberPhone(blob: Blob, previewUrl: string) {
+    signatureFromRef.current = "phone";
+    setSignatureFrom("phone");
+    setSignature(blob);
+    setPhonePreview(previewUrl);
+  }
+
+  function rememberPad(blob: Blob | null) {
+    if (!blob) {
+      setSignature(null);
+      return;
+    }
+    signatureFromRef.current = "pad";
+    setSignatureFrom("pad");
+    setSignature(blob);
+  }
+
+  function clearPhonePreview() {
+    setPhonePreview("");
+  }
   const [photo, setPhoto] = useState<File | null>(null);
   const [medico, setMedico] = useState<File | null>(null);
   const [padKey, setPadKey] = useState(0);
@@ -520,25 +555,6 @@ export function AdultJoinForm({
                 <span>{t("rulesAccept", { club: clubName, version: rulesVersion })}</span>
               </label>
             )}
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-foreground">{t("signatureTitle")}</h3>
-              <p className="text-sm text-muted">{t("signerHint")}</p>
-              <SignaturePad key={padKey} onChange={setSignature} />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setSignature(null);
-                  setPadKey((value) => value + 1);
-                }}
-              >
-                {t("clearSignature")}
-              </Button>
-              <div className="space-y-2">
-                <Label htmlFor="join-signer">{t("signerName")}</Label>
-                <Input id="join-signer" autoComplete="name" value={signerName} onChange={(event) => setSignerName(event.target.value)} />
-              </div>
-            </div>
           </div>
         ) : null}
 
@@ -578,6 +594,60 @@ export function AdultJoinForm({
           </div>
         ) : null}
         {notice ? <p className="text-sm text-destructive">{notice}</p> : null}
+      </div>
+      <div className={step === "rules" ? "grid items-start gap-4 rounded-[var(--radius-card)] border border-border bg-card p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]" : "hidden"}>
+        <div className="min-w-0 space-y-3">
+          <h3 className="text-sm font-semibold text-foreground">{t("signatureTitle")}</h3>
+          <p className="text-sm text-muted">{t("signerHint")}</p>
+          {signatureFrom === "phone" && phonePreview ? (
+            // The preview is the drawing just received from the phone, not a hosted image.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={phonePreview} alt={t("signArrived")} className="h-56 w-full max-w-full rounded-[var(--radius-form)] border border-border bg-surface object-contain" />
+          ) : null}
+          <SignaturePad key={padKey} onChange={rememberPad} />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              signatureFromRef.current = "";
+              setSignatureFrom("");
+              setSignature(null);
+              clearPhonePreview();
+              setPadKey((value) => value + 1);
+            }}
+          >
+            {t("clearSignature")}
+          </Button>
+          <div className="space-y-2">
+            <Label htmlFor="join-signer">{t("signerName")}</Label>
+            <Input id="join-signer" autoComplete="name" value={signerName} onChange={(event) => setSignerName(event.target.value)} />
+          </div>
+        </div>
+        <SignatureHandoffDesk
+          active={step === "rules" && qrScreen}
+          joinToken={token}
+          proof={proof}
+          firstName={firstName}
+                onTokenChange={(value) => {
+                  handoffTokenRef.current = value;
+                }}
+          onPhoneSignature={rememberPhone}
+          onResign={() => {
+            signatureFromRef.current = "";
+            setSignatureFrom("");
+            setSignature(null);
+            clearPhonePreview();
+            setPadKey((value) => value + 1);
+          }}
+          onCancel={() => {
+            if (signatureFromRef.current !== "phone") return;
+            signatureFromRef.current = "";
+            setSignatureFrom("");
+            setSignature(null);
+            clearPhonePreview();
+            setPadKey((value) => value + 1);
+          }}
+        />
       </div>
       <WizardFooter sticky>
         <Button type="button" variant="outline" onClick={goBack}>

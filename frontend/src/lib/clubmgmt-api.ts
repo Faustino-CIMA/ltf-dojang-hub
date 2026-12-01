@@ -1434,6 +1434,28 @@ export function submitSignatureHandoff(token: string, signature: Blob) {
   );
 }
 
+export function createSignatureHandoff(joinToken: string, proof: string, firstName: string) {
+  return apiRequest<{ token: string; expires_at: string }>(
+    `/api/club-management/onboarding/public/${encodeURIComponent(joinToken)}/signature-handoff/`,
+    { method: "POST", body: JSON.stringify({ proof, first_name: firstName }) },
+  );
+}
+
+export function pollSignatureHandoff(joinToken: string, handoff: string, proof: string) {
+  const query = new URLSearchParams({ proof });
+  return apiRequest<{ status: string; signature?: string }>(
+    `/api/club-management/onboarding/public/${encodeURIComponent(joinToken)}/signature-handoff/${encodeURIComponent(handoff)}/?${query.toString()}`,
+  );
+}
+
+export function cancelSignatureHandoff(joinToken: string, handoff: string, proof: string) {
+  const query = new URLSearchParams({ proof });
+  return apiRequest<{ status: string }>(
+    `/api/club-management/onboarding/public/${encodeURIComponent(joinToken)}/signature-handoff/${encodeURIComponent(handoff)}/?${query.toString()}`,
+    { method: "DELETE" },
+  );
+}
+
 export function getJoinOverview(token: string) {
   return apiRequest<JoinOverview>(`/api/club-management/onboarding/public/${encodeURIComponent(token)}/`);
 }

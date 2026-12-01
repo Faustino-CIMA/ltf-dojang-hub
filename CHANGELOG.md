@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** On a computer, the join form can show a code beside the signature box. A phone can sign, and the drawing appears on the computer. A phone or a tablet does not show that code.
 - **Members:** A phone can open a join signing link, see the club, the first name, and the rules sentence, draw a signature, and go back to the computer. The code on the computer is not on this page.
 - **Members:** A computer can ask for a short-lived signing code for the join form. The phone can leave a drawing, and the computer can collect it once. The drawing is encrypted and then deleted. The page that shows the code is not in this step.
 - **Members:** A spec describes a QR hand-off so an adult can sign the join form on a phone and then continue on the computer. No app change in this step.
