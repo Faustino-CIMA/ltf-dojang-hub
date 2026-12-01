@@ -1,9 +1,12 @@
 "use client";
 
+import { ArrowLeft, ArrowRight, Send } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { LuAddressFields, type AddressValue } from "@/components/clubmgmt/lu-address-fields";
+import { ImportSuccessConfetti } from "@/components/import/import-success-confetti";
+import { WizardFooter, WizardStepPills } from "@/components/import/wizard-chrome";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -72,6 +75,9 @@ const RELATIONS = [
 
 type Contact = { lastName: string; firstName: string; relation: string; phone: string };
 type Requirement = "hidden" | "optional" | "required";
+type JoinStep = "about" | "address" | "health" | "rules" | "review" | "done";
+
+const JOIN_STEPS: JoinStep[] = ["about", "address", "health", "rules", "review"];
 
 function questionLabel(question: JoinHealthQuestion, locale: string) {
   if (locale === "fr") return question.label_fr;
@@ -185,6 +191,7 @@ export function AdultJoinForm({
   photoRequirement,
   medicoRequirement,
   healthQuestions = [],
+  onLeave,
 }: {
   token: string;
   proof: string;
@@ -194,10 +201,12 @@ export function AdultJoinForm({
   photoRequirement: Requirement;
   medicoRequirement: Requirement;
   healthQuestions?: JoinHealthQuestion[];
+  onLeave: () => void;
 }) {
   const t = useTranslations("Join");
+  const common = useTranslations("Common");
   const locale = useLocale();
-  const [path, setPath] = useState<"" | "adult" | "child">("");
+  const [step, setStep] = useState<JoinStep>("about");
   const [lastName, setLastName] = useState("");
   const [firstName, setFirstName] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -222,10 +231,9 @@ export function AdultJoinForm({
   const [medico, setMedico] = useState<File | null>(null);
   const [padKey, setPadKey] = useState(0);
   const [notice, setNotice] = useState("");
-  const [stored, setStored] = useState(false);
   const [busy, setBusy] = useState(false);
   const countries = nationalityOptions(locale);
-  const current = path === "adult" ? "details" : "who";
+  const stepIndex = JOIN_STEPS.indexOf(step === "done" ? "review" : step);
 
   function explain(error: unknown) {
     const detail = error instanceof Error ? error.message : "";
@@ -235,14 +243,13 @@ export function AdultJoinForm({
     return t("form_failed");
   }
 
-  function clientError() {
+  function aboutError() {
     if (!lastName.trim() || !firstName.trim()) return t("name_required");
     if (!birthDate) return t("dob_invalid");
     if (sex !== "M" && sex !== "F") return t("sex_invalid");
     if (!nationality) return t("nationality_invalid");
     if (!ssnCountry) return t("ssn_country");
     if (!ssn.trim()) return t("ssn_invalid");
-    if (!address.postal_code || !address.locality || !address.street || !address.house_number) return t("address_required");
     if (!phoneHome.trim() && !phoneMobile.trim()) return t("phone_required");
     for (const contact of contacts) {
       const started = contact.lastName || contact.firstName || contact.relation || contact.phone;
@@ -250,9 +257,22 @@ export function AdultJoinForm({
         return t("contact_invalid");
       }
     }
+    return "";
+  }
+
+  function addressError() {
+    if (!address.postal_code || !address.locality || !address.street || !address.house_number) return t("address_required");
+    return "";
+  }
+
+  function healthError() {
     const otherTicked = healthCodes.includes("other");
     if (otherTicked && !summary.trim()) return t("summary_required");
     if ((healthNone || healthCodes.length > 0 || summary.trim()) && !healthConsent) return t("health_consent");
+    return "";
+  }
+
+  function rulesError() {
     if (photoRequirement === "required" && !photo) return t("photo_required");
     if (medicoRequirement === "required" && !medico) return t("medico_required");
     if (rulesVersion == null) return t("rules_missing");
@@ -262,95 +282,115 @@ export function AdultJoinForm({
     return "";
   }
 
+  function stepError(which: JoinStep) {
+    if (which === "about") return aboutError();
+    if (which === "address") return addressError();
+    if (which === "health") return healthError();
+    if (which === "rules") return rulesError();
+    return "";
+  }
+
   function updateContact(index: number, patch: Partial<Contact>) {
     setContacts((currentContacts) => currentContacts.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
   }
 
-  return (
-    <section className="space-y-6 border-t border-border pt-4">
-      <ol className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-        {(
-          [
-            ["club", "progressClub"],
-            ["who", "progressWho"],
-            ["details", "progressDetails"],
-            ["sign", "progressSign"],
-          ] as const
-        ).map(([id, key]) => (
-          <li key={id} aria-current={id === current ? "step" : undefined} className={id === current ? "font-semibold text-foreground" : "text-muted"}>
-            {t(key)}
-          </li>
-        ))}
-      </ol>
+  function goNext() {
+    const problem = stepError(step);
+    if (problem) {
+      setNotice(problem);
+      return;
+    }
+    setNotice("");
+    const next = JOIN_STEPS[stepIndex + 1];
+    if (next) setStep(next);
+  }
 
-      <div className="space-y-3">
-        <h2 className="text-sm font-semibold text-foreground">{t("whoTitle")}</h2>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button type="button" variant={path === "adult" ? "default" : "outline"} aria-pressed={path === "adult"} onClick={() => setPath("adult")}>
-            {t("adultChoice")}
-          </Button>
-          <Button type="button" variant={path === "child" ? "default" : "outline"} aria-pressed={path === "child"} onClick={() => setPath("child")}>
-            {t("childChoice")}
-          </Button>
+  function goBack() {
+    setNotice("");
+    if (stepIndex <= 0) {
+      onLeave();
+      return;
+    }
+    const previous = JOIN_STEPS[stepIndex - 1];
+    if (previous) setStep(previous);
+  }
+
+  function sendApplication() {
+    const problem = rulesError() || healthError() || addressError() || aboutError();
+    if (problem) {
+      setNotice(problem);
+      return;
+    }
+    const body = new FormData();
+    body.set("proof", proof);
+    body.set("last_name", lastName);
+    body.set("first_name", firstName);
+    body.set("date_of_birth", birthDate);
+    body.set("sex", sex);
+    body.set("nationality", nationality);
+    body.set("ssn_country", ssnCountry);
+    body.set("social_security_number", ssn);
+    body.set("address", JSON.stringify(address));
+    body.set("phone_home", phoneHome);
+    body.set("phone_mobile", phoneMobile);
+    body.set(
+      "emergency",
+      JSON.stringify(
+        contacts
+          .filter((contact) => contact.lastName || contact.firstName || contact.relation || contact.phone)
+          .map((contact) => ({
+            last_name: contact.lastName,
+            first_name: contact.firstName,
+            relation: contact.relation,
+            phone: contact.phone,
+          })),
+      ),
+    );
+    body.set("publication", JSON.stringify(publication));
+    body.set("health_none", healthNone ? "true" : "false");
+    body.set("health_codes", JSON.stringify(healthCodes));
+    body.set("medical_summary", healthCodes.includes("other") ? summary : "");
+    body.set("health_consent", healthConsent ? "true" : "false");
+    body.set("rules_accepted", rulesAccepted ? "true" : "false");
+    body.set("signer_name", signerName);
+    if (signature) body.set("signature", signature, "signature.png");
+    if (photo) body.set("photo", photo);
+    if (medico) body.set("medico", medico);
+    setBusy(true);
+    setNotice("");
+    void submitAdultJoin(token, body)
+      .then(() => setStep("done"))
+      .catch((error: unknown) => setNotice(explain(error)))
+      .finally(() => setBusy(false));
+  }
+
+  const pills = [
+    { id: "about", label: t("wizardAbout") },
+    { id: "address", label: t("wizardAddress") },
+    { id: "health", label: t("wizardHealth") },
+    { id: "rules", label: t("wizardRules") },
+    { id: "review", label: t("wizardReview") },
+  ];
+
+  if (step === "done") {
+    return (
+      <section className="space-y-4">
+        <ImportSuccessConfetti active />
+        <div className="wizard-step-in space-y-3 rounded-[var(--radius-card)] border border-border bg-card p-4">
+          <h2 className="text-lg font-semibold text-foreground">{t("wizardWelcome", { club: clubName })}</h2>
+          <p className="text-sm text-foreground">{t("wizardWelcomeBody")}</p>
         </div>
-        {path === "child" ? <p className="text-sm text-foreground">{t("childLater")}</p> : null}
-      </div>
+      </section>
+    );
+  }
 
-      {path === "adult" ? (
-        <form
-          className="space-y-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const problem = clientError();
-            if (problem) {
-              setNotice(problem);
-              return;
-            }
-            const body = new FormData();
-            body.set("proof", proof);
-            body.set("last_name", lastName);
-            body.set("first_name", firstName);
-            body.set("date_of_birth", birthDate);
-            body.set("sex", sex);
-            body.set("nationality", nationality);
-            body.set("ssn_country", ssnCountry);
-            body.set("social_security_number", ssn);
-            body.set("address", JSON.stringify(address));
-            body.set("phone_home", phoneHome);
-            body.set("phone_mobile", phoneMobile);
-            body.set(
-              "emergency",
-              JSON.stringify(
-                contacts
-                  .filter((contact) => contact.lastName || contact.firstName || contact.relation || contact.phone)
-                  .map((contact) => ({
-                    last_name: contact.lastName,
-                    first_name: contact.firstName,
-                    relation: contact.relation,
-                    phone: contact.phone,
-                  })),
-              ),
-            );
-            body.set("publication", JSON.stringify(publication));
-            body.set("health_none", healthNone ? "true" : "false");
-            body.set("health_codes", JSON.stringify(healthCodes));
-            body.set("medical_summary", healthCodes.includes("other") ? summary : "");
-            body.set("health_consent", healthConsent ? "true" : "false");
-            body.set("rules_accepted", rulesAccepted ? "true" : "false");
-            body.set("signer_name", signerName);
-            if (signature) body.set("signature", signature, "signature.png");
-            if (photo) body.set("photo", photo);
-            if (medico) body.set("medico", medico);
-            setBusy(true);
-            setNotice("");
-            void submitAdultJoin(token, body)
-              .then(() => setStored(true))
-              .catch((error: unknown) => setNotice(explain(error)))
-              .finally(() => setBusy(false));
-          }}
-        >
+  return (
+    <section className="min-w-0 space-y-3">
+      <WizardStepPills steps={pills} currentId={step} />
+      <div key={step} className="wizard-step-in min-w-0 space-y-4 overflow-x-hidden rounded-[var(--radius-card)] border border-border bg-card p-3">
+        {step === "about" ? (
           <div className="space-y-3">
-            <h2 className="text-sm font-semibold text-foreground">{t("detailsTitle")}</h2>
+            <h2 className="text-lg font-semibold text-foreground">{t("wizardAbout")}</h2>
             <div className="space-y-2">
               <Label htmlFor="join-last-name">{t("lastName")}</Label>
               <Input id="join-last-name" autoComplete="family-name" value={lastName} onChange={(event) => setLastName(event.target.value)} />
@@ -396,7 +436,6 @@ export function AdultJoinForm({
               <Label htmlFor="join-ssn">{t("ssnNumber")}</Label>
               <Input id="join-ssn" autoComplete="off" value={ssn} onChange={(event) => setSsn(event.target.value)} />
             </div>
-            <LuAddressFields idPrefix="join-address" value={address} onChange={setAddress} lookupAddress={lookupAddress} />
             <div className="space-y-2">
               <Label htmlFor="join-email-fixed">{t("emailLabel")}</Label>
               <p id="join-email-fixed" className="text-sm font-medium text-foreground">
@@ -411,51 +450,55 @@ export function AdultJoinForm({
               <Label htmlFor="join-phone-mobile">{t("phoneMobile")}</Label>
               <Input id="join-phone-mobile" type="tel" autoComplete="tel" value={phoneMobile} onChange={(event) => setPhoneMobile(event.target.value)} />
             </div>
-          </div>
-
-          <div className="space-y-3">
-            <h2 className="text-sm font-semibold text-foreground">{t("emergencyTitle")}</h2>
-            <p className="text-sm text-muted">{t("emergencyPrimary")}</p>
-            {contacts.map((contact, index) => (
-              <div key={index} className="space-y-2 rounded-[var(--radius-card)] border border-border p-3">
-                <Label htmlFor={`join-contact-last-${index}`}>{t("contactLast")}</Label>
-                <Input id={`join-contact-last-${index}`} value={contact.lastName} onChange={(event) => updateContact(index, { lastName: event.target.value })} />
-                <Label htmlFor={`join-contact-first-${index}`}>{t("contactFirst")}</Label>
-                <Input id={`join-contact-first-${index}`} value={contact.firstName} onChange={(event) => updateContact(index, { firstName: event.target.value })} />
-                <Label htmlFor={`join-contact-relation-${index}`}>{t("contactRelation")}</Label>
-                <select
-                  id={`join-contact-relation-${index}`}
-                  className={fieldClass}
-                  value={contact.relation}
-                  onChange={(event) => updateContact(index, { relation: event.target.value })}
-                >
-                  <option value="">{t("relationChoose")}</option>
-                  {RELATIONS.map((relation) => (
-                    <option key={relation} value={relation}>
-                      {t(`relation_${relation}`)}
-                    </option>
-                  ))}
-                </select>
-                <Label htmlFor={`join-contact-phone-${index}`}>{t("contactPhone")}</Label>
-                <Input id={`join-contact-phone-${index}`} type="tel" value={contact.phone} onChange={(event) => updateContact(index, { phone: event.target.value })} />
-                <Button type="button" variant="outline" onClick={() => setContacts((currentContacts) => currentContacts.filter((_, rowIndex) => rowIndex !== index))}>
-                  {t("removeContact")}
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-foreground">{t("emergencyTitle")}</h3>
+              <p className="text-sm text-muted">{t("emergencyPrimary")}</p>
+              {contacts.map((contact, index) => (
+                <div key={index} className="space-y-2 rounded-[var(--radius-card)] border border-border p-3">
+                  <Label htmlFor={`join-contact-last-${index}`}>{t("contactLast")}</Label>
+                  <Input id={`join-contact-last-${index}`} value={contact.lastName} onChange={(event) => updateContact(index, { lastName: event.target.value })} />
+                  <Label htmlFor={`join-contact-first-${index}`}>{t("contactFirst")}</Label>
+                  <Input id={`join-contact-first-${index}`} value={contact.firstName} onChange={(event) => updateContact(index, { firstName: event.target.value })} />
+                  <Label htmlFor={`join-contact-relation-${index}`}>{t("contactRelation")}</Label>
+                  <select
+                    id={`join-contact-relation-${index}`}
+                    className={fieldClass}
+                    value={contact.relation}
+                    onChange={(event) => updateContact(index, { relation: event.target.value })}
+                  >
+                    <option value="">{t("relationChoose")}</option>
+                    {RELATIONS.map((relation) => (
+                      <option key={relation} value={relation}>
+                        {t(`relation_${relation}`)}
+                      </option>
+                    ))}
+                  </select>
+                  <Label htmlFor={`join-contact-phone-${index}`}>{t("contactPhone")}</Label>
+                  <Input id={`join-contact-phone-${index}`} type="tel" value={contact.phone} onChange={(event) => updateContact(index, { phone: event.target.value })} />
+                  <Button type="button" variant="outline" onClick={() => setContacts((currentContacts) => currentContacts.filter((_, rowIndex) => rowIndex !== index))}>
+                    {t("removeContact")}
+                  </Button>
+                </div>
+              ))}
+              {contacts.length < 3 ? (
+                <Button type="button" variant="outline" onClick={() => setContacts((currentContacts) => [...currentContacts, { lastName: "", firstName: "", relation: "", phone: "" }])}>
+                  {t("addContact")}
                 </Button>
-              </div>
-            ))}
-            {contacts.length < 3 ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setContacts((currentContacts) => [...currentContacts, { lastName: "", firstName: "", relation: "", phone: "" }])}
-              >
-                {t("addContact")}
-              </Button>
-            ) : null}
+              ) : null}
+            </div>
           </div>
+        ) : null}
 
+        {step === "address" ? (
           <div className="space-y-3">
-            <h2 className="text-sm font-semibold text-foreground">{t("healthTitle")}</h2>
+            <h2 className="text-lg font-semibold text-foreground">{t("wizardAddress")}</h2>
+            <LuAddressFields idPrefix="join-address" value={address} onChange={setAddress} lookupAddress={lookupAddress} />
+          </div>
+        ) : null}
+
+        {step === "health" ? (
+          <div className="space-y-3">
+            <h2 className="text-lg font-semibold text-foreground">{t("wizardHealth")}</h2>
             {healthQuestions.map((question) => (
               <label key={question.code} className="flex items-start gap-2 text-sm text-foreground">
                 <input
@@ -505,14 +548,15 @@ export function AdultJoinForm({
               </div>
             ) : null}
             <label className="flex items-start gap-2 text-sm text-foreground">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={healthConsent}
-                onChange={(event) => setHealthConsent(event.target.checked)}
-              />
+              <input type="checkbox" className="mt-1" checked={healthConsent} onChange={(event) => setHealthConsent(event.target.checked)} />
               <span>{t("healthConsent")}</span>
             </label>
+          </div>
+        ) : null}
+
+        {step === "rules" ? (
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold text-foreground">{t("wizardRules")}</h2>
             {medicoRequirement !== "hidden" ? (
               <div className="space-y-2">
                 <a className="text-sm text-link" href="https://sports.public.lu/fr/programs/medico-sportif.html">
@@ -522,44 +566,34 @@ export function AdultJoinForm({
                 <Input id="join-medico" type="file" accept="image/*,.pdf" onChange={(event) => setMedico(event.target.files?.[0] ?? null)} />
               </div>
             ) : null}
-          </div>
-
-          {photoRequirement !== "hidden" ? (
-            <div className="space-y-2">
-              <Label htmlFor="join-photo">{t("photoFile")}</Label>
-              <Input id="join-photo" type="file" accept="image/*" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} />
+            {photoRequirement !== "hidden" ? (
+              <div className="space-y-2">
+                <Label htmlFor="join-photo">{t("photoFile")}</Label>
+                <Input id="join-photo" type="file" accept="image/*" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} />
+              </div>
+            ) : null}
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-foreground">{t("publicationTitle")}</h3>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" onClick={() => setPublication(Object.fromEntries(CHANNELS.map(([field]) => [field, true])))}>
+                  {t("publicationSelectAll")}
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setPublication({})}>
+                  {t("publicationClear")}
+                </Button>
+              </div>
+              {CHANNELS.map(([field, key]) => (
+                <label key={field} className="flex items-start gap-2 text-sm text-foreground">
+                  <input
+                    type="checkbox"
+                    className="mt-1"
+                    checked={Boolean(publication[field])}
+                    onChange={(event) => setPublication((currentPublication) => ({ ...currentPublication, [field]: event.target.checked }))}
+                  />
+                  <span>{t(key)}</span>
+                </label>
+              ))}
             </div>
-          ) : null}
-
-          <div className="space-y-3">
-            <h2 className="text-sm font-semibold text-foreground">{t("publicationTitle")}</h2>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setPublication(Object.fromEntries(CHANNELS.map(([field]) => [field, true])))}
-              >
-                {t("publicationSelectAll")}
-              </Button>
-              <Button type="button" variant="outline" onClick={() => setPublication({})}>
-                {t("publicationClear")}
-              </Button>
-            </div>
-            {CHANNELS.map(([field, key]) => (
-              <label key={field} className="flex items-start gap-2 text-sm text-foreground">
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  checked={Boolean(publication[field])}
-                  onChange={(event) => setPublication((currentPublication) => ({ ...currentPublication, [field]: event.target.checked }))}
-                />
-                <span>{t(key)}</span>
-              </label>
-            ))}
-          </div>
-
-          <div className="space-y-3">
-            <h2 className="text-sm font-semibold text-foreground">{t("signatureTitle")}</h2>
             {rulesVersion == null ? (
               <p className="text-sm text-foreground">{t("rules_missing")}</p>
             ) : (
@@ -568,31 +602,82 @@ export function AdultJoinForm({
                 <span>{t("rulesAccept", { club: clubName, version: rulesVersion })}</span>
               </label>
             )}
-            <p className="text-sm text-muted">{t("signerHint")}</p>
-            <SignaturePad key={padKey} onChange={setSignature} />
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setSignature(null);
-                setPadKey((value) => value + 1);
-              }}
-            >
-              {t("clearSignature")}
-            </Button>
-            <div className="space-y-2">
-              <Label htmlFor="join-signer">{t("signerName")}</Label>
-              <Input id="join-signer" autoComplete="name" value={signerName} onChange={(event) => setSignerName(event.target.value)} />
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-foreground">{t("signatureTitle")}</h3>
+              <p className="text-sm text-muted">{t("signerHint")}</p>
+              <SignaturePad key={padKey} onChange={setSignature} />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setSignature(null);
+                  setPadKey((value) => value + 1);
+                }}
+              >
+                {t("clearSignature")}
+              </Button>
+              <div className="space-y-2">
+                <Label htmlFor="join-signer">{t("signerName")}</Label>
+                <Input id="join-signer" autoComplete="name" value={signerName} onChange={(event) => setSignerName(event.target.value)} />
+              </div>
             </div>
           </div>
+        ) : null}
 
-          {notice ? <p className="text-sm text-destructive">{notice}</p> : null}
-          {stored ? <p className="text-sm text-foreground">{t("application_stored")}</p> : null}
-          <Button type="submit" disabled={busy || stored}>
+        {step === "review" ? (
+          <div className="space-y-3 text-sm text-foreground">
+            <h2 className="text-lg font-semibold">{t("wizardReview")}</h2>
+            <p>
+              <span className="text-muted">{t("reviewName")}: </span>
+              {lastName} {firstName}
+            </p>
+            <p>
+              <span className="text-muted">{t("reviewBirth")}: </span>
+              {birthDate ? formatDisplayDate(birthDate) : ""}
+            </p>
+            <p>
+              <span className="text-muted">{t("wizardSsnHidden")}: </span>
+              {ssn.trim() ? "•••••••••••••" : ""}
+            </p>
+            <p>
+              <span className="text-muted">{t("reviewPhone")}: </span>
+              {[phoneMobile, phoneHome].filter(Boolean).join(", ")}
+            </p>
+            <p>
+              <span className="text-muted">{t("reviewAddress")}: </span>
+              {[address.house_number, address.street, address.postal_code, address.locality].filter(Boolean).join(", ")}
+            </p>
+            <p>
+              <span className="text-muted">{t("reviewHealth")}: </span>
+              {healthNone
+                ? t("healthNone")
+                : healthCodes.map((code) => questionLabel(healthQuestions.find((question) => question.code === code) ?? { code, allows_note: false, label_en: code, label_fr: code, label_de: code, label_lb: code }, locale)).join(", ") || t("reviewNoAnswer")}
+            </p>
+            <p>
+              <span className="text-muted">{t("reviewRules")}: </span>
+              {rulesAccepted ? t("reviewYes") : t("reviewNoAnswer")}
+            </p>
+          </div>
+        ) : null}
+        {notice ? <p className="text-sm text-destructive">{notice}</p> : null}
+      </div>
+      <WizardFooter sticky>
+        <Button type="button" variant="outline" onClick={goBack}>
+          <ArrowLeft aria-hidden />
+          {step === "about" ? t("wizardLeave") : common("paginationPrevious")}
+        </Button>
+        {step === "review" ? (
+          <Button type="button" variant="primary" onClick={sendApplication} disabled={busy}>
+            <Send aria-hidden />
             {t("submitApplication")}
           </Button>
-        </form>
-      ) : null}
+        ) : (
+          <Button type="button" variant="primary" onClick={goNext}>
+            {common("paginationNext")}
+            <ArrowRight aria-hidden />
+          </Button>
+        )}
+      </WizardFooter>
     </section>
   );
 }

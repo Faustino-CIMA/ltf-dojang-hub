@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ImportSuccessConfetti } from "@/components/import/import-success-confetti";
-import { ImportStatusBadge, WizardStepPills } from "@/components/import/wizard-chrome";
+import { ImportStatusBadge, WizardFooter, WizardStepPills } from "@/components/import/wizard-chrome";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -2320,8 +2320,7 @@ export function ImportWizardPage({
         </aside>
       </div>
 
-      <section className="rounded-[var(--radius-card)] bg-card p-4 border border-border" data-wizard-nav>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <WizardFooter>
           <div className="flex flex-wrap gap-2">
             {showListButton ? (
               <Button variant="outline" asChild>
@@ -2355,8 +2354,7 @@ export function ImportWizardPage({
           >
             {isLoading ? t("loadingAction") : primaryLabel}
           </Button>
-        </div>
-      </section>
+      </WizardFooter>
     </div>
   );
 }

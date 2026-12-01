@@ -483,14 +483,17 @@ test("an adult join in English and French stops when the signature is missing", 
   await page.getByLabel("Nationality").selectOption("LU");
   await page.getByLabel("Social security country").selectOption("LU");
   await page.getByLabel("Social security number").fill("1893120105732");
+  await page.getByLabel("Mobile").fill("621000000");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByLabel("Postal code").fill("1234");
   await page.getByLabel("City / locality").fill("Exampleville");
   await page.getByLabel("Street").fill("Rue des Exemples");
   await page.getByLabel("House number").fill("12");
-  await page.getByLabel("Mobile").fill("621000000");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("checkbox", { name: /Règlement d'ordre intérieur du Example Club/ }).check();
   await page.getByLabel("Type your name, last name then first name").fill("KELLER Lea");
-  await page.getByRole("button", { name: "Send the application" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("Draw your signature before sending.")).toBeVisible();
 });
 

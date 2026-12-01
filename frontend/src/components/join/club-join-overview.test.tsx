@@ -4,6 +4,7 @@ import { ClubJoinOverview } from "./club-join-overview";
 
 const getJoinOverview = jest.fn();
 const requestJoinCode = jest.fn();
+const confirmJoinCode = jest.fn();
 
 jest.mock("next-intl", () => ({
   useTranslations: () => (key: string, values?: Record<string, string | number>) =>
@@ -19,7 +20,7 @@ jest.mock("next/navigation", () => ({
 jest.mock("@/lib/clubmgmt-api", () => ({
   getJoinOverview: (...args: unknown[]) => getJoinOverview(...args),
   requestJoinCode: (...args: unknown[]) => requestJoinCode(...args),
-  confirmJoinCode: jest.fn(),
+  confirmJoinCode: (...args: unknown[]) => confirmJoinCode(...args),
   confirmJoinInvite: jest.fn(),
 }));
 
@@ -61,8 +62,10 @@ describe("ClubJoinOverview", () => {
   beforeEach(() => {
     getJoinOverview.mockReset();
     requestJoinCode.mockReset();
+    confirmJoinCode.mockReset();
     getJoinOverview.mockResolvedValue(overview);
     requestJoinCode.mockResolvedValue({ detail: "code_sent" });
+    confirmJoinCode.mockResolvedValue({ detail: "code_ok", proof: "proof-1" });
   });
 
   it("shows the public club facts and not a member list", async () => {
@@ -90,5 +93,22 @@ describe("ClubJoinOverview", () => {
     const note = await screen.findByText("emailSent");
     expect(note).toHaveClass("text-foreground");
     expect(note).not.toHaveClass("text-destructive");
+  });
+
+  it("opens the adult wizard instead of leaving the form under the choice buttons", async () => {
+    render(<ClubJoinOverview token="join-token" />);
+    fireEvent.change(await screen.findByLabelText("emailLabel"), { target: { value: "lea.keller@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "emailSend" }));
+    fireEvent.change(await screen.findByLabelText("emailCode"), { target: { value: "482913" } });
+    fireEvent.click(screen.getByRole("button", { name: "emailCheck" }));
+    expect(await screen.findByRole("heading", { name: "whoTitle" })).toBeInTheDocument();
+    expect(screen.getByText("Adult · 180.00 EUR")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "adultChoice" }));
+    expect(screen.getByLabelText("lastName")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "whoTitle" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Adult · 180.00 EUR")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "wizardLeave" }));
+    expect(await screen.findByRole("heading", { name: "whoTitle" })).toBeInTheDocument();
+    expect(screen.getByText("Adult · 180.00 EUR")).toBeInTheDocument();
   });
 });

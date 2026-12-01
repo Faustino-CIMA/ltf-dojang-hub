@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** After “Myself, 18 or over”, the join form opens as a short wizard. When it is sent, the page welcomes the person to the club.
 - **Navigation:** On a phone, the header keeps the menu button. The club or role name shortens when the row is full. Mail, Help, and More stay on the row.
 - **Members:** On the public join form, a Luxembourg postcode offers street suggestions without a login. The health questions are Diabetes, Epilepsy, Asthma, Heart condition, Allergy, and Other. The short summary appears only when Other is ticked. No to every question still clears the others.
 - **Members:** An adult can fill the join form, draw a signature, and send it. The application is stored for a club admin. The social security number, health answers, summary, médico file, and signature stay encrypted. A child form, the signed PDF, and approve or reject are not in this step.
