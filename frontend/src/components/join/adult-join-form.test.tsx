@@ -126,6 +126,7 @@ describe("adult join form", () => {
     lookupJoinAddress.mockReset();
     lookupJoinAddress.mockResolvedValue({ postal_code: "1234", localities: ["Exampleville"], streets: ["Rue des Exemples"], houses: [] });
     setMotion(false);
+    HTMLCanvasElement.prototype.getContext = jest.fn(() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
   });
 
   it("opens a wizard and blocks Next until the step is valid", async () => {
