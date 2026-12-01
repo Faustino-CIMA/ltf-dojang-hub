@@ -1410,6 +1410,30 @@ export function submitAdultJoin(token: string, body: FormData) {
   );
 }
 
+export type SignatureHandoffPage = {
+  club_name: string;
+  first_name: string;
+  rules_sentence: string;
+  expires_at: string;
+  status: string;
+};
+
+export function getSignatureHandoff(token: string, locale: string) {
+  const query = new URLSearchParams({ locale });
+  return apiRequest<SignatureHandoffPage>(
+    `/api/club-management/onboarding/signature-handoff/${encodeURIComponent(token)}/?${query.toString()}`,
+  );
+}
+
+export function submitSignatureHandoff(token: string, signature: Blob) {
+  const body = new FormData();
+  body.set("signature", signature, "signature.png");
+  return apiRequest<{ detail: string }>(
+    `/api/club-management/onboarding/signature-handoff/${encodeURIComponent(token)}/`,
+    { method: "POST", body },
+  );
+}
+
 export function getJoinOverview(token: string) {
   return apiRequest<JoinOverview>(`/api/club-management/onboarding/public/${encodeURIComponent(token)}/`);
 }
