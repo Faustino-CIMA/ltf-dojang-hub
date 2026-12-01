@@ -184,7 +184,7 @@ A nightly job does the expiry. It is safe to run twice.
 
 Simple electronic signature, in the eIDAS sense of a drawn signature plus the signer's name and the statements they ticked. Not a qualified certificate, and not a new signature product.
 
-The pad is an HTML canvas. Touch and mouse. No new npm package.
+The pad is an HTML canvas. Touch and mouse. No new npm package. Signing that pad with a mouse is covered in [Phone signature hand-off](join-signature-handoff.md).
 
 The person must:
 
