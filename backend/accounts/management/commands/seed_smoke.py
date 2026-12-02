@@ -115,12 +115,14 @@ class Command(BaseCommand):
             created_by=admin,
         )
         join_code = "482913"
-        JoinEmailCode.objects.create(
-            club=club,
-            email="lea.keller@example.test",
-            code_hash=hashlib.sha256(join_code.encode("utf-8")).hexdigest(),
-            expires_at=timezone.now() + timedelta(hours=2),
-        )
+        refresh_code = "591024"
+        for code in (join_code, refresh_code):
+            JoinEmailCode.objects.create(
+                club=club,
+                email="lea.keller@example.test",
+                code_hash=hashlib.sha256(code.encode("utf-8")).hexdigest(),
+                expires_at=timezone.now() + timedelta(hours=2),
+            )
         lines = {
             "SMOKE_CLUB_ID": club.id,
             "SMOKE_OPEN_ID": open_member.id,
@@ -133,6 +135,7 @@ class Command(BaseCommand):
             "SMOKE_TOTP_SECRET": SMOKE_TOTP_SECRET,
             "SMOKE_JOIN_TOKEN": join_settings.link_token,
             "SMOKE_JOIN_CODE": join_code,
+            "SMOKE_JOIN_REFRESH_CODE": refresh_code,
             "SMOKE_JOIN_EMAIL": "lea.keller@example.test",
         }
         if options["env"]:
