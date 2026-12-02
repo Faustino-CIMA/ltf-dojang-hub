@@ -93,7 +93,6 @@ export function ClubJoinOverview({ token }: { token: string }) {
           email={overview.bound_email || email}
           clubName={overview.name}
           rulesVersion={overview.rules?.version ?? null}
-          photoRequirement={overview.photo_requirement ?? "optional"}
           medicoRequirement={overview.medico_requirement ?? "optional"}
           healthQuestions={overview.health_questions ?? []}
           onLeave={() => setAdultOpen(false)}

@@ -156,6 +156,26 @@ class AdultJoinTests(TestCase):
         self.assertEqual(again.status_code, 403)
         self.assertEqual(again.data["detail"], "email_unverified")
 
+    def test_a_photo_is_neither_required_nor_stored(self):
+        self.settings.photo_requirement = ClubOnboardingSettings.Requirement.REQUIRED
+        self.settings.save(update_fields=["photo_requirement"])
+        missing = self._post()
+        self.assertEqual(missing.status_code, 201, missing.data)
+        stored = OnboardingSubmission.objects.get()
+        self.assertFalse(stored.photo_file)
+        self.assertEqual(stored.application["first_name"], "Lea")
+        JoinEmailProof.objects.filter(club=self.club).update(used_at=None)
+        data = self._payload()
+        data["signature"] = SimpleUploadedFile("signature.png", _png(True), content_type="image/png")
+        data["photo"] = SimpleUploadedFile("face.png", _png(True), content_type="image/png")
+        sent = self.client.post(
+            f"/api/club-management/onboarding/public/{self.settings.link_token}/adult/",
+            data,
+            format="multipart",
+        )
+        self.assertEqual(sent.status_code, 201, sent.data)
+        self.assertFalse(OnboardingSubmission.objects.exclude(pk=stored.pk).get().photo_file)
+
     def test_under_18_is_refused(self):
         response = self._post(date_of_birth="2010-01-01")
         self.assertEqual(response.status_code, 400)

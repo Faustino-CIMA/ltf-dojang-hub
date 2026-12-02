@@ -79,7 +79,6 @@ export function ClubOnboardingSettings({
         public_link_enabled: settings.public_link_enabled,
         invites_enabled: settings.invites_enabled,
         equipment_note: settings.equipment_note,
-        photo_requirement: settings.photo_requirement,
         medico_requirement: settings.medico_requirement,
       }, locale);
       setSettings(saved);
@@ -259,13 +258,6 @@ export function ClubOnboardingSettings({
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <RequirementField
-          id="onboarding-photo"
-          label={t("onboardingPhoto")}
-          value={settings.photo_requirement}
-          onChange={(photo_requirement) => setSettings((current) => ({ ...current, photo_requirement }))}
-          requirementLabel={requirementLabel}
-        />
         <RequirementField
           id="onboarding-medico"
           label={t("onboardingMedico")}

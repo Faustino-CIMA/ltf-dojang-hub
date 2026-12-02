@@ -71,7 +71,7 @@ describe("ClubOnboardingSettings", () => {
     await waitFor(() => expect(saveClubOnboarding).toHaveBeenCalledWith(4, expect.objectContaining({
       public_link_enabled: true,
       equipment_note: "White dobok",
-      photo_requirement: "optional",
+      medico_requirement: "optional",
     }), "en"));
     expect(onSuccess).toHaveBeenCalledWith("onboardingSettingsSaved");
   });

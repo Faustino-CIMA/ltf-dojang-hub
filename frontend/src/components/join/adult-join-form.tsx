@@ -41,9 +41,7 @@ const ADULT_ERRORS = [
   "summary_required",
   "summary_refused",
   "rate_address",
-  "photo_required",
   "medico_required",
-  "photo_invalid",
   "medico_invalid",
   "file_too_large",
   "fernet_missing",
@@ -108,7 +106,6 @@ export function AdultJoinForm({
   email,
   clubName,
   rulesVersion,
-  photoRequirement,
   medicoRequirement,
   healthQuestions = [],
   onLeave,
@@ -118,7 +115,6 @@ export function AdultJoinForm({
   email: string;
   clubName: string;
   rulesVersion: number | null;
-  photoRequirement: Requirement;
   medicoRequirement: Requirement;
   healthQuestions?: JoinHealthQuestion[];
   onLeave: () => void;
@@ -181,7 +177,6 @@ export function AdultJoinForm({
   function clearPhonePreview() {
     setPhonePreview("");
   }
-  const [photo, setPhoto] = useState<File | null>(null);
   const [medico, setMedico] = useState<File | null>(null);
   const [padKey, setPadKey] = useState(0);
   const [notice, setNotice] = useState("");
@@ -227,7 +222,6 @@ export function AdultJoinForm({
   }
 
   function rulesError() {
-    if (photoRequirement === "required" && !photo) return t("photo_required");
     if (medicoRequirement === "required" && !medico) return t("medico_required");
     if (rulesVersion == null) return t("rules_missing");
     if (!rulesAccepted) return t("rules_required");
@@ -308,7 +302,6 @@ export function AdultJoinForm({
     body.set("rules_accepted", rulesAccepted ? "true" : "false");
     body.set("signer_name", signerName);
     if (signature) body.set("signature", signature, "signature.png");
-    if (photo) body.set("photo", photo);
     if (medico) body.set("medico", medico);
     setBusy(true);
     setNotice("");
@@ -517,12 +510,6 @@ export function AdultJoinForm({
                 </a>
                 <Label htmlFor="join-medico">{t("medicoFile")}</Label>
                 <JoinFileField id="join-medico" accept="image/*,.pdf" file={medico} onChange={setMedico} />
-              </div>
-            ) : null}
-            {photoRequirement !== "hidden" ? (
-              <div className="space-y-2">
-                <Label htmlFor="join-photo">{t("photoFile")}</Label>
-                <JoinFileField id="join-photo" accept="image/*" file={photo} onChange={setPhoto} />
               </div>
             ) : null}
             <div className="space-y-3">
