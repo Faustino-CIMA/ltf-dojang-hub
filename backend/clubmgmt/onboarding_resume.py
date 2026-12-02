@@ -12,6 +12,7 @@ from .onboarding_invite import invite_state
 from .onboarding_models import JoinDeviceSession, JoinEmailProof, JoinInvite
 
 COOKIE = "ltf_join"
+# The browser sends this word instead of the email proof after a refresh.
 RESUME_PLACEHOLDER = "cookie"
 
 
