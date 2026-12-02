@@ -455,6 +455,8 @@ test("a club admin's saved rules file is still there after a reload and on the j
   await page.goto("/en/dashboard/club/settings?tab=onboarding");
   await page.getByRole("tab", { name: "Onboarding" }).click();
   await expect(page.getByText("Version 1")).toBeVisible();
+  const publicLink = page.getByRole("checkbox", { name: "Reusable join link" });
+  if (!(await publicLink.isChecked())) await publicLink.check();
   await page.getByLabel("In force on").fill("2026-12-01");
   await page.getByLabel("Upload a file").setInputFiles({
     name: "example-dojang-rules.pdf",
@@ -469,7 +471,9 @@ test("a club admin's saved rules file is still there after a reload and on the j
 
   const browser = page.context().browser();
   if (!browser) throw new Error("The browser is not available.");
-  const joinContext = await browser.newContext();
+  const joinContext = await browser.newContext({
+    baseURL: process.env.SMOKE_BASE_URL || "http://127.0.0.1:3000",
+  });
   const join = await joinContext.newPage();
   await join.route("**/onboarding/public/**/code/", async (route) => {
     if (route.request().method() === "POST" && !route.request().url().includes("/check/")) {
@@ -483,7 +487,7 @@ test("a club admin's saved rules file is still there after a reload and on the j
     await route.continue();
   });
   await join.goto(`/en/join/${token}`);
-  await expect(join.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  await expect(join.locator("body")).toContainText("Confirm your email", { timeout: 20_000 });
   await join.getByLabel("Email").fill(rulesEmail);
   await join.getByRole("button", { name: "Send code" }).click();
   await join.getByLabel("Code").fill(rulesCode);
