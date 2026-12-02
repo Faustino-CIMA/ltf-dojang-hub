@@ -467,6 +467,12 @@ test("a club admin's saved rules file is still there after a reload and on the j
   await page.reload();
   await expect(page.getByRole("button", { name: "example-dojang-rules.pdf" })).toBeVisible();
   await expect(page.getByText("Current")).toBeVisible();
+  const publicLink = page.getByRole("checkbox", { name: "Reusable join link" });
+  if (!(await publicLink.isChecked())) {
+    await publicLink.check();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Onboarding settings saved.")).toBeVisible();
+  }
 
   const joinUrl = await page.locator("#onboarding-join-url").first().inputValue();
   const browser = page.context().browser();
@@ -474,7 +480,11 @@ test("a club admin's saved rules file is still there after a reload and on the j
   const joinContext = await browser.newContext();
   const join = await joinContext.newPage();
   await join.goto(joinUrl);
-  await expect(join.locator("body"), joinUrl).toContainText("Confirm your email", { timeout: 20_000 });
+  const raw = new URL(joinUrl).pathname.split("/join/")[1];
+  const probe = await join.request.get(`http://127.0.0.1:8000/api/club-management/onboarding/public/${raw}/`);
+  const probeBody = await probe.text();
+  expect(probe.status(), probeBody).toBe(200);
+  await expect(join.locator("body"), probeBody).toContainText("Confirm your email", { timeout: 20_000 });
   await join.route("**/onboarding/public/**/code/", async (route) => {
     if (route.request().method() === "POST" && !route.request().url().includes("/check/")) {
       await route.fulfill({
