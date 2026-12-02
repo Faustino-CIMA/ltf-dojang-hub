@@ -453,6 +453,7 @@ test("a club admin's saved rules file is still there after a reload and on the j
   await signIn(page, process.env.SMOKE_USERNAME || "smoke-club");
   await page.goto("/en/dashboard/club/settings?tab=onboarding");
   await page.getByRole("tab", { name: "Onboarding" }).click();
+  await expect(page.getByText("Version 1")).toBeVisible();
   await page.getByLabel("In force on").fill("2026-12-01");
   await page.getByLabel("Upload a file").setInputFiles({
     name: "example-dojang-rules.pdf",
