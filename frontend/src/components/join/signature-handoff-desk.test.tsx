@@ -55,7 +55,6 @@ function renderForm() {
       email="lea.keller@example.test"
       clubName="Example Dojang"
       rulesVersion={2}
-      photoRequirement="hidden"
       medicoRequirement="hidden"
       onLeave={jest.fn()}
     />,

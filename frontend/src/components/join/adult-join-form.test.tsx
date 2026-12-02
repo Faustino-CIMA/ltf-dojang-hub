@@ -225,6 +225,7 @@ describe("adult join form", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "healthNone" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "healthConsent" }));
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.queryByLabelText("photoFile")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox", { name: "rulesAccept Example Dojang 2" }));
     fireEvent.change(screen.getByLabelText("signerName"), { target: { value: "Keller Lea" } });
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
@@ -234,6 +235,9 @@ describe("adult join form", () => {
     expect(screen.getByText("•".repeat(13))).toBeInTheDocument();
     expect(screen.queryByText("1893120105732")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "submitApplication" }));
+    await waitFor(() => expect(submitAdultJoin).toHaveBeenCalled());
+    const sent = submitAdultJoin.mock.calls[0][1] as FormData;
+    expect(sent.has("photo")).toBe(false);
     expect(await screen.findByRole("heading", { name: "wizardWelcome Example Dojang" })).toBeInTheDocument();
     expect(screen.getByText("wizardWelcomeBody")).toBeInTheDocument();
     await waitFor(() => expect(confetti).toHaveBeenCalled());

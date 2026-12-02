@@ -5,7 +5,6 @@ import io
 import json
 from datetime import date, datetime
 
-from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils import timezone
 from PIL import Image
@@ -320,9 +319,7 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
         raise JoinCodeError("signer_mismatch", 400)
     signature = _required_signature(request.FILES.get("signature"))
     settings = ClubOnboardingSettings.objects.filter(club=club).first()
-    photo_rule = settings.photo_requirement if settings else ClubOnboardingSettings.Requirement.OPTIONAL
     medico_rule = settings.medico_requirement if settings else ClubOnboardingSettings.Requirement.OPTIONAL
-    photo = _optional_file(request.FILES.get("photo"), photo_rule, "photo_required", "photo_invalid", _PHOTO_TYPES, _PHOTO_SUFFIXES)
     medico = _optional_file(
         request.FILES.get("medico"), medico_rule, "medico_required", "medico_invalid", _MEDICO_TYPES, _MEDICO_SUFFIXES
     )
@@ -363,8 +360,6 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
         row.store_signature(signature, "signature.png")
         if medico:
             row.store_medico(medico[0], f"medico{medico[1]}")
-        if photo:
-            row.photo_file.save(f"photo{photo[1]}", ContentFile(photo[0]), save=False)
         row.save()
         proof.used_at = timezone.now()
         proof.save(update_fields=["used_at"])

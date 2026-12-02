@@ -1303,7 +1303,7 @@ export function getClubOnboarding(clubId: number, locale = "en") {
 
 export function saveClubOnboarding(
   clubId: number,
-  payload: Omit<ClubOnboardingSettings, "rules" | "join_url">,
+  payload: Omit<ClubOnboardingSettings, "rules" | "join_url" | "photo_requirement">,
   locale = "en",
 ) {
   return apiRequest<ClubOnboardingSettings>(`/api/club-management/onboarding/?club=${clubId}&locale=${locale}`, {
