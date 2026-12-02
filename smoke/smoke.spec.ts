@@ -468,7 +468,7 @@ test("a club admin's saved rules file is still there after a reload and on the j
   await expect(page.getByRole("button", { name: "example-dojang-rules.pdf" })).toBeVisible();
   await expect(page.getByText("Current")).toBeVisible();
 
-  const joinUrl = await page.getByLabel("Join link").inputValue();
+  const joinUrl = await page.locator("#onboarding-join-url").first().inputValue();
   const browser = page.context().browser();
   if (!browser) throw new Error("The browser is not available.");
   const joinContext = await browser.newContext();
