@@ -192,6 +192,9 @@ def _public_club(request, token: str):
 class PublicOnboardingView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    # The page already limits visits. The shared anonymous cap was answering
+    # with a throttle and the screen said the club had not opened the page.
+    throttle_classes = []
 
     def get(self, request, token: str):
         club, error = _public_club(request, token)
@@ -217,6 +220,7 @@ class PublicOnboardingRulesFileView(APIView):
 class PublicJoinCodeView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def post(self, request, token: str):
         club, error = _join_club(token)
@@ -234,6 +238,7 @@ class PublicJoinCodeView(APIView):
 class PublicJoinCodeCheckView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def post(self, request, token: str):
         club, error = _join_club(token)
