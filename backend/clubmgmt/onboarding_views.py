@@ -193,6 +193,8 @@ def _public_club(request, token: str):
 class PublicOnboardingView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    # These routes already have their own visit and code limits.
+    throttle_classes = []
 
     def get(self, request, token: str):
         club, error = _public_club(request, token)
@@ -204,6 +206,7 @@ class PublicOnboardingView(APIView):
 class PublicOnboardingRulesFileView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def get(self, request, token: str):
         club, error = _public_club(request, token)
@@ -218,6 +221,7 @@ class PublicOnboardingRulesFileView(APIView):
 class PublicJoinCodeView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def post(self, request, token: str):
         club, error = _join_club(token)
@@ -235,6 +239,7 @@ class PublicJoinCodeView(APIView):
 class PublicJoinCodeCheckView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def post(self, request, token: str):
         club, error = _join_club(token)
@@ -253,6 +258,7 @@ class PublicJoinCodeCheckView(APIView):
 class PublicJoinInviteConfirmView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def post(self, request, token: str):
         club, error = _join_club(token)
@@ -269,6 +275,7 @@ class PublicJoinInviteConfirmView(APIView):
 class PublicAdultJoinView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def post(self, request, token: str):
         try:
@@ -285,6 +292,7 @@ class PublicAdultJoinView(APIView):
 class PublicSignatureHandoffCreateView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def post(self, request, token: str):
         try:
@@ -304,6 +312,7 @@ class PublicSignatureHandoffCreateView(APIView):
 class PublicSignatureHandoffPhoneView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def get(self, request, handoff_token: str):
         try:
@@ -329,6 +338,7 @@ class PublicSignatureHandoffPhoneView(APIView):
 class PublicSignatureHandoffPollView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def get(self, request, token: str, handoff_token: str):
         try:
@@ -356,6 +366,7 @@ class PublicSignatureHandoffPollView(APIView):
 class PublicJoinAddressView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def get(self, request, token: str):
         try:
