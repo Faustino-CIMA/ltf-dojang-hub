@@ -65,7 +65,8 @@ describe("ClubOnboardingSettings", () => {
     saveClubOnboarding.mockResolvedValue({ ...loaded, public_link_enabled: true, equipment_note: "White dobok" });
     const onSuccess = jest.fn();
     render(<ClubOnboardingSettings clubId={4} onError={jest.fn()} onSuccess={onSuccess} />);
-    fireEvent.click(await screen.findByRole("checkbox", { name: "onboardingPublicLink" }));
+    await screen.findByText(/onboardingRulesVersion 2/);
+    fireEvent.click(screen.getByRole("checkbox", { name: "onboardingPublicLink" }));
     fireEvent.change(screen.getByLabelText("onboardingEquipment"), { target: { value: "White dobok" } });
     fireEvent.click(screen.getByRole("button", { name: "onboardingSave" }));
     await waitFor(() => expect(saveClubOnboarding).toHaveBeenCalledWith(4, expect.objectContaining({
@@ -88,8 +89,9 @@ describe("ClubOnboardingSettings", () => {
   it("asks for the date when a file is chosen", async () => {
     const onError = jest.fn();
     render(<ClubOnboardingSettings clubId={4} onError={onError} onSuccess={jest.fn()} />);
+    await screen.findByText(/onboardingRulesVersion 2/);
     const file = new File(["%PDF-1.4"], "example-dojang-rules.pdf", { type: "application/pdf" });
-    fireEvent.change(await screen.findByLabelText("onboardingRulesFile"), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText("onboardingRulesFile"), { target: { files: [file] } });
     fireEvent.click(screen.getByRole("button", { name: "onboardingSave" }));
     expect(onError).toHaveBeenCalledWith("onboardingRulesNeedDate");
     expect(addClubRulesVersion).not.toHaveBeenCalled();
@@ -114,8 +116,9 @@ describe("ClubOnboardingSettings", () => {
       .mockResolvedValue({ ...loaded, rules: [{ ...created }, { ...loaded.rules[0], is_current: false }] });
     const onSuccess = jest.fn();
     render(<ClubOnboardingSettings clubId={4} onError={jest.fn()} onSuccess={onSuccess} />);
+    await screen.findByText(/onboardingRulesVersion 2/);
     const file = new File(["%PDF-1.4"], "example-dojang-rules.pdf", { type: "application/pdf" });
-    fireEvent.change(await screen.findByLabelText("onboardingRulesFile"), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText("onboardingRulesFile"), { target: { files: [file] } });
     fireEvent.change(screen.getByLabelText(/onboardingRulesDate/), { target: { value: "2026-12-01" } });
     fireEvent.click(screen.getByRole("button", { name: "onboardingSave" }));
     await waitFor(() => expect(addClubRulesVersion).toHaveBeenCalledWith(4, "2026-12-01", { file }));

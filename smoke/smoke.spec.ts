@@ -455,15 +455,14 @@ test("a club admin's saved rules file is still there after a reload and on the j
   await page.goto("/en/dashboard/club/settings?tab=onboarding");
   await page.getByRole("tab", { name: "Onboarding" }).click();
   await expect(page.getByText("Version 1")).toBeVisible();
-  const publicLink = page.getByRole("checkbox", { name: "Reusable join link" });
-  if (!(await publicLink.isChecked())) await publicLink.check();
+  await expect(page.getByRole("checkbox", { name: "Reusable join link" })).toBeChecked();
   await page.getByLabel("In force on").fill("2026-12-01");
   await page.getByLabel("Upload a file").setInputFiles({
     name: "example-dojang-rules.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4 Example Dojang rules"),
   });
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Add version" }).click();
   await expect(page.getByText("Rules version saved.")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "example-dojang-rules.pdf" })).toBeVisible();

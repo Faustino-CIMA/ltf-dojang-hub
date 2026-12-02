@@ -49,6 +49,7 @@ export function ClubOnboardingSettings({
   const [rulesFile, setRulesFile] = useState<File | null>(null);
   const [rulesInputKey, setRulesInputKey] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [ready, setReady] = useState(false);
   const [invitesLive, setInvitesLive] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [copiedInvite, setCopiedInvite] = useState("");
@@ -60,6 +61,7 @@ export function ClubOnboardingSettings({
         if (!cancelled) {
           setSettings(row);
           setInvitesLive(row.invites_enabled);
+          setReady(true);
         }
       })
       .catch((error: unknown) => {
@@ -303,7 +305,7 @@ export function ClubOnboardingSettings({
         />
       </div>
 
-      <Button type="button" onClick={() => void saveSettings()} disabled={saving}>
+      <Button type="button" onClick={() => void saveSettings()} disabled={saving || !ready}>
         {t("onboardingSave")}
       </Button>
 
