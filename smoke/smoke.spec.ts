@@ -465,6 +465,10 @@ test("a club admin's saved rules file is still there after a reload and on the j
   await expect(page.getByRole("button", { name: "example-dojang-rules.pdf" })).toBeVisible();
   await expect(page.getByText("Current")).toBeVisible();
 
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
   await page.route("**/onboarding/public/**", async (route) => {
     const url = route.request().url().split("?")[0];
     const method = route.request().method();
