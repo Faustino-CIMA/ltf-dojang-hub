@@ -3,38 +3,54 @@
 import { useEffect, useRef } from "react";
 
 const PAD_CLASS =
-  "h-36 w-full touch-none rounded-[var(--radius-form)] border border-border bg-surface text-foreground";
+  "h-64 w-full cursor-crosshair touch-none rounded-[var(--radius-form)] border border-border bg-surface text-foreground md:h-80";
+
+function paintContext(canvas: HTMLCanvasElement) {
+  const rect = canvas.getBoundingClientRect();
+  const width = Math.round(rect.width);
+  const height = Math.round(rect.height);
+  if (width < 2 || height < 2) return null;
+  const scale = window.devicePixelRatio || 1;
+  const bitmapWidth = Math.floor(width * scale);
+  const bitmapHeight = Math.floor(height * scale);
+  if (canvas.width !== bitmapWidth || canvas.height !== bitmapHeight) {
+    canvas.width = bitmapWidth;
+    canvas.height = bitmapHeight;
+  }
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = getComputedStyle(canvas).color || "#111";
+  return ctx;
+}
 
 export function SignaturePad({
   onChange,
+  active = true,
   className = PAD_CLASS,
 }: {
   onChange: (blob: Blob | null) => void;
+  active?: boolean;
   className?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const moved = useRef(false);
-  const size = useRef({ width: 1, height: 1, scale: 1 });
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const scale = window.devicePixelRatio || 1;
-    const width = Math.max(1, rect.width);
-    const height = Math.max(1, rect.height);
-    size.current = { width, height, scale };
-    canvas.width = Math.floor(width * scale);
-    canvas.height = Math.floor(height * scale);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.lineWidth = 2;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = getComputedStyle(canvas).color;
-  }, []);
+    if (!canvas || !active) return;
+    const fit = () => {
+      paintContext(canvas);
+    };
+    fit();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    observer?.observe(canvas);
+    return () => observer?.disconnect();
+  }, [active]);
 
   function point(event: React.PointerEvent<HTMLCanvasElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -49,15 +65,32 @@ export function SignaturePad({
     canvas.toBlob((blob) => onChange(blob), "image/png");
   }
 
+  function finish(canvas: HTMLCanvasElement | null) {
+    if (!drawing.current) return;
+    drawing.current = false;
+    if (!canvas || !moved.current) {
+      onChange(null);
+      return;
+    }
+    publish(canvas);
+  }
+
   return (
     <canvas
       ref={canvasRef}
       className={className}
+      style={{ touchAction: "none" }}
       onPointerDown={(event) => {
         const canvas = canvasRef.current;
-        const ctx = canvas?.getContext("2d");
-        if (!canvas || !ctx) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
+        if (!canvas) return;
+        const ctx = paintContext(canvas);
+        if (!ctx) return;
+        event.preventDefault();
+        try {
+          canvas.setPointerCapture(event.pointerId);
+        } catch {
+          // Drawing still follows the pointer when capture is unavailable.
+        }
         drawing.current = true;
         moved.current = false;
         const next = point(event);
@@ -68,28 +101,15 @@ export function SignaturePad({
         if (!drawing.current) return;
         const canvas = canvasRef.current;
         const ctx = canvas?.getContext("2d");
-        if (!ctx) return;
+        if (!canvas || !ctx) return;
+        event.preventDefault();
         moved.current = true;
         const next = point(event);
         ctx.lineTo(next.x, next.y);
         ctx.stroke();
       }}
-      onPointerUp={() => {
-        const canvas = canvasRef.current;
-        drawing.current = false;
-        if (!canvas || !moved.current) {
-          onChange(null);
-          return;
-        }
-        publish(canvas);
-      }}
-      onPointerLeave={() => {
-        if (!drawing.current) return;
-        const canvas = canvasRef.current;
-        drawing.current = false;
-        if (!canvas || !moved.current) return;
-        publish(canvas);
-      }}
+      onPointerUp={() => finish(canvasRef.current)}
+      onPointerCancel={() => finish(canvasRef.current)}
     />
   );
 }

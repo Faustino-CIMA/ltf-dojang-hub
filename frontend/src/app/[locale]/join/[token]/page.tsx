@@ -11,7 +11,7 @@ export default function JoinClubPage() {
     return null;
   }
   return (
-    <main className="mx-auto w-full max-w-lg px-4 py-6">
+    <main className="mx-auto w-full min-w-0 max-w-6xl px-4 py-6 lg:px-8 lg:py-8">
       <ClubJoinOverview token={token} />
     </main>
   );

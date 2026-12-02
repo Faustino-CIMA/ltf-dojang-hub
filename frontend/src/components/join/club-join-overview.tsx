@@ -109,8 +109,8 @@ export function ClubJoinOverview({ token }: { token: string }) {
     : "";
 
   return (
-    <article className="space-y-6">
-      <div className="flex items-start justify-between gap-3">
+    <article className="space-y-3">
+      <div className="flex items-start justify-between gap-3 rounded-[var(--radius-card)] border border-border bg-card p-3">
         <div className="min-w-0">
           {overview.logo_url ? (
             // The club logo is served by this site.
@@ -123,8 +123,10 @@ export function ClubJoinOverview({ token }: { token: string }) {
         <LanguageSwitcher compact />
       </div>
 
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+      <div className="space-y-3">
       {overview.fees.length > 0 || overview.license_fee ? (
-        <section className="space-y-2">
+        <section className="space-y-2 rounded-[var(--radius-card)] border border-border bg-card p-3">
           <h2 className="text-sm font-semibold text-foreground">{t("feesTitle")}</h2>
           <ul className="space-y-1 text-sm text-foreground">
             {overview.fees.map((fee) => (
@@ -142,7 +144,7 @@ export function ClubJoinOverview({ token }: { token: string }) {
       ) : null}
 
       {overview.timetable.length > 0 ? (
-        <section className="space-y-2">
+        <section className="space-y-2 rounded-[var(--radius-card)] border border-border bg-card p-3">
           <h2 className="text-sm font-semibold text-foreground">{t("timetableTitle")}</h2>
           <ul className="space-y-2 text-sm text-foreground">
             {overview.timetable.map((row) => (
@@ -161,7 +163,7 @@ export function ClubJoinOverview({ token }: { token: string }) {
       ) : null}
 
       {overview.rules ? (
-        <section className="space-y-1">
+        <section className="space-y-1 rounded-[var(--radius-card)] border border-border bg-card p-3">
           <h2 className="text-sm font-semibold text-foreground">{t("rulesTitle", { club: overview.name })}</h2>
           <p className="text-sm text-muted">{formatDisplayDate(overview.rules.effective_on)}</p>
           <a className="text-sm text-link" href={rulesHref} target="_blank" rel="noreferrer">
@@ -171,14 +173,16 @@ export function ClubJoinOverview({ token }: { token: string }) {
       ) : null}
 
       {overview.equipment_note ? (
-        <section className="space-y-1">
+        <section className="space-y-1 rounded-[var(--radius-card)] border border-border bg-card p-3">
           <h2 className="text-sm font-semibold text-foreground">{t("equipmentTitle")}</h2>
           <p className="whitespace-pre-wrap text-sm text-foreground">{overview.equipment_note}</p>
         </section>
       ) : null}
 
+      </div>
+      <div className="space-y-3">
       {overview.email || overview.website || overview.iban ? (
-        <section className="space-y-1 text-sm text-foreground">
+        <section className="space-y-1 rounded-[var(--radius-card)] border border-border bg-card p-3 text-sm text-foreground">
           <h2 className="font-semibold">{t("contactTitle")}</h2>
           {overview.email ? <p>{overview.email}</p> : null}
           {overview.website ? (
@@ -198,7 +202,7 @@ export function ClubJoinOverview({ token }: { token: string }) {
       ) : null}
 
       {overview.committee.length > 0 ? (
-        <section className="space-y-1">
+        <section className="space-y-1 rounded-[var(--radius-card)] border border-border bg-card p-3">
           <h2 className="text-sm font-semibold text-foreground">{t("committeeTitle")}</h2>
           <ul className="space-y-1 text-sm text-foreground">
             {overview.committee.map((row) => (
@@ -211,7 +215,7 @@ export function ClubJoinOverview({ token }: { token: string }) {
       ) : null}
 
       {overview.coaches.length > 0 ? (
-        <section className="space-y-1">
+        <section className="space-y-1 rounded-[var(--radius-card)] border border-border bg-card p-3">
           <h2 className="text-sm font-semibold text-foreground">{t("coachesTitle")}</h2>
           <ul className="space-y-1 text-sm text-foreground">
             {overview.coaches.map((name) => (
@@ -221,7 +225,7 @@ export function ClubJoinOverview({ token }: { token: string }) {
         </section>
       ) : null}
 
-      <section className="space-y-3 border-t border-border pt-4">
+      <section className="space-y-3 rounded-[var(--radius-card)] border border-border bg-card p-3">
         <h2 className="text-sm font-semibold text-foreground">{t("emailTitle")}</h2>
         {overview.access === "invite" && overview.bound_email ? (
           <>
@@ -304,7 +308,7 @@ export function ClubJoinOverview({ token }: { token: string }) {
         )}
       </section>
       {confirmed && proof ? (
-        <section className="space-y-3 border-t border-border pt-4">
+        <section className="space-y-3 rounded-[var(--radius-card)] border border-border bg-card p-3">
           <h2 className="text-sm font-semibold text-foreground">{t("whoTitle")}</h2>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button type="button" onClick={() => setAdultOpen(true)}>
@@ -317,6 +321,8 @@ export function ClubJoinOverview({ token }: { token: string }) {
           {childNote ? <p className="text-sm text-foreground">{t("childLater")}</p> : null}
         </section>
       ) : null}
+      </div>
+      </div>
     </article>
   );
 }

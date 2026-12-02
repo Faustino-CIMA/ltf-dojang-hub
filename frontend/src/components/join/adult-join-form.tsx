@@ -10,6 +10,7 @@ import { WizardFooter, WizardStepPills } from "@/components/import/wizard-chrome
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { JoinFileField } from "@/components/join/join-file-field";
 import { SignaturePad } from "@/components/join/signature-pad";
 import { SignatureHandoffDesk, useSignatureQrScreen } from "@/components/join/signature-handoff-desk";
 import { cancelSignatureHandoff, lookupJoinAddress, submitAdultJoin, type JoinHealthQuestion } from "@/lib/clubmgmt-api";
@@ -342,8 +343,8 @@ export function AdultJoinForm({
       <WizardStepPills steps={pills} currentId={step} />
       <div key={step} className="wizard-step-in min-w-0 space-y-4 overflow-x-hidden rounded-[var(--radius-card)] border border-border bg-card p-3">
         {step === "about" ? (
-          <div className="space-y-3">
-            <h2 className="text-lg font-semibold text-foreground">{t("wizardAbout")}</h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            <h2 className="text-lg font-semibold text-foreground md:col-span-2">{t("wizardAbout")}</h2>
             <div className="space-y-2">
               <Label htmlFor="join-last-name">{t("lastName")}</Label>
               <Input id="join-last-name" autoComplete="family-name" value={lastName} onChange={(event) => setLastName(event.target.value)} />
@@ -355,7 +356,6 @@ export function AdultJoinForm({
             <div className="space-y-2">
               <Label htmlFor="join-birth-date">{t("birthDate")}</Label>
               <Input id="join-birth-date" type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} />
-              {birthDate ? <p className="text-sm text-muted">{formatDisplayDate(birthDate)}</p> : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="join-sex">{t("sex")}</Label>
@@ -403,7 +403,7 @@ export function AdultJoinForm({
               <Label htmlFor="join-phone-mobile">{t("phoneMobile")}</Label>
               <Input id="join-phone-mobile" type="tel" autoComplete="tel" value={phoneMobile} onChange={(event) => setPhoneMobile(event.target.value)} />
             </div>
-            <div className="space-y-3">
+            <div className="space-y-3 md:col-span-2">
               <h3 className="text-sm font-semibold text-foreground">{t("emergencyTitle")}</h3>
               <p className="text-sm text-muted">{t("emergencyPrimary")}</p>
               {contacts.map((contact, index) => (
@@ -516,13 +516,13 @@ export function AdultJoinForm({
                   {t("medicoLink")}
                 </a>
                 <Label htmlFor="join-medico">{t("medicoFile")}</Label>
-                <Input id="join-medico" type="file" accept="image/*,.pdf" onChange={(event) => setMedico(event.target.files?.[0] ?? null)} />
+                <JoinFileField id="join-medico" accept="image/*,.pdf" file={medico} onChange={setMedico} />
               </div>
             ) : null}
             {photoRequirement !== "hidden" ? (
               <div className="space-y-2">
                 <Label htmlFor="join-photo">{t("photoFile")}</Label>
-                <Input id="join-photo" type="file" accept="image/*" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} />
+                <JoinFileField id="join-photo" accept="image/*" file={photo} onChange={setPhoto} />
               </div>
             ) : null}
             <div className="space-y-3">
@@ -595,16 +595,16 @@ export function AdultJoinForm({
         ) : null}
         {notice ? <p className="text-sm text-destructive">{notice}</p> : null}
       </div>
-      <div className={step === "rules" ? "grid items-start gap-4 rounded-[var(--radius-card)] border border-border bg-card p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]" : "hidden"}>
+      <div className={step === "rules" ? "space-y-4 rounded-[var(--radius-card)] border border-border bg-card p-3" : "hidden"}>
         <div className="min-w-0 space-y-3">
           <h3 className="text-sm font-semibold text-foreground">{t("signatureTitle")}</h3>
           <p className="text-sm text-muted">{t("signerHint")}</p>
           {signatureFrom === "phone" && phonePreview ? (
             // The preview is the drawing just received from the phone, not a hosted image.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={phonePreview} alt={t("signArrived")} className="h-56 w-full max-w-full rounded-[var(--radius-form)] border border-border bg-surface object-contain" />
+            <img src={phonePreview} alt={t("signArrived")} className="h-64 w-full max-w-full rounded-[var(--radius-form)] border border-border bg-surface object-contain md:h-80" />
           ) : null}
-          <SignaturePad key={padKey} onChange={rememberPad} />
+          <SignaturePad key={padKey} active={step === "rules"} onChange={rememberPad} />
           <Button
             type="button"
             variant="outline"
@@ -624,7 +624,7 @@ export function AdultJoinForm({
           </div>
         </div>
         <SignatureHandoffDesk
-          active={step === "rules" && qrScreen}
+                active={step === "rules" && qrScreen && rulesVersion != null}
           joinToken={token}
           proof={proof}
           firstName={firstName}
