@@ -216,6 +216,15 @@ class SignatureHandoffTests(TestCase):
         self.assertFalse(row.signature_file)
         self.assertFalse(row.signature_file.storage.exists(file_name))
 
+    def test_a_blank_fernet_setting_derives_a_key(self):
+        from config.settings import derive_fernet_key, resolve_fernet_keys
+
+        derived = derive_fernet_key("change-me")
+        self.assertEqual(resolve_fernet_keys("", "change-me"), [derived])
+        self.assertEqual(resolve_fernet_keys("   ", "change-me"), [derived])
+        own = derive_fernet_key("other-secret")
+        self.assertEqual(resolve_fernet_keys(own, "change-me"), [own])
+
     def test_a_missing_key_writes_nothing(self):
         with override_settings(FERNET_KEYS=[]):
             response = self._create()
