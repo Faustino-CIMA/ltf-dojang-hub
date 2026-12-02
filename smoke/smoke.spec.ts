@@ -468,12 +468,13 @@ test("a club admin's saved rules file is still there after a reload and on the j
   await expect(page.getByRole("button", { name: "example-dojang-rules.pdf" })).toBeVisible();
   await expect(page.getByText("Current")).toBeVisible();
 
+  const joinUrl = await page.getByLabel("Join link").inputValue();
   const browser = page.context().browser();
   if (!browser) throw new Error("The browser is not available.");
-  const joinContext = await browser.newContext({
-    baseURL: process.env.SMOKE_BASE_URL || "http://127.0.0.1:3000",
-  });
+  const joinContext = await browser.newContext();
   const join = await joinContext.newPage();
+  await join.goto(joinUrl);
+  await expect(join.locator("body"), joinUrl).toContainText("Confirm your email", { timeout: 20_000 });
   await join.route("**/onboarding/public/**/code/", async (route) => {
     if (route.request().method() === "POST" && !route.request().url().includes("/check/")) {
       await route.fulfill({
@@ -485,8 +486,6 @@ test("a club admin's saved rules file is still there after a reload and on the j
     }
     await route.continue();
   });
-  await join.goto(`/en/join/${token}`);
-  await expect(join.locator("body")).toContainText("Confirm your email", { timeout: 20_000 });
   await join.getByLabel("Email").fill(rulesEmail);
   await join.getByRole("button", { name: "Send code" }).click();
   await join.getByLabel("Code").fill(rulesCode);
