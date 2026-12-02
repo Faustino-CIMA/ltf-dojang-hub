@@ -446,6 +446,72 @@ test("a tiny import can be checked, saved, and undone", async ({ page }) => {
   await expect(page.getByText("The import was undone. Grade promotions were kept.")).toBeVisible();
 });
 
+test("a club admin's saved rules file is still there after a reload and on the join form", async ({ page }) => {
+  const token = process.env.SMOKE_JOIN_TOKEN;
+  const email = process.env.SMOKE_JOIN_EMAIL;
+  test.skip(!token || !email, "Seed the smoke club before this run.");
+  await signIn(page, process.env.SMOKE_USERNAME || "smoke-club");
+  await page.goto("/en/dashboard/club/settings?tab=onboarding");
+  await page.getByRole("tab", { name: "Onboarding" }).click();
+  await page.getByLabel("In force on").fill("2026-12-01");
+  await page.getByLabel("Upload a file").setInputFiles({
+    name: "example-dojang-rules.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4 Example Dojang rules"),
+  });
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Rules version saved.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "example-dojang-rules.pdf" })).toBeVisible();
+  await expect(page.getByText("Current")).toBeVisible();
+
+  await page.route("**/onboarding/public/**", async (route) => {
+    const url = route.request().url().split("?")[0];
+    const method = route.request().method();
+    if (method === "POST" && url.endsWith("/code/")) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "code_sent" }),
+      });
+      return;
+    }
+    if (method === "POST" && url.endsWith("/code/check/")) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "email_ok", proof: "proof-smoke" }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+  await page.goto(`/en/join/${token}`);
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("Code").fill("000000");
+  await page.getByRole("button", { name: "Confirm code" }).click();
+  await page.getByRole("button", { name: "Myself, 18 or over" }).click();
+  await page.getByLabel("Last name", { exact: true }).fill("Keller");
+  await page.getByLabel("First name", { exact: true }).fill("Lea");
+  await page.getByLabel("Date of birth").fill("1893-12-01");
+  await page.getByLabel("Sex").selectOption("F");
+  await page.getByLabel("Nationality").selectOption("LU");
+  await page.getByLabel("Social security country").selectOption("LU");
+  await page.getByLabel("Social security number").fill("1893120105732");
+  await page.getByLabel("Mobile").fill("621000000");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByLabel("Postal code").fill("1234");
+  await page.getByLabel("City / locality").fill("Exampleville");
+  await page.getByLabel("Street").fill("Rue des Exemples");
+  await page.getByLabel("House number").fill("12");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: /Règlement d'ordre intérieur du Example Club, version 2/ })).toBeVisible();
+  await expect(page.getByText("This club has not published its rules yet.")).toHaveCount(0);
+  await expect(page.getByText("Signing on a phone is not available right now. You can still sign in the box.")).toHaveCount(0);
+});
+
 test("an adult join in English and French stops when the signature is missing", async ({ page }) => {
   const token = process.env.SMOKE_JOIN_TOKEN;
   const code = process.env.SMOKE_JOIN_CODE;

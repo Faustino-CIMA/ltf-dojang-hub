@@ -126,6 +126,25 @@ describe("signature hand-off on the rules step", () => {
       }) as DOMRect;
   });
 
+  it("says the rules are missing instead of the generic phone message", async () => {
+    setScreen(true);
+    render(
+      <AdultJoinForm
+        token="join-token"
+        proof="proof-1"
+        email="lea.keller@example.test"
+        clubName="Example Dojang"
+        rulesVersion={null}
+        medicoRequirement="hidden"
+        onLeave={jest.fn()}
+      />,
+    );
+    await reachRules();
+    expect(screen.getAllByText("rules_missing").length).toBeGreaterThan(0);
+    expect(screen.queryByText("handoff_unavailable")).not.toBeInTheDocument();
+    expect(createSignatureHandoff).not.toHaveBeenCalled();
+  });
+
   it("shows the encryption failure instead of hiding it", async () => {
     setScreen(true);
     createSignatureHandoff.mockRejectedValue(new Error("fernet_missing"));

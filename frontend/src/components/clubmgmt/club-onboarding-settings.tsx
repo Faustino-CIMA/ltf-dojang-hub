@@ -47,6 +47,7 @@ export function ClubOnboardingSettings({
   const [effectiveOn, setEffectiveOn] = useState("");
   const [rulesUrl, setRulesUrl] = useState("");
   const [rulesFile, setRulesFile] = useState<File | null>(null);
+  const [rulesInputKey, setRulesInputKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const [invitesLive, setInvitesLive] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
@@ -72,7 +73,44 @@ export function ClubOnboardingSettings({
   const requirementLabel = (value: OnboardingRequirement) =>
     value === "hidden" ? t("onboardingRequirementHidden") : value === "required" ? t("onboardingRequirementRequired") : t("onboardingRequirementOptional");
 
+  function rulesProblem(required: boolean) {
+    const hasFile = Boolean(rulesFile);
+    const hasUrl = Boolean(rulesUrl.trim());
+    if (!hasFile && !hasUrl) return required ? t("onboardingRulesNeedOne") : "";
+    if (hasFile === hasUrl) return t("onboardingRulesNeedOne");
+    if (!effectiveOn) return t("onboardingRulesNeedDate");
+    return "";
+  }
+
+  function withPublishedVersion(current: ClubOnboardingSettings, created: ClubOnboardingSettings["rules"][number]) {
+    const others = current.rules
+      .filter((row) => row.id !== created.id)
+      .map((row) => (created.is_current ? { ...row, is_current: false } : row));
+    const rules = [created, ...others].sort((left, right) => right.version - left.version || right.id - left.id);
+    return { ...current, rules };
+  }
+
+  async function storeRules() {
+    const created = await addClubRulesVersion(
+      clubId,
+      effectiveOn,
+      rulesFile ? { file: rulesFile } : { url: rulesUrl.trim() },
+    );
+    const listed = await getClubOnboarding(clubId, locale);
+    setSettings(listed.rules.some((row) => row.id === created.id) ? listed : withPublishedVersion(listed, created));
+    setRulesFile(null);
+    setRulesUrl("");
+    setEffectiveOn("");
+    setRulesInputKey((value) => value + 1);
+  }
+
   async function saveSettings() {
+    const problem = rulesProblem(false);
+    if (problem) {
+      onError(problem);
+      return;
+    }
+    const publishing = Boolean(rulesFile) || Boolean(rulesUrl.trim());
     setSaving(true);
     try {
       const saved = await saveClubOnboarding(clubId, {
@@ -83,7 +121,12 @@ export function ClubOnboardingSettings({
       }, locale);
       setSettings(saved);
       setInvitesLive(saved.invites_enabled);
-      onSuccess(t("onboardingSettingsSaved"));
+      if (publishing) {
+        await storeRules();
+        onSuccess(t("onboardingRulesSaved"));
+      } else {
+        onSuccess(t("onboardingSettingsSaved"));
+      }
     } catch (error) {
       onError(error instanceof Error ? error.message : t("onboardingLoadError"));
     } finally {
@@ -92,21 +135,14 @@ export function ClubOnboardingSettings({
   }
 
   async function addVersion() {
-    if (!effectiveOn || Boolean(rulesFile) === Boolean(rulesUrl.trim())) {
-      onError(t("onboardingRulesNeedOne"));
+    const problem = rulesProblem(true);
+    if (problem) {
+      onError(problem);
       return;
     }
     setSaving(true);
     try {
-      await addClubRulesVersion(
-        clubId,
-        effectiveOn,
-        rulesFile ? { file: rulesFile } : { url: rulesUrl.trim() },
-      );
-      const saved = await getClubOnboarding(clubId, locale);
-      setSettings(saved);
-      setRulesFile(null);
-      setRulesUrl("");
+      await storeRules();
       onSuccess(t("onboardingRulesSaved"));
     } catch (error) {
       onError(error instanceof Error ? error.message : t("onboardingLoadError"));
@@ -306,6 +342,7 @@ export function ClubOnboardingSettings({
           <div className="space-y-2">
             <Label htmlFor="onboarding-rules-file">{t("onboardingRulesFile")}</Label>
             <Input
+              key={rulesInputKey}
               id="onboarding-rules-file"
               type="file"
               accept=".pdf,.txt,application/pdf,text/plain"
