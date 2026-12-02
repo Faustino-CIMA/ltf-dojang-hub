@@ -10,7 +10,8 @@ from licenses.fields import _get_fernets
 
 from members.models import Member
 
-from .onboarding_adult import _club_for_submit, _proof, _required_signature
+from .onboarding_adult import _club_for_submit, resolve_proof, _required_signature
+from .onboarding_resume import limit_secret
 from .onboarding_code import (
     CODE_MINUTES,
     JoinCodeError,
@@ -82,10 +83,10 @@ def _cancel_open(row: JoinSignatureHandoff) -> None:
 
 
 def create_signature_handoff(request, join_token: str, proof_raw, first_name_raw) -> dict:
-    guard_handoff_create(request, str(proof_raw or ""))
+    guard_handoff_create(request, limit_secret(request, proof_raw))
     _require_keys()
     club = _club_for_submit(join_token)
-    proof = _proof(club, proof_raw)
+    proof = resolve_proof(request, club, join_token, proof_raw)
     first_name = Member.normalize_first_name(first_name_raw)
     if not first_name:
         raise JoinCodeError("name_required", 400)
@@ -147,8 +148,11 @@ def poll_signature_handoff(request, join_token: str, handoff_token: str, proof_r
     guard_handoff_poll(request, str(handoff_token or ""))
     club = _club_for_submit(join_token)
     row = _expire(_open_row(handoff_token))
-    presented = _digest(str(proof_raw or "").strip())
-    if row.club_id != club.id or not str(proof_raw or "").strip() or row.proof.token_hash != presented:
+    try:
+        proof = resolve_proof(request, club, join_token, proof_raw)
+    except JoinCodeError as exc:
+        raise JoinCodeError("handoff_invalid", 404) from exc
+    if row.club_id != club.id or proof.id != row.proof_id:
         raise JoinCodeError("handoff_invalid", 404)
     if row.status == JoinSignatureHandoff.Status.EXPIRED:
         raise JoinCodeError("handoff_expired", 410)
@@ -166,11 +170,14 @@ def poll_signature_handoff(request, join_token: str, handoff_token: str, proof_r
 
 
 def cancel_signature_handoff(request, join_token: str, handoff_token: str, proof_raw) -> dict:
-    guard_handoff_cancel(request, str(proof_raw or ""))
+    guard_handoff_cancel(request, limit_secret(request, proof_raw))
     club = _club_for_submit(join_token)
     row = _expire(_open_row(handoff_token))
-    presented = _digest(str(proof_raw or "").strip())
-    if row.club_id != club.id or not str(proof_raw or "").strip() or row.proof.token_hash != presented:
+    try:
+        proof = resolve_proof(request, club, join_token, proof_raw)
+    except JoinCodeError as exc:
+        raise JoinCodeError("handoff_invalid", 404) from exc
+    if row.club_id != club.id or proof.id != row.proof_id:
         raise JoinCodeError("handoff_invalid", 404)
     if row.status == JoinSignatureHandoff.Status.CANCELLED:
         return {"status": "cancelled"}

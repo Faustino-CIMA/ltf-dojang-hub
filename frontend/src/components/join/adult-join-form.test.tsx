@@ -28,6 +28,7 @@ jest.mock("canvas-confetti", () => ({
 }));
 
 jest.mock("@/lib/clubmgmt-api", () => ({
+  JOIN_RESUME_PROOF: "cookie",
   getJoinOverview: (...args: unknown[]) => getJoinOverview(...args),
   requestJoinCode: (...args: unknown[]) => requestJoinCode(...args),
   confirmJoinCode: (...args: unknown[]) => confirmJoinCode(...args),
@@ -145,7 +146,10 @@ describe("adult join form", () => {
     expect(screen.getByText("name_required")).toBeInTheDocument();
     expect(screen.getByLabelText("lastName")).toBeInTheDocument();
 
+    const listeners = jest.spyOn(window, "addEventListener");
     fillAbout();
+    await waitFor(() => expect(listeners.mock.calls.some((call) => call[0] === "beforeunload")).toBe(true));
+    listeners.mockRestore();
     expect(screen.getAllByText("12.04.1990")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.getByLabelText("postalCode")).toBeInTheDocument();

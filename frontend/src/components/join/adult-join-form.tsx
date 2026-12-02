@@ -183,6 +183,42 @@ export function AdultJoinForm({
   const [busy, setBusy] = useState(false);
   const countries = nationalityOptions(locale);
   const stepIndex = JOIN_STEPS.indexOf(step === "done" ? "review" : step);
+  const answersStarted =
+    step !== "done" &&
+    Boolean(
+      lastName.trim() ||
+        firstName.trim() ||
+        birthDate ||
+        sex ||
+        nationality ||
+        ssn.trim() ||
+        address.postal_code ||
+        address.locality ||
+        address.street ||
+        address.house_number ||
+        address.line2 ||
+        phoneHome.trim() ||
+        phoneMobile.trim() ||
+        contacts.some((contact) => contact.lastName || contact.firstName || contact.relation || contact.phone) ||
+        healthCodes.length ||
+        summary.trim() ||
+        healthNone ||
+        healthConsent ||
+        rulesAccepted ||
+        signerName.trim() ||
+        signature ||
+        medico ||
+        Object.values(publication).some(Boolean),
+    );
+  useEffect(() => {
+    if (!answersStarted) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = t("joinLeaveWarning");
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [answersStarted, t]);
 
   function explain(error: unknown) {
     const detail = error instanceof Error ? error.message : "";

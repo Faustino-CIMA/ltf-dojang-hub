@@ -33,9 +33,10 @@ from .onboarding_code import (
     join_url,
     send_join_code,
 )
-from .onboarding_invite import confirm_invite, invite_state, issue_invite, mark_invite_used
+from .onboarding_invite import confirm_invite, invite_state, issue_invite
 from .onboarding_models import ClubOnboardingSettings, ClubRulesVersion
 from .onboarding_public import current_rules_file, public_overview
+from .onboarding_resume import attach_resume, clear_resume_cookie, read_resume
 from .views import ClubMgmtPermission, _require_club
 
 REQUIREMENTS = {choice for choice, _label in ClubOnboardingSettings.Requirement.choices}
@@ -197,7 +198,7 @@ class PublicOnboardingView(APIView):
         club, error = _public_club(request, token)
         if error is not None:
             return error
-        return Response(public_overview(club))
+        return Response(public_overview(club, read_resume(request, token)))
 
 
 class PublicOnboardingRulesFileView(APIView):
@@ -245,10 +246,8 @@ class PublicJoinCodeCheckView(APIView):
             proof = check_join_code(request, club, request.data.get("email"), request.data.get("code"))
         except JoinCodeError as exc:
             return Response({"detail": exc.code}, status=exc.status)
-        invite = getattr(club, "_join_invite", None)
-        if invite is not None:
-            mark_invite_used(invite)
-        return Response({"detail": "code_ok", "proof": proof})
+        response = Response({"detail": "code_ok", "proof": proof})
+        return attach_resume(response, token, proof)
 
 
 class PublicJoinInviteConfirmView(APIView):
@@ -263,7 +262,8 @@ class PublicJoinInviteConfirmView(APIView):
         if invite is None or not invite.email:
             return Response({"detail": "not_found"}, status=404)
         proof = confirm_invite(invite)
-        return Response({"detail": "invite_ok", "proof": proof})
+        response = Response({"detail": "invite_ok", "proof": proof})
+        return attach_resume(response, token, proof)
 
 
 class PublicAdultJoinView(APIView):
@@ -278,7 +278,8 @@ class PublicAdultJoinView(APIView):
             return Response({"detail": exc.code}, status=exc.status)
         except MissingFernetKey:
             return Response({"detail": "fernet_missing"}, status=503)
-        return Response({"detail": "application_stored", "id": row.id}, status=201)
+        response = Response({"detail": "application_stored", "id": row.id}, status=201)
+        return clear_resume_cookie(response, token)
 
 
 class PublicSignatureHandoffCreateView(APIView):

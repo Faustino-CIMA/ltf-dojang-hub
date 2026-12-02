@@ -16,19 +16,19 @@ INVITE_DAYS = 7
 _MAIL = {
     "en": (
         "Your link to join {club}",
-        "Open this link to join {club}: {url}. It works once and is valid until {when}. If you did not expect it, ignore this message.",
+        "Open this link to join {club}: {url}. It stays open until you send the form, or until {when}. If you did not expect it, ignore this message.",
     ),
     "fr": (
         "Votre lien pour rejoindre {club}",
-        "Ouvrez ce lien pour rejoindre {club} : {url}. Il fonctionne une fois et reste valable jusqu'au {when}. Si vous ne l'attendiez pas, ignorez ce message.",
+        "Ouvrez ce lien pour rejoindre {club} : {url}. Il reste ouvert jusqu'à l'envoi du formulaire, ou jusqu'au {when}. Si vous ne l'attendiez pas, ignorez ce message.",
     ),
     "de": (
         "Ihr Link für den Beitritt zu {club}",
-        "Öffnen Sie diesen Link, um {club} beizutreten: {url}. Er funktioniert einmal und gilt bis {when}. Wenn Sie ihn nicht erwartet haben, ignorieren Sie diese Nachricht.",
+        "Öffnen Sie diesen Link, um {club} beizutreten: {url}. Er bleibt offen, bis Sie das Formular senden, oder bis {when}. Wenn Sie ihn nicht erwartet haben, ignorieren Sie diese Nachricht.",
     ),
     "lb": (
         "Äre Link fir bei {club} derbäizekommen",
-        "Maacht dëse Link op fir bei {club} derbäizekommen: {url}. E funktionéiert eng Kéier a gëlt bis {when}. Wann Dir en net erwaart hutt, ignoréiert dëse Message.",
+        "Maacht dëse Link op fir bei {club} derbäizekommen: {url}. E bleift op, bis Dir de Formulaire schéckt, oder bis {when}. Wann Dir en net erwaart hutt, ignoréiert dëse Message.",
     ),
 }
 
@@ -118,9 +118,8 @@ def invite_state(token: str):
 
 
 def confirm_invite(invite: JoinInvite) -> str:
+    """Prove the invited address. The link stays open until the form is sent."""
     now = timezone.now()
-    invite.used_at = now
-    invite.save(update_fields=["used_at"])
     raw = secrets.token_urlsafe(32)
     JoinEmailProof.objects.create(
         club=invite.club,
@@ -129,6 +128,13 @@ def confirm_invite(invite: JoinInvite) -> str:
         expires_at=now + timedelta(hours=12),
     )
     return raw
+
+
+def close_invite_token(token: str) -> None:
+    invite = JoinInvite.objects.filter(token_hash=_digest(str(token or "").strip())).first()
+    if invite is None or invite.revoked_at or invite.expires_at <= timezone.now():
+        return
+    mark_invite_used(invite)
 
 
 def mark_invite_used(invite: JoinInvite) -> None:

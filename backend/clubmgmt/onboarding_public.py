@@ -180,7 +180,7 @@ def _rules(club: Club) -> dict | None:
     }
 
 
-def public_overview(club: Club) -> dict:
+def public_overview(club: Club, resume=None) -> dict:
     year = timezone.localdate().year
     settings = club._onboarding_settings
     return {
@@ -199,7 +199,8 @@ def public_overview(club: Club) -> dict:
         "committee": _committee(club),
         "coaches": _coaches(club),
         "access": getattr(club, "_join_access", "link"),
-        "bound_email": getattr(club, "_join_email", ""),
+        "bound_email": resume.email if resume is not None else getattr(club, "_join_email", ""),
+        "resumed": resume is not None,
         "photo_requirement": settings.photo_requirement,
         "medico_requirement": settings.medico_requirement,
         "health_questions": _health_questions(),

@@ -258,6 +258,21 @@ class JoinEmailCode(models.Model):
         ordering = ["-created_at", "-id"]
 
 
+class JoinDeviceSession(models.Model):
+    """A hashed cookie so the same device can continue one join link. The raw value is not stored."""
+
+    club = models.ForeignKey("clubs.Club", on_delete=models.CASCADE, related_name="join_device_sessions")
+    proof = models.ForeignKey("JoinEmailProof", on_delete=models.CASCADE, related_name="device_sessions")
+    token_hash = models.CharField(max_length=64, unique=True)
+    link_hash = models.CharField(max_length=64)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["link_hash"], name="clubmgmt_join_session_link")]
+
+
 class JoinEmailProof(models.Model):
     """Proof that an address confirmed a code. The raw proof is returned once."""
 
