@@ -11,14 +11,23 @@ import { formatDisplayDateTime } from "@/lib/date-display";
 import { handoffQrMarkup } from "@/lib/handoff-qr";
 import { SIGNATURE_QR_QUERY, signatureBlobFromBase64, signaturePollDelay, signatureQrScreen } from "@/lib/signature-poll";
 
+export function handoffReasonInDev(nodeEnv = process.env.NODE_ENV): boolean {
+  return nodeEnv === "development";
+}
+
 export function useSignatureQrScreen() {
   const [show, setShow] = useState(signatureQrScreen);
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
     const media = window.matchMedia(SIGNATURE_QR_QUERY);
     const onChange = () => setShow(media.matches);
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
+    onChange();
+    if (typeof media.addEventListener === "function") {
+      media.addEventListener("change", onChange);
+      return () => media.removeEventListener("change", onChange);
+    }
+    media.addListener(onChange);
+    return () => media.removeListener(onChange);
   }, []);
   return show;
 }
@@ -245,7 +254,12 @@ export function SignatureHandoffDesk({
       {waiting ? <p className="text-sm text-foreground">{t("signWaiting")}</p> : null}
       {soft ? <p className="text-sm text-foreground">{t("signStillTrying")}</p> : null}
       {arrived ? <p className="text-sm text-foreground">{t("signArrived")}</p> : null}
-      {hard ? <p className="text-sm text-destructive">{t(hard as "handoff_expired")}</p> : null}
+      {hard ? (
+        <p className="text-sm text-destructive">
+          {HARD_ERRORS.has(hard) || hard === "handoff_server" ? t(hard as "handoff_expired") : t("handoff_server")}
+          {handoffReasonInDev() ? <span className="text-muted"> {hard}</span> : null}
+        </p>
+      ) : null}
       {session || arrived || stoppedCode ? (
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={resign}>

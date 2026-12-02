@@ -12,7 +12,12 @@ export function signatureBlobFromBase64(value: string): Blob {
   return new Blob([bytes], { type: "image/png" });
 }
 
-export const SIGNATURE_QR_QUERY = "(hover: hover) and (pointer: fine) and (min-width: 768px)";
+/**
+ * A phone or a tablet signs on its own screen. A computer shows the code when
+ * any attached pointer is a mouse or trackpad, even if a touchscreen is the
+ * primary pointer (common on Windows laptops).
+ */
+export const SIGNATURE_QR_QUERY = "(any-hover: hover) and (any-pointer: fine) and (min-width: 768px)";
 
 export function signatureQrScreen(): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {

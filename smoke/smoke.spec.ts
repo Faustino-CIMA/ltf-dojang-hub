@@ -493,8 +493,11 @@ test("an adult join in English and French stops when the signature is missing", 
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("checkbox", { name: /Règlement d'ordre intérieur du Example Club/ }).check();
   await page.getByLabel("Type your name, last name then first name").fill("KELLER Lea");
+  const qr = page.getByRole("img", { name: "Sign on your phone" });
+  await expect(qr).toBeVisible({ timeout: 15_000 });
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("Draw your signature before sending.")).toBeVisible();
+  await expect(qr).toBeVisible();
 });
 
 async function readAll(stream: NodeJS.ReadableStream) {

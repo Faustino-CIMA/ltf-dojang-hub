@@ -7,6 +7,7 @@ if (!global.TextEncoder) {
 }
 
 import { AdultJoinForm } from "./adult-join-form";
+import { handoffReasonInDev } from "./signature-handoff-desk";
 
 const createSignatureHandoff = jest.fn();
 const pollSignatureHandoff = jest.fn();
@@ -34,9 +35,9 @@ jest.mock("@/lib/clubmgmt-api", () => ({
   lookupLuAddress: jest.fn().mockResolvedValue({ postal_code: "", localities: [], streets: [], houses: [] }),
 }));
 
-function setScreen(desktop: boolean) {
+function mediaList(matches: boolean | ((query: string) => boolean)) {
   window.matchMedia = ((query: string) => ({
-    matches: desktop && query.includes("pointer"),
+    matches: typeof matches === "function" ? matches(query) : matches,
     media: query,
     addEventListener: jest.fn(),
     removeEventListener: jest.fn(),
@@ -45,6 +46,19 @@ function setScreen(desktop: boolean) {
     dispatchEvent: jest.fn(),
     onchange: null,
   })) as unknown as typeof window.matchMedia;
+}
+
+function setScreen(kind: "desktop" | "touch-laptop" | "phone") {
+  mediaList((query: string) => {
+    const fine = kind !== "phone";
+    const primaryFine = kind === "desktop";
+    const hover = kind !== "phone";
+    const primaryHover = kind === "desktop";
+    const wide = kind !== "phone";
+    const pointerFine = query.includes("any-pointer") ? fine : primaryFine;
+    const pointerHover = query.includes("any-hover") ? hover : primaryHover;
+    return (!query.includes("pointer") || pointerFine) && (!query.includes("hover") || pointerHover) && (!query.includes("min-width") || wide);
+  });
 }
 
 function renderForm() {
@@ -90,6 +104,14 @@ function drawPad() {
   return canvas;
 }
 
+describe("signature hand-off reason", () => {
+  it("shows the reason code only during development", () => {
+    expect(handoffReasonInDev("development")).toBe(true);
+    expect(handoffReasonInDev("production")).toBe(false);
+    expect(handoffReasonInDev("test")).toBe(false);
+  });
+});
+
 describe("signature hand-off on the rules step", () => {
   beforeEach(() => {
     createSignatureHandoff.mockReset();
@@ -127,7 +149,7 @@ describe("signature hand-off on the rules step", () => {
   });
 
   it("shows the encryption failure instead of hiding it", async () => {
-    setScreen(true);
+    setScreen("desktop");
     createSignatureHandoff.mockRejectedValue(new Error("fernet_missing"));
     renderForm();
     await reachRules();
@@ -136,8 +158,24 @@ describe("signature hand-off on the rules step", () => {
     expect(screen.queryByRole("img", { name: "signQrTitle" })).not.toBeInTheDocument();
   });
 
+  it("shows a code on a touch laptop that also has a mouse", async () => {
+    setScreen("touch-laptop");
+    renderForm();
+    await reachRules();
+    expect(await screen.findByRole("heading", { name: "signQrTitle" })).toBeInTheDocument();
+    await waitFor(() => expect(createSignatureHandoff).toHaveBeenCalled());
+  });
+
+  it("reads the screen again after the first render", async () => {
+    let calls = 0;
+    mediaList(() => ++calls > 1);
+    renderForm();
+    await reachRules();
+    await waitFor(() => expect(createSignatureHandoff).toHaveBeenCalled());
+  });
+
   it("shows no code on a coarse pointer", async () => {
-    setScreen(false);
+    setScreen("phone");
     renderForm();
     await reachRules();
     expect(screen.queryByRole("heading", { name: "signQrTitle" })).not.toBeInTheDocument();
@@ -146,7 +184,7 @@ describe("signature hand-off on the rules step", () => {
   });
 
   it("shows a code, a copyable link, and the Luxembourg expiry on a computer", async () => {
-    setScreen(true);
+    setScreen("desktop");
     const setItem = jest.spyOn(Storage.prototype, "setItem");
     const writeText = jest.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
@@ -168,7 +206,7 @@ describe("signature hand-off on the rules step", () => {
   });
 
   it("lets the last drawing win, then cancel keeps a pad stroke and drops a phone drawing", async () => {
-    setScreen(true);
+    setScreen("desktop");
     createSignatureHandoff
       .mockResolvedValueOnce({ token: "phone-code", expires_at: "2026-12-01T13:05:00.000Z" })
       .mockResolvedValue({ token: "phone-code-2", expires_at: "2026-12-01T13:05:00.000Z" });
@@ -193,7 +231,7 @@ describe("signature hand-off on the rules step", () => {
   });
 
   it("shows an expired code in red and keeps the same code when leaving the step", async () => {
-    setScreen(true);
+    setScreen("desktop");
     pollSignatureHandoff.mockRejectedValue(new Error("handoff_expired"));
     renderForm();
     await reachRules();
@@ -202,7 +240,7 @@ describe("signature hand-off on the rules step", () => {
   });
 
   it("does not cancel the code when the person leaves the rules step", async () => {
-    setScreen(true);
+    setScreen("desktop");
     renderForm();
     await reachRules();
     await screen.findByLabelText("signCopyLink");
@@ -217,7 +255,7 @@ describe("signature hand-off on the rules step", () => {
   });
 
   it("sends the phone drawing with the application", async () => {
-    setScreen(true);
+    setScreen("desktop");
     pollSignatureHandoff.mockResolvedValue({ status: "ready", signature: btoa("phone-png") });
     submitAdultJoin.mockResolvedValue({ detail: "stored" });
     renderForm();
