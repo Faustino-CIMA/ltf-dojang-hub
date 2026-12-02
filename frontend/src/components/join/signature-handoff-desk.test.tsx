@@ -113,6 +113,28 @@ describe("signature hand-off on the rules step", () => {
       callback(new Blob(["pad"], { type: "image/png" }));
     }) as HTMLCanvasElement["toBlob"];
     HTMLCanvasElement.prototype.setPointerCapture = jest.fn();
+    HTMLCanvasElement.prototype.getBoundingClientRect = () =>
+      ({
+        width: 480,
+        height: 240,
+        left: 0,
+        top: 0,
+        right: 480,
+        bottom: 240,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }) as DOMRect;
+  });
+
+  it("shows the encryption failure instead of hiding it", async () => {
+    setScreen(true);
+    createSignatureHandoff.mockRejectedValue(new Error("fernet_missing"));
+    renderForm();
+    await reachRules();
+    expect(await screen.findByText("fernet_missing")).toHaveClass("text-destructive");
+    expect(screen.queryByText("handoff_unavailable")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "signQrTitle" })).not.toBeInTheDocument();
   });
 
   it("shows no code on a coarse pointer", async () => {

@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** The public join page uses the width of a desktop screen. The birth date is shown once. A file is chosen with a button, and it can be replaced or removed. The signature box is large enough to draw with a mouse. A blank encryption key is treated as unset, so the phone signing code can be created.
 - **Members:** On a computer, the join form can show a code beside the signature box. A phone can sign, and the drawing appears on the computer. A phone or a tablet does not show that code.
 - **Members:** A phone can open a join signing link, see the club, the first name, and the rules sentence, draw a signature, and go back to the computer. The code on the computer is not on this page.
 - **Members:** A computer can ask for a short-lived signing code for the join form. The phone can leave a drawing, and the computer can collect it once. The drawing is encrypted and then deleted. The page that shows the code is not in this step.

@@ -45,6 +45,8 @@ function installCanvas() {
     callback(new Blob(["png"], { type: "image/png" }));
   }) as HTMLCanvasElement["toBlob"];
   HTMLCanvasElement.prototype.setPointerCapture = jest.fn();
+  HTMLCanvasElement.prototype.getBoundingClientRect = () =>
+    ({ width: 320, height: 200, left: 0, top: 0, right: 320, bottom: 200, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
   return () => {
     HTMLCanvasElement.prototype.getContext = previousContext;
     HTMLCanvasElement.prototype.toBlob = previousBlob;

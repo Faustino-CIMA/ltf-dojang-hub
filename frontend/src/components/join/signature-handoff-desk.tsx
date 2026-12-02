@@ -33,7 +33,20 @@ const HARD_ERRORS = new Set([
   "rate_submit",
   "rules_missing",
   "fernet_missing",
+  "name_required",
+  "email_unverified",
 ]);
+
+function handoffFailure(error: unknown): string {
+  const coded = error as { code?: unknown; message?: unknown };
+  const code = typeof coded?.code === "string" && coded.code ? coded.code : "";
+  const message = error instanceof Error ? error.message : "";
+  const detail = code || message;
+  if (detail === "fernet_missing" || detail === "rules_missing") return detail;
+  if (HARD_ERRORS.has(detail)) return detail;
+  if (detail.startsWith("Server error") || detail.startsWith("Request failed")) return "handoff_server";
+  return detail || "form_failed";
+}
 
 export function SignatureHandoffDesk({
   active,
@@ -96,8 +109,7 @@ export function SignatureHandoffDesk({
       })
       .catch((error: unknown) => {
         if (!live) return;
-        const detail = error instanceof Error ? error.message : "";
-        setHard(detail === "fernet_missing" || detail === "rules_missing" ? "handoff_unavailable" : detail || "form_failed");
+        setHard(handoffFailure(error));
       });
     return () => {
       live = false;
@@ -134,9 +146,9 @@ export function SignatureHandoffDesk({
         setWaiting(true);
       } catch (error: unknown) {
         if (stopped) return;
-        const detail = error instanceof Error ? error.message : "";
-        if (HARD_ERRORS.has(detail)) {
-          setHard(detail === "fernet_missing" ? "handoff_unavailable" : detail);
+        const detail = handoffFailure(error);
+        if (HARD_ERRORS.has(detail) || detail === "handoff_server") {
+          setHard(detail);
           setWaiting(false);
           stopped = true;
           return;
@@ -208,9 +220,7 @@ export function SignatureHandoffDesk({
   }
 
   return (
-    <div className="min-w-0 space-y-3">
-      <h3 className="text-sm font-semibold text-foreground">{t("signQrTitle")}</h3>
-      <p className="text-sm text-foreground">{t("signHereOrPhone")}</p>
+    <div className="grid min-w-0 gap-4 border-t border-border pt-4 md:grid-cols-[auto_minmax(0,1fr)]">
       {svg ? (
         <div
           className="inline-block max-w-full rounded-[var(--radius-card)] border border-border bg-card p-2"
@@ -219,6 +229,9 @@ export function SignatureHandoffDesk({
           dangerouslySetInnerHTML={{ __html: svg }}
         />
       ) : null}
+      <div className="min-w-0 space-y-3">
+      <h3 className="text-sm font-semibold text-foreground">{t("signQrTitle")}</h3>
+      <p className="text-sm text-foreground">{t("signHereOrPhone")}</p>
       {link ? (
         <div className="space-y-2">
           <Input readOnly value={link} aria-label={t("signCopyLink")} onFocus={(event) => event.currentTarget.select()} />
@@ -245,6 +258,7 @@ export function SignatureHandoffDesk({
           </Button>
         </div>
       ) : null}
+      </div>
     </div>
   );
 }

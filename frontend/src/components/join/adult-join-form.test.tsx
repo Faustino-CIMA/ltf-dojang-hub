@@ -146,6 +146,7 @@ describe("adult join form", () => {
     expect(screen.getByLabelText("lastName")).toBeInTheDocument();
 
     fillAbout();
+    expect(screen.getAllByText("12.04.1990")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.getByLabelText("postalCode")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
@@ -200,6 +201,7 @@ describe("adult join form", () => {
     const previousContext = HTMLCanvasElement.prototype.getContext;
     const previousBlob = HTMLCanvasElement.prototype.toBlob;
     const previousCapture = HTMLCanvasElement.prototype.setPointerCapture;
+    const previousRect = HTMLCanvasElement.prototype.getBoundingClientRect;
     const ctx = {
       setTransform: jest.fn(),
       beginPath: jest.fn(),
@@ -212,6 +214,8 @@ describe("adult join form", () => {
       callback(new Blob(["png"], { type: "image/png" }));
     }) as HTMLCanvasElement["toBlob"];
     HTMLCanvasElement.prototype.setPointerCapture = jest.fn();
+    HTMLCanvasElement.prototype.getBoundingClientRect = () =>
+      ({ width: 480, height: 240, left: 0, top: 0, right: 480, bottom: 240, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
     try {
     await openAdultForm();
     fillAbout();
@@ -237,6 +241,7 @@ describe("adult join form", () => {
       HTMLCanvasElement.prototype.getContext = previousContext;
       HTMLCanvasElement.prototype.toBlob = previousBlob;
       HTMLCanvasElement.prototype.setPointerCapture = previousCapture;
+      HTMLCanvasElement.prototype.getBoundingClientRect = previousRect;
     }
   });
 
