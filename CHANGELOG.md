@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** Saving a member after unlock, for example to remove a second given name, keeps nationality 1 and nationality 2. Clearing a nationality, or choosing another country, still saves.
 - **License cards:** Rename in the template menu saves a new name. The card layout stays the same.
 - **Dependencies:** wcwidth is 0.9.6 so the lock matches a fresh compile. It only measures text width.
 - **License cards:** Duplicate template in the template menu copies the card and names the copy, for example Example card (copy). The designer can place the member's WT license ID. LTF admin sees that ID on the federation member list and on the member page.

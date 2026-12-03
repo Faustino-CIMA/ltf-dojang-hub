@@ -97,6 +97,42 @@ class MemberIdentityPanelTests(TestCase):
         self.member.club_record.refresh_from_db()
         self.assertEqual(self.member.club_record.social_security_number, self.number)
 
+    def test_given_name_save_keeps_nationality_and_a_clear_still_clears(self):
+        self.member.first_name = "Ada Jules"
+        self.member.save(update_fields=["first_name"])
+        self.client.force_authenticate(user=self.club_admin)
+        renamed = self.client.patch(
+            f"/api/members/{self.member.id}/",
+            {"first_name": "Ada"},
+            format="json",
+        )
+        self.assertEqual(renamed.status_code, 200, renamed.data)
+        self.member.refresh_from_db()
+        self.member.club_record.refresh_from_db()
+        self.assertEqual(self.member.first_name, "Ada")
+        self.assertEqual(self.member.club_record.nationality_1, "LU")
+        self.assertEqual(self.member.club_record.nationality_2, "PT")
+
+        cleared = self.client.patch(
+            f"/api/members/{self.member.id}/",
+            {"nationality_1": "", "nationality_2": "PT"},
+            format="json",
+        )
+        self.assertEqual(cleared.status_code, 200, cleared.data)
+        self.member.club_record.refresh_from_db()
+        self.assertEqual(self.member.club_record.nationality_1, "")
+        self.assertEqual(self.member.club_record.nationality_2, "PT")
+
+        changed = self.client.patch(
+            f"/api/members/{self.member.id}/",
+            {"nationality_1": "FR", "nationality_2": "PT"},
+            format="json",
+        )
+        self.assertEqual(changed.status_code, 200, changed.data)
+        self.member.club_record.refresh_from_db()
+        self.assertEqual(self.member.club_record.nationality_1, "FR")
+        self.assertEqual(self.member.club_record.nationality_2, "PT")
+
     def test_saving_the_mask_keeps_the_stored_number(self):
         self.client.force_authenticate(user=self.club_admin)
         saved = self.client.patch(
