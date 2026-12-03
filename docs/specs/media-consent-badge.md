@@ -36,7 +36,7 @@ Hovering, clicking, or tapping a yellow badge shows which of the three types are
 
 Club admin and a club coach who already see the member see the badge. LTF admin sees it on the federation members table. A member looking at their own page sees their own three ticks, not other people’s.
 
-The join form, when this is built, asks the three types instead of the six network names. Select all and Clear still apply to those three.
+When this spec is built, the join form asks the three types instead of the six network names right away. Select all and Clear still apply to those three.
 
 ## How the six stored ticks map
 
@@ -64,7 +64,8 @@ The publication-consent grid becomes three columns. The export PDF’s channel l
 6. For an older member who allowed some social networks and not others, the badge and its popover say only “Social media”, or the French, German, or Luxembourgish equivalent. They do not list the individual network names. Answered 3 Dec 2026, 16:24 Paris time.
 7. A member with every tick off gets the no-colour outlined badge. It is neither red nor a “not asked” label. Answered 3 Dec 2026, 16:24 Paris time.
 8. The federation members table shows the same media badge. Answered 3 Dec 2026, 16:24 Paris time.
+9. When this spec is built, the join form asks the three types (Social media, Web page, Print media) instead of the six network names right away. Answered 3 Dec 2026, 16:52 Paris time.
 
 ## Open questions
 
-1. Does the join form’s three ticks replace the six immediately, or only after this spec is approved?
+None. The last question was answered on 3 Dec 2026.
