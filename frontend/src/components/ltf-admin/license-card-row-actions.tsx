@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Download, PenLine, Star, Trash2 } from "lucide-react";
+import { Copy, Download, Pencil, PenLine, Star, Trash2 } from "lucide-react";
 
 import { RowActionMenu } from "@/components/ui/row-action-menu";
 
@@ -9,6 +9,7 @@ export type LicenseCardRowActionLabels = {
   openDesigner: string;
   setDefault: string;
   alreadyDefault: string;
+  rename: string;
   clone: string;
   export: string;
   exporting: string;
@@ -21,6 +22,7 @@ type LicenseCardRowActionsProps = {
   labels: LicenseCardRowActionLabels;
   onOpenDesigner: () => void;
   onSetDefault: () => void;
+  onRename: () => void;
   onClone: () => void;
   onExport: () => void;
   onDelete: () => void;
@@ -32,6 +34,7 @@ export function LicenseCardRowActions({
   labels,
   onOpenDesigner,
   onSetDefault,
+  onRename,
   onClone,
   onExport,
   onDelete,
@@ -52,6 +55,13 @@ export function LicenseCardRowActions({
           icon: <Star aria-hidden="true" />,
           disabled: busy || isDefault,
           onSelect: onSetDefault,
+        },
+        {
+          key: "rename",
+          label: labels.rename,
+          icon: <Pencil aria-hidden="true" />,
+          disabled: busy,
+          onSelect: onRename,
         },
         {
           key: "clone",
