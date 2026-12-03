@@ -446,6 +446,82 @@ test("a tiny import can be checked, saved, and undone", async ({ page }) => {
   await expect(page.getByText("The import was undone. Grade promotions were kept.")).toBeVisible();
 });
 
+test("a club admin's saved rules file is still there after a reload and on the join form", async ({ page }) => {
+  const token = process.env.SMOKE_JOIN_TOKEN;
+  const rulesEmail = process.env.SMOKE_JOIN_RULES_EMAIL;
+  const rulesCode = process.env.SMOKE_JOIN_RULES_CODE;
+  test.skip(!token || !rulesEmail || !rulesCode, "Seed the smoke club before this run.");
+  await signIn(page, process.env.SMOKE_USERNAME || "smoke-club");
+  await page.goto("/en/dashboard/club/settings?tab=onboarding");
+  await page.getByRole("tab", { name: "Onboarding" }).click();
+  await expect(page.getByText("Version 1")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Reusable join link" })).toBeChecked();
+  await page.getByLabel("In force on").fill("2026-12-01");
+  await page.getByLabel("Upload a file").setInputFiles({
+    name: "example-dojang-rules.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4 Example Dojang rules"),
+  });
+  await page.getByRole("button", { name: "Add version" }).click();
+  await expect(page.getByText("Rules version saved.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "example-dojang-rules.pdf" })).toBeVisible();
+  await expect(page.getByText("Current")).toBeVisible();
+  const publicLink = page.getByRole("checkbox", { name: "Reusable join link" });
+  if (!(await publicLink.isChecked())) {
+    await publicLink.check();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Onboarding settings saved.")).toBeVisible();
+  }
+
+  const joinUrl = await page.locator("#onboarding-join-url").first().inputValue();
+  const browser = page.context().browser();
+  if (!browser) throw new Error("The browser is not available.");
+  const joinContext = await browser.newContext();
+  const join = await joinContext.newPage();
+  await join.goto(joinUrl);
+  const raw = new URL(joinUrl).pathname.split("/join/")[1];
+  const probe = await join.request.get(`http://127.0.0.1:8000/api/club-management/onboarding/public/${raw}/`);
+  const probeBody = await probe.text();
+  expect(probe.status(), probeBody).toBe(200);
+  await expect(join.locator("body"), probeBody).toContainText("Confirm your email", { timeout: 20_000 });
+  await join.route("**/onboarding/public/**/code/", async (route) => {
+    if (route.request().method() === "POST" && !route.request().url().includes("/check/")) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "code_sent" }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+  await join.getByLabel("Email").fill(rulesEmail);
+  await join.getByRole("button", { name: "Send code" }).click();
+  await join.getByLabel("Code").fill(rulesCode);
+  await join.getByRole("button", { name: "Confirm code" }).click();
+  await join.getByRole("button", { name: "Myself, 18 or over" }).click();
+  await join.getByLabel("Last name", { exact: true }).fill("Keller");
+  await join.getByLabel("First name", { exact: true }).fill("Lea");
+  await join.getByLabel("Date of birth").fill("1893-12-01");
+  await join.getByLabel("Sex").selectOption("F");
+  await join.getByLabel("Nationality").selectOption("LU");
+  await join.getByLabel("Social security country").selectOption("LU");
+  await join.getByLabel("Social security number").fill("1893120105732");
+  await join.getByLabel("Mobile").fill("621000000");
+  await join.getByRole("button", { name: "Next", exact: true }).click();
+  await join.getByLabel("Postal code").fill("1234");
+  await join.getByLabel("City / locality").fill("Exampleville");
+  await join.getByLabel("Street").fill("Rue des Exemples");
+  await join.getByLabel("House number").fill("12");
+  await join.getByRole("button", { name: "Next", exact: true }).click();
+  await join.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(join.getByRole("checkbox", { name: /Règlement d'ordre intérieur du Example Club, version 2/ })).toBeVisible();
+  await expect(join.getByText("This club has not published its rules yet.")).toHaveCount(0);
+  await expect(join.getByText("Signing on a phone is not available right now. You can still sign in the box.")).toHaveCount(0);
+  await joinContext.close();
+});
+
 test("an adult join in English and French stops when the signature is missing", async ({ page }) => {
   const token = process.env.SMOKE_JOIN_TOKEN;
   const code = process.env.SMOKE_JOIN_CODE;

@@ -158,3 +158,42 @@ class OnboardingSettingsTests(TestCase):
         )
         self.assertEqual(bad_date.status_code, 400)
         self.assertFalse(ClubRulesVersion.objects.filter(club=self.club).exists())
+
+    def test_a_saved_settings_change_keeps_the_rules_file(self):
+        self._unlock()
+        self._auth(self.club_admin)
+        body = b"%PDF-1.4 Example Dojang rules"
+        name = "Reglement d'ordre interieur du club Example Dojang saison 2026-2027.pdf"
+        created = self.client.post(
+            f"/api/club-management/onboarding/rules/?club={self.club.id}",
+            {
+                "effective_on": "2026-12-01",
+                "file": SimpleUploadedFile(name, body, content_type="application/pdf"),
+            },
+            format="multipart",
+        )
+        self.assertEqual(created.status_code, 201, created.data)
+        self.assertTrue(created.data["is_current"])
+        self.assertTrue(created.data["filename"].endswith(".pdf"))
+        row = ClubRulesVersion.objects.get(pk=created.data["id"])
+        self.assertTrue(row.file.storage.exists(row.file.name))
+        with row.file.open("rb") as handle:
+            self.assertEqual(handle.read(), body)
+
+        saved = self.client.patch(
+            f"/api/club-management/onboarding/?club={self.club.id}",
+            {"public_link_enabled": True, "equipment_note": "Bring a white dobok."},
+            format="json",
+        )
+        self.assertEqual(saved.status_code, 200, saved.data)
+        self.assertEqual(saved.data["rules"][0]["id"], row.id)
+        self.assertTrue(saved.data["rules"][0]["is_current"])
+        self.assertEqual(ClubRulesVersion.objects.filter(club=self.club, is_current=True).count(), 1)
+
+        again = self.client.get(f"/api/club-management/onboarding/?club={self.club.id}")
+        self.assertEqual(again.data["rules"][0]["filename"], created.data["filename"])
+        downloaded = self.client.get(
+            f"/api/club-management/onboarding/rules/{row.id}/file/?club={self.club.id}"
+        )
+        self.assertEqual(downloaded.status_code, 200)
+        self.assertEqual(b"".join(downloaded.streaming_content), body)
