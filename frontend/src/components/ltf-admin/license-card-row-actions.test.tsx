@@ -7,7 +7,7 @@ const labels = {
   openDesigner: "Open designer",
   setDefault: "Set default",
   alreadyDefault: "Default",
-  clone: "Save as new template",
+  clone: "Duplicate template",
   export: "Export",
   exporting: "Exporting",
   delete: "Delete template",
@@ -36,7 +36,7 @@ describe("LicenseCardRowActions", () => {
     expect(items.map((item) => item.textContent)).toEqual([
       "Open designer",
       "Set default",
-      "Save as new template",
+      "Duplicate template",
       "Export",
       "Delete template",
     ]);

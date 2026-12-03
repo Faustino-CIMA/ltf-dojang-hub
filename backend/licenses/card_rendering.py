@@ -735,6 +735,7 @@ def _build_context(
             else ""
         ),
         "member.ltf_licenseid": member.ltf_licenseid if member else "",
+        "member.wt_licenseid": member.wt_licenseid if member else "",
         "member.sex": member.sex if member else "",
         "member.date_of_birth": (
             format_ltf_date(member.date_of_birth) if member and member.date_of_birth else ""

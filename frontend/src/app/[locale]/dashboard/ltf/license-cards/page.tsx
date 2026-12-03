@@ -42,6 +42,7 @@ import {
   importCardTemplate,
   setDefaultCardTemplate,
 } from "@/lib/license-card-api";
+import { duplicateTemplateName } from "@/lib/duplicate-template-name";
 
 type AuthMeResponse = {
   role: string;
@@ -245,12 +246,26 @@ export default function LtfAdminLicenseCardsPage() {
   };
 
   const startCloneTemplate = (template: CardTemplate) => {
+    const name = duplicateTemplateName(template.name, templates.map((item) => item.name), (copyNumber) =>
+      copyNumber === 1
+        ? t("licenseCardsDuplicateName", { name: template.name })
+        : t("licenseCardsDuplicateNameNumbered", { name: template.name, number: copyNumber }),
+    );
+    setBusyTemplateId(template.id);
     setErrorMessage(null);
     setSuccessMessage(null);
-    setIsCreateModalOpen(false);
-    setCloneSourceTemplate(template);
-    setCloneTemplateName(`${template.name} ${t("licenseCardsCloneNameSuffix")}`);
-    setCloneTemplateDescription(template.description || "");
+    void cloneCardTemplate(template.id, {
+      name,
+      description: template.description || "",
+    })
+      .then(() => {
+        setSuccessMessage(t("licenseCardsTemplateCloned"));
+        return loadTemplates();
+      })
+      .catch((error: unknown) => {
+        setErrorMessage(error instanceof Error ? error.message : t("licenseCardsTemplateCloneError"));
+      })
+      .finally(() => setBusyTemplateId(null));
   };
 
   const submitCloneTemplate = async () => {

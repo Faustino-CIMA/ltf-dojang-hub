@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **License cards:** Duplicate template in the template menu copies the card and names the copy, for example Example card (copy). The designer can place the member's WT license ID. LTF admin sees that ID on the federation member list and on the member page.
 - **Members:** A spec describes taking the club rules off the join form, keeping the stored rules versions, and adding a signed enrolment PDF under a Documents menu. No app change in this step.
 - **Members:** A spec describes three publication types (social media, web page, print) and a three-colour badge. The six stored ticks stay. No app change in this step.
 - **Members:** Saving club onboarding settings also stores a rules file or link that is filled in, and that version stays after a reload. A missing in-force date says so, instead of the same sentence as a missing file. On the join form, a club with no current rules shows that the rules are not published where the phone code would be.
