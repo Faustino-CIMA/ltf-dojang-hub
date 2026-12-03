@@ -875,6 +875,36 @@ class LicenseCardVersionWorkflowTests(TestCase):
         self.assertEqual(cloned_version.paper_profile_id, source_version.paper_profile_id)
         self.assertEqual(cloned_version.design_payload, source_version.design_payload)
 
+    def test_rename_template_keeps_the_published_design(self):
+        published = CardTemplateVersion.objects.create(
+            template=self.template,
+            version_number=1,
+            label="Published layout",
+            status=CardTemplateVersion.Status.PUBLISHED,
+            card_format=self.card_format,
+            paper_profile=self.paper_profile,
+            design_payload=_sample_design_payload(),
+            created_by=self.ltf_admin,
+            published_by=self.ltf_admin,
+            published_at=timezone.now(),
+        )
+        original_payload = published.design_payload
+
+        response = self.client.patch(
+            f"/api/card-templates/{self.template.id}/",
+            {"name": "Example card"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["name"], "Example card")
+
+        self.template.refresh_from_db()
+        published.refresh_from_db()
+        self.assertEqual(self.template.name, "Example card")
+        self.assertEqual(published.status, CardTemplateVersion.Status.PUBLISHED)
+        self.assertEqual(published.design_payload, original_payload)
+        self.assertEqual(self.template.versions.count(), 1)
+
     def test_export_import_round_trip_preserves_layers_and_merge_fields(self):
         with tempfile.TemporaryDirectory() as media_root:
             with self.settings(MEDIA_ROOT=media_root):
