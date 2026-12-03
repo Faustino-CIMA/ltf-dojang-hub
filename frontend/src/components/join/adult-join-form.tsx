@@ -646,31 +646,35 @@ export function AdultJoinForm({
             <Input id="join-signer" autoComplete="name" value={signerName} onChange={(event) => setSignerName(event.target.value)} />
           </div>
         </div>
-        <SignatureHandoffDesk
-                active={step === "rules" && qrScreen && rulesVersion != null}
-          joinToken={token}
-          proof={proof}
-          firstName={firstName}
-                onTokenChange={(value) => {
-                  handoffTokenRef.current = value;
-                }}
-          onPhoneSignature={rememberPhone}
-          onResign={() => {
-            signatureFromRef.current = "";
-            setSignatureFrom("");
-            setSignature(null);
-            clearPhonePreview();
-            setPadKey((value) => value + 1);
-          }}
-          onCancel={() => {
-            if (signatureFromRef.current !== "phone") return;
-            signatureFromRef.current = "";
-            setSignatureFrom("");
-            setSignature(null);
-            clearPhonePreview();
-            setPadKey((value) => value + 1);
-          }}
-        />
+        {rulesVersion == null ? (
+          <p className="text-sm text-destructive">{t("rules_missing")}</p>
+        ) : (
+          <SignatureHandoffDesk
+            active={step === "rules" && qrScreen}
+            joinToken={token}
+            proof={proof}
+            firstName={firstName}
+            onTokenChange={(value) => {
+              handoffTokenRef.current = value;
+            }}
+            onPhoneSignature={rememberPhone}
+            onResign={() => {
+              signatureFromRef.current = "";
+              setSignatureFrom("");
+              setSignature(null);
+              clearPhonePreview();
+              setPadKey((value) => value + 1);
+            }}
+            onCancel={() => {
+              if (signatureFromRef.current !== "phone") return;
+              signatureFromRef.current = "";
+              setSignatureFrom("");
+              setSignature(null);
+              clearPhonePreview();
+              setPadKey((value) => value + 1);
+            }}
+          />
+        )}
       </div>
       <WizardFooter sticky>
         <Button type="button" variant="outline" onClick={goBack}>

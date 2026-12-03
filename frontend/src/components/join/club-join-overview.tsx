@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -30,6 +30,7 @@ const JOIN_ERRORS = [
 
 export function ClubJoinOverview({ token }: { token: string }) {
   const t = useTranslations("Join");
+  const translate = useRef(t);
   const locale = useLocale();
   const [overview, setOverview] = useState<JoinOverview | null>(null);
   const [missing, setMissing] = useState(false);
@@ -43,6 +44,10 @@ export function ClubJoinOverview({ token }: { token: string }) {
   const [notice, setNotice] = useState("");
   const [sentNote, setSentNote] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    translate.current = t;
+  }, [t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,14 +65,14 @@ export function ClubJoinOverview({ token }: { token: string }) {
         if (cancelled) return;
         const detail = error instanceof Error ? error.message : "";
         if ((JOIN_ERRORS as readonly string[]).includes(detail)) {
-          setNotice(t(detail as (typeof JOIN_ERRORS)[number]));
+          setNotice(translate.current(detail as (typeof JOIN_ERRORS)[number]));
         }
         setMissing(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [token, t]);
+  }, [token]);
 
   function explain(error: unknown) {
     const detail = error instanceof Error ? error.message : "";
