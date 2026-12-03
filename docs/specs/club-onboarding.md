@@ -4,6 +4,8 @@ Status: spec only. No app code until this spec is merged and the maintainer says
 
 This is the digital replacement for a club's paper fiche d'adhésion. A person, or a parent, fills one form. The club admin reads it and approves it. Until that approval, nothing is written to a live member, family, or login.
 
+On 3 Dec 2026 Faustino decided that club rules are handed out in person. The later spec [Enrolment PDF and Documents](enrolment-documents.md) removes the on-screen rules and adds the signed PDF. The rules sections below stay as the record of what was built until that spec is approved and built. Nothing here is deleted by this note.
+
 Examples below are fake. Example Dojang, Lea Keller, Ana Silva, and Noa Keller are not real people. `lea.keller@example.test` is not a real address. `1893120105732` is the existing checksum fixture, not a person.
 
 ## What this reuses
