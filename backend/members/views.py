@@ -303,6 +303,7 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
             "name": ("last_name", "first_name", "id"),
             "club": ("club__name", "last_name", "first_name", "id"),
             "ltf_licenseid": ("ltf_licenseid", "last_name", "first_name", "id"),
+            "wt_licenseid": ("wt_licenseid", "last_name", "first_name", "id"),
             "belt_rank": ("belt_rank", "last_name", "first_name", "id"),
             "is_active": ("is_active", "last_name", "first_name", "id"),
             "sex": ("sex", "last_name", "first_name", "id"),
