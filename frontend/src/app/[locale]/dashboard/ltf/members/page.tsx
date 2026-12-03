@@ -426,6 +426,12 @@ export default function LtfAdminMembersPage() {
         render: (row: Member) => row.ltf_licenseid || "-",
       },
       {
+        key: "wt_licenseid",
+        header: t("wtLicenseLabel"),
+        sortable: true,
+        render: (row: Member) => row.wt_licenseid || "-",
+      },
+      {
         key: "belt_rank",
         header: t("beltRankLabel"),
         sortable: true,

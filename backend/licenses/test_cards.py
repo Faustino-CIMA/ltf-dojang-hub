@@ -496,6 +496,7 @@ class LicenseCardRoleAccessTests(TestCase):
         self.assertEqual(merge_fields_response.status_code, status.HTTP_200_OK)
         self.assertTrue(any(item["key"] == "member.first_name" for item in merge_fields_response.data))
         self.assertTrue(any(item["key"] == "member.current_grade" for item in merge_fields_response.data))
+        self.assertTrue(any(item["key"] == "member.wt_licenseid" for item in merge_fields_response.data))
 
         for user in [self.coach, self.member_user, self.ltf_finance]:
             with self.subTest(role=user.role):
@@ -2039,6 +2040,8 @@ class LicenseCardPreviewApiTests(TestCase):
             "metadata": {"unit": "mm"},
         }
         self.template_version.save(update_fields=["design_payload", "updated_at"])
+        self.member.wt_licenseid = "WT-1001"
+        self.member.save(update_fields=["wt_licenseid"])
         self.client.force_authenticate(user=self.ltf_admin)
         payload = {"member_id": self.member.id, "license_id": self.license.id}
 
@@ -2051,6 +2054,7 @@ class LicenseCardPreviewApiTests(TestCase):
         self.assertEqual(context["primary_license_role"], "Athlete")
         self.assertEqual(context["secondary_license_role"], "Coach")
         self.assertEqual(context["member.current_grade"], "Blue Belt")
+        self.assertEqual(context["member.wt_licenseid"], "WT-1001")
 
         resolved_by_id = {
             element["id"]: element["resolved_text"]
