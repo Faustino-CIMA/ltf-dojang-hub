@@ -15,6 +15,8 @@ from members.ssn_countries import COUNTRIES, SsnError, birth_agrees, validate_ss
 
 from .models import MemberContact
 from .onboarding_code import JoinCodeError
+from .onboarding_invite import close_invite_token
+from .onboarding_resume import RESUME_PLACEHOLDER, read_resume
 from .onboarding_invite import invite_state
 from .onboarding_models import (
     ClubOnboardingSettings,
@@ -143,6 +145,19 @@ def _club_for_submit(token: str):
     raise JoinCodeError(kind, status)
 
 
+def resolve_proof(request, club, token: str, raw) -> JoinEmailProof:
+    text = str(raw or "").strip()
+    if text and text != RESUME_PLACEHOLDER:
+        try:
+            return _proof(club, text)
+        except JoinCodeError:
+            pass
+    resumed = read_resume(request, token)
+    if resumed is not None and resumed.club_id == club.id:
+        return resumed
+    raise JoinCodeError("email_unverified", 403)
+
+
 def _proof(club, raw: str) -> JoinEmailProof:
     token = str(raw or "").strip()
     if not token:
@@ -261,7 +276,7 @@ def _health(data) -> tuple[bool, list[str], str]:
 def submit_adult(request, token: str) -> OnboardingSubmission:
     club = _club_for_submit(token)
     data = request.data
-    proof = _proof(club, data.get("proof"))
+    proof = resolve_proof(request, club, token, data.get("proof"))
     last_name = Member.normalize_last_name(data.get("last_name"))
     first_name = Member.normalize_first_name(data.get("first_name"))
     if not last_name or not first_name:
@@ -363,6 +378,7 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
         row.save()
         proof.used_at = timezone.now()
         proof.save(update_fields=["used_at"])
+        close_invite_token(token)
     return row
 
 

@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: ".",
-  testMatch: "smoke.spec.ts",
+  testMatch: "*.spec.ts",
   timeout: 180_000,
   workers: 1,
   retries: 0,

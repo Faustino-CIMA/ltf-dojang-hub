@@ -33,9 +33,10 @@ from .onboarding_code import (
     join_url,
     send_join_code,
 )
-from .onboarding_invite import confirm_invite, invite_state, issue_invite, mark_invite_used
+from .onboarding_invite import confirm_invite, invite_state, issue_invite
 from .onboarding_models import ClubOnboardingSettings, ClubRulesVersion
 from .onboarding_public import current_rules_file, public_overview
+from .onboarding_resume import attach_resume, clear_resume_cookie, read_resume
 from .views import ClubMgmtPermission, _require_club
 
 REQUIREMENTS = {choice for choice, _label in ClubOnboardingSettings.Requirement.choices}
@@ -192,20 +193,21 @@ def _public_club(request, token: str):
 class PublicOnboardingView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
-    # The page already limits visits. The shared anonymous cap was answering
-    # with a throttle and the screen said the club had not opened the page.
+    # These routes already limit visits and codes. The shared anonymous cap
+    # was answering with a throttle and the screen said the club had not opened the page.
     throttle_classes = []
 
     def get(self, request, token: str):
         club, error = _public_club(request, token)
         if error is not None:
             return error
-        return Response(public_overview(club))
+        return Response(public_overview(club, read_resume(request, token)))
 
 
 class PublicOnboardingRulesFileView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def get(self, request, token: str):
         club, error = _public_club(request, token)
@@ -250,15 +252,14 @@ class PublicJoinCodeCheckView(APIView):
             proof = check_join_code(request, club, request.data.get("email"), request.data.get("code"))
         except JoinCodeError as exc:
             return Response({"detail": exc.code}, status=exc.status)
-        invite = getattr(club, "_join_invite", None)
-        if invite is not None:
-            mark_invite_used(invite)
-        return Response({"detail": "code_ok", "proof": proof})
+        response = Response({"detail": "code_ok", "proof": proof})
+        return attach_resume(response, token, proof)
 
 
 class PublicJoinInviteConfirmView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def post(self, request, token: str):
         club, error = _join_club(token)
@@ -268,12 +269,14 @@ class PublicJoinInviteConfirmView(APIView):
         if invite is None or not invite.email:
             return Response({"detail": "not_found"}, status=404)
         proof = confirm_invite(invite)
-        return Response({"detail": "invite_ok", "proof": proof})
+        response = Response({"detail": "invite_ok", "proof": proof})
+        return attach_resume(response, token, proof)
 
 
 class PublicAdultJoinView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def post(self, request, token: str):
         try:
@@ -283,12 +286,14 @@ class PublicAdultJoinView(APIView):
             return Response({"detail": exc.code}, status=exc.status)
         except MissingFernetKey:
             return Response({"detail": "fernet_missing"}, status=503)
-        return Response({"detail": "application_stored", "id": row.id}, status=201)
+        response = Response({"detail": "application_stored", "id": row.id}, status=201)
+        return clear_resume_cookie(response, token)
 
 
 class PublicSignatureHandoffCreateView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def post(self, request, token: str):
         try:
@@ -308,6 +313,7 @@ class PublicSignatureHandoffCreateView(APIView):
 class PublicSignatureHandoffPhoneView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def get(self, request, handoff_token: str):
         try:
@@ -333,6 +339,7 @@ class PublicSignatureHandoffPhoneView(APIView):
 class PublicSignatureHandoffPollView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def get(self, request, token: str, handoff_token: str):
         try:
@@ -360,6 +367,7 @@ class PublicSignatureHandoffPollView(APIView):
 class PublicJoinAddressView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
+    throttle_classes = []
 
     def get(self, request, token: str):
         try:

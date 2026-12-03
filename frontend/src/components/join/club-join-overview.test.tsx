@@ -18,6 +18,7 @@ jest.mock("next/navigation", () => ({
 }));
 
 jest.mock("@/lib/clubmgmt-api", () => ({
+  JOIN_RESUME_PROOF: "cookie",
   getJoinOverview: (...args: unknown[]) => getJoinOverview(...args),
   requestJoinCode: (...args: unknown[]) => requestJoinCode(...args),
   confirmJoinCode: (...args: unknown[]) => confirmJoinCode(...args),
@@ -93,6 +94,14 @@ describe("ClubJoinOverview", () => {
     const note = await screen.findByText("emailSent");
     expect(note).toHaveClass("text-foreground");
     expect(note).not.toHaveClass("text-destructive");
+  });
+
+  it("returns to who is joining when the same device already proved the email", async () => {
+    getJoinOverview.mockResolvedValue({ ...overview, resumed: true, bound_email: "lea.keller@example.test" });
+    render(<ClubJoinOverview token="join-token" />);
+    expect(await screen.findByRole("heading", { name: "whoTitle" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("emailLabel")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("lastName")).not.toBeInTheDocument();
   });
 
   it("opens the adult wizard instead of leaving the form under the choice buttons", async () => {

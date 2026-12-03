@@ -1331,7 +1331,7 @@ export function createJoinInvite(clubId: number, locale = "en", email = "") {
 export function confirmJoinInvite(token: string) {
   return apiRequest<{ detail: string; proof: string }>(
     `/api/club-management/onboarding/public/${encodeURIComponent(token)}/invite/confirm/`,
-    { method: "POST" },
+    { method: "POST", ...joinCookie },
   );
 }
 
@@ -1357,6 +1357,11 @@ export function openClubRulesFile(clubId: number, versionId: number) {
   return openShopPdf(`/api/club-management/onboarding/rules/${versionId}/file/?club=${clubId}`);
 }
 
+/** Sent in place of the email proof after a refresh. The HttpOnly cookie is the secret. */
+export const JOIN_RESUME_PROOF = "cookie";
+
+const joinCookie = { credentials: "include" as const };
+
 export type JoinOverview = {
   name: string;
   city: string;
@@ -1381,6 +1386,7 @@ export type JoinOverview = {
   coaches: string[];
   access: "link" | "invite";
   bound_email: string;
+  resumed?: boolean;
   photo_requirement?: "hidden" | "optional" | "required";
   medico_requirement?: "hidden" | "optional" | "required";
   health_questions?: JoinHealthQuestion[];
@@ -1400,13 +1406,14 @@ export function lookupJoinAddress(token: string, postalCode: string, street = ""
   if (street) query.set("street", street);
   return apiRequest<AddressLookup>(
     `/api/club-management/onboarding/public/${encodeURIComponent(token)}/address/?${query.toString()}`,
+    joinCookie,
   );
 }
 
 export function submitAdultJoin(token: string, body: FormData) {
   return apiRequest<{ detail: string; id: number }>(
     `/api/club-management/onboarding/public/${encodeURIComponent(token)}/adult/`,
-    { method: "POST", body },
+    { method: "POST", body, ...joinCookie },
   );
 }
 
@@ -1437,7 +1444,7 @@ export function submitSignatureHandoff(token: string, signature: Blob) {
 export function createSignatureHandoff(joinToken: string, proof: string, firstName: string) {
   return apiRequest<{ token: string; expires_at: string }>(
     `/api/club-management/onboarding/public/${encodeURIComponent(joinToken)}/signature-handoff/`,
-    { method: "POST", body: JSON.stringify({ proof, first_name: firstName }) },
+    { method: "POST", body: JSON.stringify({ proof, first_name: firstName }), ...joinCookie },
   );
 }
 
@@ -1445,6 +1452,7 @@ export function pollSignatureHandoff(joinToken: string, handoff: string, proof: 
   const query = new URLSearchParams({ proof });
   return apiRequest<{ status: string; signature?: string }>(
     `/api/club-management/onboarding/public/${encodeURIComponent(joinToken)}/signature-handoff/${encodeURIComponent(handoff)}/?${query.toString()}`,
+    joinCookie,
   );
 }
 
@@ -1452,18 +1460,19 @@ export function cancelSignatureHandoff(joinToken: string, handoff: string, proof
   const query = new URLSearchParams({ proof });
   return apiRequest<{ status: string }>(
     `/api/club-management/onboarding/public/${encodeURIComponent(joinToken)}/signature-handoff/${encodeURIComponent(handoff)}/?${query.toString()}`,
-    { method: "DELETE" },
+    { method: "DELETE", ...joinCookie },
   );
 }
 
 export function getJoinOverview(token: string) {
-  return apiRequest<JoinOverview>(`/api/club-management/onboarding/public/${encodeURIComponent(token)}/`);
+  return apiRequest<JoinOverview>(`/api/club-management/onboarding/public/${encodeURIComponent(token)}/`, joinCookie);
 }
 
 export function requestJoinCode(token: string, email: string, locale: string) {
   return apiRequest<{ detail: string }>(`/api/club-management/onboarding/public/${encodeURIComponent(token)}/code/`, {
     method: "POST",
     body: JSON.stringify({ email, locale }),
+    ...joinCookie,
   });
 }
 
@@ -1473,6 +1482,7 @@ export function confirmJoinCode(token: string, email: string, code: string) {
     {
       method: "POST",
       body: JSON.stringify({ email, code }),
+      ...joinCookie,
     },
   );
 }

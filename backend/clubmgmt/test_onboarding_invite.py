@@ -1,3 +1,4 @@
+import hashlib
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -75,9 +76,9 @@ class JoinInviteTests(TestCase):
         confirmed = self.client.post(f"/api/club-management/onboarding/public/{fresh}/invite/confirm/")
         self.assertEqual(confirmed.status_code, 200, confirmed.data)
         self.assertTrue(confirmed.data["proof"])
+        self.assertIsNone(JoinInvite.objects.get(token_hash=hashlib.sha256(fresh.encode()).hexdigest()).used_at)
         again = self.client.get(f"/api/club-management/onboarding/public/{fresh}/")
-        self.assertEqual(again.status_code, 410)
-        self.assertEqual(again.data["detail"], "invite_used")
+        self.assertEqual(again.status_code, 200, again.data)
 
     def test_expired_invite_has_its_own_sentence(self):
         created = self.client.post(f"/api/club-management/onboarding/invites/?club={self.club.id}&locale=en", {}, format="json")

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { API_URL } from "@/lib/api";
-import { confirmJoinCode, confirmJoinInvite, getJoinOverview, requestJoinCode, type JoinOverview } from "@/lib/clubmgmt-api";
+import { JOIN_RESUME_PROOF, confirmJoinCode, confirmJoinInvite, getJoinOverview, requestJoinCode, type JoinOverview } from "@/lib/clubmgmt-api";
 import { formatDisplayDate } from "@/lib/date-display";
 
 const JOIN_ERRORS = [
@@ -53,7 +53,13 @@ export function ClubJoinOverview({ token }: { token: string }) {
     let cancelled = false;
     getJoinOverview(token)
       .then((row) => {
-        if (!cancelled) setOverview(row);
+        if (cancelled) return;
+        setOverview(row);
+        if (row.resumed) {
+          setEmail(row.bound_email || "");
+          setProof(JOIN_RESUME_PROOF);
+          setConfirmed(true);
+        }
       })
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -231,7 +237,9 @@ export function ClubJoinOverview({ token }: { token: string }) {
 
       <section className="space-y-3 rounded-[var(--radius-card)] border border-border bg-card p-3">
         <h2 className="text-sm font-semibold text-foreground">{t("emailTitle")}</h2>
-        {overview.access === "invite" && overview.bound_email ? (
+        {confirmed ? (
+          <p className="text-sm text-foreground">{t("emailConfirmed")}</p>
+        ) : overview.access === "invite" && overview.bound_email ? (
           <>
             <p className="text-sm text-muted">{t("inviteHint")}</p>
             <p className="text-sm font-medium text-foreground">{overview.bound_email}</p>

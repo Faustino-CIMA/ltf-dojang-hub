@@ -115,9 +115,11 @@ class Command(BaseCommand):
             created_by=admin,
         )
         join_code = "482913"
+        refresh_code = "591024"
         rules_code = "604815"
         for code, address in (
             (join_code, "lea.keller@example.test"),
+            (refresh_code, "refresh.keller@example.test"),
             (rules_code, "rules.keller@example.test"),
         ):
             JoinEmailCode.objects.create(
@@ -138,6 +140,8 @@ class Command(BaseCommand):
             "SMOKE_TOTP_SECRET": SMOKE_TOTP_SECRET,
             "SMOKE_JOIN_TOKEN": join_settings.link_token,
             "SMOKE_JOIN_CODE": join_code,
+            "SMOKE_JOIN_REFRESH_CODE": refresh_code,
+            "SMOKE_JOIN_REFRESH_EMAIL": "refresh.keller@example.test",
             "SMOKE_JOIN_EMAIL": "lea.keller@example.test",
             "SMOKE_JOIN_RULES_CODE": rules_code,
             "SMOKE_JOIN_RULES_EMAIL": "rules.keller@example.test",
