@@ -174,7 +174,14 @@ export function NationalityField({
       </div>
       <Select
         value={selected}
-        onValueChange={(next) => onChange(next === NONE_VALUE ? "" : next)}
+        onValueChange={(next) => {
+          // The option list is not mounted while the menu is closed. The hidden
+          // select then reports an empty value and would wipe a stored nationality.
+          if (!next) {
+            return;
+          }
+          onChange(next === NONE_VALUE ? "" : next);
+        }}
         modal={false}
       >
         <SelectTrigger className="w-full">
