@@ -3,6 +3,8 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** A spec describes taking the club rules off the join form, keeping the stored rules versions, and adding a signed enrolment PDF under a Documents menu. No app change in this step.
+- **Members:** A spec describes three publication types (social media, web page, print) and a three-colour badge. The six stored ticks stay. No app change in this step.
 - **Members:** Saving club onboarding settings also stores a rules file or link that is filled in, and that version stays after a reload. A missing in-force date says so, instead of the same sentence as a missing file. On the join form, a club with no current rules shows that the rules are not published where the phone code would be.
 - **Members:** The public join form no longer asks for a photo. A club admin or the member adds the photo later. The médico-sportif file stays. Older applications keep any photo they already have.
 - **Members:** The public join page uses the width of a desktop screen. The birth date is shown once. A file is chosen with a button, and it can be replaced or removed. The signature box is large enough to draw with a mouse. A blank encryption key is treated as unset, so the phone signing code can be created.
