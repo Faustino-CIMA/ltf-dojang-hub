@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Dependencies:** wcwidth is 0.9.6 so the lock matches a fresh compile. It only measures text width.
 - **License cards:** Duplicate template in the template menu copies the card and names the copy, for example Example card (copy). The designer can place the member's WT license ID. LTF admin sees that ID on the federation member list and on the member page.
 - **Members:** Saving club onboarding settings also stores a rules file or link that is filled in, and that version stays after a reload. A missing in-force date says so, instead of the same sentence as a missing file. On the join form, a club with no current rules shows that the rules are not published where the phone code would be.
 - **Members:** The public join form no longer asks for a photo. A club admin or the member adds the photo later. The médico-sportif file stays. Older applications keep any photo they already have.
