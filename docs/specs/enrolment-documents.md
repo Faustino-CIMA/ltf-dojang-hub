@@ -12,11 +12,11 @@ Faustino decided on 3 Dec 2026 that a club hands its rules to the person on pape
 
 The rows already stored in `ClubRulesVersion` stay. There is no migration that deletes them, clears `is_current`, or drops the file column. An old signature that pointed at a version can still name that version. New applications simply do not ask for a new acceptance.
 
-When a club admin approves an enrolment, the server writes a PDF of the signed form. The PDF includes the answers and the signature, whether that signature was drawn on the laptop pad or arrived from the phone. The file stays on this server. No third-party PDF service, no cloud signature product, and no copy of a minor’s form leaves the federation’s own infrastructure except when a club admin downloads it and hands it over or emails it themselves.
+When a club admin approves an enrolment, the server writes a PDF of the signed form. The PDF includes the answers and the signature, whether that signature was drawn on the laptop pad or arrived from the phone. The file stays on this server. No third-party PDF service, no cloud signature product, and no copy of a minor’s form leaves the federation’s own infrastructure except when a club admin or a club coach downloads it and hands it over or emails it themselves.
 
 Automatic email of that PDF is not part of this spec. That is a later decision.
 
-A new Documents item in the menu, icon plus label, opens one page. The page is a card with a tab bar. The first tab is Enrolments: a table of those PDFs. Later tabs can be added without redesigning the bar.
+A new Documents item, under Club settings, icon plus label, opens one page. The page is a card with a tab bar. The first tab is Enrolments: a table of those PDFs. Later tabs can be added without redesigning the bar.
 
 ## What comes off the screen
 
@@ -50,15 +50,15 @@ The PDF is the fiche as signed:
 - The UTC time, shown in Luxembourg as `DD.MM.YYYY HH:mm`.
 - A line that the club rules were handed over in person, not ticked online.
 
-Social security number: the PDF may include it because it is the club’s copy of the form the person signed. It is not served on a public URL. Download requires the same club-admin permission as the rest of the member file.
+Social security number: the PDF shows 13 bullets, the same mask as the review step. The full number stays only on the member record. The PDF is not served on a public URL. A club admin and a club coach of that club can download it.
 
 The file is stored next to the submission, the same way the spec already planned a signed PDF, with a SHA-256 of the bytes. If `FERNET_KEYS` is missing, approval still refuses to store secrets, as it does today.
 
-One PDF per approved person. A child path, when it exists later, gets one PDF per child plus the guardian’s signature on each, or one household PDF. That choice is an open question below. This spec does not build the child path.
+One PDF per approved adult. A child path, when it exists later, is one PDF per child. Each child’s PDF carries the guardian’s signature. This spec does not build the child path. There is no household PDF.
 
 ## Documents menu
 
-A sidebar item, icon plus a short label, in English, French, German, and Luxembourgish.
+The item sits in the club sidebar under the Club settings area. It is an icon plus a short label, in English, French, German, and Luxembourgish.
 
 | Locale | Label |
 | --- | --- |
@@ -78,7 +78,9 @@ The Enrolments table:
 | Approved | The date the club admin approved it, `DD.MM.YYYY` |
 | File | A download button, icon plus the label Download |
 
-Empty state: a sentence that no enrolment PDF has been generated yet. No member from another club. A coach does not see this menu unless they already manage enrolments. Club admin of that club does. LTF admin does not see another club’s PDFs from this menu unless they are acting as that club.
+Empty state: a sentence that no enrolment PDF has been generated yet. No member from another club. A club admin and a club coach of that club both see this menu and can download the file. LTF admin does not see another club’s PDFs from this menu unless they are acting as that club.
+
+If an approval is undone, the PDF stays. The row is marked Withdrawn. The file is not deleted.
 
 Download is the file. It is not a new public link.
 
@@ -103,11 +105,12 @@ When this is built, as its own small fix and not as part of the PDF work:
 4. The club downloads the PDF and hands it over or emails it. The app does not send it automatically.
 5. Documents is one menu item, one card, one tab bar, first tab Enrolments.
 6. The phone-signature layout above is noted here and is not part of the first build of this spec.
+7. A child enrolment is one PDF per child, not one PDF for the household. Each child’s PDF carries the guardian’s signature. Answered 3 Dec 2026, 16:24 Paris time.
+8. A club admin and a club coach may both download an enrolment PDF. Answered 3 Dec 2026, 16:24 Paris time.
+9. The social security number on the PDF is 13 bullets, the same mask as the review step. The full number stays only on the member record. Answered 3 Dec 2026, 16:24 Paris time.
+10. Documents sits in the club sidebar under the Club settings area. Answered 3 Dec 2026, 16:24 Paris time.
+11. If an approval is undone, the PDF is kept and marked withdrawn. It is not deleted. Answered 3 Dec 2026, 16:24 Paris time.
 
 ## Open questions
 
-1. Child path later: one PDF per child, or one PDF for the household?
-2. May a coach with club management download the enrolment PDF, or only a club admin?
-3. Should the social security number be on the PDF, or masked with the same bullets as the review step, with the full number only on the member record?
-4. Where does Documents sit in the club sidebar: next to Members, or under the club settings area?
-5. If approval is undone, is the PDF deleted, kept, or marked withdrawn?
+None. The questions from the first draft were answered on 3 Dec 2026.
