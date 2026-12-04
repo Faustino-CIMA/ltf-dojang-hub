@@ -742,10 +742,26 @@ def pack_labels(language: str | None, *, year: int, count: int) -> dict[str, str
 
 
 _CHANNELS = {
-    "en": {"Website": "Website", "Print media": "Print media"},
-    "fr": {"Website": "Site web", "Print media": "Presse"},
-    "de": {"Website": "Webseite", "Print media": "Printmedien"},
-    "lb": {"Website": "Websäit", "Print media": "Printmedien"},
+    "en": {
+        "Social media": "Social media",
+        "Web page": "Web page",
+        "Print media": "Print media",
+    },
+    "fr": {
+        "Social media": "Réseaux sociaux",
+        "Web page": "Page web",
+        "Print media": "Presse écrite",
+    },
+    "de": {
+        "Social media": "Soziale Medien",
+        "Web page": "Webseite",
+        "Print media": "Printmedien",
+    },
+    "lb": {
+        "Social media": "Sozial Medien",
+        "Web page": "Websäit",
+        "Print media": "Printmedien",
+    },
 }
 
 

@@ -511,10 +511,7 @@ export type PublicationConsentRow = {
   first_name: string;
   date_of_birth: string | null;
   age: number | null;
-  publish_facebook: boolean;
-  publish_instagram: boolean;
-  publish_x: boolean;
-  publish_tiktok: boolean;
+  publish_social: boolean;
   publish_webpage: boolean;
   publish_print: boolean;
 };

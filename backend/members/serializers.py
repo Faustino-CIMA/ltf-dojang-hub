@@ -179,6 +179,9 @@ class MemberSerializer(serializers.ModelSerializer):
     latest_height_cm = serializers.SerializerMethodField()
     latest_height_on = serializers.SerializerMethodField()
     teams = serializers.SerializerMethodField()
+    media_social = serializers.SerializerMethodField()
+    media_web = serializers.SerializerMethodField()
+    media_print = serializers.SerializerMethodField()
     ltf_license_prefix = serializers.ChoiceField(
         choices=[("LUX", "LUX"), ("LTF", "LTF")],
         write_only=True,
@@ -241,6 +244,9 @@ class MemberSerializer(serializers.ModelSerializer):
             "latest_height_cm",
             "latest_height_on",
             "teams",
+            "media_social",
+            "media_web",
+            "media_print",
             "photo_edit_metadata",
             "photo_consent_attested_at",
             "photo_consent_attested_by",
@@ -272,6 +278,9 @@ class MemberSerializer(serializers.ModelSerializer):
             "latest_height_cm",
             "latest_height_on",
             "teams",
+            "media_social",
+            "media_web",
+            "media_print",
             "photo_edit_metadata",
             "photo_consent_attested_at",
             "photo_consent_attested_by",
@@ -576,6 +585,26 @@ class MemberSerializer(serializers.ModelSerializer):
             {"id": row.team_id, "name": row.team.name, "discipline": row.team.discipline, "role": row.role}
             for row in rows
         ]
+
+    def _media_record(self, obj: Member):
+        return _identity_record(obj)
+
+    def get_media_social(self, obj: Member) -> bool:
+        record = self._media_record(obj)
+        if record is None:
+            return False
+        return all(
+            bool(getattr(record, field, False))
+            for field in ("publish_facebook", "publish_instagram", "publish_x", "publish_tiktok")
+        )
+
+    def get_media_web(self, obj: Member) -> bool:
+        record = self._media_record(obj)
+        return bool(record and record.publish_webpage)
+
+    def get_media_print(self, obj: Member) -> bool:
+        record = self._media_record(obj)
+        return bool(record and record.publish_print)
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
