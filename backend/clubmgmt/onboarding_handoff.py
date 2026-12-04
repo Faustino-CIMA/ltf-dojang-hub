@@ -91,8 +91,6 @@ def create_signature_handoff(request, join_token: str, proof_raw, first_name_raw
     if not first_name:
         raise JoinCodeError("name_required", 400)
     rules = ClubRulesVersion.objects.filter(club=club, is_current=True).first()
-    if rules is None:
-        raise JoinCodeError("rules_missing", 400)
     purge_expired_signature_handoffs()
     now = timezone.now()
     with transaction.atomic():
@@ -121,7 +119,9 @@ def read_signature_handoff(request, handoff_token: str, locale: str) -> dict:
     return {
         "club_name": row.club.name,
         "first_name": row.first_name,
-        "rules_sentence": rules_sentence(row.club.name, row.rules_version.version, locale),
+        "rules_sentence": (
+            rules_sentence(row.club.name, row.rules_version.version, locale) if row.rules_version_id else ""
+        ),
         "expires_at": row.expires_at.isoformat(),
         "status": row.status,
     }

@@ -309,6 +309,8 @@ class JoinSignatureHandoff(models.Model):
         ClubRulesVersion,
         on_delete=models.PROTECT,
         related_name="signature_handoffs",
+        null=True,
+        blank=True,
     )
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.OPEN)
     signature_file = models.FileField(upload_to=handoff_signature_upload, blank=True)

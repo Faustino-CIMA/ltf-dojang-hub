@@ -516,7 +516,10 @@ test("a club admin's saved rules file is still there after a reload and on the j
   await join.getByLabel("House number").fill("12");
   await join.getByRole("button", { name: "Next", exact: true }).click();
   await join.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(join.getByRole("checkbox", { name: /Règlement d'ordre intérieur du Example Club, version 2/ })).toBeVisible();
+  await expect(join.getByRole("checkbox", { name: "Social media" })).toBeVisible();
+  await expect(join.getByRole("checkbox", { name: "Web page" })).toBeVisible();
+  await expect(join.getByRole("checkbox", { name: "Print media" })).toBeVisible();
+  await expect(join.getByRole("checkbox", { name: /Règlement d'ordre intérieur/ })).toHaveCount(0);
   await expect(join.getByText("This club has not published its rules yet.")).toHaveCount(0);
   await expect(join.getByText("Signing on a phone is not available right now. You can still sign in the box.")).toHaveCount(0);
   await joinContext.close();
@@ -567,7 +570,6 @@ test("an adult join in English and French stops when the signature is missing", 
   await page.getByLabel("House number").fill("12");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await page.getByRole("checkbox", { name: /Règlement d'ordre intérieur du Example Club/ }).check();
   await page.getByLabel("Type your name, last name then first name").fill("KELLER Lea");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("Draw your signature before sending.")).toBeVisible();

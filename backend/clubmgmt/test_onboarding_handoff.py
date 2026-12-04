@@ -233,12 +233,12 @@ class SignatureHandoffTests(TestCase):
         self.assertNotIn("Lea", response.content.decode())
         self.assertFalse(JoinSignatureHandoff.objects.exists())
 
-    def test_rules_and_an_unknown_token_are_refused(self):
+    def test_a_missing_rules_file_still_opens_a_code_and_an_unknown_token_is_refused(self):
         self.rules.is_current = False
         self.rules.save(update_fields=["is_current"])
         missing_rules = self._create()
-        self.assertEqual(missing_rules.status_code, 400)
-        self.assertEqual(missing_rules.data["detail"], "rules_missing")
+        self.assertEqual(missing_rules.status_code, 201, missing_rules.data)
+        self.assertIsNone(JoinSignatureHandoff.objects.get().rules_version_id)
         self.rules.is_current = True
         self.rules.save(update_fields=["is_current"])
         unknown = self._phone("not-a-real-token")
