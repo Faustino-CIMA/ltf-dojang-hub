@@ -121,7 +121,6 @@ export function PhoneSignPage({ token }: { token: string }) {
       </div>
       <p className="text-sm text-foreground">{t("signPhoneLead", { club: page.club_name })}</p>
       <p className="text-base font-semibold text-foreground">{page.first_name}</p>
-      <p className="text-sm text-foreground">{page.rules_sentence}</p>
       <SignaturePad key={padKey} className={PHONE_PAD_CLASS} onChange={setSignature} />
       {notice ? <p className="text-sm text-destructive">{t(notice as (typeof HANDOFF_ERRORS)[number])}</p> : null}
       <div className="sticky bottom-0 z-20 -mx-4 border-t border-border bg-card px-4 py-3 shadow-[var(--shadow-float)]">

@@ -11,7 +11,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { API_URL } from "@/lib/api";
 import { JOIN_RESUME_PROOF, confirmJoinCode, confirmJoinInvite, getJoinOverview, requestJoinCode, type JoinOverview } from "@/lib/clubmgmt-api";
-import { formatDisplayDate } from "@/lib/date-display";
 
 const JOIN_ERRORS = [
   "rate_email",
@@ -111,12 +110,6 @@ export function ClubJoinOverview({ token }: { token: string }) {
     );
   }
 
-  const rulesHref = overview.rules
-    ? overview.rules.kind === "url"
-      ? overview.rules.url
-      : `${API_URL}/api/club-management/onboarding/public/${encodeURIComponent(token)}/rules/`
-    : "";
-
   return (
     <article className="space-y-3">
       <div className="flex items-start justify-between gap-3 rounded-[var(--radius-card)] border border-border bg-card p-3">
@@ -168,16 +161,6 @@ export function ClubJoinOverview({ token }: { token: string }) {
               </li>
             ))}
           </ul>
-        </section>
-      ) : null}
-
-      {overview.rules ? (
-        <section className="space-y-1 rounded-[var(--radius-card)] border border-border bg-card p-3">
-          <h2 className="text-sm font-semibold text-foreground">{t("rulesTitle", { club: overview.name })}</h2>
-          <p className="text-sm text-muted">{formatDisplayDate(overview.rules.effective_on)}</p>
-          <a className="text-sm text-link" href={rulesHref} target="_blank" rel="noreferrer">
-            {t("rulesLink")}
-          </a>
         </section>
       ) : null}
 

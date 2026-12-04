@@ -446,7 +446,7 @@ test("a tiny import can be checked, saved, and undone", async ({ page }) => {
   await expect(page.getByText("The import was undone. Grade promotions were kept.")).toBeVisible();
 });
 
-test("a club admin's saved rules file is still there after a reload and on the join form", async ({ page }) => {
+test("the public join page no longer shows club rules, and the form still asks for the three media types", async ({ page }) => {
   const token = process.env.SMOKE_JOIN_TOKEN;
   const rulesEmail = process.env.SMOKE_JOIN_RULES_EMAIL;
   const rulesCode = process.env.SMOKE_JOIN_RULES_CODE;
@@ -454,19 +454,10 @@ test("a club admin's saved rules file is still there after a reload and on the j
   await signIn(page, process.env.SMOKE_USERNAME || "smoke-club");
   await page.goto("/en/dashboard/club/settings?tab=onboarding");
   await page.getByRole("tab", { name: "Onboarding" }).click();
-  await expect(page.getByText("Version 1")).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Reusable join link" })).toBeChecked();
-  await page.getByLabel("In force on").fill("2026-12-01");
-  await page.getByLabel("Upload a file").setInputFiles({
-    name: "example-dojang-rules.pdf",
-    mimeType: "application/pdf",
-    buffer: Buffer.from("%PDF-1.4 Example Dojang rules"),
-  });
-  await page.getByRole("button", { name: "Add version" }).click();
-  await expect(page.getByText("Rules version saved.")).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole("button", { name: "example-dojang-rules.pdf" })).toBeVisible();
-  await expect(page.getByText("Current")).toBeVisible();
+  await expect(page.getByText("Version 1")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add version" })).toHaveCount(0);
+  await expect(page.getByLabel("In force on")).toHaveCount(0);
   const publicLink = page.getByRole("checkbox", { name: "Reusable join link" });
   if (!(await publicLink.isChecked())) {
     await publicLink.check();
@@ -485,6 +476,7 @@ test("a club admin's saved rules file is still there after a reload and on the j
   const probeBody = await probe.text();
   expect(probe.status(), probeBody).toBe(200);
   await expect(join.locator("body"), probeBody).toContainText("Confirm your email", { timeout: 20_000 });
+  await expect(join.getByRole("link", { name: "Read the rules" })).toHaveCount(0);
   await join.route("**/onboarding/public/**/code/", async (route) => {
     if (route.request().method() === "POST" && !route.request().url().includes("/check/")) {
       await route.fulfill({

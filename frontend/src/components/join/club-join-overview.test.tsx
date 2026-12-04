@@ -77,8 +77,8 @@ describe("ClubJoinOverview", () => {
     expect(screen.getByText("licenseFee · 25.00 EUR")).toBeInTheDocument();
     expect(screen.getByText("weekday0 · 18:00–19:00")).toBeInTheDocument();
     expect(screen.getByText("Kids class · audience_kids · Example Hall")).toBeInTheDocument();
-    expect(screen.getByText("01.12.2026")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "rulesLink" })).toHaveAttribute("href", "https://example.test/rules");
+    expect(screen.queryByRole("link", { name: "rulesLink" })).not.toBeInTheDocument();
+    expect(screen.queryByText("01.12.2026")).not.toBeInTheDocument();
     expect(screen.getByText("Bring a white dobok.")).toBeInTheDocument();
     expect(screen.getByText("club@example.test")).toBeInTheDocument();
     expect(screen.getByText("LU00EXAMPLE")).toBeInTheDocument();

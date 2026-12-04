@@ -63,11 +63,11 @@ describe("phone signing page", () => {
     HTMLCanvasElement.prototype.getContext = jest.fn(() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
   });
 
-  it("shows the club, the first name, and the rules sentence, and nothing else", async () => {
+  it("shows the club and the first name, and not the rules sentence", async () => {
     render(<PhoneSignPage token="handoff-token" />);
     expect(await screen.findByRole("heading", { name: "Example Dojang" })).toBeInTheDocument();
     expect(screen.getByText("Lea")).toBeInTheDocument();
-    expect(screen.getByText(page.rules_sentence)).toBeInTheDocument();
+    expect(screen.queryByText(page.rules_sentence)).not.toBeInTheDocument();
     expect(screen.getByText("signPhoneLead Example Dojang")).toBeInTheDocument();
     expect(screen.queryByLabelText("signerName")).not.toBeInTheDocument();
     expect(screen.queryByText(/lea\.keller@example\.test/)).not.toBeInTheDocument();
