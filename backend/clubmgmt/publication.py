@@ -24,27 +24,33 @@ from licenses.weasyprint_adapter import load_html, write_pdf
 from .models import MemberRecord
 from .views import ClubMgmtPermission, _require_club
 
-CHANNELS = (
-    ("publish_facebook", "Facebook"),
-    ("publish_instagram", "Instagram"),
-    ("publish_x", "X"),
-    ("publish_tiktok", "TikTok"),
-    ("publish_webpage", "Website"),
+SOCIAL_FIELDS = ("publish_facebook", "publish_instagram", "publish_x", "publish_tiktok")
+TYPES = (
+    ("publish_social", "Social media"),
+    ("publish_webpage", "Web page"),
     ("publish_print", "Print media"),
 )
-CHANNEL_FIELDS = {field for field, _label in CHANNELS}
-EXPORT_HEADERS = ["Last name", "First name", "Date of birth", "Age", *[label for _field, label in CHANNELS]]
+TYPE_FIELDS = {field for field, _label in TYPES}
+EXPORT_HEADERS = ["Last name", "First name", "Date of birth", "Age", *[label for _field, label in TYPES]]
 PDF_RULES = ("all", "allowed", "denied", "denied_any")
+
+
+def social_allowed(record: MemberRecord | None) -> bool:
+    return record is not None and all(bool(getattr(record, field, False)) for field in SOCIAL_FIELDS)
+
+
+def _flags(record: MemberRecord | None) -> dict:
+    return {
+        "publish_social": social_allowed(record),
+        "publish_webpage": bool(getattr(record, "publish_webpage", False)) if record is not None else False,
+        "publish_print": bool(getattr(record, "publish_print", False)) if record is not None else False,
+    }
 
 
 def _age(born: date | None, on: date) -> int | None:
     if born is None:
         return None
     return on.year - born.year - ((on.month, on.day) < (born.month, born.day))
-
-
-def _flags(record: MemberRecord | None) -> dict:
-    return {field: bool(getattr(record, field, False)) if record is not None else False for field, _label in CHANNELS}
 
 
 def _row(member: Member, today: date) -> dict:
@@ -70,15 +76,26 @@ def publication_rows(club) -> list[dict]:
     return [_row(member, today) for member in members]
 
 
+def _apply_type(updates: dict, field: str, value: bool) -> None:
+    if field == "publish_social":
+        for social in SOCIAL_FIELDS:
+            updates[social] = value
+        return
+    if field in {"publish_webpage", "publish_print"}:
+        updates[field] = value
+        return
+    raise ValueError("Choose a publication channel.")
+
+
 def update_publication(member: Member, payload) -> dict:
     updates = {}
-    for field in CHANNEL_FIELDS:
+    for field in TYPE_FIELDS:
         if field not in payload:
             continue
         value = payload.get(field)
         if not isinstance(value, bool):
             raise ValueError("Choose yes or no for each publication consent.")
-        updates[field] = value
+        _apply_type(updates, field, value)
     if not updates:
         raise ValueError("Choose a publication consent.")
     record, _created = MemberRecord.objects.get_or_create(member=member)
@@ -90,17 +107,18 @@ def update_publication(member: Member, payload) -> dict:
 
 
 def update_publication_column(club, field, value) -> list[dict]:
-    if field not in CHANNEL_FIELDS:
+    if field not in TYPE_FIELDS:
         raise ValueError("Choose a publication channel.")
     if not isinstance(value, bool):
         raise ValueError("Choose yes or no for each publication consent.")
+    columns = list(SOCIAL_FIELDS) if field == "publish_social" else [field]
     member_ids = list(Member.objects.filter(club=club, is_active=True).values_list("id", flat=True))
     now = timezone.now()
     with transaction.atomic():
         existing = list(MemberRecord.objects.filter(member_id__in=member_ids))
         existing_ids = {record.member_id for record in existing}
         missing = [
-            MemberRecord(member_id=member_id, updated_at=now, **{field: value})
+            MemberRecord(member_id=member_id, updated_at=now, **{column: value for column in columns})
             for member_id in member_ids
             if member_id not in existing_ids
         ]
@@ -108,9 +126,10 @@ def update_publication_column(club, field, value) -> list[dict]:
             MemberRecord.objects.bulk_create(missing)
         if existing:
             for record in existing:
-                setattr(record, field, value)
+                for column in columns:
+                    setattr(record, column, value)
                 record.updated_at = now
-            MemberRecord.objects.bulk_update(existing, [field, "updated_at"])
+            MemberRecord.objects.bulk_update(existing, [*columns, "updated_at"])
     return publication_rows(club)
 
 
@@ -122,10 +141,10 @@ def publication_channels(raw) -> list[tuple[str, str]]:
         name = part.strip()
         if not name:
             continue
-        if name not in CHANNEL_FIELDS:
+        if name not in TYPE_FIELDS:
             raise ValueError("Choose a publication channel.")
         chosen.add(name)
-    return [item for item in CHANNELS if item[0] in chosen]
+    return [item for item in TYPES if item[0] in chosen]
 
 
 def _channel_list(labels: list[str]) -> str:
@@ -171,7 +190,7 @@ def _export_line(row: dict) -> list:
         row["first_name"],
         row["date_of_birth"] or "",
         "" if row["age"] is None else row["age"],
-        *[_yes_no(row[field]) for field, _label in CHANNELS],
+        *[_yes_no(row[field]) for field, _label in TYPES],
     ]
 
 
@@ -216,12 +235,12 @@ def publication_xlsx(club) -> bytes:
             cell.border = thin
             if column >= 3:
                 cell.alignment = Alignment(horizontal="center")
-    widths = [22, 18, 16, 8, 14, 14, 8, 12, 14, 14]
+    widths = [22, 18, 16, 8, 16, 14, 16]
     for index, width in enumerate(widths, start=1):
         sheet.column_dimensions[get_column_letter(index)].width = width
     sheet.freeze_panes = "A5"
     last_row = 4 + sum(1 for _row in sheet.iter_rows(min_row=5, max_col=1, values_only=True) if _row[0] not in (None, ""))
-    sheet.auto_filter.ref = f"A4:J{max(4, last_row)}"
+    sheet.auto_filter.ref = f"A4:G{max(4, last_row)}"
     payload = BytesIO()
     workbook.save(payload)
     return payload.getvalue()
@@ -239,7 +258,7 @@ def publication_pdf(club, *, base_url: str, rows: list[dict] | None = None, scop
                 **row,
                 "born_label": _short_date(born),
                 "age_label": "" if row["age"] is None else str(row["age"]),
-                "marks": [_yes_no(row[field]) for field, _label in CHANNELS],
+                "marks": [_yes_no(row[field]) for field, _label in TYPES],
             }
         )
     from clubs.document_copy import channel_label, consent_labels, resolve_document_language
@@ -256,7 +275,7 @@ def publication_pdf(club, *, base_url: str, rows: list[dict] | None = None, scop
                 "europe": _bundled_logo_uri("european-taekwondo.png"),
                 "ltf": _bundled_logo_uri("ltf-letterhead-logo.jpg"),
             },
-            "channels": [channel_label(doc_language, label) for _field, label in CHANNELS],
+            "channels": [channel_label(doc_language, label) for _field, label in TYPES],
             "rows": prepared,
             "printed_on": _short_date(today),
             "count": len(prepared),

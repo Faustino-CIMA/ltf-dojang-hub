@@ -30,6 +30,7 @@ import { RowActionMenu } from "@/components/ui/row-action-menu";
 import { MemberAccountBadge } from "@/components/members/member-account-badge";
 import { memberVerifyPath, verifyMemberMenuAction } from "@/components/members/verify-member-action";
 import { VerifiedBadge } from "@/components/members/verified-badge";
+import { MediaConsentBadge } from "@/components/members/media-consent-badge";
 import { MemberAccountPanel } from "@/components/members/member-account-panel";
 import { PhotoReviewMark, PictureReviewPanel } from "@/components/members/picture-review-panel";
 import { useDeskAccess } from "@/components/desk-access";
@@ -109,6 +110,7 @@ function memberToUpdateBody(member: Member, is_active: boolean) {
 
 export default function ClubAdminMembersPage() {
   const t = useTranslations("ClubAdmin");
+  const mediaT = useTranslations("ClubMgmt");
   const verifyT = useTranslations("Verification");
   const importT = useTranslations("Import");
   const common = useTranslations("Common");
@@ -1139,6 +1141,17 @@ export default function ClubAdminMembersPage() {
                       />
                     ) : null}
                   </span>
+                ),
+              },
+              {
+                key: "media",
+                header: mediaT("mediaBadge"),
+                render: (member: Member) => (
+                  <MediaConsentBadge
+                    social={Boolean(member.media_social)}
+                    web={Boolean(member.media_web)}
+                    print={Boolean(member.media_print)}
+                  />
                 ),
               },
               {

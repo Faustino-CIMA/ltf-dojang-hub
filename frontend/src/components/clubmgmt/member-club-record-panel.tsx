@@ -17,6 +17,7 @@ import { ActionNotices, FormPanel } from "@/components/ui/list-page-chrome";
 import { PopoverSelect } from "@/components/ui/popover-select";
 import { RowActionMenu } from "@/components/ui/row-action-menu";
 import { SidePanel } from "@/components/ui/side-panel";
+import { MediaConsentBadge } from "@/components/members/media-consent-badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDisplayDate } from "@/lib/date-display";
 import { formatFullName } from "@/lib/person-name";
@@ -1186,7 +1187,14 @@ export function MemberClubRecordPanel({ memberId, clubId, overviewEmail = "", nu
 
       <FormPanel>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-section text-foreground">{t("mediaConsent")}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-section text-foreground">{t("mediaConsent")}</h3>
+            <MediaConsentBadge
+              social={Boolean(record.publish_facebook && record.publish_instagram && record.publish_x && record.publish_tiktok)}
+              web={Boolean(record.publish_webpage)}
+              print={Boolean(record.publish_print)}
+            />
+          </div>
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
@@ -1229,18 +1237,38 @@ export function MemberClubRecordPanel({ memberId, clubId, overviewEmail = "", nu
         <div className="mt-3 grid gap-2 md:grid-cols-2">
           {(
             [
-              ["publish_facebook", "Facebook"],
-              ["publish_instagram", "Instagram"],
-              ["publish_x", "X"],
-              ["publish_tiktok", "TikTok"],
-              ["publish_webpage", t("webpage")],
-              ["publish_print", t("printMedia")],
+              ["social", t("mediaSocial")],
+              ["web", t("webpage")],
+              ["print", t("printMedia")],
             ] as const
-          ).map(([key, label]) => (
-            <label key={key} className="flex items-center gap-2 text-sm">
+          ).map(([kind, label]) => (
+            <label key={kind} className="flex items-center gap-2 text-sm">
               <Checkbox
-                checked={Boolean(record[key])}
-                onCheckedChange={(checked) => setRecord({ ...record, [key]: Boolean(checked) })}
+                checked={
+                  kind === "social"
+                    ? Boolean(record.publish_facebook && record.publish_instagram && record.publish_x && record.publish_tiktok)
+                    : kind === "web"
+                      ? Boolean(record.publish_webpage)
+                      : Boolean(record.publish_print)
+                }
+                onCheckedChange={(checked) => {
+                  const on = Boolean(checked);
+                  if (kind === "social") {
+                    setRecord({
+                      ...record,
+                      publish_facebook: on,
+                      publish_instagram: on,
+                      publish_x: on,
+                      publish_tiktok: on,
+                    });
+                    return;
+                  }
+                  if (kind === "web") {
+                    setRecord({ ...record, publish_webpage: on });
+                    return;
+                  }
+                  setRecord({ ...record, publish_print: on });
+                }}
               />
               {label}
             </label>
