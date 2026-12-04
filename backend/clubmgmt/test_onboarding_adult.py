@@ -188,6 +188,23 @@ class AdultJoinTests(TestCase):
         self.assertEqual(response.data["detail"], "sex_invalid")
         self.assertFalse(OnboardingSubmission.objects.exists())
 
+    def test_social_media_writes_all_four_and_rules_are_not_required(self):
+        self.rules.is_current = False
+        self.rules.save(update_fields=["is_current"])
+        response = self._post(
+            rules_accepted="false",
+            publication=json.dumps({"publish_social": True, "publish_webpage": False, "publish_print": True}),
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        stored = OnboardingSubmission.objects.get().application["publication"]
+        self.assertTrue(stored["publish_facebook"])
+        self.assertTrue(stored["publish_instagram"])
+        self.assertTrue(stored["publish_x"])
+        self.assertTrue(stored["publish_tiktok"])
+        self.assertFalse(stored["publish_webpage"])
+        self.assertTrue(stored["publish_print"])
+        self.assertNotIn("rules_version_id", OnboardingSubmission.objects.get().application)
+
     def test_unverified_email_cannot_submit(self):
         missing = self._post(proof="")
         self.assertEqual(missing.status_code, 403)

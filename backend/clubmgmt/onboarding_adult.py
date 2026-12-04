@@ -20,7 +20,6 @@ from .onboarding_resume import RESUME_PLACEHOLDER, read_resume
 from .onboarding_invite import invite_state
 from .onboarding_models import (
     ClubOnboardingSettings,
-    ClubRulesVersion,
     HealthQuestion,
     JoinEmailProof,
     JoinInvite,
@@ -229,6 +228,9 @@ def _contacts(raw) -> list[dict]:
     return contacts
 
 
+_SOCIAL = ("publish_facebook", "publish_instagram", "publish_x", "publish_tiktok")
+
+
 def _publication(raw) -> dict:
     try:
         loaded = raw if isinstance(raw, dict) else _load(raw, {}, "address_required")
@@ -236,6 +238,12 @@ def _publication(raw) -> dict:
         loaded = {}
     if not isinstance(loaded, dict):
         loaded = {}
+    if "publish_social" in loaded:
+        social = _flag(loaded.get("publish_social"))
+        stored = {field: social for field in _SOCIAL}
+        stored["publish_webpage"] = _flag(loaded.get("publish_webpage"))
+        stored["publish_print"] = _flag(loaded.get("publish_print"))
+        return stored
     return {field: _flag(loaded.get(field)) for field in CHANNELS}
 
 
@@ -322,11 +330,6 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
     publication = _publication(data.get("publication"))
     none, codes, summary = _health(data)
     consent = _flag(data.get("health_consent"))
-    if not _flag(data.get("rules_accepted")):
-        raise JoinCodeError("rules_required", 400)
-    rules = ClubRulesVersion.objects.filter(club=club, is_current=True).first()
-    if rules is None:
-        raise JoinCodeError("rules_missing", 400)
     typed = " ".join(str(data.get("signer_name") or "").split())
     if not typed:
         raise JoinCodeError("signer_required", 400)
@@ -349,16 +352,12 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
         "emergency_contacts": contacts,
         "publication": publication,
         "email": proof.email,
-        "rules_version_id": rules.id,
-        "rules_sha256": rules.sha256,
         "health_consent": consent,
     }
     audit = {
         "email": proof.email,
         "signed_at": timezone.now().isoformat(),
         "signer_name": f"{last_name} {first_name}",
-        "rules_version_id": rules.id,
-        "rules_sha256": rules.sha256,
         "health_consent": consent,
     }
     with transaction.atomic():

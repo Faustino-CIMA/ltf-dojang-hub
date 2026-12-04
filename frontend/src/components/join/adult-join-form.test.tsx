@@ -230,7 +230,12 @@ describe("adult join form", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "healthConsent" }));
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.queryByLabelText("photoFile")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox", { name: "rulesAccept Example Dojang 2" }));
+    expect(screen.getByRole("heading", { name: "wizardRules" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "publishSocial" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "publishWebpage" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "publishPrint" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "publishFacebook" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /rulesAccept/ })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("signerName"), { target: { value: "Keller Lea" } });
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.getByText("signature_missing")).toBeInTheDocument();
@@ -242,6 +247,12 @@ describe("adult join form", () => {
     await waitFor(() => expect(submitAdultJoin).toHaveBeenCalled());
     const sent = submitAdultJoin.mock.calls[0][1] as FormData;
     expect(sent.has("photo")).toBe(false);
+    expect(sent.get("rules_accepted")).toBeNull();
+    expect(JSON.parse(String(sent.get("publication")))).toEqual({
+      publish_social: false,
+      publish_webpage: false,
+      publish_print: false,
+    });
     expect(await screen.findByRole("heading", { name: "wizardWelcome Example Dojang" })).toBeInTheDocument();
     expect(screen.getByText("wizardWelcomeBody")).toBeInTheDocument();
     await waitFor(() => expect(confetti).toHaveBeenCalled());

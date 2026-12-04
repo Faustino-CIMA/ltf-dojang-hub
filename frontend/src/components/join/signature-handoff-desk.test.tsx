@@ -54,7 +54,6 @@ function renderForm() {
       proof="proof-1"
       email="lea.keller@example.test"
       clubName="Example Dojang"
-      rulesVersion={2}
       medicoRequirement="hidden"
       onLeave={jest.fn()}
     />,
@@ -126,23 +125,13 @@ describe("signature hand-off on the rules step", () => {
       }) as DOMRect;
   });
 
-  it("says the rules are missing instead of the generic phone message", async () => {
+  it("opens the phone code when the club has not published rules", async () => {
     setScreen(true);
-    render(
-      <AdultJoinForm
-        token="join-token"
-        proof="proof-1"
-        email="lea.keller@example.test"
-        clubName="Example Dojang"
-        rulesVersion={null}
-        medicoRequirement="hidden"
-        onLeave={jest.fn()}
-      />,
-    );
+    renderForm();
     await reachRules();
-    expect(screen.getAllByText("rules_missing").length).toBeGreaterThan(0);
-    expect(screen.queryByText("handoff_unavailable")).not.toBeInTheDocument();
-    expect(createSignatureHandoff).not.toHaveBeenCalled();
+    expect(screen.queryByText("rules_missing")).not.toBeInTheDocument();
+    expect(await screen.findByLabelText("signCopyLink")).toBeInTheDocument();
+    expect(createSignatureHandoff).toHaveBeenCalled();
   });
 
   it("shows the encryption failure instead of hiding it", async () => {
@@ -242,7 +231,6 @@ describe("signature hand-off on the rules step", () => {
     renderForm();
     await reachRules();
     expect(await screen.findByRole("img", { name: "signArrived" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox", { name: "rulesAccept Example Dojang 2" }));
     fireEvent.change(screen.getByLabelText("signerName"), { target: { value: "Keller Lea" } });
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     fireEvent.click(screen.getByRole("button", { name: "submitApplication" }));

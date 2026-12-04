@@ -51,10 +51,7 @@ const ADULT_ERRORS = [
 ] as const;
 
 const CHANNELS = [
-  ["publish_facebook", "publishFacebook"],
-  ["publish_instagram", "publishInstagram"],
-  ["publish_x", "publishX"],
-  ["publish_tiktok", "publishTiktok"],
+  ["publish_social", "publishSocial"],
   ["publish_webpage", "publishWebpage"],
   ["publish_print", "publishPrint"],
 ] as const;
@@ -105,7 +102,6 @@ export function AdultJoinForm({
   proof,
   email,
   clubName,
-  rulesVersion,
   medicoRequirement,
   healthQuestions = [],
   onLeave,
@@ -114,7 +110,6 @@ export function AdultJoinForm({
   proof: string;
   email: string;
   clubName: string;
-  rulesVersion: number | null;
   medicoRequirement: Requirement;
   healthQuestions?: JoinHealthQuestion[];
   onLeave: () => void;
@@ -140,7 +135,6 @@ export function AdultJoinForm({
   const lookupAddress = useCallback((postal: string, street = "") => lookupJoinAddress(token, postal, street), [token]);
   const [healthConsent, setHealthConsent] = useState(false);
   const [publication, setPublication] = useState<Record<string, boolean>>({});
-  const [rulesAccepted, setRulesAccepted] = useState(false);
   const [signerName, setSignerName] = useState("");
   const [signature, setSignature] = useState<Blob | null>(null);
   const [signatureFrom, setSignatureFrom] = useState<"" | "pad" | "phone">("");
@@ -204,7 +198,6 @@ export function AdultJoinForm({
         summary.trim() ||
         healthNone ||
         healthConsent ||
-        rulesAccepted ||
         signerName.trim() ||
         signature ||
         medico ||
@@ -259,8 +252,6 @@ export function AdultJoinForm({
 
   function rulesError() {
     if (medicoRequirement === "required" && !medico) return t("medico_required");
-    if (rulesVersion == null) return t("rules_missing");
-    if (!rulesAccepted) return t("rules_required");
     if (!signerName.trim()) return t("signer_required");
     if (!signature) return t("signature_missing");
     return "";
@@ -330,12 +321,18 @@ export function AdultJoinForm({
           })),
       ),
     );
-    body.set("publication", JSON.stringify(publication));
+    body.set(
+      "publication",
+      JSON.stringify({
+        publish_social: Boolean(publication.publish_social),
+        publish_webpage: Boolean(publication.publish_webpage),
+        publish_print: Boolean(publication.publish_print),
+      }),
+    );
     body.set("health_none", healthNone ? "true" : "false");
     body.set("health_codes", JSON.stringify(healthCodes));
     body.set("medical_summary", healthCodes.includes("other") ? summary : "");
     body.set("health_consent", healthConsent ? "true" : "false");
-    body.set("rules_accepted", rulesAccepted ? "true" : "false");
     body.set("signer_name", signerName);
     if (signature) body.set("signature", signature, "signature.png");
     if (medico) body.set("medico", medico);
@@ -570,14 +567,6 @@ export function AdultJoinForm({
                 </label>
               ))}
             </div>
-            {rulesVersion == null ? (
-              <p className="text-sm text-foreground">{t("rules_missing")}</p>
-            ) : (
-              <label className="flex items-start gap-2 text-sm text-foreground">
-                <input type="checkbox" className="mt-1" checked={rulesAccepted} onChange={(event) => setRulesAccepted(event.target.checked)} />
-                <span>{t("rulesAccept", { club: clubName, version: rulesVersion })}</span>
-              </label>
-            )}
           </div>
         ) : null}
 
@@ -609,10 +598,6 @@ export function AdultJoinForm({
               {healthNone
                 ? t("healthNone")
                 : healthCodes.map((code) => questionLabel(healthQuestions.find((question) => question.code === code) ?? { code, allows_note: false, label_en: code, label_fr: code, label_de: code, label_lb: code }, locale)).join(", ") || t("reviewNoAnswer")}
-            </p>
-            <p>
-              <span className="text-muted">{t("reviewRules")}: </span>
-              {rulesAccepted ? t("reviewYes") : t("reviewNoAnswer")}
             </p>
           </div>
         ) : null}
@@ -646,10 +631,7 @@ export function AdultJoinForm({
             <Input id="join-signer" autoComplete="name" value={signerName} onChange={(event) => setSignerName(event.target.value)} />
           </div>
         </div>
-        {rulesVersion == null ? (
-          <p className="text-sm text-destructive">{t("rules_missing")}</p>
-        ) : (
-          <SignatureHandoffDesk
+        <SignatureHandoffDesk
             active={step === "rules" && qrScreen}
             joinToken={token}
             proof={proof}
@@ -674,7 +656,6 @@ export function AdultJoinForm({
               setPadKey((value) => value + 1);
             }}
           />
-        )}
       </div>
       <WizardFooter sticky>
         <Button type="button" variant="outline" onClick={goBack}>
