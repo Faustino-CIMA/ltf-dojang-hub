@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** The public join page, club onboarding settings, and the phone signing page no longer show the club rules. Saving onboarding settings does not publish a rules version. The stored rules files stay.
 - **Members:** The adult join form asks for Social media, Web page, and Print media. Social media turns the four network answers on or off together. The form no longer asks the person to accept the club rules online, and a phone signing code no longer waits for a published rules file.
 - **Members:** Saving a member after unlock, for example to remove a second given name, keeps nationality 1 and nationality 2. Clearing a nationality, or choosing another country, still saves.
 - **License cards:** Rename in the template menu saves a new name. The card layout stays the same.

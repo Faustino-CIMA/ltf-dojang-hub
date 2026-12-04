@@ -8,17 +8,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  addClubRulesVersion,
   createJoinInvite,
   getClubOnboarding,
   getJoinQr,
-  openClubRulesFile,
   rotateJoinLink,
   saveClubOnboarding,
   type ClubOnboardingSettings,
   type OnboardingRequirement,
 } from "@/lib/clubmgmt-api";
-import { formatDisplayDate } from "@/lib/date-display";
 
 const REQUIREMENTS: OnboardingRequirement[] = ["hidden", "optional", "required"];
 
@@ -44,10 +41,6 @@ export function ClubOnboardingSettings({
   const t = useTranslations("ClubAdmin");
   const locale = useLocale();
   const [settings, setSettings] = useState<ClubOnboardingSettings>(emptySettings);
-  const [effectiveOn, setEffectiveOn] = useState("");
-  const [rulesUrl, setRulesUrl] = useState("");
-  const [rulesFile, setRulesFile] = useState<File | null>(null);
-  const [rulesInputKey, setRulesInputKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const [ready, setReady] = useState(false);
   const [invitesLive, setInvitesLive] = useState(false);
@@ -75,44 +68,7 @@ export function ClubOnboardingSettings({
   const requirementLabel = (value: OnboardingRequirement) =>
     value === "hidden" ? t("onboardingRequirementHidden") : value === "required" ? t("onboardingRequirementRequired") : t("onboardingRequirementOptional");
 
-  function rulesProblem(required: boolean) {
-    const hasFile = Boolean(rulesFile);
-    const hasUrl = Boolean(rulesUrl.trim());
-    if (!hasFile && !hasUrl) return required ? t("onboardingRulesNeedOne") : "";
-    if (hasFile === hasUrl) return t("onboardingRulesNeedOne");
-    if (!effectiveOn) return t("onboardingRulesNeedDate");
-    return "";
-  }
-
-  function withPublishedVersion(current: ClubOnboardingSettings, created: ClubOnboardingSettings["rules"][number]) {
-    const others = current.rules
-      .filter((row) => row.id !== created.id)
-      .map((row) => (created.is_current ? { ...row, is_current: false } : row));
-    const rules = [created, ...others].sort((left, right) => right.version - left.version || right.id - left.id);
-    return { ...current, rules };
-  }
-
-  async function storeRules() {
-    const created = await addClubRulesVersion(
-      clubId,
-      effectiveOn,
-      rulesFile ? { file: rulesFile } : { url: rulesUrl.trim() },
-    );
-    const listed = await getClubOnboarding(clubId, locale);
-    setSettings(listed.rules.some((row) => row.id === created.id) ? listed : withPublishedVersion(listed, created));
-    setRulesFile(null);
-    setRulesUrl("");
-    setEffectiveOn("");
-    setRulesInputKey((value) => value + 1);
-  }
-
   async function saveSettings() {
-    const problem = rulesProblem(false);
-    if (problem) {
-      onError(problem);
-      return;
-    }
-    const publishing = Boolean(rulesFile) || Boolean(rulesUrl.trim());
     setSaving(true);
     try {
       const saved = await saveClubOnboarding(clubId, {
@@ -123,29 +79,7 @@ export function ClubOnboardingSettings({
       }, locale);
       setSettings(saved);
       setInvitesLive(saved.invites_enabled);
-      if (publishing) {
-        await storeRules();
-        onSuccess(t("onboardingRulesSaved"));
-      } else {
-        onSuccess(t("onboardingSettingsSaved"));
-      }
-    } catch (error) {
-      onError(error instanceof Error ? error.message : t("onboardingLoadError"));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function addVersion() {
-    const problem = rulesProblem(true);
-    if (problem) {
-      onError(problem);
-      return;
-    }
-    setSaving(true);
-    try {
-      await storeRules();
-      onSuccess(t("onboardingRulesSaved"));
+      onSuccess(t("onboardingSettingsSaved"));
     } catch (error) {
       onError(error instanceof Error ? error.message : t("onboardingLoadError"));
     } finally {
@@ -308,58 +242,6 @@ export function ClubOnboardingSettings({
       <Button type="button" onClick={() => void saveSettings()} disabled={saving || !ready}>
         {t("onboardingSave")}
       </Button>
-
-      <div className="space-y-3 border-t border-border pt-4">
-        <h3 className="text-base font-semibold text-foreground">{t("onboardingRulesTitle")}</h3>
-        <p className="text-sm text-muted">{t("onboardingRulesHint")}</p>
-        {settings.rules.length === 0 ? <p className="text-sm text-muted">{t("onboardingRulesEmpty")}</p> : null}
-        <ul className="space-y-2">
-          {settings.rules.map((row) => (
-            <li key={row.id} className="rounded-[var(--radius-form)] border border-border bg-surface px-3 py-2 text-sm text-foreground">
-              <p className="font-medium">
-                {t("onboardingRulesVersion", { version: row.version })}
-                {row.is_current ? ` · ${t("onboardingRulesCurrent")}` : ""}
-              </p>
-              <p className="text-muted">{formatDisplayDate(row.effective_on)}</p>
-              <p className="break-all text-xs text-muted">{t("onboardingRulesHash", { hash: row.sha256 })}</p>
-              {row.kind === "url" ? (
-                <a className="text-sm text-link" href={row.url} target="_blank" rel="noreferrer">
-                  {row.url}
-                </a>
-              ) : (
-                <button type="button" className="text-sm text-link" onClick={() => void openClubRulesFile(clubId, row.id).catch((error: unknown) => onError(error instanceof Error ? error.message : t("onboardingLoadError")))}>
-                  {row.filename}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="onboarding-rules-date" required>{t("onboardingRulesDate")}</Label>
-            <Input id="onboarding-rules-date" type="date" value={effectiveOn} onChange={(event) => setEffectiveOn(event.target.value)} />
-            {effectiveOn ? <p className="text-xs text-muted">{formatDisplayDate(effectiveOn)}</p> : null}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="onboarding-rules-file">{t("onboardingRulesFile")}</Label>
-            <Input
-              key={rulesInputKey}
-              id="onboarding-rules-file"
-              type="file"
-              accept=".pdf,.txt,application/pdf,text/plain"
-              onChange={(event) => setRulesFile(event.target.files?.[0] ?? null)}
-            />
-          </div>
-          <div className="space-y-2 md:col-span-2">
-            <Label htmlFor="onboarding-rules-url">{t("onboardingRulesLink")}</Label>
-            <Input id="onboarding-rules-url" value={rulesUrl} onChange={(event) => setRulesUrl(event.target.value)} />
-          </div>
-        </div>
-        <Button type="button" variant="outline" onClick={() => void addVersion()} disabled={saving}>
-          {t("onboardingRulesAdd")}
-        </Button>
-      </div>
     </section>
   );
 }
