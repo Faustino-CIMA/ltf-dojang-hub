@@ -283,12 +283,15 @@ export default function LtfAdminMembersPage() {
   }, [visibleIds]);
   const headerCheck = visibleHeaderCheck(selectedIds, visibleIds);
   const otherPageCount = offPageSelectedCount(selectedIds, visibleIds);
-  const accountLabel = (state: AccountState | undefined) => {
-    if (state === "pending") return t("accountBadgePending");
-    if (state === "active") return t("accountBadgeActive");
-    if (state === "disabled") return t("accountBadgeDisabled");
-    return t("accountBadgeNone");
-  };
+  const accountLabel = useCallback(
+    (state: AccountState | undefined) => {
+      if (state === "pending") return t("accountBadgePending");
+      if (state === "active") return t("accountBadgeActive");
+      if (state === "disabled") return t("accountBadgeDisabled");
+      return t("accountBadgeNone");
+    },
+    [t]
+  );
 
   const openPanel = useCallback(async (mode: StaffPanelMode, member: Member | null) => {
     setPanelMember(member);

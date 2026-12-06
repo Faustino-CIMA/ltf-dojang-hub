@@ -8,9 +8,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -81,7 +81,6 @@ export default function LtfAdminLicensesPage() {
   const t = useTranslations("LtfAdmin");
   const common = useTranslations("Common");
   const pathname = usePathname();
-  const router = useRouter();
   const locale = pathname?.split("/")[1] || "en";
   const [clubs, setClubs] = useState<Club[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
@@ -124,10 +123,11 @@ export default function LtfAdminLicensesPage() {
   );
 
   const {
+    control,
+    getValues,
     handleSubmit,
     reset,
     setValue,
-    watch,
     register,
     formState: { errors, isSubmitting },
   } = useForm<LicenseFormValues>({
@@ -192,10 +192,10 @@ export default function LtfAdminLicensesPage() {
       setLicenseTypes(licenseTypesResponse);
       if (headerClubId) {
         setValue("club", String(headerClubId));
-      } else if (clubsResponse.length > 0 && !watch("club")) {
+      } else if (clubsResponse.length > 0 && !getValues("club")) {
         setValue("club", String(clubsResponse[0].id));
       }
-      if (licenseTypesResponse.length > 0 && !watch("license_type")) {
+      if (licenseTypesResponse.length > 0 && !getValues("license_type")) {
         setValue("license_type", String(licenseTypesResponse[0].id));
       }
     } catch (error) {
@@ -203,7 +203,7 @@ export default function LtfAdminLicensesPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, headerClubId, ordering, pageSize, searchQuery, setValue, statusFilterParam, watch]);
+  }, [currentPage, getValues, headerClubId, ordering, pageSize, searchQuery, setValue, statusFilterParam]);
 
   useEffect(() => {
     void loadData();
@@ -218,7 +218,11 @@ export default function LtfAdminLicensesPage() {
     };
   }, [searchInput]);
 
-  const selectedClubId = Number(watch("club")) || null;
+  const watchedClub = useWatch({ control, name: "club" });
+  const watchedMember = useWatch({ control, name: "member" });
+  const watchedLicenseType = useWatch({ control, name: "license_type" });
+  const watchedStatus = useWatch({ control, name: "status" });
+  const selectedClubId = Number(watchedClub) || null;
 
   useEffect(() => {
     if (!selectedClubId) {
@@ -728,9 +732,9 @@ export default function LtfAdminLicensesPage() {
           setEditingLicense(null);
           setIsFormOpen(false);
           reset({
-            club: watch("club"),
+            club: getValues("club"),
             member: "",
-            license_type: watch("license_type"),
+            license_type: getValues("license_type"),
             year: new Date().getFullYear().toString(),
             status: "pending",
           });
@@ -747,7 +751,7 @@ export default function LtfAdminLicensesPage() {
             <PopoverSelect
               ariaLabel={t("clubLabel")}
               className="w-full"
-              value={watch("club")}
+              value={watchedClub}
               onValueChange={(value) => setValue("club", value, { shouldValidate: true })}
               placeholder={t("selectClubPlaceholder")}
               searchable
@@ -761,7 +765,7 @@ export default function LtfAdminLicensesPage() {
             <PopoverSelect
               ariaLabel={t("memberLabel")}
               className="w-full"
-              value={watch("member")}
+              value={watchedMember}
               onValueChange={(value) => setValue("member", value, { shouldValidate: true })}
               placeholder={t("selectMemberPlaceholder")}
               searchable
@@ -775,7 +779,7 @@ export default function LtfAdminLicensesPage() {
             <PopoverSelect
               ariaLabel={t("licenseTypeLabel")}
               className="w-full"
-              value={watch("license_type")}
+              value={watchedLicenseType}
               onValueChange={(value) => setValue("license_type", value, { shouldValidate: true })}
               placeholder={t("selectLicenseTypePlaceholder")}
               options={licenseTypes.map((licenseType) => ({ value: String(licenseType.id), label: licenseType.name }))}
@@ -792,7 +796,7 @@ export default function LtfAdminLicensesPage() {
             <PopoverSelect
               ariaLabel={t("statusLabel")}
               className="w-full"
-              value={watch("status")}
+              value={watchedStatus}
               onValueChange={(value) =>
                 setValue("status", value as "pending" | "active" | "expired", { shouldValidate: true })
               }

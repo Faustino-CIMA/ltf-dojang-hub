@@ -9,8 +9,6 @@ export default function RedirectPage() {
 
   useEffect(() => {
     const locale = typeof params.locale === "string" ? params.locale : "en";
-    const rawId = params.id;
-    const id = typeof rawId === "string" ? rawId : Array.isArray(rawId) ? rawId[0] : "";
     router.replace(`/${locale}/dashboard/ltf-finance/license-settings?create=1`);
   }, [params, router]);
 
