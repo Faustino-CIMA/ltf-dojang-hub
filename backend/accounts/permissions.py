@@ -1,4 +1,3 @@
-# pyright: reportIncompatibleMethodOverride=false
 from rest_framework.permissions import BasePermission
 
 from .desks import holds_desk
@@ -10,12 +9,12 @@ class IsLtfAdmin(BasePermission):
 
 
 class IsLtfFinance(BasePermission):
-    def has_permission(self, request, view) -> bool:  # type: ignore
+    def has_permission(self, request, view):
         return request.user.is_authenticated and holds_desk(request.user, "ltf_finance")
 
 
 class IsLtfFinanceOrLtfAdmin(BasePermission):
-    def has_permission(self, request, view) -> bool:  # type: ignore
+    def has_permission(self, request, view):
         user = request.user
         return user.is_authenticated and (
             holds_desk(user, "ltf_finance") or holds_desk(user, "ltf_admin")

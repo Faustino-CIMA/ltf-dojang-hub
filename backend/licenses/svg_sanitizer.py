@@ -4,14 +4,10 @@ import re
 from pathlib import Path
 from typing import Any
 
+from bleach.css_sanitizer import CSSSanitizer
 from bleach.sanitizer import Cleaner
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
-
-try:  # Bleach>=5
-    from bleach.css_sanitizer import CSSSanitizer
-except Exception:  # pragma: no cover - Bleach<5 compatibility path
-    CSSSanitizer = None  # type: ignore[assignment]
 
 
 SVG_CONTENT_TYPES = {"image/svg+xml", "image/svg"}
@@ -332,12 +328,9 @@ def _build_svg_cleaner() -> Cleaner:
     }
     if normalized_protocols:
         cleaner_kwargs["protocols"] = normalized_protocols
-    if CSSSanitizer is not None:
-        cleaner_kwargs["css_sanitizer"] = CSSSanitizer(
-            allowed_css_properties=list(allowed_css)
-        )
-    else:
-        cleaner_kwargs["styles"] = list(allowed_css)
+    cleaner_kwargs["css_sanitizer"] = CSSSanitizer(
+        allowed_css_properties=list(allowed_css)
+    )
     return Cleaner(**cleaner_kwargs)
 
 
