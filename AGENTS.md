@@ -43,6 +43,7 @@ These rules are mandatory for every change to this repo. If a rule blocks you, s
 - A pull request that fixes a bug and does not add that test is not ready. The PR body names the test.
 - Don't delete, skip, or loosen tests to make them pass. Do not pin a transitive package, or skip a check, just to make a red suite green. Say why a lockfile change is required.
 - Run the full backend and frontend (Jest) suites, lint, and type checks before opening a PR. Report the test counts in the PR body.
+- Always test in Docker (`docker compose up -d --build`) before reporting a change done.
 - Test against the exact pinned dependency versions that production installs.
 - Fix the state that is wrong, not the symptom in front of it. If a heading shows in a state where it does not belong, the page is rendering the wrong state. Hiding that heading in one browser is not a fix.
 - Do not add a second formatter, a second date parser, or a second Stripe signature check to avoid the shared one. Extend the shared one, or leave it alone.
@@ -54,6 +55,7 @@ These rules are mandatory for every change to this repo. If a rule blocks you, s
 - No dead code, commented-out blocks, or stray debug prints in PRs.
 - Type hints in new Python code; strict TypeScript, no `any` without a reason in a comment.
 - Update the CHANGELOG for user-visible changes.
+- Update CHANGELOG.md and README.md after every significant change.
 
 ## 7. Reusable code
 - Before writing anything new, search the codebase for an existing component, hook, util, serializer, service, or permission helper that already does it (or nearly does), and use or extend it.

@@ -4,7 +4,7 @@ Last updated: 2026-11-03
 Current state:
 - Displayed version: **0.13.1**, recorded on `develop` on 2026-11-03. Day-to-day work happens on `develop`. `main` receives a release when that release is merged there. The live app deploys `develop`. Merging 0.13.1 to `main` and creating the git tag are separate from the release notes. 0.13.1 updates the user manual only. The version string in the app is the only application change.
 - The last published GitHub release tag is **v0.13.0** (2026-11-03). Version 0.12.0 was recorded in the app and in CHANGELOG on 2026-10-02 and was not tagged.
-- 0.13.0 adds first-run setup and account setup, club federation / RCS / venues, Luxembourg addresses from the official register, one invoice address, the national team desk, LTF staff licenses, club teams, height and weight, equipment sizes, module fees, committee handover, the black-and-red theme and its light counterpart, side panels, list menus, the header club switcher, and logo preview. Invoice emails show the same total as the PDF. After card checkout the button returns to the desk the user left. The same version also includes training venues on the timetable, license validity, module bundles and renewals, more than one desk with a second factor for staff, the license Expires column, member logins with an Account badge, ops downloads of first-login and reset links, the rear camera for member photos, and French and German in the language menu. Emails and PDFs stay in English and Luxembourgish. Pull requests #64 through #98 are in `CHANGELOG.md` **0.13.0** and `docs/releases/v0.13.0.md`. The manuals in `docs/user-manual/` are the October 2026 edition and do not describe pull requests #64 through #98.
+- 0.13.0 adds first-run setup and account setup, club federation / RCS / venues, Luxembourg addresses from the official register, one invoice address, the national team desk, LTF staff licenses, club teams, height and weight, equipment sizes, module fees, committee handover, the black-and-red theme and its light counterpart, side panels, list menus, the header club switcher, and logo preview. Invoice emails show the same total as the PDF. After card checkout the button returns to the desk the user left. The same version also includes training venues on the timetable, license validity, module bundles and renewals, more than one desk with a second factor for staff, the license Expires column, member logins with an Account badge, ops downloads of first-login and reset links, the rear camera for member photos, and French and German in the language menu. Emails and PDFs stay in English and Luxembourgish. Pull requests #64 through #98 are in `CHANGELOG.md` **0.13.0** and `docs/releases/v0.13.0.md`. The manuals in `docs/user-manual/` describe 0.13.0, with the 0.13.1 screenshot and language-menu pass (2026-11-03). See `README.md` and `docs/user-manual/README.md`.
 
 Earlier versions:
 - v0.12.0 (2026-10-02, not tagged), from `feature/club-multiple-billings`: several membership billings a year, the license fee on a chosen billing, Billing as the only invoice desk, family rebates that stay for later members, publication consent, and Spouse as a contact. Coach pay, calendar audiences, the Calendar link, reminders, the name LTF Dojang Hub, license-year printing from the members list, print-job delete, and the list popovers were written up after that heading and are included in CHANGELOG 0.13.0.
@@ -37,18 +37,18 @@ Status: Member Import Step 3 UX improvement merged on improvements-clean (v0.3.9
 Status: Member Detail View UX overhaul merged (commit 7d986ab, 2026-05-29); single scroll view, simplified Licenses/Grades tables with pagination, inline grade form, pencil edit actions — Club and LTF member detail pages
 Status: Hybrid responsive design-token refinements merged: `--control-height`, `--table-row-height`, `--control-padding-x`, `--checkbox-border`; shared Button/Input/Select/Modal and Club Members page use those tokens
 
-Current Stack (locked) — Updated 2026-08-20
-- Backend: python:3.13-slim + Django 6.0.8 + DRF 3.18.0 + PostgreSQL 18
-- Frontend: Next.js 16.3.2 (App Router) + React 19.2.8 + TypeScript 5.9.3 + Tailwind 4.3.3
-- Runtime: Python 3.13 + Node 26
-- Cache / queue: Redis 8 + Celery 5.6.3
-- Containers: Docker + Dokploy deployment
+Current Stack
+- Package versions are in `backend/requirements.txt` (locked in `backend/requirements.lock`) and `frontend/package.json` (locked in `frontend/package-lock.json`).
+- Runtime: Python 3.13 (`python:3.13-slim`) and Node 26 (`node:26-alpine`).
+- Database: PostgreSQL 18 (`postgres:18-alpine`). Cache / queue: Redis 8 (`redis:8-alpine`).
+- Containers: Docker + Coolify (`app.ltkdf.org`).
 
 Rules we follow:
 - Always work on dedicated feature branches for new work
 - Always test in Docker (`docker compose up -d --build`)
 - Agents must update CHANGELOG.md and README.md after every significant change
 - PROJECT_CONTEXT.md is the single source of truth
+- AGENTS.md holds the mandatory engineering rules and wins on any conflict with this file.
 
 ## Major Features & Status (from transcripts)
 - Multi-role system (LTF Admin, LTF Finance (strict), Club Admin, Coach, Member) — completed
@@ -63,7 +63,7 @@ Rules we follow:
 - Club fee catalog and billing (one-off and recurring); club-fee invoices never activate licenses — completed (v0.7.0)
 - Club Active/Inactive and communication language (en/lb) — completed (v0.7.0)
 - Member detail tabs (Overview, Current license, History, Grades, Club movements) — completed (v0.7.0)
-- Side-sliding action notices; LTF Finance All clubs after login; audit-log detail page; quiet default buttons vs cyan primary — completed (v0.7.0)
+- Side-sliding action notices; LTF Finance All clubs after login; audit-log detail page; quiet default buttons vs a primary button. Primary actions use the black-and-red theme (`--primary` is LTF red in `frontend/src/themes/ltf_theme.css`) — completed (v0.7.0)
 - Superuser ops console (`is_superuser`, `/{locale}/dashboard/ops`): sessions, health, failed logins/lockouts, alerts, users, query catalog, EN|LB translation editor, jobs, ops audit — completed (v0.8.0)
 - Club Admins can add/remove other admins for their clubs (rubber-band, home-club only; header club filter hidden on that page) — completed (v0.8.0)
 - Backend/worker/beat share image `ltf-license-manager-backend` so Celery stays in sync after backend rebuilds — completed (v0.8.0)
@@ -76,13 +76,13 @@ Rules we follow:
 - Club management: training timetable and rolls, belt promotion, coach pay periods, in-club shop, membership fees and family rebates, Qualité+ subsidy lists, and the federation license-invoice letterhead — completed (v0.11.0). The invoice footer Order column reads Order, Placed, Delivered, and Status. The Invoice column stays Invoice, Issued, Paid, and Status. On Club fees, Edit corrects a fee’s name and current amount on that card (the latest price row). Delete removes the fee and returns assigned members to the club default. Issued invoices stay unchanged. A later price still uses Save new amount.
 - Coach pay (CHANGELOG 0.13.0): On Training → Coach pay, a club admin sets an hourly rate or one amount per held class. Each coach on a held class gets that class in full. The period shows hours, units, training pay, tournament coaching, fuel, hotel, and the total. A tournament, fuel, or hotel row uses its date. An empty coaching fee uses the coach's rate. Enter 0 when only fuel or the hotel is paid. Coaches see hours and units. Only a club admin sees and edits the amounts. Migration `clubmgmt.0023_coach_pay`.
 - Club billing (v0.12.0): a year can have several billings, and each one charges the membership amount again. The license fee is added once on the billing chosen for that year; until another is chosen it stays on the first billing. Family rebates do not reduce it. A member pays it unless Pays the license fee is cleared. A member who joins after that billing has started pays it on the next bill. Billing is the only invoice desk. A row opens the household invoice page. A total of 0,00 is issued and marked paid. A family rebate can stay for every following member. Family cards start collapsed and do not issue the invoice.
-- Club member invoices use the club letterhead (footer logos: World Taekwondo, European Taekwondo Union, Luxembourg Taekwondo Federation). Federation license invoices are unchanged. A zero family rebate is omitted. The Total column euro has 2 mm on the right. A family is one invoice; the recipient is a member or a parent/guardian, and an all-minor family with nobody chosen cannot be issued. Billing shows an invoice number only beside that invoice’s stored total. Club settings stores a website printed under the club email. Sidebar links are grouped by module and the desktop sidebar can collapse to icons. Primary buttons rest white with a cyan edge. Entry fields are white and placeholders are light grey. Publication consent is on the club record and on Club settings for active members: a column header ticks one channel for every active member, and the PDF can list members by consent. Adding a contact includes Spouse. These notes are in CHANGELOG 0.12.0.
+- Club member invoices use the club letterhead (footer logos: World Taekwondo, European Taekwondo Union, Luxembourg Taekwondo Federation). Federation license invoices are unchanged. A zero family rebate is omitted. The Total column euro has 2 mm on the right. A family is one invoice; the recipient is a member or a parent/guardian, and an all-minor family with nobody chosen cannot be issued. Billing shows an invoice number only beside that invoice’s stored total. Club settings stores a website printed under the club email. Sidebar links are grouped by module and the desktop sidebar can collapse to icons. Primary buttons use the black-and-red theme tokens (`--primary` is LTF red in `frontend/src/themes/ltf_theme.css`). Entry fields are white and placeholders are light grey. Publication consent is on the club record and on Club settings for active members: a column header ticks one channel for every active member, and the PDF can list members by consent. Adding a contact includes Spouse. These notes are in CHANGELOG 0.12.0.
 - Full Finance Module (Order, OrderItem, Invoice, Payment with card details, Stripe Checkout + webhooks + manual record payment, audit logs) — completed
 - License & Grade History tracking with django-simple-history — completed
 - Profile Picture system (upload, crop/framing for 8:10 print, @imgly/background-removal-js) — completed
 - UX improvements across dashboards (clickable rows, detail pages, Qty instead of Member, date+time, club names) — completed
 - Celery Beat/Worker with staggered safe defaults (120s Stripe reconcile, etc.) — completed
-- Dokploy multi-container deployment (Traefik routing fixed, staticfiles permissions fixed, healthchecks) — completed
+- Coolify (`app.ltkdf.org`) multi-container deployment (Traefik routing fixed, staticfiles permissions fixed, healthchecks) — completed
 - Checkout success/cancel pages with locale middleware — completed
 - Consent logic adjusted (removed unnecessary club-admin consent block for payments)
 - Payconiq backend supports both `mock` and production-ready `aggregator` mode with stable API contracts — completed
@@ -101,12 +101,12 @@ Rules we follow:
 - Printer Margin Profiles v2.1.2 closure (v0.3.5): owner-scoped printer-profile model/API integration (`created_by` ownership), quick-print/profile selection flow, final PDF x/y offset application for preview/print execution, and Step 5 full regression/stability gate PASS (`25/25`) on `9c03414` — completed
 - Printer Profile Step 1–2 (feature/general-improvements): PrinterProfile ownership + owner-scoped CRUD/selection (backend), render offset in final PDF only (backend). Step 3: Club Admin quick-print printer profile selection (members, licenses, quick-print page) + LTF Admin CRUD at /dashboard/ltf/printer-profiles — completed. Step 3 (Club Admin access): "Printer Profiles" nav link in Club Admin layout (role=club_admin only) + /dashboard/club/printer-profiles page (CRUD, same as LTF) — completed
 - Printer Profile Step 4 (feature/general-improvements): Full regression (licenses.test_cards 99/99), lint/build pass, Docker services healthy; end-to-end verification of Club Admin selection, LTF Admin CRUD, and PDF offset — completed. Step 4 re-run (2026-03-18): licenses.test_cards 99/99 OK, npm lint/build OK, docker compose up -d --build + ps all healthy.
-- Printer Profile Step 5 (feature/general-improvements): Dokploy deploy + smoke tests passed; merged to `main`, tag `v0.3.6` created and pushed (2026-03-19).
+- Printer Profile Step 5 (feature/general-improvements): Coolify (`app.ltkdf.org`) deploy + smoke tests passed; merged to `main`, tag `v0.3.6` created and pushed (2026-03-19).
 - **Release v0.3.6 (2026-03-19):** Merged `feature/general-improvements` to `main` (fast-forward). Printer profiles (user-owned, Club Admin nav + `/dashboard/club/printer-profiles`, LTF Admin CRUD, quick-print selection, PDF offset in final output) + photo fixes live on `main`. Tag `v0.3.6` created and pushed.
-- **v0.3.9 HeroUI Release (2026-03-28):** Full HeroUI v3.0.1 integration with custom ltf_theme.css, sticky top bar, stable tab navigation (no more swapping), Club Members page overhaul (RadioGroup filters with total counts, improved Members/Actions Selects, row status confirmation modals, pagination 50/150/300/All).
+- **v0.3.9 HeroUI (2026-03-28), historical, removed:** HeroUI v3.0.1 was integrated then, with a custom `ltf_theme.css`. It is not in `frontend/package.json`. The sticky top bar, stable tab navigation, and Club Members page overhaul from that pass remain (RadioGroup filters with total counts, improved Members/Actions Selects, row status confirmation modals, pagination 50/150/300/All).
 - **Member Import Step 3 UX improvement (v0.3.9)**: Orange "Review" status for invalid/non-matching license roles, inline dropdowns to fix primary_license_role and secondary_license_role, empty secondary_license_role is valid, same-role validation with clear error message, role change confirmation dialogue — completed
 - **Member Detail View UX overhaul (feature/member-detail-view-redo, 2026-05-29, commit 7d986ab):** Removed Overview/History tabs in favor of a single scroll view; pencil-icon edit button; simplified Licenses table (Year | License type | Status | Issued, deduplicated to one row per year prioritizing Active then most recent) and Grades table (Date | Grade | Issued by); pagination (5 rows/page, Previous/Next) on both tables; inline grade add/edit form that swaps in place of the table (no modal); single-select checkboxes in the rightmost Grades column with a header "edit selected" pencil action; backend `created_by` support added to GradePromotionHistory (migration 0012) plus legacy grade-promotion column cleanup (migration 0013); applied to both Club (editable) and LTF (read-only) member detail pages — completed
-- **Hybrid responsive design-token system (2026-05-29):** Introduced CSS custom-property sizing tokens (`--control-height`, `--table-row-height`, `--control-padding-x`) in ltf_theme.css with a `@media (pointer: coarse)` override so the UI auto-adapts between compact desktop (40px controls / 44px table rows / 16px control padding) and comfortable touch (44px controls / 52px table rows / 20px padding); shared Button/Input/Select/Modal components and the Club Members page migrated off hardcoded heights onto the tokens; dedicated `--checkbox-border` token (74% lightness light / 48% dark) for visible 16px checkboxes; compact StatusBadge padding; editable member status switched to a Button styled as a status badge (22% tint) while read-only uses StatusBadge — completed
+- **Hybrid responsive design-token system (2026-05-29):** Shared Button, Input, Select, and Modal components and the Club Members page use the sizing tokens in `frontend/src/themes/ltf_theme.css`. The live values are `--control-height: 32px`, `--table-row-height: 36px`, and `--control-padding-x: 10px`. That file has no `@media (pointer: coarse)` override. Shared Button/Input/Select/Modal components and the Club Members page use those tokens; dedicated `--checkbox-border` token (74% lightness light / 48% dark) for visible 16px checkboxes; compact StatusBadge padding; editable member status switched to a Button styled as a status badge (22% tint) while read-only uses StatusBadge — completed
 
 ## Key Decisions
 - Club Admin payments do NOT require extra consent prompt
@@ -115,17 +115,15 @@ Rules we follow:
 - Club-to-member invoices use the club letterhead. Federation license invoices stay on the federation letterhead.
 - A family invoice is one club order. The printed recipient may be a guardian. The ledger member stays a family member. The printed name and address are copied onto the invoice when it is issued.
 - All history is immutable and audited
-- Docker backend, worker, and beat use the built image on Coolify/VPS deploys. Frontend message catalogs are copied to `/app/i18n_frontend`. Local live mounts belong in gitignored `docker-compose.override.yml`.
-- Moved from a fixed 40px button/control rule to a responsive token-based sizing system (40px desktop / 44px touch) driven by `pointer: coarse`
+- Docker backend, worker, and beat use the built image on Coolify (`app.ltkdf.org`) deploys. Frontend message catalogs are copied to `/app/i18n_frontend`. Local live mounts belong in gitignored `docker-compose.override.yml`.
+- Controls and table rows use the tokens in `frontend/src/themes/ltf_theme.css`: `--control-height` is 32px, `--table-row-height` is 36px, and `--control-padding-x` is 10px. There is no `@media (pointer: coarse)` override.
 
 ## Current Open / Next Priorities (update after every milestone)
 - 0.13.1 is recorded on `develop` (2026-11-03). Merging that release to `main` and creating the tag are separate from the release notes. The last published GitHub release tag is v0.13.0.
 - The manuals in `docs/user-manual/` are the 0.13.0 edition, updated on 2026-11-03 with recaptured screenshots and the language menu. The PDFs were rebuilt in four languages.
-- Post-rollout observation on production/Dokploy (print queue, printer-profile offset correctness)
+- Post-rollout observation on production/Coolify (`app.ltkdf.org`) (print queue, printer-profile offset correctness)
 - Gather real Payconiq sandbox credentials and run first live sandbox verification
-- Any remaining Dokploy stability tweaks
-- EntityTable data cells still use `px-4 py-3` (not bound to `--table-row-height`); follow-up if strict desktop table density is desired
-
+- Any remaining Coolify (`app.ltkdf.org`) stability tweaks
 Member Detail View and the responsive-token refinements are merged. They are no longer waiting on `feature/member-detail-view-redo`.
 
 Coding & Memory Rules (always follow)
@@ -133,6 +131,7 @@ Coding & Memory Rules (always follow)
 - Always test in Docker (`docker compose up -d --build`)
 - Agents must update CHANGELOG.md and README.md after every significant change
 - PROJECT_CONTEXT.md is the single source of truth
+- AGENTS.md holds the mandatory engineering rules and wins on any conflict with this file.
 - Read this file FIRST in every session
 
 Ready for your next request. Paste this block into any new Grok chat to continue with full context.
