@@ -11,7 +11,14 @@
 #   backend/imports/views.py
 #   backend/setup/dates.py
 #   frontend/src/lib/import-date-format.ts
+#   .github/workflows/protected-paths.yml
+#   .github/scripts/protected-paths.js
+#   .github/scripts/protected-paths.test.js
+#   .github/CODEOWNERS
 #
+# This workflow runs on pull_request_target, so GitHub uses the copy on the
+# base branch and checks out that base commit. It never checks out the pull
+# request head and never runs the pull request's copy of this script.
 # Not on this list, on purpose: AGENTS.md, backend/licenses/views.py,
 # backend/members/club_data_import.py, backend/licenses/bank_recon.py.
 # The date parsers inside the last two files are locked by later golden tests.
@@ -19,7 +26,7 @@
 name: Protected paths
 
 on:
-  pull_request:
+  pull_request_target:
     branches: [develop, main, next-major]
     types: [opened, synchronize, reopened, labeled, unlabeled]
 
@@ -29,7 +36,8 @@ permissions:
   issues: read
 
 concurrency:
-  group: protected-paths-${{ github.workflow }}-${{ github.ref }}
+  # pull_request_target sets github.ref to the base branch. Keep one group per pull request.
+  group: protected-paths-${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -39,6 +47,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          # Base commit only. Never the pull request head.
+          ref: ${{ github.event.pull_request.base.sha }}
 
       - name: Test the protected-path decision
         run: node --test .github/scripts/protected-paths.test.js
