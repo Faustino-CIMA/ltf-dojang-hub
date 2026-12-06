@@ -10,6 +10,7 @@
     "fetch-face-check": "node scripts/fetch-face-check-assets.mjs",
     "fetch-modnet": "node scripts/fetch-modnet-asset.mjs",
     "lint": "eslint",
+    "check:i18n": "node --test scripts/i18n-coverage-selftest.mjs && node scripts/i18n-coverage.mjs",
     "test": "jest",
     "typecheck": "tsc --noEmit"
   },
