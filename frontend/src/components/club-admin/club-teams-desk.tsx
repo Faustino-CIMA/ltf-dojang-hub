@@ -28,7 +28,6 @@ import {
   type ClubTeam,
   type TeamDuplicateResult,
   type TeamDiscipline,
-  type TeamMember,
 } from "@/lib/club-teams-api";
 import { formatAgeClassLabel, suggestAgeClass } from "@/lib/age-class";
 import { getEgearBrands } from "@/lib/egear-brands-api";
@@ -473,7 +472,7 @@ function ManageMembersPanel({ team, clubId, onClose, onChanged }: { team: ClubTe
   const needle = query.trim().toLowerCase();
   const suggested = new Set(detail?.suggested_coach_ids ?? []);
 
-  function ageOf(person: TeamMember | Member) {
+  function ageOf(person: { age_class?: string; birth_year?: number | null; date_of_birth?: string | null }) {
     return personAgeClass(person, year);
   }
 

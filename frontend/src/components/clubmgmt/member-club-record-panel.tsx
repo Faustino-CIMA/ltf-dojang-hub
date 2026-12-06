@@ -161,7 +161,6 @@ function NationalityField({
         <Select
           value={selected}
           onValueChange={(next) => onChange(next === NONE_VALUE ? "" : next)}
-          modal={false}
         >
           <SelectTrigger className="w-full">
             <SelectValue placeholder={label} />
@@ -932,7 +931,6 @@ export function MemberClubRecordPanel({ memberId, clubId, overviewEmail = "" }: 
                   onValueChange={(value) =>
                     setRecord({ ...record, membership_fee: value === "default" ? null : Number(value) })
                   }
-                  modal={false}
                 >
                   <SelectTrigger className="w-full"><SelectValue placeholder={t("memberFeeLabel")} /></SelectTrigger>
                   <SelectContent position="popper">

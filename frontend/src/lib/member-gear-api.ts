@@ -108,9 +108,27 @@ export function gearSockSortRank(
 }
 
 export function blankGear(memberId: number): MemberGear {
-  const gear = { member: memberId, updated_at: null, clothing: [], egear_daedo: true, egear_kpnp: true } as MemberGear;
-  for (const key of GEAR_KEYS) gear[key] = "";
-  return gear;
+  return {
+    member: memberId,
+    updated_at: null,
+    clothing: [],
+    egear_daedo: true,
+    egear_kpnp: true,
+    daedo_sock: "",
+    daedo_glove: "",
+    daedo_hogu: "",
+    daedo_head: "",
+    kpnp_sock: "",
+    kpnp_glove: "",
+    kpnp_hogu: "",
+    kpnp_head: "",
+    chest: "",
+    headgear: "",
+    shin: "",
+    forearm: "",
+    groin: "",
+    mouthguard: "",
+  };
 }
 
 export function getMemberGear(memberId: number) {

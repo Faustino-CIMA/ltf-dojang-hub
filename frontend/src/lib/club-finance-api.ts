@@ -13,6 +13,7 @@ import type {
   IncomeCategory,
   Payment,
 } from "./ltf-finance-api";
+export type { FinanceInvoice, FinanceOrder };
 import { PaginatedResponse, unwrapListResponse } from "./pagination";
 
 type ApiCallOptions = {

@@ -80,7 +80,7 @@ export default function LtfAdminSettingsPage() {
     setValue,
     control,
     formState: { errors, isSubmitting },
-  } = useForm<FederationFormValues>({
+  } = useForm<z.input<typeof federationSchema>, unknown, FederationFormValues>({
     resolver: zodResolver(federationSchema),
     defaultValues: {
       name: "",

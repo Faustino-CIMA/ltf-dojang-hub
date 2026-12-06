@@ -482,7 +482,6 @@ export default function ClubBillingPage() {
                                 onValueChange={(value) => {
                                   if (row.payer.member_id) void handleFeeChange(row.payer.member_id, Number(value));
                                 }}
-                                modal={false}
                               >
                                 <SelectTrigger className="w-[11rem]"><SelectValue placeholder={t("memberFeeLabel")} /></SelectTrigger>
                                 <SelectContent position="popper" onCloseAutoFocus={(event) => event.preventDefault()}>

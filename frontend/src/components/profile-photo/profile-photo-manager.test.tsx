@@ -202,7 +202,7 @@ describe("ProfilePhotoManager", () => {
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledTimes(1);
     });
-    const payload = onSave.mock.calls[0][0] as { photoConsentConfirmed: boolean };
+    const [payload] = onSave.mock.calls[0] as unknown as [{ photoConsentConfirmed: boolean }];
     expect(payload.photoConsentConfirmed).toBe(true);
   });
 });

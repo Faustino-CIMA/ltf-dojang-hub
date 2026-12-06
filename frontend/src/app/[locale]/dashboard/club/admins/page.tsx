@@ -528,7 +528,8 @@ export default function ClubAdminsPage() {
                               ) : (
                                 <StatusBadge label={t("transferNoLicenseBadge")} tone="warning" />
                               )}
-                              {member.administered_club_ids.includes(member.club_id) ? (
+                              {member.club_id != null &&
+                              member.administered_club_ids.includes(member.club_id) ? (
                                 <StatusBadge label={t("transferAdminBadge")} tone="danger" />
                               ) : null}
                             </div>

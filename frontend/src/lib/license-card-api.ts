@@ -19,6 +19,7 @@ export type CardDesignElement = {
   height_mm: number | string;
   text?: string;
   merge_field?: string;
+  merge_fields?: string[];
   source?: string;
   rotation_deg?: number | string;
   opacity?: number | string;
@@ -81,6 +82,7 @@ export type PaperProfile = {
   margin_right_mm: number | string;
   horizontal_gap_mm: number | string;
   vertical_gap_mm: number | string;
+  card_corner_radius_mm?: number | string;
   columns: number;
   rows: number;
   slot_count: number;
