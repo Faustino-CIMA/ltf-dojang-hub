@@ -7,7 +7,7 @@
  *
  * Only the CPU build is kept: isnet_fp16 plus the non-WebGPU WASM runtime.
  */
-import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 

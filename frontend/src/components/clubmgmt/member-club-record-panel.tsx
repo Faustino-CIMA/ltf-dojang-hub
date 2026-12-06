@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Hand, Mail, Pencil, Send, Trash2, ExternalLink, User } from "lucide-react";
 
 import { FieldLock } from "@/components/members/field-lock";
@@ -28,8 +28,6 @@ import {
   linkContact,
   type ContactMemberMatch,
   createCheckup,
-  createContact,
-  createPerson,
   getMemberRecord,
   listCheckups,
   listContacts,
@@ -266,7 +264,7 @@ export function MemberClubRecordPanel({ memberId, clubId, overviewEmail = "", nu
     return () => window.clearTimeout(handle);
   }, [adding, clubId, contactDraft.first_name, contactDraft.last_name, memberId]);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setErrorMessage(null);
     try {
       const [nextRecord, nextCheckups, nextContacts, nextFees] = await Promise.all([
@@ -295,11 +293,11 @@ export function MemberClubRecordPanel({ memberId, clubId, overviewEmail = "", nu
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : t("loadError"));
     }
-  };
+  }, [clubId, memberId, t]);
 
   useEffect(() => {
     void load();
-  }, [memberId, clubId]);
+  }, [load]);
 
   const persist = async (next: MemberRecord) => {
     const saved = await saveMemberRecord(memberId, {

@@ -5,7 +5,14 @@ const recognize = jest.fn(async () => ({
 }));
 const setParameters = jest.fn(async () => undefined);
 const terminate = jest.fn(async () => undefined);
-const createWorker = jest.fn(async (_langs: string, _oem: number, _options: Record<string, unknown>) => ({
+const createWorker = jest.fn<
+  Promise<{
+    recognize: typeof recognize;
+    setParameters: typeof setParameters;
+    terminate: typeof terminate;
+  }>,
+  [string, number, Record<string, unknown>]
+>(async () => ({
   recognize,
   setParameters,
   terminate,

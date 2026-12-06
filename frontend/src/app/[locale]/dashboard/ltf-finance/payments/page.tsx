@@ -223,7 +223,7 @@ export default function LtfFinancePaymentsPage() {
           return { label: status, tone: "neutral" as const };
       }
     },
-    [common, t]
+    [common]
   );
 
   const getMethodLabel = useCallback(

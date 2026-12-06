@@ -8,7 +8,7 @@ import { SecretNumberField } from "@/components/members/secret-number-field";
 import { isMaskedSecretNumber } from "@/lib/mask-secret";
 import { useLocale, useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
@@ -124,7 +124,11 @@ export function MemberFormPanel({
   const clubT = useTranslations("ClubMgmt");
   const importT = useTranslations("Import");
   const common = useTranslations("Common");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const panelKey = `${open}:${mode}:${member?.id ?? "new"}`;
+  const [errorState, setErrorState] = useState<{ key: string; message: string } | null>(null);
+  const errorMessage = errorState?.key === panelKey ? errorState.message : null;
+  const setErrorMessage = (message: string | null) =>
+    setErrorState(message ? { key: panelKey, message } : null);
 
   useEffect(() => {
     if (!open || !focusSsn) {
@@ -208,13 +212,16 @@ export function MemberFormPanel({
       })
       .catch((error) => {
         if (!cancelled) {
-          setErrorMessage(error instanceof Error ? error.message : "Failed to load member form.");
+          setErrorState({
+            key: panelKey,
+            message: error instanceof Error ? error.message : "Failed to load member form.",
+          });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [open, mode, clubs.length]);
+  }, [open, mode, clubs.length, panelKey]);
 
   useEffect(() => {
     if (!open || mode !== "create") {
@@ -238,7 +245,6 @@ export function MemberFormPanel({
       nationality_1: "",
       nationality_2: "",
     });
-    setErrorMessage(null);
   }, [open, mode, selectedClubId, clubOptions, createForm]);
 
   useEffect(() => {
@@ -262,7 +268,6 @@ export function MemberFormPanel({
       nationality_1: nationalityCodeFromStored(member.nationality_1 ?? ""),
       nationality_2: nationalityCodeFromStored(member.nationality_2 ?? ""),
     });
-    setErrorMessage(null);
   }, [open, mode, member, editForm]);
 
   const roleOptions = (exclude?: string) => [
@@ -337,9 +342,26 @@ export function MemberFormPanel({
     }
   });
 
-  const createPrimary = createForm.watch("primary_license_role") || "";
-  const editPrimary = editForm.watch("primary_license_role") || "";
+  const createClub = useWatch({ control: createForm.control, name: "club" });
+  const createSex = useWatch({ control: createForm.control, name: "sex" });
+  const editSex = useWatch({ control: editForm.control, name: "sex" });
+  const createLtfLicensePrefix = useWatch({ control: createForm.control, name: "ltf_license_prefix" });
+  const createPrimary = useWatch({ control: createForm.control, name: "primary_license_role" }) || "";
+  const editPrimary = useWatch({ control: editForm.control, name: "primary_license_role" }) || "";
+  const createSecondary = useWatch({ control: createForm.control, name: "secondary_license_role" }) || "";
+  const editSecondary = useWatch({ control: editForm.control, name: "secondary_license_role" }) || "";
+  const createIsActive = useWatch({ control: createForm.control, name: "is_active" });
+  const editIsActive = useWatch({ control: editForm.control, name: "is_active" });
+  const createSsnCountry = useWatch({ control: createForm.control, name: "social_security_country" }) || "LU";
+  const editSsnCountry = useWatch({ control: editForm.control, name: "social_security_country" }) || "LU";
+  const createSsnNumber = useWatch({ control: createForm.control, name: "social_security_number" }) || "";
+  const editSsnNumber = useWatch({ control: editForm.control, name: "social_security_number" }) || "";
+  const createNationality1 = useWatch({ control: createForm.control, name: "nationality_1" }) || "";
+  const editNationality1 = useWatch({ control: editForm.control, name: "nationality_1" }) || "";
+  const createNationality2 = useWatch({ control: createForm.control, name: "nationality_2" }) || "";
+  const editNationality2 = useWatch({ control: editForm.control, name: "nationality_2" }) || "";
   const editing = mode === "edit";
+  const activeSsnCountry = editing ? editSsnCountry : createSsnCountry;
   const formId = editing ? EDIT_ID : CREATE_ID;
   const isSubmitting = editing ? editForm.formState.isSubmitting : createForm.formState.isSubmitting;
 
@@ -373,7 +395,7 @@ export function MemberFormPanel({
             <PopoverSelect
               ariaLabel={t("clubLabel")}
               className="w-full"
-              value={createForm.watch("club")}
+              value={createClub}
               onValueChange={(value) => createForm.setValue("club", value, { shouldValidate: true })}
               placeholder={t("selectClubPlaceholder")}
               searchable
@@ -446,7 +468,7 @@ export function MemberFormPanel({
             className="w-full"
             guide="member.sex"
             disabled={Boolean(editing && member?.card_verified)}
-            value={editing ? editForm.watch("sex") : createForm.watch("sex")}
+            value={editing ? editSex : createSex}
             onValueChange={(value) => {
               const sex = value as "M" | "F";
               if (editing) {
@@ -480,7 +502,7 @@ export function MemberFormPanel({
               ariaLabel={t("ltfLicensePrefixLabel")}
               className="w-full"
               guide="member.prefix"
-              value={createForm.watch("ltf_license_prefix")}
+              value={createLtfLicensePrefix}
               onValueChange={(value) =>
                 createForm.setValue("ltf_license_prefix", value as "LTF" | "LUX", { shouldValidate: true })
               }
@@ -556,7 +578,7 @@ export function MemberFormPanel({
             ariaLabel={verifyT("ssnCountry")}
             className="w-full"
             disabled={Boolean(editing && member?.card_verified)}
-            value={(editing ? editForm.watch("social_security_country") : createForm.watch("social_security_country")) || "LU"}
+            value={activeSsnCountry}
             onValueChange={(value) => {
               const country = value as "LU" | "DE" | "FR" | "BE";
               const current = (editing ? editForm.getValues("social_security_number") : createForm.getValues("social_security_number")) || "";
@@ -590,8 +612,8 @@ export function MemberFormPanel({
             showLabel={verifyT("showNumber")}
             hideLabel={verifyT("hideNumber")}
             memberId={editing ? member?.id : undefined}
-            maxLength={((editing ? editForm.watch("social_security_country") : createForm.watch("social_security_country")) || "LU") === "FR" ? 15 : ((editing ? editForm.watch("social_security_country") : createForm.watch("social_security_country")) || "LU") === "DE" ? 12 : ((editing ? editForm.watch("social_security_country") : createForm.watch("social_security_country")) || "LU") === "BE" ? 11 : 13}
-            value={(editing ? editForm.watch("social_security_number") : createForm.watch("social_security_number")) || ""}
+            maxLength={activeSsnCountry === "FR" ? 15 : activeSsnCountry === "DE" ? 12 : activeSsnCountry === "BE" ? 11 : 13}
+            value={editing ? editSsnNumber : createSsnNumber}
             onChange={(nextValue) => {
               const country = (editing ? editForm.getValues("social_security_country") : createForm.getValues("social_security_country")) || "LU";
               const next = sanitizeStoredNumber(country, nextValue);
@@ -607,7 +629,7 @@ export function MemberFormPanel({
           <NationalityField
             label={clubT("nationality1")}
             icon={<Flag className="h-4 w-4 text-muted" aria-hidden="true" />}
-            value={nationalityCodeFromStored((editing ? editForm.watch("nationality_1") : createForm.watch("nationality_1")) || "")}
+            value={nationalityCodeFromStored(editing ? editNationality1 : createNationality1)}
             noneLabel={clubT("nationalityNone")}
             locale={locale}
             onChange={(next) => {
@@ -622,7 +644,7 @@ export function MemberFormPanel({
         <div className="space-y-2">
           <NationalityField
             label={clubT("nationality2")}
-            value={nationalityCodeFromStored((editing ? editForm.watch("nationality_2") : createForm.watch("nationality_2")) || "")}
+            value={nationalityCodeFromStored(editing ? editNationality2 : createNationality2)}
             noneLabel={clubT("nationalityNone")}
             locale={locale}
             onChange={(next) => {
@@ -670,7 +692,7 @@ export function MemberFormPanel({
             ariaLabel={t("secondaryLicenseRoleLabel")}
             className="w-full"
             disabled={!(editing ? editPrimary : createPrimary)}
-            value={(editing ? editForm.watch("secondary_license_role") : createForm.watch("secondary_license_role")) || "none"}
+            value={(editing ? editSecondary : createSecondary) || "none"}
             onValueChange={(value) => {
               const next = value === "none" ? "" : value;
               if (editing) {
@@ -687,7 +709,7 @@ export function MemberFormPanel({
         </div>
         <label className="flex items-center gap-2 text-sm sm:col-span-2">
           <Checkbox
-            checked={editing ? editForm.watch("is_active") : createForm.watch("is_active")}
+            checked={editing ? editIsActive : createIsActive}
             onCheckedChange={(checked) => {
               if (editing) {
                 editForm.setValue("is_active", Boolean(checked));

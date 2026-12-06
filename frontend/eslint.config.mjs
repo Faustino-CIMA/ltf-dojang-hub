@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
       "react-hooks/preserve-manual-memoization": "warn",
       "react-hooks/immutability": "warn",
       "react-hooks/purity": "warn",
+      "@typescript-eslint/no-unused-vars": "error",
+      "react-hooks/exhaustive-deps": "error",
+      "react-hooks/incompatible-library": "error",
     },
   },
   // Override default ignores of eslint-config-next.

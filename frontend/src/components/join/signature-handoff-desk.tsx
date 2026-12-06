@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy, RotateCcw, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -71,10 +71,11 @@ export function SignatureHandoffDesk({
   const locale = useLocale();
   const tokenRef = useRef("");
   const holdRef = useRef(false);
-  function publishToken(value: string) {
+  const tokenChangeRef = useRef(onTokenChange);
+  const publishToken = useCallback((value: string) => {
     tokenRef.current = value;
-    onTokenChange?.(value);
-  }
+    tokenChangeRef.current?.(value);
+  }, []);
   const phoneRef = useRef(onPhoneSignature);
   const [session, setSession] = useState<{ token: string; expires_at: string } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -87,7 +88,8 @@ export function SignatureHandoffDesk({
 
   useEffect(() => {
     phoneRef.current = onPhoneSignature;
-  }, [onPhoneSignature]);
+    tokenChangeRef.current = onTokenChange;
+  }, [onPhoneSignature, onTokenChange]);
 
   useEffect(() => {
     if (!active) {
@@ -114,7 +116,7 @@ export function SignatureHandoffDesk({
     return () => {
       live = false;
     };
-  }, [active, firstName, joinToken, proof, round]);
+  }, [active, firstName, joinToken, proof, publishToken, round]);
 
   useEffect(() => {
     const handoff = session?.token;
