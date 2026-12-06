@@ -306,7 +306,7 @@ class PersonViewSet(viewsets.ModelViewSet):
             or person.emails.values_list("email", flat=True).first()
             or "",
         )
-        MemberRecord.objects.create(member=member, joined_at=date.today())
+        MemberRecord.objects.create(member=member, joined_at=timezone.localdate())
         for row in person.emails.all():
             MemberEmail.objects.create(member=member, email=row.email, use_for_invoice=row.use_for_invoice)
         for row in person.phones.all():
