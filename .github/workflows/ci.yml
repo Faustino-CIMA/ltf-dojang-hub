@@ -120,6 +120,9 @@ jobs:
       - name: Run frontend lint
         run: npm run lint
 
+      - name: Check i18n message catalog parity
+        run: npm run check:i18n
+
       - name: Run frontend tests
         run: npm test -- --watchAll=false
 

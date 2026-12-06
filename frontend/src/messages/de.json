@@ -3046,7 +3046,7 @@
     "licenseCardPreviewAdvancedModeHint": "Nur einschalten, wenn eigene Seriendruckdaten eingesetzt werden sollen.",
     "licenseCardPreviewSampleDataHiddenHint": "Das Beispiel-JSON ist im normalen Modus verborgen.",
     "licenseCardPreviewSampleDataLabel": "Beispieldaten (JSON-Objekt)",
-    "licenseCardPreviewSampleDataPlaceholder": "{\"member\":{\"first_name\":\"Jane\",\"last_name\":\"Doe\"}}",
+    "licenseCardPreviewSampleDataPlaceholder": "'{\"member\":{\"first_name\":\"Jane\",\"last_name\":\"Doe\"}}'",
     "licenseCardPreviewRefreshDataAction": "Vorschaudaten aktualisieren",
     "licenseCardPreviewRefreshingDataAction": "Vorschaudaten werden aktualisiert...",
     "licenseCardPreviewOpenCardPdfAction": "PDF-Vorschau der Karte öffnen",

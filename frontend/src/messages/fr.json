@@ -3046,7 +3046,7 @@
     "licenseCardPreviewAdvancedModeHint": "À n'activer que pour injecter des données de fusion personnalisées.",
     "licenseCardPreviewSampleDataHiddenHint": "Le JSON d'exemple est masqué en mode normal.",
     "licenseCardPreviewSampleDataLabel": "Données d'exemple (objet JSON)",
-    "licenseCardPreviewSampleDataPlaceholder": "{\"member\":{\"first_name\":\"Jane\",\"last_name\":\"Doe\"}}",
+    "licenseCardPreviewSampleDataPlaceholder": "'{\"member\":{\"first_name\":\"Jane\",\"last_name\":\"Doe\"}}'",
     "licenseCardPreviewRefreshDataAction": "Actualiser les données d'aperçu",
     "licenseCardPreviewRefreshingDataAction": "Actualisation des données d'aperçu...",
     "licenseCardPreviewOpenCardPdfAction": "Ouvrir l'aperçu PDF de la carte",
