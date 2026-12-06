@@ -40,7 +40,7 @@ def _club(request) -> Club:
 
 
 def _year(request) -> int:
-    raw = request.query_params.get("year") or request.data.get("year") or date.today().year
+    raw = request.query_params.get("year") or request.data.get("year") or timezone.localdate().year
     try:
         return int(raw)
     except (TypeError, ValueError) as error:
