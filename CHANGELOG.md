@@ -4,6 +4,7 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 - **Documentation:** `PROJECT_CONTEXT.md` points at the lock files for package versions, names Coolify (`app.ltkdf.org`), and matches the black-and-red theme and the 32px / 36px / 10px control tokens. `AGENTS.md` requires a Docker check before a change is reported done, and a CHANGELOG and README update after a significant change.
+- **Repository:** The empty root `package.json` and `package-lock.json` are gone, and so are `PROJECT_CONTEXT.md.old` and `CONSOLIDATED_FIX_EVIDENCE.md`. Next.js no longer sets a Turbopack root to ignore that extra lockfile.
 - **Members:** Publication consent is three types: Social media, Web page, and Print media. A badge is green when all three are allowed, yellow when some are not, and an outline when none are. Social media is allowed only when all four stored network answers are allowed. Those columns stay.
 - **Members:** The public join page, club onboarding settings, and the phone signing page no longer show the club rules. Saving onboarding settings does not publish a rules version. The stored rules files stay.
 - **Members:** The adult join form asks for Social media, Web page, and Print media. Social media turns the four network answers on or off together. The form no longer asks the person to accept the club rules online, and a phone signing code no longer waits for a published rules file.
