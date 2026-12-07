@@ -92,8 +92,12 @@ class ManualVerifyTests(TestCase):
 
     def test_a_bad_number_or_a_mismatched_date_is_refused(self):
         record = self.member.club_record
-        record.social_security_number = _lu("18931201057")[:-1] + "9"
-        record.save(update_fields=["social_security_number"])
+        # A stored number is now checked on save, so the bad digit is written
+        # past that check. Manual verify still has to refuse it.
+        MemberRecord.objects.filter(pk=record.pk).update(
+            social_security_number=_lu("18931201057")[:-1] + "9",
+        )
+        record.refresh_from_db()
         bad = self._post(self.admin)
         self.assertEqual(bad.status_code, 400)
         self.assertEqual(bad.data["detail"], "ssn_invalid")

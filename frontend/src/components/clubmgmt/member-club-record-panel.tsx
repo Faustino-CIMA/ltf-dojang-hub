@@ -362,7 +362,11 @@ export function MemberClubRecordPanel({
     try {
       await persist(record);
     } catch (error) {
-      setErrorMessage(invoiceAddressSaveMessage(error, t("oneInvoiceAddress"), t("saveError")));
+      setErrorMessage(
+        error instanceof Error && error.message === "ssn_taken"
+          ? t("ssnTaken")
+          : invoiceAddressSaveMessage(error, t("oneInvoiceAddress"), t("saveError")),
+      );
     }
   };
 

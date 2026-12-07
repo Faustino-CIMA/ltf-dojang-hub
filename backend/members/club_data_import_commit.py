@@ -182,6 +182,7 @@ def _status_ok(item: dict) -> bool:
         "bad_date",
         "unknown_nationality",
         "other_club",
+        "ssn_taken",
         "promotion_too_early",
         "duplicate_in_file",
         "bad_status",
@@ -216,6 +217,12 @@ def _apply_member(club_id, item, row, refs, validate_ssn, SsnError, MemberRecord
     stored = item.get("stored_date") or ""
     born = date.fromisoformat(stored) if stored else None
     sex = row["sex"].strip().upper() or Member.Sex.MALE
+    if clean_number:
+        from members.ssn_identity import member_ssn_taken
+
+        owner_id = item.get("member_id") if item.get("action") != "create" else None
+        if member_ssn_taken(country or "LU", clean_number, except_member_id=owner_id):
+            raise ValidationError("ssn_taken")
     if item["action"] == "create" or not item.get("member_id"):
         person = Member(
             club_id=club_id,
