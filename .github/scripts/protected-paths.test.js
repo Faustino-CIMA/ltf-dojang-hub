@@ -3,6 +3,7 @@ const test = require("node:test");
 const {
   LABEL,
   OWNER,
+  PROTECTED,
   decision,
   touches,
   currentLabelEvent,
@@ -28,6 +29,26 @@ function unlabeled(login, at) {
     created_at: at,
   };
 }
+
+const LOCK_FILES = [
+  ".github/workflows/protected-paths.yml",
+  ".github/scripts/protected-paths.js",
+  ".github/scripts/protected-paths.test.js",
+  ".github/CODEOWNERS",
+];
+
+test("the lock files are themselves protected", () => {
+  for (const file of LOCK_FILES) {
+    assert.equal(PROTECTED.includes(file), true, file);
+    const result = decision({
+      changedProtected: touches([{ filename: file }]),
+      hasLabel: false,
+      events: [],
+    });
+    assert.equal(result.ok, false, file);
+    assert.match(result.reason, new RegExp(file.replace(/[.]/g, "\\.")));
+  }
+});
 
 test("a pull request that leaves the protected paths alone passes", () => {
   const result = decision({

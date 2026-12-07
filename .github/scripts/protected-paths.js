@@ -1,4 +1,5 @@
-// Protected paths from docs/specs/guard-rails.md, section 3.
+// Protected paths. The same list is in the header of .github/workflows/protected-paths.yml.
+// AGENTS.md holds the engineering rules. This script is the lock.
 // A pull request that changes one of these fails unless the GitHub user
 // Faustino-CIMA added the label faustino-ok, and that label is still present.
 // Another account adding the same label does not pass.
@@ -14,6 +15,10 @@ const PROTECTED = [
   "backend/imports/views.py",
   "backend/setup/dates.py",
   "frontend/src/lib/import-date-format.ts",
+  ".github/workflows/protected-paths.yml",
+  ".github/scripts/protected-paths.js",
+  ".github/scripts/protected-paths.test.js",
+  ".github/CODEOWNERS",
 ];
 
 function touches(files, protectedPaths = PROTECTED) {

@@ -1,0 +1,16 @@
+# Informational owners. A review requirement is not turned on.
+* @Faustino-CIMA
+
+# Protected paths. The workflow fails a pull request that changes one of these
+# unless the GitHub user Faustino-CIMA adds the label faustino-ok.
+backend/licenses/card_rendering.py @Faustino-CIMA
+backend/licenses/stripe_adapter.py @Faustino-CIMA
+backend/clubs/display_dates.py @Faustino-CIMA
+frontend/src/lib/date-display.ts @Faustino-CIMA
+backend/imports/views.py @Faustino-CIMA
+backend/setup/dates.py @Faustino-CIMA
+frontend/src/lib/import-date-format.ts @Faustino-CIMA
+.github/workflows/protected-paths.yml @Faustino-CIMA
+.github/scripts/protected-paths.js @Faustino-CIMA
+.github/scripts/protected-paths.test.js @Faustino-CIMA
+.github/CODEOWNERS @Faustino-CIMA
