@@ -222,10 +222,35 @@ def verification_state(member, session_key: str = "") -> dict:
         }
     state["has_number"] = has_number
     state["country"] = country if has_number else ""
+    state["manual_reason"] = ""
+    if row is not None and row.method == "manual" and row.status == row.Status.VERIFIED:
+        from .models import MemberVerificationEvent
+
+        event = (
+            MemberVerificationEvent.objects.filter(member_id=member.pk, action="verify")
+            .order_by("-id")
+            .first()
+        )
+        state["manual_reason"] = event.reason if event is not None else ""
     open_challenge = _open_challenge(member, session_key)
     state["challenge_open"] = open_challenge is not None
     state["challenge_expires_at"] = open_challenge.expires_at if open_challenge is not None else None
     return state
+
+
+def can_mark_verified_without_card(user, member) -> bool:
+    """Club admin of this club, or an LTF admin while acting as this club."""
+    from clubmgmt.access import is_club_admin_of
+
+    if user is None or not getattr(user, "is_authenticated", False):
+        return False
+    if getattr(user, "role", "") in {"coach", "ltf_finance"}:
+        return False
+    from accounts.desks import current_desk
+
+    if current_desk() in {"coach", "ltf_finance", "ltf_admin"}:
+        return False
+    return is_club_admin_of(user, getattr(member, "club_id", None))
 
 
 def can_verify_member(user, member) -> bool:
@@ -526,6 +551,67 @@ def unlock_member(member, *, actor, reason: str) -> None:
         actor,
         "unlock",
         reason=reason,
+        fields=list(LOCKED_FIELD_NAMES),
+        old=current,
+        new=current,
+    )
+
+
+_MANUAL_REASONS = {"eu_staff", "other"}
+
+
+@transaction.atomic
+def mark_verified_without_card(member, *, actor, reason: str, note: str = "") -> None:
+    """Verify from the stored number. No card, no photo, no file."""
+    from members.ssn_countries import SsnError, birth_agrees, validate_ssn
+
+    from .models import Member, MemberVerification
+
+    member = Member.objects.select_for_update().get(pk=member.pk)
+    if is_verified(member):
+        raise VerificationError("verified")
+    code = str(reason or "").strip()
+    if code not in _MANUAL_REASONS:
+        raise VerificationError("reason")
+    note = " ".join(str(note or "").split())
+    if code == "other":
+        if not note:
+            raise VerificationError("reason")
+        if len(note) > 200:
+            raise VerificationError("reason_too_long")
+        stored_reason = f"other: {note}"[:500]
+    else:
+        stored_reason = "eu_staff"
+    country, number = _stored_number(member)
+    if not str(number or "").strip():
+        raise VerificationError("missing_number")
+    try:
+        compact = validate_ssn(country, number)
+    except SsnError as exc:
+        raise VerificationError("health_card" if exc.ssn_code == "health_card" else "ssn_invalid") from exc
+    if member.date_of_birth is None or not birth_agrees(country, compact, member.date_of_birth):
+        raise VerificationError("birth_mismatch")
+    current = {
+        "first_name": member.first_name,
+        "last_name": member.last_name,
+        "date_of_birth": member.date_of_birth,
+        "sex": member.sex,
+    }
+    MemberVerification.objects.update_or_create(
+        member=member,
+        defaults={
+            "status": MemberVerification.Status.VERIFIED,
+            "verified_at": timezone.now(),
+            "verified_by": actor if getattr(actor, "is_authenticated", False) else None,
+            "method": MemberVerification.Method.MANUAL,
+            "locked_fields": list(LOCKED_FIELD_NAMES),
+        },
+    )
+    _audit(
+        member,
+        actor,
+        "verify",
+        reason=stored_reason,
         fields=list(LOCKED_FIELD_NAMES),
         old=current,
         new=current,

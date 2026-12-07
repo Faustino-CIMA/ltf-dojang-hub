@@ -19,8 +19,10 @@ from .verification import (
     confirmation_payload,
     create_challenge,
     is_verified,
+    can_mark_verified_without_card,
     lock_member,
     mark_challenge_used,
+    mark_verified_without_card,
     note_token_guess,
     read_card_text,
     request_session_key,
@@ -189,6 +191,26 @@ class MemberVerificationActions:
             unlock_member(member, actor=request.user, reason=request.data.get("reason"))
         except VerificationError as exc:
             return Response({"detail": _ERROR_TEXT[exc.code]}, status=400)
+        return Response(verification_state(member, session_key=request_session_key(request)))
+
+    @action(detail=True, methods=["post"], url_path="verification/manual")
+    def verification_manual(self, request, pk=None):
+        if _image_sent(request):
+            return Response({"detail": "The card photo is not accepted."}, status=400)
+        member = self.get_object()
+        if not can_mark_verified_without_card(request.user, member):
+            return Response({"detail": "not_allowed"}, status=403)
+        try:
+            mark_verified_without_card(
+                member,
+                actor=request.user,
+                reason=request.data.get("reason"),
+                note=request.data.get("note") or "",
+            )
+        except VerificationError as exc:
+            if exc.code == "verified":
+                return Response({"detail": "verified"}, status=409)
+            return Response({"detail": exc.code}, status=400)
         return Response(verification_state(member, session_key=request_session_key(request)))
 
 

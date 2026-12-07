@@ -33,6 +33,9 @@ def verification_audit_message(
             text = f"{text} {cleaned}"
     else:
         text = f"Verified member {name}."
+        cleaned = reason.strip()
+        if cleaned:
+            text = f"{text} {cleaned}"
     club = club_name.strip()
     if club:
         text = f"{text} Club: {club}."
