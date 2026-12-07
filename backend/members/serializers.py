@@ -137,13 +137,29 @@ def _store_member_identity(
             record.social_security_number = validate_ssn(country, raw) if raw else ""
             record.social_security_country = country if raw else (record.social_security_country or "")
             fields.extend(["social_security_number", "social_security_country"])
+            if record.social_security_number:
+                from members.ssn_identity import SsnTaken, assert_member_ssn_free
+
+                try:
+                    assert_member_ssn_free(
+                        record.social_security_country,
+                        record.social_security_number,
+                        except_member_id=member.pk,
+                    )
+                except SsnTaken as exc:
+                    raise serializers.ValidationError(exc.message_dict) from exc
     if write_nationality:
         from clubs.iso3166 import normalize_country_code
 
         record.nationality_1 = normalize_country_code(nationality_1)[:64]
         record.nationality_2 = normalize_country_code(nationality_2)[:64]
         fields.extend(["nationality_1", "nationality_2"])
-    record.save(update_fields=fields)
+    from django.core.exceptions import ValidationError
+
+    try:
+        record.save(update_fields=fields)
+    except ValidationError as exc:
+        raise serializers.ValidationError(getattr(exc, "message_dict", None) or exc.messages) from exc
 
 
 class MemberSerializer(serializers.ModelSerializer):

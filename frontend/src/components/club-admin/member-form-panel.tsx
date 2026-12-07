@@ -122,6 +122,11 @@ export function MemberFormPanel({
   const locale = useLocale();
   const verifyT = useTranslations("Verification");
   const clubT = useTranslations("ClubMgmt");
+  const memberSaveError = (error: unknown, fallback: string) => {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "ssn_taken") return clubT("ssnTaken");
+    return message || fallback;
+  };
   const importT = useTranslations("Import");
   const common = useTranslations("Common");
   const panelKey = `${open}:${mode}:${member?.id ?? "new"}`;
@@ -299,7 +304,7 @@ export function MemberFormPanel({
       });
       await onSaved();
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Failed to create member.");
+      setErrorMessage(memberSaveError(error, "Failed to create member."));
     }
   });
 
@@ -338,7 +343,7 @@ export function MemberFormPanel({
       });
       await onSaved();
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Failed to update member.");
+      setErrorMessage(memberSaveError(error, "Failed to update member."));
     }
   });
 

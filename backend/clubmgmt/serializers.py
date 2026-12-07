@@ -233,6 +233,17 @@ class MemberRecordSerializer(serializers.ModelSerializer):
                     raise serializers.ValidationError(
                         {"social_security_number": exc.messages}
                     ) from exc
+                from members.ssn_identity import SsnTaken, assert_member_ssn_free
+
+                member = getattr(self.instance, "member", None)
+                try:
+                    assert_member_ssn_free(
+                        country,
+                        attrs["social_security_number"],
+                        except_member_id=getattr(member, "pk", None),
+                    )
+                except SsnTaken as exc:
+                    raise serializers.ValidationError(exc.message_dict) from exc
         return attrs
 
 

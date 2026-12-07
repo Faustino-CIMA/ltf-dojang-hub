@@ -15,7 +15,7 @@ from accounts.models import User
 from clubs.models import Club
 from members.models import Member
 
-from .models import Family, Person
+from .models import Family, MemberRecord as ClubMemberRecord, Person
 from .onboarding_models import (
     ClubOnboardingSettings,
     ClubRulesVersion,
@@ -175,6 +175,32 @@ class AdultJoinTests(TestCase):
         )
         self.assertEqual(sent.status_code, 201, sent.data)
         self.assertFalse(OnboardingSubmission.objects.exclude(pk=stored.pk).get().photo_file)
+
+    def test_a_number_already_stored_for_a_member_is_refused(self):
+        person = Member.objects.create(club=self.club, first_name="Ada", last_name="EXAMPLE", sex=Member.Sex.FEMALE)
+        ClubMemberRecord.objects.create(
+            member=person,
+            social_security_number="1893 1201 057 32",
+            social_security_country="lu",
+        )
+        stored = person.club_record
+        self.assertEqual(stored.social_security_number, SSN)
+        self.assertEqual(stored.social_security_country, "LU")
+        response = self._post(social_security_number="1893.1201.057-32")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data["detail"], "ssn_taken")
+        self.assertNotIn(SSN, response.content.decode())
+        self.assertFalse(OnboardingSubmission.objects.exists())
+
+    def test_a_number_on_a_pending_application_is_refused(self):
+        first = self._post()
+        self.assertEqual(first.status_code, 201, first.data)
+        JoinEmailProof.objects.filter(club=self.club).update(used_at=None)
+        second = self._post()
+        self.assertEqual(second.status_code, 400)
+        self.assertEqual(second.data["detail"], "ssn_taken")
+        self.assertNotIn(SSN, second.content.decode())
+        self.assertEqual(OnboardingSubmission.objects.count(), 1)
 
     def test_under_18_is_refused(self):
         response = self._post(date_of_birth="2010-01-01")
