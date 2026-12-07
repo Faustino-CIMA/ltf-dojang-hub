@@ -55,6 +55,14 @@ def derive_fernet_key(secret: str) -> str:
     digest = hashlib.sha256(secret.encode("utf-8")).digest()
     return base64.urlsafe_b64encode(digest).decode("utf-8")
 
+
+def resolve_fernet_keys(raw: str, secret: str) -> list[str]:
+    """A blank FERNET_KEYS is the same as omitting it: derive one key from the secret."""
+    text = str(raw or "").strip()
+    if not text:
+        text = derive_fernet_key(secret)
+    return split_csv(text)
+
 ALLOWED_HOSTS = split_csv(config("DJANGO_ALLOWED_HOSTS", default="localhost,127.0.0.1,[::1]"))
 if DEBUG and config("DJANGO_ALLOW_ALL_HOSTS_IN_DEBUG", cast=bool, default=True):
     # In local development, allow LAN/mobile access even when host IP changes.
@@ -513,11 +521,10 @@ else:
     }
 MAILERS = {"default": _default_mailer}
 
-FERNET_KEYS = split_csv(
-    config("FERNET_KEYS", default=derive_fernet_key(SECRET_KEY))
-)
+FERNET_KEYS = resolve_fernet_keys(config("FERNET_KEYS", default=""), SECRET_KEY)
 
 CELERY_BROKER_URL = config("CELERY_BROKER_URL", default="redis://redis:6379/0")
+CELERY_TASK_ALWAYS_EAGER = config("CELERY_TASK_ALWAYS_EAGER", cast=bool, default=False)
 CELERY_RESULT_BACKEND = config("CELERY_RESULT_BACKEND", default="redis://redis:6379/1")
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
@@ -587,6 +594,10 @@ CELERY_BEAT_SCHEDULE = {
     "refresh-luxembourg-address-register-monthly": {
         "task": "clubmgmt.tasks.refresh_luxembourg_addresses",
         "schedule": crontab(day_of_month="6", hour=3, minute=40),
+    },
+    "purge-onboarding-submissions-daily": {
+        "task": "clubmgmt.tasks.purge_onboarding_submissions",
+        "schedule": crontab(hour=3, minute=25),
     },
 }
 CELERY_TASK_ROUTES = {

@@ -22,11 +22,8 @@ import { formatDisplayDate } from "@/lib/date-display";
 import { formatFullName, fullNameSortKey } from "@/lib/person-name";
 import { sortRowsByKey, type TableSort } from "@/lib/table-sort";
 
-const CHANNELS: Array<{ field: PublicationField; labelKey?: "webpage" | "printMedia"; label?: string }> = [
-  { field: "publish_facebook", label: "Facebook" },
-  { field: "publish_instagram", label: "Instagram" },
-  { field: "publish_x", label: "X" },
-  { field: "publish_tiktok", label: "TikTok" },
+const CHANNELS: Array<{ field: PublicationField; labelKey: "mediaSocial" | "webpage" | "printMedia" }> = [
+  { field: "publish_social", labelKey: "mediaSocial" },
   { field: "publish_webpage", labelKey: "webpage" },
   { field: "publish_print", labelKey: "printMedia" },
 ];
@@ -80,7 +77,7 @@ export function PublicationConsentPanel({ clubId }: { clubId: number }) {
     void load();
   }, [load]);
 
-  const channelLabel = (channel: (typeof CHANNELS)[number]) => (channel.labelKey ? t(channel.labelKey) : channel.label || "");
+  const channelLabel = (channel: (typeof CHANNELS)[number]) => t(channel.labelKey);
 
   const visibleRows = useMemo(
     () =>

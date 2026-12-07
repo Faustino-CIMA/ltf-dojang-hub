@@ -511,10 +511,7 @@ export type PublicationConsentRow = {
   first_name: string;
   date_of_birth: string | null;
   age: number | null;
-  publish_facebook: boolean;
-  publish_instagram: boolean;
-  publish_x: boolean;
-  publish_tiktok: boolean;
+  publish_social: boolean;
   publish_webpage: boolean;
   publish_print: boolean;
 };
@@ -1272,4 +1269,217 @@ export function removeSubsidyDiploma(clubId: number, year: number, userId: numbe
   return apiRequest<SubsidyDossier>(`/api/club-management/subsidies/coaches/${userId}/diploma/?club=${clubId}&year=${year}`, {
     method: "DELETE",
   });
+}
+
+export type OnboardingRequirement = "hidden" | "optional" | "required";
+
+export type OnboardingRulesVersion = {
+  id: number;
+  version: number;
+  effective_on: string;
+  kind: "file" | "url";
+  filename: string;
+  url: string;
+  sha256: string;
+  is_current: boolean;
+};
+
+export type ClubOnboardingSettings = {
+  public_link_enabled: boolean;
+  invites_enabled: boolean;
+  equipment_note: string;
+  photo_requirement: OnboardingRequirement;
+  medico_requirement: OnboardingRequirement;
+  rules: OnboardingRulesVersion[];
+  join_url: string;
+};
+
+export function getClubOnboarding(clubId: number, locale = "en") {
+  return apiRequest<ClubOnboardingSettings>(`/api/club-management/onboarding/?club=${clubId}&locale=${locale}`);
+}
+
+export function saveClubOnboarding(
+  clubId: number,
+  payload: Omit<ClubOnboardingSettings, "rules" | "join_url" | "photo_requirement">,
+  locale = "en",
+) {
+  return apiRequest<ClubOnboardingSettings>(`/api/club-management/onboarding/?club=${clubId}&locale=${locale}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function rotateJoinLink(clubId: number, locale = "en") {
+  return apiRequest<ClubOnboardingSettings>(`/api/club-management/onboarding/link/?club=${clubId}&locale=${locale}`, {
+    method: "POST",
+  });
+}
+
+export function createJoinInvite(clubId: number, locale = "en", email = "") {
+  return apiRequest<{ detail: string; url?: string; expires_at: string }>(
+    `/api/club-management/onboarding/invites/?club=${clubId}&locale=${locale}`,
+    {
+      method: "POST",
+      body: JSON.stringify(email ? { email } : {}),
+    },
+  );
+}
+
+export function confirmJoinInvite(token: string) {
+  return apiRequest<{ detail: string; proof: string }>(
+    `/api/club-management/onboarding/public/${encodeURIComponent(token)}/invite/confirm/`,
+    { method: "POST", ...joinCookie },
+  );
+}
+
+export function getJoinQr(clubId: number, locale = "en") {
+  return apiRequest<{ png: string }>(`/api/club-management/onboarding/qr/?club=${clubId}&locale=${locale}`);
+}
+
+export function addClubRulesVersion(clubId: number, effectiveOn: string, source: { file: File } | { url: string }) {
+  const body = new FormData();
+  body.set("effective_on", effectiveOn);
+  if ("file" in source) {
+    body.set("file", source.file);
+  } else {
+    body.set("url", source.url);
+  }
+  return apiRequest<OnboardingRulesVersion>(`/api/club-management/onboarding/rules/?club=${clubId}`, {
+    method: "POST",
+    body,
+  });
+}
+
+export function openClubRulesFile(clubId: number, versionId: number) {
+  return openShopPdf(`/api/club-management/onboarding/rules/${versionId}/file/?club=${clubId}`);
+}
+
+/** Sent in place of the email proof after a refresh. The HttpOnly cookie is the secret. */
+export const JOIN_RESUME_PROOF = "cookie";
+
+const joinCookie = { credentials: "include" as const };
+
+export type JoinOverview = {
+  name: string;
+  city: string;
+  logo_url: string;
+  email: string;
+  website: string;
+  iban: string;
+  bank_name: string;
+  equipment_note: string;
+  fees: Array<{ name: string; amount: string }>;
+  license_fee: { name: string; amount: string } | null;
+  timetable: Array<{
+    name: string;
+    audience: string;
+    weekday: number;
+    start_time: string;
+    end_time: string;
+    place: string;
+  }>;
+  rules: { version: number; effective_on: string; kind: "file" | "url"; url: string; filename: string } | null;
+  committee: Array<{ role: string; title: string; name: string }>;
+  coaches: string[];
+  access: "link" | "invite";
+  bound_email: string;
+  resumed?: boolean;
+  photo_requirement?: "hidden" | "optional" | "required";
+  medico_requirement?: "hidden" | "optional" | "required";
+  health_questions?: JoinHealthQuestion[];
+};
+
+export type JoinHealthQuestion = {
+  code: string;
+  allows_note: boolean;
+  label_en: string;
+  label_fr: string;
+  label_de: string;
+  label_lb: string;
+};
+
+export function lookupJoinAddress(token: string, postalCode: string, street = "") {
+  const query = new URLSearchParams({ postal_code: postalCode });
+  if (street) query.set("street", street);
+  return apiRequest<AddressLookup>(
+    `/api/club-management/onboarding/public/${encodeURIComponent(token)}/address/?${query.toString()}`,
+    joinCookie,
+  );
+}
+
+export function submitAdultJoin(token: string, body: FormData) {
+  return apiRequest<{ detail: string; id: number }>(
+    `/api/club-management/onboarding/public/${encodeURIComponent(token)}/adult/`,
+    { method: "POST", body, ...joinCookie },
+  );
+}
+
+export type SignatureHandoffPage = {
+  club_name: string;
+  first_name: string;
+  rules_sentence: string;
+  expires_at: string;
+  status: string;
+};
+
+export function getSignatureHandoff(token: string, locale: string) {
+  const query = new URLSearchParams({ locale });
+  return apiRequest<SignatureHandoffPage>(
+    `/api/club-management/onboarding/signature-handoff/${encodeURIComponent(token)}/?${query.toString()}`,
+  );
+}
+
+export function submitSignatureHandoff(token: string, signature: Blob) {
+  const body = new FormData();
+  body.set("signature", signature, "signature.png");
+  return apiRequest<{ detail: string }>(
+    `/api/club-management/onboarding/signature-handoff/${encodeURIComponent(token)}/`,
+    { method: "POST", body },
+  );
+}
+
+export function createSignatureHandoff(joinToken: string, proof: string, firstName: string) {
+  return apiRequest<{ token: string; expires_at: string }>(
+    `/api/club-management/onboarding/public/${encodeURIComponent(joinToken)}/signature-handoff/`,
+    { method: "POST", body: JSON.stringify({ proof, first_name: firstName }), ...joinCookie },
+  );
+}
+
+export function pollSignatureHandoff(joinToken: string, handoff: string, proof: string) {
+  const query = new URLSearchParams({ proof });
+  return apiRequest<{ status: string; signature?: string }>(
+    `/api/club-management/onboarding/public/${encodeURIComponent(joinToken)}/signature-handoff/${encodeURIComponent(handoff)}/?${query.toString()}`,
+    joinCookie,
+  );
+}
+
+export function cancelSignatureHandoff(joinToken: string, handoff: string, proof: string) {
+  const query = new URLSearchParams({ proof });
+  return apiRequest<{ status: string }>(
+    `/api/club-management/onboarding/public/${encodeURIComponent(joinToken)}/signature-handoff/${encodeURIComponent(handoff)}/?${query.toString()}`,
+    { method: "DELETE", ...joinCookie },
+  );
+}
+
+export function getJoinOverview(token: string) {
+  return apiRequest<JoinOverview>(`/api/club-management/onboarding/public/${encodeURIComponent(token)}/`, joinCookie);
+}
+
+export function requestJoinCode(token: string, email: string, locale: string) {
+  return apiRequest<{ detail: string }>(`/api/club-management/onboarding/public/${encodeURIComponent(token)}/code/`, {
+    method: "POST",
+    body: JSON.stringify({ email, locale }),
+    ...joinCookie,
+  });
+}
+
+export function confirmJoinCode(token: string, email: string, code: string) {
+  return apiRequest<{ detail: string; proof: string }>(
+    `/api/club-management/onboarding/public/${encodeURIComponent(token)}/code/check/`,
+    {
+      method: "POST",
+      body: JSON.stringify({ email, code }),
+      ...joinCookie,
+    },
+  );
 }

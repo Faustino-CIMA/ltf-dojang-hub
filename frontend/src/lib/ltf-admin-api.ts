@@ -73,6 +73,10 @@ export type Member = {
   is_active: boolean;
   account_state?: "none" | "pending" | "active" | "disabled";
   card_verified?: boolean;
+  card_verified_at?: string | null;
+  media_social?: boolean;
+  media_web?: boolean;
+  media_print?: boolean;
   minor_account?: boolean;
   picture_review?: "" | "pending";
   review_state?: "" | "none" | "pending" | "rejected";

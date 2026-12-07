@@ -5,7 +5,10 @@ from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+from members.age import is_underage_member, member_is_adult as _member_is_adult
 
 
 def validate_luxembourg_ssn(value: str) -> None:
@@ -177,12 +180,7 @@ class MemberRecord(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def is_underage(self, today: date | None = None) -> bool:
-        dob = getattr(self.member, "date_of_birth", None)
-        if not dob:
-            return False
-        today = today or date.today()
-        years = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
-        return years < 18
+        return is_underage_member(self.member, today)
 
 
 class MemberEmail(models.Model):
@@ -547,12 +545,7 @@ class CommitteeMandate(models.Model):
 
     @staticmethod
     def member_is_adult(member, as_of: date | None = None) -> bool:
-        dob = getattr(member, "date_of_birth", None)
-        if dob is None:
-            return False
-        as_of = as_of or date.today()
-        years = as_of.year - dob.year - ((as_of.month, as_of.day) < (dob.month, dob.day))
-        return years >= 18
+        return _member_is_adult(member, as_of)
 
     @classmethod
     def overlapping_office_exists(
@@ -589,7 +582,7 @@ class CommitteeMandate(models.Model):
             raise ValidationError(_("Choose either a member or a person, not both."))
         if self.ended_on and self.ended_on < self.started_on:
             raise ValidationError({"ended_on": _("End must be on or after the start.")})
-        if self.member_id and not self.member_is_adult(self.member, self.started_on or date.today()):
+        if self.member_id and not self.member_is_adult(self.member, self.started_on or timezone.localdate()):
             raise ValidationError({"member": _("Committee members must be 18 or older.")})
         if self.committee_id and self.started_on and self.overlapping_office_exists(
             committee=self.committee,
@@ -951,3 +944,4 @@ from . import clothing as _clothing  # noqa: E402,F401
 from . import gear as _gear  # noqa: E402,F401
 from . import teams as _teams  # noqa: E402,F401
 from . import training_models as _training_models  # noqa: E402,F401
+from . import onboarding_models as _onboarding_models  # noqa: E402,F401

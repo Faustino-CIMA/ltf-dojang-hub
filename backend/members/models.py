@@ -129,7 +129,7 @@ class Member(models.Model):
         blank=True,
         related_name="photo_consent_attestations",
     )
-    is_active = models.BooleanField(default=True)  # type: ignore[call-arg]
+    is_active = models.BooleanField(default=True)
     is_demo = models.BooleanField(
         default=False,
         help_text="Marks a fictional member created for the separate demo app.",
@@ -287,7 +287,7 @@ class MemberLicenseIdCounter(models.Model):
         LTF = "LTF", _("LTF")
 
     prefix = models.CharField(max_length=8, choices=Prefix.choices, unique=True)
-    next_value = models.PositiveBigIntegerField(default=1)  # type: ignore[call-arg]
+    next_value = models.PositiveBigIntegerField(default=1)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):

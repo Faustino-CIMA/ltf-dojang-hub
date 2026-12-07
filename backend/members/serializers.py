@@ -168,6 +168,7 @@ class MemberSerializer(serializers.ModelSerializer):
     linked_user = serializers.SerializerMethodField()
     account_state = serializers.SerializerMethodField()
     card_verified = serializers.SerializerMethodField()
+    card_verified_at = serializers.SerializerMethodField()
     minor_account = serializers.SerializerMethodField()
     picture_review = serializers.SerializerMethodField()
     review_state = serializers.SerializerMethodField()
@@ -178,6 +179,9 @@ class MemberSerializer(serializers.ModelSerializer):
     latest_height_cm = serializers.SerializerMethodField()
     latest_height_on = serializers.SerializerMethodField()
     teams = serializers.SerializerMethodField()
+    media_social = serializers.SerializerMethodField()
+    media_web = serializers.SerializerMethodField()
+    media_print = serializers.SerializerMethodField()
     ltf_license_prefix = serializers.ChoiceField(
         choices=[("LUX", "LUX"), ("LTF", "LTF")],
         write_only=True,
@@ -229,6 +233,7 @@ class MemberSerializer(serializers.ModelSerializer):
             "linked_user",
             "account_state",
             "card_verified",
+            "card_verified_at",
             "minor_account",
             "picture_review",
             "review_state",
@@ -239,6 +244,9 @@ class MemberSerializer(serializers.ModelSerializer):
             "latest_height_cm",
             "latest_height_on",
             "teams",
+            "media_social",
+            "media_web",
+            "media_print",
             "photo_edit_metadata",
             "photo_consent_attested_at",
             "photo_consent_attested_by",
@@ -259,6 +267,7 @@ class MemberSerializer(serializers.ModelSerializer):
             "linked_user",
             "account_state",
             "card_verified",
+            "card_verified_at",
             "minor_account",
             "picture_review",
             "review_state",
@@ -269,6 +278,9 @@ class MemberSerializer(serializers.ModelSerializer):
             "latest_height_cm",
             "latest_height_on",
             "teams",
+            "media_social",
+            "media_web",
+            "media_print",
             "photo_edit_metadata",
             "photo_consent_attested_at",
             "photo_consent_attested_by",
@@ -503,6 +515,12 @@ class MemberSerializer(serializers.ModelSerializer):
             return False
         return bool(value)
 
+    def get_card_verified_at(self, obj: Member):
+        value = getattr(obj, "card_verified_at", None)
+        if value is None:
+            return None
+        return value.isoformat() if hasattr(value, "isoformat") else value
+
     def get_minor_account(self, obj: Member):
         user = getattr(obj, "user", None)
         return bool(getattr(user, "minor_account", False))
@@ -567,6 +585,26 @@ class MemberSerializer(serializers.ModelSerializer):
             {"id": row.team_id, "name": row.team.name, "discipline": row.team.discipline, "role": row.role}
             for row in rows
         ]
+
+    def _media_record(self, obj: Member):
+        return _identity_record(obj)
+
+    def get_media_social(self, obj: Member) -> bool:
+        record = self._media_record(obj)
+        if record is None:
+            return False
+        return all(
+            bool(getattr(record, field, False))
+            for field in ("publish_facebook", "publish_instagram", "publish_x", "publish_tiktok")
+        )
+
+    def get_media_web(self, obj: Member) -> bool:
+        record = self._media_record(obj)
+        return bool(record and record.publish_webpage)
+
+    def get_media_print(self, obj: Member) -> bool:
+        record = self._media_record(obj)
+        return bool(record and record.publish_print)
 
     def to_representation(self, instance):
         data = super().to_representation(instance)

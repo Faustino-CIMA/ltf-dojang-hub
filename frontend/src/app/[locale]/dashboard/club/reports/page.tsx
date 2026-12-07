@@ -91,6 +91,19 @@ export default function ClubFinanceReportsPage() {
     }
   };
 
+  const handleExport = async () => {
+    if (!selectedClubId) return;
+    setIsExporting(true);
+    setErrorMessage(null);
+    try {
+      await downloadClubFinanceReportExcel(selectedClubId, Number(year));
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : t("reportExportError"));
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const years = useMemo(() => yearOptions(currentYear), [currentYear]);
 
   return (
@@ -110,7 +123,7 @@ export default function ClubFinanceReportsPage() {
               </SelectContent>
             </Select>
           </div>
-          <Button onClick={() => { if (selectedClubId) void downloadClubFinanceReportExcel(selectedClubId, Number(year)); }} disabled={isExporting || isLoading}>
+          <Button onClick={() => void handleExport()} disabled={isExporting || isLoading}>
             {isExporting ? t("reportExportingAction") : t("exportExcelAction")}
           </Button>
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ImageIcon, Mail } from "lucide-react";
@@ -225,17 +225,17 @@ export function AdminNoticeBell({
   const [listOpen, setListOpen] = useState(false);
   const [memberId, setMemberId] = useState<number | null>(null);
 
-  const load = () => {
+  const load = useCallback(() => {
     apiRequest<AdminNotice[]>("/api/notices/")
       .then((items) =>
         setRows(items.filter((item) => item.kind === (audience === "member" ? "picture_rejected" : "picture_review"))),
       )
       .catch(() => setRows([]));
-  };
+  }, [audience]);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   return (
     <>

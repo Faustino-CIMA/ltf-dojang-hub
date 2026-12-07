@@ -3,7 +3,7 @@ from pathlib import Path
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Count, Exists, F, Min, OuterRef, Prefetch, Q
+from django.db.models import Count, Exists, F, Min, OuterRef, Prefetch, Q, Subquery
 from django.db.models.deletion import ProtectedError
 from django.http import FileResponse, HttpResponse
 from rest_framework import permissions, status, viewsets
@@ -99,13 +99,13 @@ def _finance_only_view(user) -> bool:
 
 
 def _with_card_verified(queryset):
+    verified = MemberVerification.objects.filter(
+        member_id=OuterRef("pk"),
+        status=MemberVerification.Status.VERIFIED,
+    )
     return queryset.annotate(
-        card_verified=Exists(
-            MemberVerification.objects.filter(
-                member_id=OuterRef("pk"),
-                status=MemberVerification.Status.VERIFIED,
-            )
-        )
+        card_verified=Exists(verified),
+        card_verified_at=Subquery(verified.values("verified_at")[:1]),
     )
 
 
@@ -169,23 +169,23 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
 
         if holds_desk(user, "ltf_admin") or holds_desk(user, "ltf_finance"):
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by"
+                "club", "user", "photo_consent_attested_by", "club_record"
             )
         elif user.role == "club_admin":
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by"
+                "club", "user", "photo_consent_attested_by", "club_record"
             ).filter(
                 club__admins=user
             )
         elif user.role == "coach":
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by"
+                "club", "user", "photo_consent_attested_by", "club_record"
             ).filter(
                 Q(club__admins=user) | Q(club__trainers=user)
             ).distinct()
         else:
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by"
+                "club", "user", "photo_consent_attested_by", "club_record"
             ).filter(user=user)
 
         roster = (self.request.query_params.get("roster") or "").strip()
@@ -303,6 +303,7 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
             "name": ("last_name", "first_name", "id"),
             "club": ("club__name", "last_name", "first_name", "id"),
             "ltf_licenseid": ("ltf_licenseid", "last_name", "first_name", "id"),
+            "wt_licenseid": ("wt_licenseid", "last_name", "first_name", "id"),
             "belt_rank": ("belt_rank", "last_name", "first_name", "id"),
             "is_active": ("is_active", "last_name", "first_name", "id"),
             "sex": ("sex", "last_name", "first_name", "id"),

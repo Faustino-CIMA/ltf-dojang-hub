@@ -41,7 +41,9 @@ import {
   getCardTemplates,
   importCardTemplate,
   setDefaultCardTemplate,
+  updateCardTemplate,
 } from "@/lib/license-card-api";
+import { duplicateTemplateName } from "@/lib/duplicate-template-name";
 
 type AuthMeResponse = {
   role: string;
@@ -75,6 +77,9 @@ export default function LtfAdminLicenseCardsPage() {
   const [deleteTargetTemplate, setDeleteTargetTemplate] = useState<CardTemplate | null>(null);
   const [deleteConfirmName, setDeleteConfirmName] = useState("");
   const [isDeletingTemplate, setIsDeletingTemplate] = useState(false);
+  const [renameTargetTemplate, setRenameTargetTemplate] = useState<CardTemplate | null>(null);
+  const [renameTemplateName, setRenameTemplateName] = useState("");
+  const [isRenamingTemplate, setIsRenamingTemplate] = useState(false);
 
   const canManageTemplates = currentRole === "ltf_admin";
   const fallbackRoute = getDashboardRouteForRole(currentRole ?? "", locale) ?? `/${locale}/dashboard`;
@@ -245,12 +250,26 @@ export default function LtfAdminLicenseCardsPage() {
   };
 
   const startCloneTemplate = (template: CardTemplate) => {
+    const name = duplicateTemplateName(template.name, templates.map((item) => item.name), (copyNumber) =>
+      copyNumber === 1
+        ? t("licenseCardsDuplicateName", { name: template.name })
+        : t("licenseCardsDuplicateNameNumbered", { name: template.name, number: copyNumber }),
+    );
+    setBusyTemplateId(template.id);
     setErrorMessage(null);
     setSuccessMessage(null);
-    setIsCreateModalOpen(false);
-    setCloneSourceTemplate(template);
-    setCloneTemplateName(`${template.name} ${t("licenseCardsCloneNameSuffix")}`);
-    setCloneTemplateDescription(template.description || "");
+    void cloneCardTemplate(template.id, {
+      name,
+      description: template.description || "",
+    })
+      .then(() => {
+        setSuccessMessage(t("licenseCardsTemplateCloned"));
+        return loadTemplates();
+      })
+      .catch((error: unknown) => {
+        setErrorMessage(error instanceof Error ? error.message : t("licenseCardsTemplateCloneError"));
+      })
+      .finally(() => setBusyTemplateId(null));
   };
 
   const submitCloneTemplate = async () => {
@@ -281,6 +300,48 @@ export default function LtfAdminLicenseCardsPage() {
       );
     } finally {
       setIsCloningTemplate(false);
+    }
+  };
+
+  const startRenameTemplate = (template: CardTemplate) => {
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setRenameTargetTemplate(template);
+    setRenameTemplateName(template.name);
+  };
+
+  const closeRenameTemplate = () => {
+    if (isRenamingTemplate) {
+      return;
+    }
+    setRenameTargetTemplate(null);
+    setRenameTemplateName("");
+  };
+
+  const submitRenameTemplate = async () => {
+    if (!renameTargetTemplate) {
+      return;
+    }
+    const name = renameTemplateName.trim();
+    if (!name) {
+      setErrorMessage(t("licenseCardsTemplateNameRequired"));
+      return;
+    }
+    setIsRenamingTemplate(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    try {
+      await updateCardTemplate(renameTargetTemplate.id, { name });
+      setRenameTargetTemplate(null);
+      setRenameTemplateName("");
+      setSuccessMessage(t("licenseCardsTemplateRenamed"));
+      await loadTemplates();
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : t("licenseCardsTemplateRenameError")
+      );
+    } finally {
+      setIsRenamingTemplate(false);
     }
   };
 
@@ -488,6 +549,7 @@ export default function LtfAdminLicenseCardsPage() {
                       openDesigner: t("licenseCardsOpenDesignerAction"),
                       setDefault: t("licenseCardsSetDefaultAction"),
                       alreadyDefault: t("licenseCardsStatusDefault"),
+                      rename: t("licenseCardsRenameAction"),
                       clone: t("licenseCardsCloneAction"),
                       export: t("licenseCardsExportAction"),
                       exporting: t("licenseCardsExportingAction"),
@@ -501,6 +563,7 @@ export default function LtfAdminLicenseCardsPage() {
                     onSetDefault={() => {
                       void handleSetDefaultTemplate(template);
                     }}
+                    onRename={() => startRenameTemplate(template)}
                     onClone={() => startCloneTemplate(template)}
                     onExport={() => void handleExportTemplate(template)}
                     onDelete={() => startDeleteTemplate(template)}
@@ -576,6 +639,39 @@ export default function LtfAdminLicenseCardsPage() {
               disabled={isCreatingTemplate || isCloningTemplate}
             />
           </div>
+        </div>
+      </SidePanel>
+
+      <SidePanel
+        open={Boolean(renameTargetTemplate)}
+        title={t("licenseCardsRenameModalTitle")}
+        description={t("licenseCardsRenameModalSubtitle")}
+        closeLabel={common("modalClose")}
+        onClose={closeRenameTemplate}
+        footer={
+          <Button
+            type="button"
+            disabled={isRenamingTemplate}
+            onClick={() => void submitRenameTemplate()}
+          >
+            {isRenamingTemplate
+              ? t("licenseCardsRenamingTemplateAction")
+              : t("licenseCardsRenameAction")}
+          </Button>
+        }
+      >
+        <div className="space-y-2">
+          <Label htmlFor="card-template-rename-name" required>
+            {t("licenseCardsTemplateNameLabel")}
+          </Label>
+          <Input
+            id="card-template-rename-name"
+            maxLength={120}
+            placeholder={t("licenseCardsTemplateNamePlaceholder")}
+            value={renameTemplateName}
+            onChange={(event) => setRenameTemplateName(event.target.value)}
+            disabled={isRenamingTemplate}
+          />
         </div>
       </SidePanel>
 

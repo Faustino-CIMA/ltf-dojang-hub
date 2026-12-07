@@ -3,14 +3,14 @@ import json
 import zipfile
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from openpyxl import Workbook, load_workbook
 from rest_framework.test import APIClient
 
 from accounts.models import User
 from clubmgmt.models import MemberRecord
 from clubs.models import Club
-from members.club_data_import import MAX_BYTES, parse_upload
+from members.club_data_import import MAX_BYTES, ImportFileError, parse_upload
 from licenses.models import LicenseType
 from members.models import GradePromotionHistory, Member
 from members.ssn_countries import luxembourg_check_digits
@@ -184,6 +184,28 @@ class ClubDataImportTests(TestCase):
         self.assertEqual(raised.exception.code, "too_large")
         self.assertEqual(MemberRecord.objects.count(), 0)
 
+    def test_club_named_sheets_are_named_when_the_file_is_empty(self):
+        self.client.force_authenticate(user=self.admin)
+        book = Workbook()
+        book.active.title = "Example Club"
+        book.create_sheet("Other Club")
+        payload = io.BytesIO()
+        book.save(payload)
+        raw = payload.getvalue()
+        with self.assertRaises(ImportFileError) as raised:
+            parse_upload(raw, "xlsx")
+        self.assertEqual(raised.exception.code, "empty_file")
+        self.assertEqual(raised.exception.sheets, ["Example Club", "Other Club"])
+        upload = SimpleUploadedFile(
+            "clubs.xlsx",
+            raw,
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        refused = self.client.post("/api/club-data/import/", {"file": upload}, format="multipart", **self.header)
+        self.assertEqual(refused.status_code, 400)
+        self.assertEqual(refused.data["detail"], "empty_file")
+        self.assertEqual(refused.data["sheets"], ["Example Club", "Other Club"])
+
     @override_settings(CELERY_TASK_ALWAYS_EAGER=True, CELERY_TASK_EAGER_PROPAGATES=True)
     def test_commit_then_undo_keeps_the_grade_and_hides_the_number(self):
         self.client.force_authenticate(user=self.admin)
@@ -257,3 +279,19 @@ class ClubDataImportTests(TestCase):
         audit = OpsAuditLog.objects.filter(action="data.import", metadata__phase="undo").latest("id")
         self.assertNotIn(number, json.dumps(audit.metadata))
         self.assertNotIn(number, audit.message)
+
+
+class ClubDataDateGoldenTests(SimpleTestCase):
+    def test_the_golden_club_data_date_table(self):
+        from members.club_data_import import _parse_date
+
+        rows = (
+            ("2026-11-29", "2026-11-29", None),
+            ("21/11/2026", "2026-11-21", None),
+            ("21.11.2026", "2026-11-21", None),
+            ("01/02/2026", "2026-02-01", "ambiguous_date"),
+            ("", "", None),
+            ("not-a-date", "", "bad_date"),
+        )
+        for raw, stored, code in rows:
+            self.assertEqual(_parse_date(raw), (stored, code), raw)

@@ -10,6 +10,7 @@
     "fetch-face-check": "node scripts/fetch-face-check-assets.mjs",
     "fetch-modnet": "node scripts/fetch-modnet-asset.mjs",
     "lint": "eslint",
+    "check:i18n": "node --test scripts/i18n-coverage-selftest.mjs && node scripts/i18n-coverage.mjs",
     "test": "jest",
     "typecheck": "tsc --noEmit"
   },
@@ -28,6 +29,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.76.0",
+    "minisearch": "^7.2.0",
     "next": "16.4.6",
     "next-intl": "^4.15.1",
     "onnxruntime-web": "^1.21.0",
@@ -38,7 +40,8 @@
     "react-easy-crop": "^6.2.5",
     "react-hook-form": "^7.92.0",
     "tailwind-merge": "^3.7.0",
-    "tesseract.js": "^7.0.0",
+    "tesseract.js": "5.1.1",
+    "tesseract.js-core": "5.1.1",
     "zod": "4.6.7"
   },
   "devDependencies": {

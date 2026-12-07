@@ -234,29 +234,35 @@ export default function LtfFinanceInvoicesPage() {
     }
   }, [currentPage, setCurrentPage, totalPages]);
 
-  const getInvoiceStatusMeta = (status: string) => {
-    switch (status) {
-      case "draft":
-        return { label: common("statusDraft"), tone: "neutral" as const };
-      case "issued":
-        return { label: common("statusIssued"), tone: "warning" as const };
-      case "paid":
-        return { label: common("statusPaid"), tone: "success" as const };
-      case "void":
-        return { label: common("statusVoid"), tone: "danger" as const };
-      default:
-        return { label: status, tone: "neutral" as const };
-    }
-  };
+  const getInvoiceStatusMeta = useCallback(
+    (status: string) => {
+      switch (status) {
+        case "draft":
+          return { label: common("statusDraft"), tone: "neutral" as const };
+        case "issued":
+          return { label: common("statusIssued"), tone: "warning" as const };
+        case "paid":
+          return { label: common("statusPaid"), tone: "success" as const };
+        case "void":
+          return { label: common("statusVoid"), tone: "danger" as const };
+        default:
+          return { label: status, tone: "neutral" as const };
+      }
+    },
+    [common]
+  );
 
-  const handleInvoicePdf = async (invoiceId: number) => {
-    setActionError(null);
-    try {
-      await openInvoicePdf(invoiceId);
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : common("pdfDownloadFailed"));
-    }
-  };
+  const handleInvoicePdf = useCallback(
+    async (invoiceId: number) => {
+      setActionError(null);
+      try {
+        await openInvoicePdf(invoiceId);
+      } catch (error) {
+        setActionError(error instanceof Error ? error.message : common("pdfDownloadFailed"));
+      }
+    },
+    [common]
+  );
 
   const columns = useMemo(
     () => [
@@ -334,7 +340,7 @@ export default function LtfFinanceInvoicesPage() {
         },
       },
     ],
-    [common, locale, router, t]
+    [common, getInvoiceStatusMeta, handleInvoicePdf, locale, router, t]
   );
 
   return (

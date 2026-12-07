@@ -32,6 +32,8 @@ export type AddressValue = {
   use_for_invoice: boolean;
 };
 
+type AddressLookupFn = (postalCode: string, street?: string) => Promise<AddressLookup>;
+
 type Props = {
   value: AddressValue;
   onChange: (next: AddressValue) => void;
@@ -39,6 +41,8 @@ type Props = {
   showCountry?: boolean;
   /** Keep a blank country blank. Other forms still treat a blank value as Luxembourg. */
   allowBlankCountry?: boolean;
+  /** Logged-in forms keep the club lookup. The public join form passes its own. */
+  lookupAddress?: AddressLookupFn;
 };
 
 type HouseSuggestion = AddressLookup["houses"][number];
@@ -48,6 +52,7 @@ export function LuAddressFields({
   value,
   onChange,
   idPrefix = "address",
+  lookupAddress = lookupLuAddress,
   showCountry = true,
   allowBlankCountry = false,
 }: Props) {
@@ -107,7 +112,7 @@ export function LuAddressFields({
     if (!countryConfig.lookup) return;
     if (postal.replace(/\D/g, "").length !== countryConfig.postalDigits) return;
     try {
-      const result = await lookupLuAddress(postal);
+      const result = await lookupAddress(postal);
       setLocalities(result.localities);
       setStreets(result.streets);
       setStreetRows(result.street_rows ?? []);
@@ -144,7 +149,7 @@ export function LuAddressFields({
     if (postal.length !== postalDigits || street.length < 2) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      void lookupLuAddress(postal, street)
+      void lookupAddress(postal, street)
         .then((result) => {
           if (cancelled) return;
           setStreetHouses(result.houses);
@@ -160,7 +165,7 @@ export function LuAddressFields({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [lookupEnabled, postalDigits, value.postal_code, value.street]);
+  }, [lookupAddress, lookupEnabled, postalDigits, value.postal_code, value.street]);
 
   const pickSuggestion = (suggestion: string) => {
     const current = valueRef.current;

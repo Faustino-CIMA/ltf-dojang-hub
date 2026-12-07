@@ -496,6 +496,7 @@ class LicenseCardRoleAccessTests(TestCase):
         self.assertEqual(merge_fields_response.status_code, status.HTTP_200_OK)
         self.assertTrue(any(item["key"] == "member.first_name" for item in merge_fields_response.data))
         self.assertTrue(any(item["key"] == "member.current_grade" for item in merge_fields_response.data))
+        self.assertTrue(any(item["key"] == "member.wt_licenseid" for item in merge_fields_response.data))
 
         for user in [self.coach, self.member_user, self.ltf_finance]:
             with self.subTest(role=user.role):
@@ -873,6 +874,36 @@ class LicenseCardVersionWorkflowTests(TestCase):
         self.assertEqual(cloned_version.card_format_id, source_version.card_format_id)
         self.assertEqual(cloned_version.paper_profile_id, source_version.paper_profile_id)
         self.assertEqual(cloned_version.design_payload, source_version.design_payload)
+
+    def test_rename_template_keeps_the_published_design(self):
+        published = CardTemplateVersion.objects.create(
+            template=self.template,
+            version_number=1,
+            label="Published layout",
+            status=CardTemplateVersion.Status.PUBLISHED,
+            card_format=self.card_format,
+            paper_profile=self.paper_profile,
+            design_payload=_sample_design_payload(),
+            created_by=self.ltf_admin,
+            published_by=self.ltf_admin,
+            published_at=timezone.now(),
+        )
+        original_payload = published.design_payload
+
+        response = self.client.patch(
+            f"/api/card-templates/{self.template.id}/",
+            {"name": "Example card"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["name"], "Example card")
+
+        self.template.refresh_from_db()
+        published.refresh_from_db()
+        self.assertEqual(self.template.name, "Example card")
+        self.assertEqual(published.status, CardTemplateVersion.Status.PUBLISHED)
+        self.assertEqual(published.design_payload, original_payload)
+        self.assertEqual(self.template.versions.count(), 1)
 
     def test_export_import_round_trip_preserves_layers_and_merge_fields(self):
         with tempfile.TemporaryDirectory() as media_root:
@@ -2039,6 +2070,8 @@ class LicenseCardPreviewApiTests(TestCase):
             "metadata": {"unit": "mm"},
         }
         self.template_version.save(update_fields=["design_payload", "updated_at"])
+        self.member.wt_licenseid = "WT-1001"
+        self.member.save(update_fields=["wt_licenseid"])
         self.client.force_authenticate(user=self.ltf_admin)
         payload = {"member_id": self.member.id, "license_id": self.license.id}
 
@@ -2051,6 +2084,7 @@ class LicenseCardPreviewApiTests(TestCase):
         self.assertEqual(context["primary_license_role"], "Athlete")
         self.assertEqual(context["secondary_license_role"], "Coach")
         self.assertEqual(context["member.current_grade"], "Blue Belt")
+        self.assertEqual(context["member.wt_licenseid"], "WT-1001")
 
         resolved_by_id = {
             element["id"]: element["resolved_text"]

@@ -419,9 +419,91 @@
   }
 }
 
+@keyframes wizard-step {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.wizard-step-in {
+  animation: wizard-step 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wizard-step-in {
+    animation: none;
+  }
+}
+
 @keyframes app-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@property --guide-run-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes guide-run {
+  to {
+    --guide-run-angle: 360deg;
+  }
+}
+
+/* 1px ring on the edge of a control. The mask removes the interior so the button underneath stays readable. */
+:root {
+  --guide-run-duration: 1.75s;
+}
+
+.guide-run {
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  padding: 0;
+  background: conic-gradient(
+    from var(--guide-run-angle),
+    var(--guide-mark),
+    color-mix(in oklab, var(--guide-mark) 62%, var(--overlay)),
+    var(--guide-mark)
+  );
+  -webkit-mask-image: linear-gradient(#fff 0 0), linear-gradient(#fff 0 0);
+  -webkit-mask-clip: padding-box, border-box;
+  -webkit-mask-composite: xor;
+  mask-image: linear-gradient(#fff 0 0), linear-gradient(#fff 0 0);
+  mask-clip: padding-box, border-box;
+  mask-composite: exclude;
+  animation: guide-run var(--guide-run-duration) linear infinite;
+}
+
+.guide-static-border {
+  border: 1px solid var(--guide-mark);
+  animation: none;
+}
+
+.guide-bubble {
+  background: var(--overlay);
+  color: var(--overlay-foreground);
+  box-shadow: var(--shadow-float);
+}
+
+.guide-disc {
+  border: 1px solid var(--guide-mark);
+  background: var(--overlay);
+  color: var(--guide-mark);
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-run {
+    animation: none;
+    background: var(--guide-mark);
   }
 }
 

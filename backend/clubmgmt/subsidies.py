@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from clubs.models import FederationProfile
 from licenses.models import License
+from members.age import age_on, is_adult
 from members.grades import OFFICIAL_GRADES
 from members.models import Member
 
@@ -45,17 +46,6 @@ FORM_FILES = {
 
 def included_in_qualite(qualification: CoachQualification | None) -> bool:
     return qualification is None or qualification.include_in_qualite
-
-
-def age_on(born: date | None, on: date) -> int | None:
-    if born is None:
-        return None
-    return on.year - born.year - ((on.month, on.day) < (born.month, born.day))
-
-
-def is_adult(born: date | None, on: date) -> bool:
-    age = age_on(born, on)
-    return age is not None and age >= 18
 
 
 def _adult_ids(members, cutoff: date) -> set[int]:
