@@ -567,6 +567,17 @@ test("an adult join in English and French stops when the signature is missing", 
   await expect(page.getByText("Draw your signature before sending.")).toBeVisible();
 });
 
+test("club documents lists enrolment PDFs and says the app does not email them", async ({ page }) => {
+  await signIn(page, process.env.SMOKE_USERNAME || "smoke-club");
+  await page.goto("/en/dashboard/club/documents");
+  await expect(page.getByRole("link", { name: "Documents" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Enrolments" })).toBeVisible();
+  await expect(page.getByText("The app does not email the PDF.").first()).toBeVisible();
+  await expect(
+    page.getByText("No enrolment PDF has been generated yet.").or(page.getByRole("button", { name: "Download" })).first(),
+  ).toBeVisible();
+});
+
 async function readAll(stream: NodeJS.ReadableStream) {
   const chunks: Buffer[] = [];
   for await (const chunk of stream) {

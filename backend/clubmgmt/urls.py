@@ -74,6 +74,7 @@ from .training_views import (
 )
 from .onboarding_views import (
     EnrolmentApproveView,
+    EnrolmentListView,
     EnrolmentPdfDownloadView,
     EnrolmentWithdrawView,
     ClubOnboardingInviteView,
@@ -155,6 +156,11 @@ urlpatterns = [
         name="clubmgmt-onboarding-signature-handoff-phone",
     ),
     path("onboarding/", ClubOnboardingView.as_view(), name="clubmgmt-onboarding"),
+    path(
+        "onboarding/submissions/",
+        EnrolmentListView.as_view(),
+        name="clubmgmt-enrolment-list",
+    ),
     path(
         "onboarding/submissions/<int:submission_id>/approve/",
         EnrolmentApproveView.as_view(),

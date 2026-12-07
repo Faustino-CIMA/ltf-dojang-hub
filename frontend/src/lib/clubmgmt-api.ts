@@ -1,3 +1,4 @@
+import { readActiveDeskHeader } from "./active-desk";
 import { API_URL, apiRequest } from "./api";
 import { getToken } from "./auth";
 import type { PaginatedResponse } from "./pagination";
@@ -1293,6 +1294,75 @@ export type ClubOnboardingSettings = {
   rules: OnboardingRulesVersion[];
   join_url: string;
 };
+
+export type EnrolmentPersonRow = {
+  id: number;
+  last_name: string;
+  first_name: string;
+  enrolled: string;
+};
+
+export type EnrolmentDocumentRow = EnrolmentPersonRow & {
+  approved: string;
+  status: "approved" | "withdrawn";
+};
+
+export type EnrolmentDocumentList = {
+  can_approve: boolean;
+  pending: EnrolmentPersonRow[];
+  enrolments: EnrolmentDocumentRow[];
+};
+
+export function listEnrolmentDocuments(clubId: number) {
+  return apiRequest<EnrolmentDocumentList>(`/api/club-management/onboarding/submissions/?club=${clubId}`);
+}
+
+export function approveEnrolment(clubId: number, submissionId: number) {
+  return apiRequest<{ id: number; status: string; pdf_sha256: string }>(
+    `/api/club-management/onboarding/submissions/${submissionId}/approve/?club=${clubId}`,
+    { method: "POST" },
+  );
+}
+
+export function withdrawEnrolment(clubId: number, submissionId: number) {
+  return apiRequest<{ id: number; status: string; has_pdf: boolean }>(
+    `/api/club-management/onboarding/submissions/${submissionId}/withdraw/?club=${clubId}`,
+    { method: "POST" },
+  );
+}
+
+export async function downloadEnrolmentPdf(clubId: number, submissionId: number) {
+  const token = getToken();
+  const deskHeader = readActiveDeskHeader();
+  const response = await fetch(
+    `${API_URL}/api/club-management/onboarding/submissions/${submissionId}/pdf/?club=${clubId}`,
+    {
+      headers: {
+        ...(token ? { Authorization: `Token ${token}` } : {}),
+        ...(deskHeader ? { "X-Desk": deskHeader } : {}),
+      },
+    },
+  );
+  if (!response.ok) {
+    let code = "";
+    try {
+      const parsed = (await response.json()) as { detail?: string };
+      code = String(parsed.detail || "");
+    } catch {
+      code = "";
+    }
+    throw new Error(code || "pdf_unavailable");
+  }
+  const blob = await response.blob();
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "enrolment.pdf";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+}
 
 export function getClubOnboarding(clubId: number, locale = "en") {
   return apiRequest<ClubOnboardingSettings>(`/api/club-management/onboarding/?club=${clubId}&locale=${locale}`);

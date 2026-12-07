@@ -223,3 +223,78 @@ class EnrolmentPdfTests(TestCase):
 
         self.client.force_authenticate(user=None)
         self.assertIn(self.client.get(url).status_code, {401, 403})
+
+    def test_the_list_names_this_club_only(self):
+        from licenses.fields import MissingFernetKey
+
+        child = self._submission(last_name="Young", first_name="Ada", date_of_birth="2016-04-02")
+        self._auth(self.admin)
+        waiting = self.client.get(f"/api/club-management/onboarding/submissions/?club={self.club.id}")
+        self.assertEqual(waiting.status_code, 200, waiting.data)
+        self.assertTrue(waiting.data["can_approve"])
+        self.assertEqual([row["id"] for row in waiting.data["pending"]], [self.row.id])
+        self.assertEqual(waiting.data["pending"][0]["last_name"], "Keller")
+        self.assertEqual(waiting.data["pending"][0]["first_name"], "Lea")
+        self.assertNotIn(child.id, [row["id"] for row in waiting.data["pending"]])
+        self.assertEqual(waiting.data["enrolments"], [])
+        body = json.dumps(waiting.data)
+        self.assertNotIn(SSN, body)
+        self.assertNotIn("Inhaler", body)
+
+        with patch("clubmgmt.enrolment_pdf.write_pdf", return_value=b"%PDF-1.4 enrolment"):
+            self.assertEqual(self._approve().status_code, 200)
+        listed = self.client.get(f"/api/club-management/onboarding/submissions/?club={self.club.id}")
+        self.assertEqual(listed.status_code, 200, listed.data)
+        self.assertEqual(listed.data["pending"], [])
+        self.assertEqual(len(listed.data["enrolments"]), 1)
+        document = listed.data["enrolments"][0]
+        self.assertEqual(document["status"], "approved")
+        self.assertEqual(document["last_name"], "Keller")
+        self.assertEqual(document["enrolled"], timezone.localdate().isoformat())
+        self.assertEqual(document["approved"], timezone.localdate().isoformat())
+        self.assertNotIn("pdf_sha256", document)
+        self.assertNotIn(SSN, json.dumps(listed.data))
+
+        self._auth(self.coach)
+        coach = self.client.get(f"/api/club-management/onboarding/submissions/?club={self.club.id}")
+        self.assertEqual(coach.status_code, 200, coach.data)
+        self.assertFalse(coach.data["can_approve"])
+        self.assertEqual(coach.data["pending"], [])
+        self.assertEqual(coach.data["enrolments"][0]["id"], self.row.id)
+
+        self._auth(self.other)
+        self.assertEqual(
+            self.client.get(f"/api/club-management/onboarding/submissions/?club={self.club.id}").status_code,
+            403,
+        )
+        elsewhere = self.client.get(f"/api/club-management/onboarding/submissions/?club={self.elsewhere.id}")
+        self.assertEqual(elsewhere.status_code, 200, elsewhere.data)
+        self.assertEqual(elsewhere.data["enrolments"], [])
+        self.assertEqual(elsewhere.data["pending"], [])
+
+        self._auth(self.ltf)
+        self.assertEqual(
+            self.client.get(f"/api/club-management/onboarding/submissions/?club={self.club.id}").status_code,
+            403,
+        )
+        self._auth(self.ltf, f"club_admin:{self.club.id}")
+        acting = self.client.get(f"/api/club-management/onboarding/submissions/?club={self.club.id}")
+        self.assertEqual(acting.status_code, 200, acting.data)
+        self.assertTrue(acting.data["can_approve"])
+        self.assertEqual(acting.data["enrolments"][0]["status"], "approved")
+
+        self._auth(self.admin)
+        self.assertEqual(
+            self.client.post(
+                f"/api/club-management/onboarding/submissions/{self.row.id}/withdraw/?club={self.club.id}"
+            ).status_code,
+            200,
+        )
+        withdrawn = self.client.get(f"/api/club-management/onboarding/submissions/?club={self.club.id}")
+        self.assertEqual(withdrawn.data["enrolments"][0]["status"], "withdrawn")
+
+        self._auth(self.admin)
+        with patch("clubmgmt.onboarding_views.list_enrolment_documents", side_effect=MissingFernetKey()):
+            missing = self.client.get(f"/api/club-management/onboarding/submissions/?club={self.club.id}")
+        self.assertEqual(missing.status_code, 503)
+        self.assertEqual(missing.data["detail"], "fernet_missing")
