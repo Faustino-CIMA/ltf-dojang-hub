@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** Approving an adult enrolment writes a PDF of the signed form on this server, with a hash of the file. The social security number on that PDF is 13 bullets. Undoing the approval keeps the file and marks it withdrawn. A club admin or coach of that club can download it. An LTF admin can download it only while acting as that club.
 - **Members:** After a phone signature on the join form, the drawing is in the signature box. The phone note is one line, with the time in Luxembourg, plus Re-sign and Cancel QR. A later stroke replaces that drawing, and a later phone drawing replaces the stroke.
 - **Checks:** The protected-paths check runs from the base branch. It checks out that commit, not the pull request. The workflow, its script, its test, and CODEOWNERS are on the protected list.
 - **Documentation:** `PROJECT_CONTEXT.md` points at the lock files for package versions, names Coolify (`app.ltkdf.org`), and matches the black-and-red theme and the 32px / 36px / 10px control tokens. `AGENTS.md` requires a Docker check before a change is reported done, and a CHANGELOG and README update after a significant change.

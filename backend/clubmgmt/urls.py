@@ -73,6 +73,9 @@ from .training_views import (
     TrainingSessionView,
 )
 from .onboarding_views import (
+    EnrolmentApproveView,
+    EnrolmentPdfDownloadView,
+    EnrolmentWithdrawView,
     ClubOnboardingInviteView,
     ClubOnboardingLinkView,
     ClubOnboardingQrView,
@@ -152,6 +155,21 @@ urlpatterns = [
         name="clubmgmt-onboarding-signature-handoff-phone",
     ),
     path("onboarding/", ClubOnboardingView.as_view(), name="clubmgmt-onboarding"),
+    path(
+        "onboarding/submissions/<int:submission_id>/approve/",
+        EnrolmentApproveView.as_view(),
+        name="clubmgmt-enrolment-approve",
+    ),
+    path(
+        "onboarding/submissions/<int:submission_id>/withdraw/",
+        EnrolmentWithdrawView.as_view(),
+        name="clubmgmt-enrolment-withdraw",
+    ),
+    path(
+        "onboarding/submissions/<int:submission_id>/pdf/",
+        EnrolmentPdfDownloadView.as_view(),
+        name="clubmgmt-enrolment-pdf",
+    ),
     path(
         "onboarding/public/<str:token>/invite/confirm/",
         PublicJoinInviteConfirmView.as_view(),
