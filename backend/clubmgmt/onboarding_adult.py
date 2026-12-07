@@ -314,7 +314,9 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
         if exc.ssn_code == "country":
             code = "ssn_country"
         raise JoinCodeError(code, 400) from exc
-    if not number or not birth_agrees(country, number, born):
+    if not number:
+        raise JoinCodeError("ssn_invalid", 400)
+    if not birth_agrees(country, number, born):
         raise JoinCodeError("birth_mismatch", 400)
     address = _address(data.get("address"))
     home = _clip(data.get("phone_home"), 40)

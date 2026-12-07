@@ -14,6 +14,7 @@ from .models import Member, MemberVerificationEvent
 from .ssn_countries import (
     SsnError,
     belgian_check,
+    birth_agrees,
     compact_ssn,
     french_key,
     german_check_digit,
@@ -82,6 +83,17 @@ class SsnCountryTests(SimpleTestCase):
         with self.assertRaises(SsnError) as caught:
             validate_ssn("US", "1893120105732")
         self.assertEqual(caught.exception.ssn_code, "country")
+
+    def test_birth_agrees_with_the_date_encoded_in_the_number(self):
+        self.assertTrue(birth_agrees("LU", "1893120105732", date(1893, 12, 1)))
+        self.assertFalse(birth_agrees("LU", "1893120105732", date(1893, 12, 2)))
+        self.assertTrue(birth_agrees("DE", "65170839J081", date(1939, 8, 17)))
+        self.assertFalse(birth_agrees("DE", "65170839J081", date(1939, 8, 18)))
+        self.assertTrue(birth_agrees("FR", "151024610204325", date(1951, 2, 10)))
+        self.assertFalse(birth_agrees("FR", "151024610204325", date(1951, 3, 10)))
+        self.assertTrue(birth_agrees("BE", "42012205181", date(1942, 1, 22)))
+        self.assertFalse(birth_agrees("BE", "42012205181", date(2042, 1, 22)))
+        self.assertTrue(birth_agrees("LU", "1893120105732", None))
 
 
 class NameMatchTests(SimpleTestCase):
