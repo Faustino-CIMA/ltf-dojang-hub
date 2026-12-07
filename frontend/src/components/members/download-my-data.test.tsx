@@ -15,7 +15,7 @@ jest.mock("@/lib/active-desk", () => ({
 import { DownloadMyData } from "./download-my-data";
 
 describe("DownloadMyData", () => {
-  const fetchMock = jest.fn(() =>
+  const fetchMock = jest.fn((_input: RequestInfo | URL) =>
     Promise.resolve({
       ok: true,
       blob: () => Promise.resolve(new Blob(["file"])),
