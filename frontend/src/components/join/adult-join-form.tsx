@@ -16,6 +16,7 @@ import { SignatureHandoffDesk, useSignatureQrScreen } from "@/components/join/si
 import { cancelSignatureHandoff, lookupJoinAddress, submitAdultJoin, type JoinHealthQuestion } from "@/lib/clubmgmt-api";
 import { formatDisplayDate } from "@/lib/date-display";
 import { nationalityOptions } from "@/lib/nationalities";
+import { joinSsnError, ssnInputMode } from "@/lib/ssn-check";
 
 const ADULT_ERRORS = [
   "age_child",
@@ -228,7 +229,8 @@ export function AdultJoinForm({
     if (sex !== "M" && sex !== "F") return t("sex_invalid");
     if (!nationality) return t("nationality_invalid");
     if (!ssnCountry) return t("ssn_country");
-    if (!ssn.trim()) return t("ssn_invalid");
+    const numberError = joinSsnError(ssnCountry, ssn, birthDate);
+    if (numberError) return t(numberError);
     if (!phoneHome.trim() && !phoneMobile.trim()) return t("phone_required");
     for (const contact of contacts) {
       const started = contact.lastName || contact.firstName || contact.relation || contact.phone;
@@ -414,7 +416,13 @@ export function AdultJoinForm({
             </div>
             <div className="space-y-2">
               <Label htmlFor="join-ssn">{t("ssnNumber")}</Label>
-              <Input id="join-ssn" autoComplete="off" value={ssn} onChange={(event) => setSsn(event.target.value)} />
+              <Input
+                id="join-ssn"
+                autoComplete="off"
+                inputMode={ssnInputMode(ssnCountry)}
+                value={ssn}
+                onChange={(event) => setSsn(event.target.value)}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="join-email-fixed">{t("emailLabel")}</Label>
