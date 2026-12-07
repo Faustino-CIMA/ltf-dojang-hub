@@ -501,6 +501,7 @@ class MemberVerification(models.Model):
 
     class Method(models.TextChoices):
         CARD = "card", _("Card check")
+        MANUAL = "manual", _("Manual")
 
     member = models.OneToOneField(
         Member,

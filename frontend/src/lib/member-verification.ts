@@ -11,6 +11,7 @@ export type VerificationState = {
   has_number: boolean;
   challenge_open?: boolean;
   challenge_expires_at?: string | null;
+  manual_reason?: string;
 };
 
 export type CardCompareBody = {
@@ -93,6 +94,13 @@ export function compareCardChallenge(token: string, body: CardCompareBody) {
   return apiRequest<CardCompareResult>(`/api/verification-challenges/${encodeURIComponent(token)}/`, {
     method: "POST",
     body: JSON.stringify(body),
+  });
+}
+
+export function markVerifiedWithoutCard(memberId: number, reason: "eu_staff" | "other", note = "") {
+  return apiRequest<VerificationState>(`/api/members/${memberId}/verification/manual/`, {
+    method: "POST",
+    body: JSON.stringify({ reason, note }),
   });
 }
 

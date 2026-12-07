@@ -22,6 +22,7 @@ import { EmptyState } from "@/components/club-admin/empty-state";
 import { MemberHistoryTimeline } from "@/components/history/member-history-timeline";
 import { CurrentLicensesPanel } from "@/components/member/current-licenses-panel";
 import { ProfilePhotoManager } from "@/components/profile-photo/profile-photo-manager";
+import { readActiveDeskHeader } from "@/lib/active-desk";
 import { faceCheckEditorLabels } from "@/lib/face-check";
 import { MemberAccountBadge } from "@/components/members/member-account-badge";
 import { VerifiedBadge } from "@/components/members/verified-badge";
@@ -275,6 +276,9 @@ export default function ClubMemberDetailPage() {
 
   const isCoach = currentRole === "coach";
   const canManageMemberFull = currentRole === "club_admin";
+  const actingAsThisClub =
+    member != null && readActiveDeskHeader() === `club_admin:${member.club}`;
+  const canMarkVerified = canManageMemberFull || (currentRole === "ltf_admin" && actingAsThisClub);
   const canEditMember = canManageMemberFull || isCoach;
   const canManageGrades = canEditMember;
 
@@ -416,6 +420,8 @@ export default function ClubMemberDetailPage() {
                 clubId={member.club}
                 overviewEmail={member.email ?? ""}
                 numberLocked={Boolean(member.card_verified)}
+                canMarkVerified={canMarkVerified}
+                onVerified={() => void loadMember()}
               />
             ) : null}
             {activeTab === "overview" ? (

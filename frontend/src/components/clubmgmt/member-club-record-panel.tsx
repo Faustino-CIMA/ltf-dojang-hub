@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { Hand, Mail, Pencil, Send, Trash2, ExternalLink, User } from "lucide-react";
 
 import { FieldLock } from "@/components/members/field-lock";
+import { ManualVerifyControl } from "@/components/members/manual-verify-control";
 import { SecretNumberField } from "@/components/members/secret-number-field";
 import { isMaskedSecretNumber } from "@/lib/mask-secret";
 import { useLocale, useTranslations } from "next-intl";
@@ -74,6 +75,8 @@ type Props = {
   clubId: number;
   overviewEmail?: string;
   numberLocked?: boolean;
+  canMarkVerified?: boolean;
+  onVerified?: () => void;
 };
 
 const emptyAddress = (): AddressValue => ({
@@ -207,7 +210,14 @@ function phoneLabelText(label: string, t: ReturnType<typeof useTranslations>) {
   return t(`phoneLabel_${code}`);
 }
 
-export function MemberClubRecordPanel({ memberId, clubId, overviewEmail = "", numberLocked = false }: Props) {
+export function MemberClubRecordPanel({
+  memberId,
+  clubId,
+  overviewEmail = "",
+  numberLocked = false,
+  canMarkVerified = false,
+  onVerified,
+}: Props) {
   const t = useTranslations("ClubMgmt");
   const verifyT = useTranslations("Verification");
   const common = useTranslations("Common");
@@ -1441,6 +1451,7 @@ export function MemberClubRecordPanel({ memberId, clubId, overviewEmail = "", nu
         {contactEditor}
       </SidePanel>
 
+      <ManualVerifyControl memberId={memberId} canMark={canMarkVerified} onVerified={onVerified} />
       <Button type="button" variant="primary" onClick={() => void saveIdentity()}>
         {t("saveRecord")}
       </Button>
