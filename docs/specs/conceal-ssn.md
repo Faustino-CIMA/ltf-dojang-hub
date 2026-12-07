@@ -63,7 +63,7 @@ These are gaps. They are not mistakes in the mask above.
 - The Subsidies page shows the youth national id in an editable box, and the dossier API returns it in full (`frontend/src/app/[locale]/dashboard/club/subsidies/page.tsx:794-802`, `backend/clubmgmt/subsidies.py:234`). The ministry CSV and XLSX write that same full value (`backend/clubmgmt/subsidies.py:712-728` and `:822-835`).
 - Django admin lists a member record without the number (`backend/clubmgmt/admin.py:21-23`). The change form is the default model form, so the plaintext field is on that page.
 - A club admin's "Download member data" has no switch. Spreadsheet and JSON omit the number. The PDF uses the mask. There is no audited way to include the full number on purpose.
-- The member's own screens do not use `SecretNumberField`. Reveal works on the API for that member. The eye control is only on the club member form and the club-record panel.
+- The member's own screens do not use `SecretNumberField` yet. Reveal already works on the API for that member, and a self-reveal is not audited (`backend/members/views.py:120-123`). The eye control is only on the club member form and the club-record panel. Faustino decided on 7 Dec 2026 that the member's own record must have it. That is remaining work (d), not an optional extra.
 
 ## Encryption
 
@@ -77,6 +77,7 @@ Faustino decided:
 
 1. The ministry youth CSV and XLSX keep the full number. The Subsidies page and the dossier API mask it, with the same reveal control for a club admin and an LTF admin. That reveal is audited and does not log the number.
 2. Club-admin "Download member data" stays masked by default. A deliberate, audited option may include the full number. A member downloading their own data keeps the full number. Today that full number is already in the member's own CSV, XLSX, and JSON. Their own PDF stays masked.
+3. A member must be able to see their own number on their own record. The control is `SecretNumberField`: Eye and EyeOff, hide after 30 seconds, using `POST /api/members/<id>/social-security-number/reveal/`. That endpoint already allows the member themself. A self-reveal stays unaudited, as it is today (`backend/members/views.py:120-123`, `backend/members/test_member_identity.py:186-190`). Decided 7 Dec 2026, 16:37.
 
 ## Remaining work
 
@@ -85,7 +86,7 @@ Each item is its own small pull request. This file does not build them.
 - (a) Subsidies screen and dossier API: mask the number, and add the reveal control for a club admin and an LTF admin, audited. The ministry file stays in full.
 - (b) Django admin: the MemberRecord change form masks or hides the number.
 - (c) Staff download: mask by default, with an audited option to include the full number.
-- (d) Optional: `SecretNumberField` on the member's own record. The API already lets that member reveal their number.
+- (d) Required: `SecretNumberField` on the member's own record. Eye and EyeOff, hide after 30 seconds, using the existing reveal endpoint. No audit event for a self-reveal. Decided 7 Dec 2026, 16:37.
 - (e) Later, its own spec: encrypt `MemberRecord.social_security_number` at rest. The mask, the eye, and the lock do not wait for that.
 
 Import and export rules stay in the data-exchange spec (PR #248, `docs/specs/data-exchange.md`). The table above is only so a later change does not put the full number back into a preview, a club spreadsheet, a club PDF, or the audit log.
