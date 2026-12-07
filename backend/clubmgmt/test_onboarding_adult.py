@@ -164,6 +164,8 @@ class AdultJoinTests(TestCase):
         stored = OnboardingSubmission.objects.get()
         self.assertFalse(stored.photo_file)
         self.assertEqual(stored.application["first_name"], "Lea")
+        stored.status = OnboardingSubmission.Status.WITHDRAWN
+        stored.save(update_fields=["status"])
         JoinEmailProof.objects.filter(club=self.club).update(used_at=None)
         data = self._payload()
         data["signature"] = SimpleUploadedFile("signature.png", _png(True), content_type="image/png")
