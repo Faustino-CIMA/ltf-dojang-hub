@@ -4741,6 +4741,7 @@
   "Member": {
     "title": "My history",
     "subtitle": "Your licenses, grades, and the dates your club shares.",
+    "ssn": "Social security number",
     "myDataButton": "Download my data",
     "myDataAdminButton": "Download member data",
     "myDataTitle": "Download my data",

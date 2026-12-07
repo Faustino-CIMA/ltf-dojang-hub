@@ -11,6 +11,7 @@ import { MemberHistoryTimeline } from "@/components/history/member-history-timel
 import { CurrentLicensesPanel } from "@/components/member/current-licenses-panel";
 import { MemberCommitteePanel } from "@/components/member/member-committee-panel";
 import { DownloadMyData } from "@/components/members/download-my-data";
+import { OwnSocialSecurity } from "@/components/members/own-social-security";
 import { ProfilePhotoManager } from "@/components/profile-photo/profile-photo-manager";
 import { faceCheckEditorLabels } from "@/lib/face-check";
 import { apiRequest } from "@/lib/api";
@@ -19,6 +20,7 @@ import {
   downloadMemberProfilePicture,
   Member,
   MemberHistoryResponse,
+  getMember,
   getMemberHistory,
   getMembers,
 } from "@/lib/ltf-admin-api";
@@ -43,6 +45,7 @@ export default function MemberDashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [minorAccount, setMinorAccount] = useState(false);
+  const [ownNumber, setOwnNumber] = useState("");
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -62,7 +65,9 @@ export default function MemberDashboardPage() {
         return;
       }
       const historyResponse = await getMemberHistory(ownMember.id);
+      const detail = await getMember(ownMember.id);
       setMember(ownMember);
+      setOwnNumber(detail.social_security_number ?? "");
       setHistory(historyResponse);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Failed to load member history.");
@@ -164,6 +169,8 @@ export default function MemberDashboardPage() {
               onDownload={handlePhotoDownload}
               onEdit={() => router.push(`/${locale}/dashboard/member/photo`)}
             />
+
+            <OwnSocialSecurity memberId={member.id} value={ownNumber} />
 
             <DownloadMyData memberId={member.id} locale={locale} minor={minorAccount || Boolean(member.minor_account)} />
 

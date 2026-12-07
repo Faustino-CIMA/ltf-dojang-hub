@@ -5947,6 +5947,7 @@
   "Member": {
     "title": "Meine Historie",
     "subtitle": "Ihre Lizenzen, Ihre Grade und die Daten, die Ihr Verein teilt.",
+    "ssn": "Sozialversicherungsnummer",
     "myDataButton": "Meine Daten herunterladen",
     "myDataAdminButton": "Mitgliedsdaten herunterladen",
     "myDataTitle": "Meine Daten herunterladen",
