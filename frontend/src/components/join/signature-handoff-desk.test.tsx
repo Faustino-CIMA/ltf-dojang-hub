@@ -106,7 +106,18 @@ describe("signature hand-off on the rules step", () => {
       moveTo: jest.fn(),
       lineTo: jest.fn(),
       stroke: jest.fn(),
+      clearRect: jest.fn(),
+      drawImage: jest.fn(),
     })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+    class FakeImage {
+      onload: (() => void) | null = null;
+      naturalWidth = 80;
+      naturalHeight = 40;
+      set src(_value: string) {
+        this.onload?.();
+      }
+    }
+    global.Image = FakeImage as unknown as typeof Image;
     HTMLCanvasElement.prototype.toBlob = ((callback: BlobCallback) => {
       callback(new Blob(["pad"], { type: "image/png" }));
     }) as HTMLCanvasElement["toBlob"];
@@ -188,14 +199,21 @@ describe("signature hand-off on the rules step", () => {
     await reachRules();
     await screen.findByRole("heading", { name: "signQrTitle" });
     const pad = drawPad();
-    expect(await screen.findByRole("img", { name: "signArrived" }, { timeout: 4000 })).toBeInTheDocument();
+    const received = await screen.findByRole("img", { name: "signArrived" }, { timeout: 4000 });
+    expect(received.tagName).toBe("CANVAS");
+    expect(document.querySelectorAll("canvas")).toHaveLength(1);
+    expect(screen.queryByRole("img", { name: "signQrTitle" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("signCopyLink")).not.toBeInTheDocument();
+    expect(screen.getByText(/^signPhoneSigned \d{2}:\d{2}$/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "signResign" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "signCancelQr" })).toBeInTheDocument();
     drawPad();
     expect(screen.queryByRole("img", { name: "signArrived" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "signCancelQr" }));
     expect(cancelSignatureHandoff).toHaveBeenCalledWith("join-token", "phone-code", "proof-1");
     expect(document.querySelector("canvas")).toBe(pad);
     fireEvent.click(screen.getByRole("button", { name: "signResign" }));
-    expect(await screen.findByRole("img", { name: "signArrived" })).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "signArrived" })).toBe(document.querySelector("canvas"));
     fireEvent.click(screen.getByRole("button", { name: "signCancelQr" }));
     await waitFor(() => expect(screen.queryByRole("img", { name: "signArrived" })).not.toBeInTheDocument());
   });

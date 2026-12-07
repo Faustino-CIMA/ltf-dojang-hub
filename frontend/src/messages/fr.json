@@ -196,6 +196,7 @@
     "signWaiting": "En attente de la signature depuis votre téléphone.",
     "signStillTrying": "Nous essayons encore de joindre le club.",
     "signArrived": "Signature reçue.",
+    "signPhoneSigned": "Signé sur votre téléphone à {time}",
     "signResign": "Signer à nouveau",
     "signCancelQr": "Annuler le QR",
     "signPhoneLead": "Dessinez votre signature pour {club}.",

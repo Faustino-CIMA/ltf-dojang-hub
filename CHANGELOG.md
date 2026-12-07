@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** After a phone signature on the join form, the drawing is in the signature box. The phone note is one line, with the time in Luxembourg, plus Re-sign and Cancel QR. A later stroke replaces that drawing, and a later phone drawing replaces the stroke.
 - **Checks:** The protected-paths check runs from the base branch. It checks out that commit, not the pull request. The workflow, its script, its test, and CODEOWNERS are on the protected list.
 - **Documentation:** `PROJECT_CONTEXT.md` points at the lock files for package versions, names Coolify (`app.ltkdf.org`), and matches the black-and-red theme and the 32px / 36px / 10px control tokens. `AGENTS.md` requires a Docker check before a change is reported done, and a CHANGELOG and README update after a significant change.
 - **Repository:** The empty root `package.json` and `package-lock.json` are gone, and so are `PROJECT_CONTEXT.md.old` and `CONSOLIDATED_FIX_EVIDENCE.md`. Next.js no longer sets a Turbopack root to ignore that extra lockfile.

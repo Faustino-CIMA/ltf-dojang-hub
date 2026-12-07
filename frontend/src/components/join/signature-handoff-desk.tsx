@@ -23,6 +23,18 @@ export function useSignatureQrScreen() {
   return show;
 }
 
+function luxembourgClock(value: Date): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Luxembourg",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(value);
+  const pick = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "00";
+  const hour = pick("hour") === "24" ? "00" : pick("hour");
+  return `${hour}:${pick("minute")}`;
+}
+
 const HARD_ERRORS = new Set([
   "handoff_expired",
   "handoff_used",
@@ -81,6 +93,7 @@ export function SignatureHandoffDesk({
   const [copied, setCopied] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [arrived, setArrived] = useState(false);
+  const [signedAt, setSignedAt] = useState<Date | null>(null);
   const [soft, setSoft] = useState("");
   const [hard, setHard] = useState("");
   const [round, setRound] = useState(0);
@@ -134,6 +147,7 @@ export function SignatureHandoffDesk({
         setSoft("");
         if (result.status === "ready" && result.signature) {
           phoneRef.current(signatureBlobFromBase64(result.signature), `data:image/png;base64,${result.signature}`);
+          setSignedAt((current) => current ?? new Date());
           setArrived(true);
           setWaiting(false);
           stopped = true;
@@ -198,6 +212,7 @@ export function SignatureHandoffDesk({
     publishToken("");
     setSession(null);
     setArrived(false);
+    setSignedAt(null);
     setWaiting(false);
     setHard("");
     setSoft("");
@@ -213,12 +228,29 @@ export function SignatureHandoffDesk({
     publishToken("");
     setSession(null);
     setArrived(false);
+    setSignedAt(null);
     setWaiting(false);
     setSoft("");
     setCopied(false);
     setStoppedCode(true);
     onCancel();
     if (current) void cancelSignatureHandoff(joinToken, current, proof).catch(() => undefined);
+  }
+
+  if (arrived && signedAt) {
+    return (
+      <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-border pt-4">
+        <p className="text-sm text-foreground">{t("signPhoneSigned", { time: luxembourgClock(signedAt) })}</p>
+        <Button type="button" variant="outline" onClick={resign}>
+          <RotateCcw aria-hidden />
+          {t("signResign")}
+        </Button>
+        <Button type="button" variant="outline" onClick={cancel}>
+          <X aria-hidden />
+          {t("signCancelQr")}
+        </Button>
+      </div>
+    );
   }
 
   return (

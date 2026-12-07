@@ -196,6 +196,7 @@
     "signWaiting": "Warten auf die Unterschrift vom Telefon.",
     "signStillTrying": "Der Verein wird noch erreicht.",
     "signArrived": "Unterschrift empfangen.",
+    "signPhoneSigned": "Auf dem Telefon unterschrieben um {time}",
     "signResign": "Erneut unterschreiben",
     "signCancelQr": "QR abbrechen",
     "signPhoneLead": "Zeichnen Sie Ihre Unterschrift für {club}.",

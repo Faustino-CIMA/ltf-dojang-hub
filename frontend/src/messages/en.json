@@ -196,6 +196,7 @@
     "signWaiting": "Waiting for the signature from your phone.",
     "signStillTrying": "Still trying to reach the club.",
     "signArrived": "Signature received.",
+    "signPhoneSigned": "Signed on your phone at {time}",
     "signResign": "Re-sign",
     "signCancelQr": "Cancel QR",
     "signPhoneLead": "Draw your signature for {club}.",

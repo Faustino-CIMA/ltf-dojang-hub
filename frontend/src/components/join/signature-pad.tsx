@@ -31,26 +31,57 @@ export function SignaturePad({
   onChange,
   active = true,
   className = PAD_CLASS,
+  preview = "",
+  ariaLabel = "",
 }: {
   onChange: (blob: Blob | null) => void;
   active?: boolean;
   className?: string;
+  preview?: string;
+  ariaLabel?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const moved = useRef(false);
+  const previewRef = useRef(preview);
+  const showingPreview = useRef(false);
+  const strokeStarted = useRef(false);
+  previewRef.current = preview;
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !active) return;
-    const fit = () => {
-      paintContext(canvas);
+    let cancelled = false;
+    const paintPreview = () => {
+      const current = previewRef.current;
+      const ctx = paintContext(canvas);
+      if (!ctx || !current) return;
+      strokeStarted.current = false;
+      const image = new Image();
+      image.onload = () => {
+        if (cancelled || previewRef.current !== current || strokeStarted.current) return;
+        const fresh = paintContext(canvas);
+        if (!fresh) return;
+        const rect = canvas.getBoundingClientRect();
+        fresh.clearRect(0, 0, rect.width, rect.height);
+        const width = image.naturalWidth || image.width || rect.width;
+        const height = image.naturalHeight || image.height || rect.height;
+        const scale = Math.min(rect.width / width, rect.height / height);
+        const drawnWidth = width * scale;
+        const drawnHeight = height * scale;
+        fresh.drawImage(image, (rect.width - drawnWidth) / 2, (rect.height - drawnHeight) / 2, drawnWidth, drawnHeight);
+        showingPreview.current = true;
+      };
+      image.src = current;
     };
-    fit();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    paintPreview();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => paintPreview());
     observer?.observe(canvas);
-    return () => observer?.disconnect();
-  }, [active]);
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+    };
+  }, [active, preview]);
 
   function point(event: React.PointerEvent<HTMLCanvasElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -80,11 +111,19 @@ export function SignaturePad({
       ref={canvasRef}
       className={className}
       style={{ touchAction: "none" }}
+      role={preview ? "img" : undefined}
+      aria-label={preview ? ariaLabel || undefined : undefined}
       onPointerDown={(event) => {
         const canvas = canvasRef.current;
         if (!canvas) return;
         const ctx = paintContext(canvas);
         if (!ctx) return;
+        if (showingPreview.current) {
+          const rect = canvas.getBoundingClientRect();
+          ctx.clearRect(0, 0, rect.width, rect.height);
+          showingPreview.current = false;
+          strokeStarted.current = true;
+        }
         event.preventDefault();
         try {
           canvas.setPointerCapture(event.pointerId);
