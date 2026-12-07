@@ -607,12 +607,13 @@ export function AdultJoinForm({
         <div className="min-w-0 space-y-3">
           <h3 className="text-sm font-semibold text-foreground">{t("signatureTitle")}</h3>
           <p className="text-sm text-muted">{t("signerHint")}</p>
-          {signatureFrom === "phone" && phonePreview ? (
-            // The preview is the drawing just received from the phone, not a hosted image.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={phonePreview} alt={t("signArrived")} className="h-64 w-full max-w-full rounded-[var(--radius-form)] border border-border bg-surface object-contain md:h-80" />
-          ) : null}
-          <SignaturePad key={padKey} active={step === "rules"} onChange={rememberPad} />
+          <SignaturePad
+            key={padKey}
+            active={step === "rules"}
+            preview={signatureFrom === "phone" ? phonePreview : ""}
+            ariaLabel={t("signArrived")}
+            onChange={rememberPad}
+          />
           <Button
             type="button"
             variant="outline"
