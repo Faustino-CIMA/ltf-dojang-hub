@@ -3,7 +3,7 @@ from datetime import date
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
-from django.db import models
+from django.db import IntegrityError, models
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -181,6 +181,48 @@ class MemberRecord(models.Model):
 
     def is_underage(self, today: date | None = None) -> bool:
         return is_underage_member(self.member, today)
+
+    def save(self, *args, **kwargs):
+        updating = kwargs.get("update_fields")
+        if updating is None or "social_security_number" in updating:
+            from members.ssn_identity import SsnTaken, normalized_ssn
+
+            from members.ssn_countries import SsnError
+
+            if str(self.social_security_number or "").strip():
+                try:
+                    country, compact = normalized_ssn(self.social_security_country, self.social_security_number)
+                except SsnError as exc:
+                    raise ValidationError({"social_security_number": exc.ssn_code}) from exc
+                self.social_security_country = country
+                self.social_security_number = compact
+                if updating is not None and "social_security_country" not in updating:
+                    kwargs["update_fields"] = [*updating, "social_security_country"]
+                clash = MemberRecord.objects.filter(
+                    social_security_country=country,
+                    social_security_number=compact,
+                )
+                if self.pk:
+                    clash = clash.exclude(pk=self.pk)
+                if clash.exists():
+                    raise SsnTaken()
+        try:
+            super().save(*args, **kwargs)
+        except IntegrityError as exc:
+            if "clubmgmt_memberrecord_one_ssn" in str(exc):
+                from members.ssn_identity import SsnTaken
+
+                raise SsnTaken() from exc
+            raise
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["social_security_country", "social_security_number"],
+                condition=~Q(social_security_number=""),
+                name="clubmgmt_memberrecord_one_ssn",
+            )
+        ]
 
 
 class MemberEmail(models.Model):

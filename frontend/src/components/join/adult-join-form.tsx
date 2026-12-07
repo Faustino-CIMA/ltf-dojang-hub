@@ -26,6 +26,7 @@ const ADULT_ERRORS = [
   "ssn_invalid",
   "health_card",
   "birth_mismatch",
+  "ssn_taken",
   "name_required",
   "nationality_invalid",
   "address_required",

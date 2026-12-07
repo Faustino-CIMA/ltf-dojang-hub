@@ -154,6 +154,8 @@ class OnboardingSubmission(models.Model):
     decision_reason = models.CharField(max_length=255, blank=True)
     ssn_country = models.CharField(max_length=2, blank=True)
     social_security_number = EncryptedTextField(blank=True)
+    # HMAC of country plus compact number. Empty when the application has no number.
+    ssn_key = models.CharField(max_length=64, blank=True)
     health_answers = EncryptedTextField(blank=True)
     medical_summary = EncryptedTextField(blank=True)
     audit_payload = EncryptedTextField(blank=True)
@@ -166,6 +168,13 @@ class OnboardingSubmission(models.Model):
 
     class Meta:
         ordering = ["-filed_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["ssn_key"],
+                condition=Q(status__in=["pending", "approved"]) & ~Q(ssn_key=""),
+                name="clubmgmt_submission_one_ssn",
+            )
+        ]
 
     def save(self, *args, **kwargs):
         from licenses.fields import _get_fernets

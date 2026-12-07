@@ -318,6 +318,10 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
         raise JoinCodeError("ssn_invalid", 400)
     if not birth_agrees(country, number, born):
         raise JoinCodeError("birth_mismatch", 400)
+    from members.ssn_identity import member_ssn_taken, ssn_hmac, submission_ssn_taken
+
+    if member_ssn_taken(country, number) or submission_ssn_taken(country, number):
+        raise JoinCodeError("ssn_taken", 400)
     address = _address(data.get("address"))
     home = _clip(data.get("phone_home"), 40)
     mobile = _clip(data.get("phone_mobile"), 40)
@@ -362,17 +366,25 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
         "signer_name": f"{last_name} {first_name}",
         "health_consent": consent,
     }
+    from django.db import IntegrityError
+
     with transaction.atomic():
         row = OnboardingSubmission(
             club=club,
             ssn_country=country,
             social_security_number=number,
+            ssn_key=ssn_hmac(country, number),
             health_answers=json.dumps({"none": none, "codes": codes}, separators=(",", ":")),
             medical_summary=summary,
             audit_payload=json.dumps(audit, separators=(",", ":")),
             application=application,
         )
-        row.save()
+        try:
+            row.save()
+        except IntegrityError as exc:
+            if "clubmgmt_submission_one_ssn" in str(exc):
+                raise JoinCodeError("ssn_taken", 400) from exc
+            raise
         row.store_signature(signature, "signature.png")
         if medico:
             row.store_medico(medico[0], f"medico{medico[1]}")

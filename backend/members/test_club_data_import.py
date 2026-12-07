@@ -131,6 +131,42 @@ class ClubDataImportTests(TestCase):
         self.assertNotIn("EXAMPLE", audit.message)
         self.assertTrue(audit.metadata["numbers_included"])
 
+    def test_an_existing_number_is_not_created_again(self):
+        self.client.force_authenticate(user=self.admin)
+        number = _lu("18931201057")
+        other = Club.objects.create(name="Other Club", created_by=self.admin)
+        person = Member.objects.create(
+            club=other, first_name="Lea", last_name="KELLER", sex=Member.Sex.FEMALE, ltf_licenseid="LTF-OTHER"
+        )
+        MemberRecord.objects.create(member=person, social_security_number=number, social_security_country="LU")
+        book = Workbook()
+        sheet = book.active
+        sheet.title = "members"
+        sheet.append(["Last name", "First name", "LTF license ID", "Social security number", "Social security country"])
+        sheet.append(["last_name", "first_name", "ltf_licenseid", "social_security_number", "social_security_country"])
+        sheet.append(["NEW", "Person", "LTF-NEW-1", f"{number[0:4]}.{number[4:8]}.{number[8:11]}-{number[11:]}", "LU"])
+        payload = io.BytesIO()
+        book.save(payload)
+        uploaded = SimpleUploadedFile(
+            "taken.xlsx",
+            payload.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        created = self.client.post("/api/club-data/import/", {"file": uploaded}, format="multipart", **self.header)
+        self.assertEqual(created.status_code, 201, created.content[:400])
+        checked = self.client.post(
+            f"/api/club-data/import/{created.data['id']}/check/",
+            {"mapping": {}, "actions": {}},
+            format="json",
+            **self.header,
+        )
+        self.assertEqual(checked.status_code, 200, checked.content[:500])
+        row = next(item for item in checked.data["rows"] if item["sheet"] == "members")
+        self.assertIn("ssn_taken", row["codes"])
+        self.assertEqual(row["action"], "skip")
+        self.assertNotIn(number, json.dumps(checked.data))
+        self.assertFalse(Member.objects.filter(ltf_licenseid="LTF-NEW-1").exists())
+
     def test_missing_last_name_and_a_saved_mapping(self):
         self.client.force_authenticate(user=self.admin)
         saved = self.client.post(

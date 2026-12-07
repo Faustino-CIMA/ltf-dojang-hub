@@ -51,6 +51,20 @@ class MemberIdentityPanelTests(TestCase):
             nationality_2="PT",
         )
 
+    def test_staff_cannot_give_a_second_member_the_same_number(self):
+        other = Member.objects.create(club=self.club, first_name="Bea", last_name="COSTA", sex=Member.Sex.FEMALE)
+        spaced = f"{self.number[0:4]} {self.number[4:8]} {self.number[8:11]} {self.number[11:]}"
+        self.client.force_authenticate(user=self.club_admin)
+        response = self.client.patch(
+            f"/api/members/{other.id}/",
+            {"social_security_number": spaced, "social_security_country": "LU"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertIn("ssn_taken", json.dumps(response.data))
+        self.assertNotIn(self.number, response.content.decode())
+        self.assertFalse(MemberRecord.objects.filter(member=other, social_security_number=self.number).exists())
+
     def test_detail_shows_identity_to_the_club_admin_and_hides_it_from_other_roles(self):
         self.client.force_authenticate(user=self.club_admin)
         detail = self.client.get(f"/api/members/{self.member.id}/")

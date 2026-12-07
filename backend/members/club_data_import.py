@@ -626,14 +626,26 @@ def _member_indexes(club_id: int):
             by_name.setdefault(key, person)
     from clubmgmt.models import MemberRecord
 
-    records = MemberRecord.objects.filter(member__club_id=club_id).only(
-        "member_id", "social_security_number", "social_security_country"
+    from members.ssn_countries import SsnError, validate_ssn
+
+    records = (
+        MemberRecord.objects.exclude(social_security_number="")
+        .select_related("member")
+        .only("member_id", "social_security_number", "social_security_country", "member__id", "member__club_id")
     )
+    numbers_all = {}
     for record in records:
         number = (record.social_security_number or "").strip()
-        country = (record.social_security_country or "").strip().upper()
-        if number and country:
-            by_number[(number, country)] = record.member_id
+        country = (record.social_security_country or "LU").strip().upper() or "LU"
+        try:
+            compact = validate_ssn(country, number)
+        except SsnError:
+            compact = number
+        if not compact:
+            continue
+        numbers_all[(country, compact)] = (record.member_id, record.member.club_id)
+        if record.member.club_id == club_id:
+            by_number[(compact, country)] = record.member_id
     other = {
         (person.ltf_licenseid or "").strip().upper(): person.club_id
         for person in Member.objects.exclude(club_id=club_id).exclude(ltf_licenseid="").only(
@@ -645,7 +657,7 @@ def _member_indexes(club_id: int):
     history = GradePromotionHistory.objects.filter(club_id=club_id).order_by("member_id", "-promotion_date", "-id")
     for row in history:
         latest.setdefault(row.member_id, row.promotion_date)
-    return by_license, by_name, by_number, other, latest
+    return by_license, by_name, by_number, other, latest, numbers_all
 
 
 def check_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | None = None) -> dict:
@@ -656,7 +668,7 @@ def check_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | None
 def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | None = None) -> tuple[dict, list]:
     actions = actions or {}
     parsed, skipped = _without_household(parsed, club_id)
-    by_license, by_name, by_number, other_clubs, latest = _member_indexes(club_id)
+    by_license, by_name, by_number, other_clubs, latest, numbers_all = _member_indexes(club_id)
     prepared = []
     for sheet in parsed["sheets"]:
         sheet_mapping = (mapping or {}).get(sheet["key"]) or {}
@@ -685,6 +697,7 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
             by_number=by_number,
             other_clubs=other_clubs,
             latest=latest,
+            numbers_all=numbers_all,
         )
         choice = actions.get(f"{sheet}:{row['_line']}")
         if choice in {"create", "update", "skip"}:
@@ -833,6 +846,7 @@ def _status(codes: list[str]) -> str:
         "bad_date",
         "unknown_nationality",
         "other_club",
+        "ssn_taken",
         "promotion_too_early",
         "duplicate_in_file",
         "bad_status",
@@ -847,7 +861,7 @@ def _status(codes: list[str]) -> str:
     return "ok"
 
 
-def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, latest) -> dict:
+def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, latest, numbers_all) -> dict:
     codes = []
     stored_date = ""
     preview = {}
@@ -881,7 +895,15 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
                 codes.append("unknown_nationality")
         license_id = row["ltf_licenseid"].strip().upper()
         number = row["social_security_number"].strip()
-        country = (row["social_security_country"] or "LU").strip().upper()
+        country = (row["social_security_country"] or "LU").strip().upper() or "LU"
+        compact = ""
+        if number:
+            from members.ssn_countries import SsnError, validate_ssn
+
+            try:
+                compact = validate_ssn(country, number)
+            except SsnError:
+                codes.append("bad_number")
         matched = None
         if license_id and license_id in other_clubs:
             codes.append("other_club")
@@ -891,12 +913,18 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
             action = "update"
             signature = f"ltf:{license_id}"
             member_id = matched
-        elif number and (number, country) in by_number:
-            matched = by_number[(number, country)]
+        elif compact and (compact, country) in by_number:
+            matched = by_number[(compact, country)]
             codes.append("possible_duplicate")
             action = "update"
-            signature = f"num:{country}:{number}"
+            signature = f"num:{matched}"
             member_id = matched
+        if compact and "other_club" not in codes:
+            owner = numbers_all.get((country, compact))
+            if owner and owner[0] != member_id:
+                codes.append("ssn_taken")
+                action = "skip"
+                member_id = None
         elif last_name and first_name and stored_date:
             key = (last_name.casefold(), first_name.casefold(), stored_date)
             if key in by_name:

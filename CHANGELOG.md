@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** A social security number can belong to only one person. A second member, a second enrolment, or an import row with the same number is refused. The number itself is not named in the message.
 - **Members:** The adult join form checks the social security number on the About step, for Luxembourg, Germany, France, and Belgium, including that the date matches the date of birth. A blank number is refused as an invalid number.
 - **Members:** Club settings has a Documents item. It opens the enrolment PDFs for that club, with a download, and marks a withdrawn approval. A club admin can approve a waiting adult enrolment and undo an approval. The app does not email the PDF.
 - **Members:** Approving an adult enrolment writes a PDF of the signed form on this server, with a hash of the file. The social security number on that PDF is 13 bullets. Undoing the approval keeps the file and marks it withdrawn. A club admin or coach of that club can download it. An LTF admin can download it only while acting as that club.
