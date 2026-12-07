@@ -709,6 +709,20 @@ def render_training_list_pdf(club, year: int) -> bytes:
     return pdf
 
 
+def screen_dossier(dossier: dict) -> dict:
+    """The page and the dossier API show the mask. The ministry file keeps the stored number."""
+    from members.ssn_mask import mask_social_security_number
+
+    shown = dict(dossier)
+    youth = []
+    for row in dossier.get("youth") or []:
+        item = dict(row)
+        item["national_id"] = mask_social_security_number(item.get("national_id") or "")
+        youth.append(item)
+    shown["youth"] = youth
+    return shown
+
+
 def youth_csv(club, year: int) -> str:
     dossier = build_dossier(club, year)
     buffer = StringIO()
