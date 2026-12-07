@@ -21,6 +21,7 @@ describe("sidebar group titles", () => {
     expect(clubSidebarGroup("teams")?.labelKey).toBe("navGroupCompetition");
     expect(clubSidebarGroup("members")?.labelKey).toBe("navGroupClub");
     expect(clubSidebarGroup("settings")).toBeUndefined();
+    expect(clubSidebarGroup("documents")).toBeUndefined();
   });
 
   it("has an LTF management translation in every supported locale", () => {

@@ -39,6 +39,7 @@ from .enrolment_pdf import (
     approve_adult_enrolment,
     can_approve_enrolment,
     can_download_enrolment,
+    list_enrolment_documents,
     withdraw_enrolment,
 )
 from .onboarding_models import ClubOnboardingSettings, ClubRulesVersion, OnboardingSubmission
@@ -454,6 +455,25 @@ def _enrolment_submission(request, submission_id: int) -> OnboardingSubmission:
     if row is None:
         raise NotFound(detail="not_found")
     return row
+
+
+class EnrolmentListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        from .views import _club_id
+
+        club_id = _club_id(request)
+        if not can_download_enrolment(request.user, club_id):
+            raise PermissionDenied(detail="not_allowed")
+        club = Club.objects.filter(pk=club_id).first()
+        if club is None:
+            raise NotFound(detail="not_found")
+        try:
+            payload = list_enrolment_documents(request.user, club)
+        except MissingFernetKey:
+            return Response({"detail": "fernet_missing"}, status=503)
+        return Response(payload)
 
 
 class EnrolmentApproveView(APIView):

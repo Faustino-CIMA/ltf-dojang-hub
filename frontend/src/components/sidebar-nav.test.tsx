@@ -132,6 +132,10 @@ describe("sidebar navigation", () => {
     expect(screen.getByText("navGroupCalendar")).toBeInTheDocument();
     expect(screen.queryByText("navOrders")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "navAdmins" })).not.toBeInTheDocument();
+    const documents = await screen.findByRole("link", { name: "navDocuments" });
+    expect(documents).toHaveAttribute("href", "/en/dashboard/club/documents");
+    const settings = screen.getByRole("link", { name: "navSettings" });
+    expect(settings.compareDocumentPosition(documents) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("gives active, idle, and badge links the same box classes", async () => {
@@ -197,6 +201,7 @@ describe("sidebar navigation", () => {
     await waitFor(() => {
       expect(screen.queryByRole("link", { name: "navData" })).not.toBeInTheDocument();
     });
+    expect(await screen.findByRole("link", { name: "navDocuments" })).toBeInTheDocument();
     (apiRequest as jest.Mock).mockImplementation(async (requestPath: string) => {
       if (requestPath === "/api/auth/me/") {
         return { role: "club_admin", username: "anne.reding", first_name: "Anne", is_superuser: false };
@@ -250,6 +255,7 @@ describe("sidebar navigation", () => {
     expect(screen.getByText("navGroupLtfManagement")).toBeInTheDocument();
     expect(screen.getByText("navCommittee")).toBeInTheDocument();
     expect(screen.getByText("navGroupCalendar")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "navDocuments" })).not.toBeInTheDocument();
   });
 
   it("locks sidebar item metrics to theme tokens", () => {

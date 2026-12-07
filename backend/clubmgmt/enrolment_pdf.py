@@ -96,6 +96,40 @@ def withdraw_enrolment(submission: OnboardingSubmission) -> OnboardingSubmission
     return submission
 
 
+def list_enrolment_documents(user, club: Club) -> dict:
+    """Names and dates only. Secrets stay on the submission."""
+    can_approve = can_approve_enrolment(user, club.id)
+    rows = (
+        OnboardingSubmission.objects.filter(club=club)
+        .only("id", "status", "filed_at", "decided_at", "application", "pdf_file")
+        .order_by("-filed_at", "-id")
+    )
+    pending = []
+    enrolments = []
+    kept = {OnboardingSubmission.Status.APPROVED, OnboardingSubmission.Status.WITHDRAWN}
+    for row in rows:
+        application = row.application if isinstance(row.application, dict) else {}
+        item = {
+            "id": row.id,
+            "last_name": str(application.get("last_name") or "").strip(),
+            "first_name": str(application.get("first_name") or "").strip(),
+            "enrolled": _lux_day(row.filed_at),
+        }
+        if row.status in kept and row.pdf_file:
+            enrolments.append({**item, "approved": _lux_day(row.decided_at), "status": row.status})
+        elif can_approve and row.status == OnboardingSubmission.Status.PENDING and _is_adult(row):
+            pending.append(item)
+    return {"can_approve": can_approve, "pending": pending, "enrolments": enrolments}
+
+
+def _lux_day(value) -> str:
+    if isinstance(value, datetime):
+        return timezone.localtime(value).date().isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    return ""
+
+
 def enrolment_pdf_html(submission: OnboardingSubmission) -> str:
     application = submission.application if isinstance(submission.application, dict) else {}
     language = resolve_document_language(club=submission.club)

@@ -452,6 +452,13 @@ test("the public join page no longer shows club rules, and the form still asks f
   const rulesCode = process.env.SMOKE_JOIN_RULES_CODE;
   test.skip(!token || !rulesEmail || !rulesCode, "Seed the smoke club before this run.");
   await signIn(page, process.env.SMOKE_USERNAME || "smoke-club");
+  await page.goto("/en/dashboard/club/documents");
+  await expect(page.getByRole("link", { name: "Documents" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Enrolments" })).toBeVisible();
+  await expect(page.getByText("The app does not email the PDF.").first()).toBeVisible();
+  await expect(
+    page.getByText("No enrolment PDF has been generated yet.").or(page.getByRole("button", { name: "Download" })).first(),
+  ).toBeVisible();
   await page.goto("/en/dashboard/club/settings?tab=onboarding");
   await page.getByRole("tab", { name: "Onboarding" }).click();
   await expect(page.getByRole("checkbox", { name: "Reusable join link" })).toBeChecked();

@@ -13,6 +13,7 @@ import {
   Trophy,
   UsersRound,
   FileText,
+  Files,
   Database,
   IdCard,
   LayoutDashboard,
@@ -33,6 +34,7 @@ import { ClubTrainingTabs } from "@/components/club-admin/club-training-tabs";
 import { useClubSelection } from "@/components/club-selection-provider";
 import { AppShell, resolveActiveId, type AppNavItem } from "@/components/app-shell";
 import { DashboardHeaderSync, DashboardShellContext, useDashboardPageHeader } from "@/components/dashboard-shell-context";
+import { readActiveDeskHeader } from "@/lib/active-desk";
 import { clubSidebarGroup } from "@/lib/sidebar-groups";
 import {
   CLUB_MANAGEMENT_MODULE_ID,
@@ -70,6 +72,7 @@ type ClubNavDef = Readonly<{
     | "navTransfers"
     | "navPrinterProfiles"
     | "navSettings"
+    | "navDocuments"
     | "navPreview"
     | "navCalendar"
     | "navFamilies"
@@ -201,6 +204,13 @@ const CLUB_NAV_DEFINITIONS: readonly ClubNavDef[] = Object.freeze([
     matchMode: "prefix",
     icon: Settings,
   } satisfies ClubNavDef),
+  Object.freeze({
+    id: "documents",
+    routePath: "dashboard/club/documents",
+    labelKey: "navDocuments",
+    matchMode: "prefix",
+    icon: Files,
+  } satisfies ClubNavDef),
 ]);
 
 const CLUB_GROUP_RANK: Record<string, number> = {
@@ -220,6 +230,7 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
   const { selectedClubId } = useClubSelection();
   const [role, setRole] = useState<string | null>(null);
   const [modules, setModules] = useState<ModuleStatus | null>(null);
+  const [deskHeader, setDeskHeader] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -240,6 +251,13 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    const read = () => setDeskHeader(readActiveDeskHeader());
+    read();
+    window.addEventListener("desk-changed", read);
+    return () => window.removeEventListener("desk-changed", read);
   }, []);
 
   const previewAssigned = isClubModuleAssigned(modules, PREVIEW_MODULE_ID, selectedClubId);
@@ -263,6 +281,11 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
         if (def.id === "teams") return (role === "club_admin" || role === "coach") && competitionAssigned;
         if (def.id === "finance") return role === "club_admin" && clubMgmtAssigned;
         if (def.id === "orders" || def.id === "invoices") return !clubMgmtAssigned;
+        if (def.id === "documents") {
+          if (!clubMgmtAssigned) return false;
+          if (role === "club_admin" || role === "coach") return true;
+          return Boolean(deskHeader && (deskHeader.startsWith("club_admin:") || deskHeader.startsWith("coach:")));
+        }
         return true;
       }).map((def, index) => {
         const group = clubSidebarGroup(def.id);
@@ -298,7 +321,7 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
         return leftRank - rightRank || left.index - right.index;
       })
       .map((entry) => entry.item),
-    [calendarAssigned, calendarAttention, clubMgmtAssigned, common, competitionAssigned, locale, previewAssigned, role, t]
+    [calendarAssigned, calendarAttention, clubMgmtAssigned, common, competitionAssigned, deskHeader, locale, previewAssigned, role, t]
   );
 
   const isPrinting =
