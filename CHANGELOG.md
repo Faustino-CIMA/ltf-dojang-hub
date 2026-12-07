@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** The Django admin member record shows the social security number as 13 bullets. The list and the change history do not print it. Saving a new number still checks the digits and that the number is unique.
 - **Members:** A club admin can mark a member verified without a card scan, when the stored social security number is valid and matches the date of birth. The reason is recorded. No card photo is stored. Unlock still clears it.
 - **Members:** A social security number can belong to only one person. A second member, a second enrolment, or an import row with the same number is refused. The number itself is not named in the message.
 - **Members:** The adult join form checks the social security number on the About step, for Luxembourg, Germany, France, and Belgium, including that the date matches the date of birth. A blank number is refused as an invalid number.
