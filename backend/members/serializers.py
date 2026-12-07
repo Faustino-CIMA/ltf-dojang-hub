@@ -90,6 +90,9 @@ def _identity_writes(user, member, ssn, country, nationality_1, nationality_2):
 def _may_see_member_identity(user, member) -> bool:
     from clubmgmt.access import is_club_admin_of, is_ltf_manager
 
+    if user is not None and getattr(user, "is_authenticated", False):
+        if getattr(member, "user_id", None) and member.user_id == user.pk:
+            return True
     if is_ltf_manager(user):
         return True
     return is_club_admin_of(user, getattr(member, "club_id", None))
@@ -107,7 +110,7 @@ def _identity_record(member):
 def _store_member_identity(
     member,
     *,
-    ssn: str = "",
+    ssn: str | None = "",
     country: str = "LU",
     nationality_1: str | None = None,
     nationality_2: str | None = None,
@@ -123,11 +126,17 @@ def _store_member_identity(
     record, _created = MemberRecord.objects.get_or_create(member=member)
     fields = ["updated_at"]
     if write_ssn:
-        raw = str(ssn or "").strip()
-        country = str(country or record.social_security_country or "LU").strip().upper() or "LU"
-        record.social_security_number = validate_ssn(country, raw) if raw else ""
-        record.social_security_country = country if raw else (record.social_security_country or "")
-        fields.extend(["social_security_number", "social_security_country"])
+        # None means the client sent the mask. The stored number stays.
+        if ssn is None:
+            if country is not None and str(country).strip():
+                record.social_security_country = str(country).strip().upper()
+                fields.append("social_security_country")
+        else:
+            raw = str(ssn or "").strip()
+            country = str(country or record.social_security_country or "LU").strip().upper() or "LU"
+            record.social_security_number = validate_ssn(country, raw) if raw else ""
+            record.social_security_country = country if raw else (record.social_security_country or "")
+            fields.extend(["social_security_number", "social_security_country"])
     if write_nationality:
         from clubs.iso3166 import normalize_country_code
 
@@ -159,6 +168,7 @@ class MemberSerializer(serializers.ModelSerializer):
     linked_user = serializers.SerializerMethodField()
     account_state = serializers.SerializerMethodField()
     card_verified = serializers.SerializerMethodField()
+    card_verified_at = serializers.SerializerMethodField()
     minor_account = serializers.SerializerMethodField()
     picture_review = serializers.SerializerMethodField()
     review_state = serializers.SerializerMethodField()
@@ -169,6 +179,9 @@ class MemberSerializer(serializers.ModelSerializer):
     latest_height_cm = serializers.SerializerMethodField()
     latest_height_on = serializers.SerializerMethodField()
     teams = serializers.SerializerMethodField()
+    media_social = serializers.SerializerMethodField()
+    media_web = serializers.SerializerMethodField()
+    media_print = serializers.SerializerMethodField()
     ltf_license_prefix = serializers.ChoiceField(
         choices=[("LUX", "LUX"), ("LTF", "LTF")],
         write_only=True,
@@ -220,6 +233,7 @@ class MemberSerializer(serializers.ModelSerializer):
             "linked_user",
             "account_state",
             "card_verified",
+            "card_verified_at",
             "minor_account",
             "picture_review",
             "review_state",
@@ -230,6 +244,9 @@ class MemberSerializer(serializers.ModelSerializer):
             "latest_height_cm",
             "latest_height_on",
             "teams",
+            "media_social",
+            "media_web",
+            "media_print",
             "photo_edit_metadata",
             "photo_consent_attested_at",
             "photo_consent_attested_by",
@@ -250,6 +267,7 @@ class MemberSerializer(serializers.ModelSerializer):
             "linked_user",
             "account_state",
             "card_verified",
+            "card_verified_at",
             "minor_account",
             "picture_review",
             "review_state",
@@ -260,6 +278,9 @@ class MemberSerializer(serializers.ModelSerializer):
             "latest_height_cm",
             "latest_height_on",
             "teams",
+            "media_social",
+            "media_web",
+            "media_print",
             "photo_edit_metadata",
             "photo_consent_attested_at",
             "photo_consent_attested_by",
@@ -293,6 +314,13 @@ class MemberSerializer(serializers.ModelSerializer):
             )
         if self.instance is None and not attrs.get("club"):
             raise serializers.ValidationError({"club": "Club is required."})
+        from members.ssn_mask import is_masked_social_security_number
+
+        if is_masked_social_security_number(str(attrs.get("social_security_number", "") or "")):
+            if self.instance is None:
+                attrs["social_security_number"] = ""
+            else:
+                attrs.pop("social_security_number", None)
         if self.instance is None:
             _check_new_member_ssn(
                 attrs.get("social_security_number"),
@@ -402,7 +430,7 @@ class MemberSerializer(serializers.ModelSerializer):
         )
         _store_member_identity(
             updated_member,
-            ssn=str(ssn or ""),
+            ssn=ssn,
             country=str(country or ""),
             nationality_1=nationality_1,
             nationality_2=nationality_2,
@@ -487,6 +515,12 @@ class MemberSerializer(serializers.ModelSerializer):
             return False
         return bool(value)
 
+    def get_card_verified_at(self, obj: Member):
+        value = getattr(obj, "card_verified_at", None)
+        if value is None:
+            return None
+        return value.isoformat() if hasattr(value, "isoformat") else value
+
     def get_minor_account(self, obj: Member):
         user = getattr(obj, "user", None)
         return bool(getattr(user, "minor_account", False))
@@ -552,6 +586,26 @@ class MemberSerializer(serializers.ModelSerializer):
             for row in rows
         ]
 
+    def _media_record(self, obj: Member):
+        return _identity_record(obj)
+
+    def get_media_social(self, obj: Member) -> bool:
+        record = self._media_record(obj)
+        if record is None:
+            return False
+        return all(
+            bool(getattr(record, field, False))
+            for field in ("publish_facebook", "publish_instagram", "publish_x", "publish_tiktok")
+        )
+
+    def get_media_web(self, obj: Member) -> bool:
+        record = self._media_record(obj)
+        return bool(record and record.publish_webpage)
+
+    def get_media_print(self, obj: Member) -> bool:
+        record = self._media_record(obj)
+        return bool(record and record.publish_print)
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
         if not self._measurements_visible(instance):
@@ -564,8 +618,12 @@ class MemberSerializer(serializers.ModelSerializer):
         user = getattr(request, "user", None)
         if not _may_see_member_identity(user, instance):
             return data
+        from members.ssn_mask import mask_social_security_number
+
         record = _identity_record(instance)
-        data["social_security_number"] = getattr(record, "social_security_number", "") or ""
+        data["social_security_number"] = mask_social_security_number(
+            getattr(record, "social_security_number", "") or ""
+        )
         data["social_security_country"] = getattr(record, "social_security_country", "") or ""
         data["nationality_1"] = getattr(record, "nationality_1", "") or ""
         data["nationality_2"] = getattr(record, "nationality_2", "") or ""

@@ -2,9 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Flag, IdCard } from "lucide-react";
+
+import { FieldLock } from "@/components/members/field-lock";
+import { SecretNumberField } from "@/components/members/secret-number-field";
+import { isMaskedSecretNumber } from "@/lib/mask-secret";
 import { useLocale, useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
@@ -30,7 +34,7 @@ const createSchema = z
     ltf_license_prefix: z.enum(["LTF", "LUX"]),
     date_of_birth: z.string().optional().refine(
       (value) => !String(value ?? "").trim() || parseDisplayDateToIso(String(value)) !== null,
-      "Use date format 29 Nov 2026.",
+      "dobFormatError",
     ),
     primary_license_role: z.enum(LICENSE_ROLE_VALUES).or(z.literal("")).optional(),
     secondary_license_role: z.enum(LICENSE_ROLE_VALUES).or(z.literal("")).optional(),
@@ -70,7 +74,7 @@ const editSchema = z.object({
   ltf_licenseid: z.string().max(20, "LTF license ID must be at most 20 characters."),
   date_of_birth: z.string().refine(
     (value) => !String(value ?? "").trim() || parseDisplayDateToIso(value) !== null,
-    "Use date format 29 Nov 2026.",
+    "dobFormatError",
   ),
   primary_license_role: z.enum(LICENSE_ROLE_VALUES).or(z.literal("")),
   secondary_license_role: z.enum(LICENSE_ROLE_VALUES).or(z.literal("")),
@@ -100,6 +104,7 @@ export function MemberFormPanel({
   clubs,
   selectedClubId,
   requireSsn = false,
+  focusSsn = false,
   onClose,
   onSaved,
 }: {
@@ -109,6 +114,7 @@ export function MemberFormPanel({
   clubs: Club[];
   selectedClubId: number | null;
   requireSsn?: boolean;
+  focusSsn?: boolean;
   onClose: () => void;
   onSaved: () => void | Promise<void>;
 }) {
@@ -118,7 +124,23 @@ export function MemberFormPanel({
   const clubT = useTranslations("ClubMgmt");
   const importT = useTranslations("Import");
   const common = useTranslations("Common");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const panelKey = `${open}:${mode}:${member?.id ?? "new"}`;
+  const [errorState, setErrorState] = useState<{ key: string; message: string } | null>(null);
+  const errorMessage = errorState?.key === panelKey ? errorState.message : null;
+  const setErrorMessage = (message: string | null) =>
+    setErrorState(message ? { key: panelKey, message } : null);
+
+  useEffect(() => {
+    if (!open || !focusSsn) {
+      return;
+    }
+    const frame = window.requestAnimationFrame(() => {
+      const field = document.getElementById("member-panel-ssn");
+      field?.focus();
+      field?.scrollIntoView({ block: "center" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [focusSsn, open]);
   const [loadedClubs, setLoadedClubs] = useState<Club[]>(clubs);
   const clubOptions = clubs.length > 0 ? clubs : loadedClubs;
 
@@ -190,13 +212,16 @@ export function MemberFormPanel({
       })
       .catch((error) => {
         if (!cancelled) {
-          setErrorMessage(error instanceof Error ? error.message : "Failed to load member form.");
+          setErrorState({
+            key: panelKey,
+            message: error instanceof Error ? error.message : "Failed to load member form.",
+          });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [open, mode, clubs.length]);
+  }, [open, mode, clubs.length, panelKey]);
 
   useEffect(() => {
     if (!open || mode !== "create") {
@@ -220,7 +245,6 @@ export function MemberFormPanel({
       nationality_1: "",
       nationality_2: "",
     });
-    setErrorMessage(null);
   }, [open, mode, selectedClubId, clubOptions, createForm]);
 
   useEffect(() => {
@@ -244,7 +268,6 @@ export function MemberFormPanel({
       nationality_1: nationalityCodeFromStored(member.nationality_1 ?? ""),
       nationality_2: nationalityCodeFromStored(member.nationality_2 ?? ""),
     });
-    setErrorMessage(null);
   }, [open, mode, member, editForm]);
 
   const roleOptions = (exclude?: string) => [
@@ -319,9 +342,26 @@ export function MemberFormPanel({
     }
   });
 
-  const createPrimary = createForm.watch("primary_license_role") || "";
-  const editPrimary = editForm.watch("primary_license_role") || "";
+  const createClub = useWatch({ control: createForm.control, name: "club" });
+  const createSex = useWatch({ control: createForm.control, name: "sex" });
+  const editSex = useWatch({ control: editForm.control, name: "sex" });
+  const createLtfLicensePrefix = useWatch({ control: createForm.control, name: "ltf_license_prefix" });
+  const createPrimary = useWatch({ control: createForm.control, name: "primary_license_role" }) || "";
+  const editPrimary = useWatch({ control: editForm.control, name: "primary_license_role" }) || "";
+  const createSecondary = useWatch({ control: createForm.control, name: "secondary_license_role" }) || "";
+  const editSecondary = useWatch({ control: editForm.control, name: "secondary_license_role" }) || "";
+  const createIsActive = useWatch({ control: createForm.control, name: "is_active" });
+  const editIsActive = useWatch({ control: editForm.control, name: "is_active" });
+  const createSsnCountry = useWatch({ control: createForm.control, name: "social_security_country" }) || "LU";
+  const editSsnCountry = useWatch({ control: editForm.control, name: "social_security_country" }) || "LU";
+  const createSsnNumber = useWatch({ control: createForm.control, name: "social_security_number" }) || "";
+  const editSsnNumber = useWatch({ control: editForm.control, name: "social_security_number" }) || "";
+  const createNationality1 = useWatch({ control: createForm.control, name: "nationality_1" }) || "";
+  const editNationality1 = useWatch({ control: editForm.control, name: "nationality_1" }) || "";
+  const createNationality2 = useWatch({ control: createForm.control, name: "nationality_2" }) || "";
+  const editNationality2 = useWatch({ control: editForm.control, name: "nationality_2" }) || "";
   const editing = mode === "edit";
+  const activeSsnCountry = editing ? editSsnCountry : createSsnCountry;
   const formId = editing ? EDIT_ID : CREATE_ID;
   const isSubmitting = editing ? editForm.formState.isSubmitting : createForm.formState.isSubmitting;
 
@@ -335,21 +375,27 @@ export function MemberFormPanel({
       onClose={onClose}
       footer={
         <>
-          <Button type="submit" form={formId} disabled={isSubmitting}>
-            {editing ? t("updateMember") : t("createMember")}
-          </Button>
+          {editing ? (
+            <Button type="submit" form={formId} disabled={isSubmitting}>
+              {t("updateMember")}
+            </Button>
+          ) : (
+            <Button type="submit" form={formId} disabled={isSubmitting} data-guide="member.save">
+              {t("createMember")}
+            </Button>
+          )}
         </>
       }
     >
       <form id={formId} className="grid gap-3 sm:grid-cols-2" onSubmit={editing ? submitEdit : submitCreate}>
-        {errorMessage ? <p className="text-sm text-destructive sm:col-span-2">{errorMessage}</p> : null}
+        {errorMessage ? <p className="banner-danger rounded-[var(--radius-form)] border px-3 py-2 text-sm sm:col-span-2">{errorMessage}</p> : null}
         {!editing ? (
           <div className="space-y-2 sm:col-span-2">
             <Label required>{t("clubLabel")}</Label>
             <PopoverSelect
               ariaLabel={t("clubLabel")}
               className="w-full"
-              value={createForm.watch("club")}
+              value={createClub}
               onValueChange={(value) => createForm.setValue("club", value, { shouldValidate: true })}
               placeholder={t("selectClubPlaceholder")}
               searchable
@@ -365,22 +411,18 @@ export function MemberFormPanel({
           <p className="text-sm text-muted sm:col-span-2">{verifyT("lockedHint")}</p>
         ) : null}
         <div className="space-y-2">
-          <Label htmlFor="member-panel-first-name" required>{t("firstNameLabel")}</Label>
-          <Input
-            id="member-panel-first-name"
-            disabled={Boolean(editing && member?.card_verified)}
-            {...(editing ? editForm.register("first_name") : createForm.register("first_name"))}
-          />
-          {(editing ? editForm.formState.errors.first_name : createForm.formState.errors.first_name) ? (
-            <p className="text-sm text-destructive">
-              {(editing ? editForm.formState.errors.first_name : createForm.formState.errors.first_name)?.message}
-            </p>
-          ) : null}
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="member-panel-last-name" required>{t("lastNameLabel")}</Label>
+          <div className="flex min-h-[var(--control-height)] items-center gap-2">
+            <Label htmlFor="member-panel-last-name" required className="w-auto">{t("lastNameLabel")}</Label>
+            <FieldLock
+              locked={Boolean(editing && member?.card_verified)}
+              lockedLabel={verifyT("fieldLocked")}
+              openLabel={verifyT("fieldOpen")}
+            />
+          </div>
           <Input
             id="member-panel-last-name"
+            className="w-full"
+            data-guide="member.last-name"
             disabled={Boolean(editing && member?.card_verified)}
             {...(editing ? editForm.register("last_name") : createForm.register("last_name"))}
           />
@@ -391,12 +433,42 @@ export function MemberFormPanel({
           ) : null}
         </div>
         <div className="space-y-2">
-          <Label>{t("sexLabel")}</Label>
+          <div className="flex min-h-[var(--control-height)] items-center gap-2">
+            <Label htmlFor="member-panel-first-name" required className="w-auto">{t("firstNameLabel")}</Label>
+            <FieldLock
+              locked={Boolean(editing && member?.card_verified)}
+              lockedLabel={verifyT("fieldLocked")}
+              openLabel={verifyT("fieldOpen")}
+            />
+          </div>
+          <Input
+            id="member-panel-first-name"
+            className="w-full"
+            data-guide="member.first-name"
+            disabled={Boolean(editing && member?.card_verified)}
+            {...(editing ? editForm.register("first_name") : createForm.register("first_name"))}
+          />
+          {(editing ? editForm.formState.errors.first_name : createForm.formState.errors.first_name) ? (
+            <p className="text-sm text-destructive">
+              {(editing ? editForm.formState.errors.first_name : createForm.formState.errors.first_name)?.message}
+            </p>
+          ) : null}
+        </div>
+        <div className="space-y-2">
+          <div className="flex min-h-[var(--control-height)] items-center gap-2">
+            <Label className="w-auto">{t("sexLabel")}</Label>
+            <FieldLock
+              locked={Boolean(editing && member?.card_verified)}
+              lockedLabel={verifyT("fieldLocked")}
+              openLabel={verifyT("fieldOpen")}
+            />
+          </div>
           <PopoverSelect
             ariaLabel={t("sexLabel")}
             className="w-full"
+            guide="member.sex"
             disabled={Boolean(editing && member?.card_verified)}
-            value={editing ? editForm.watch("sex") : createForm.watch("sex")}
+            value={editing ? editSex : createSex}
             onValueChange={(value) => {
               const sex = value as "M" | "F";
               if (editing) {
@@ -413,19 +485,24 @@ export function MemberFormPanel({
         </div>
         {editing ? (
           <div className="space-y-2">
-            <Label htmlFor="member-panel-email">{t("emailLabel")}</Label>
-            <Input id="member-panel-email" type="email" {...editForm.register("email")} />
+            <div className="flex items-center sm:min-h-[var(--control-height)]">
+              <Label htmlFor="member-panel-email">{t("emailLabel")}</Label>
+            </div>
+            <Input id="member-panel-email" className="w-full" type="email" {...editForm.register("email")} />
             {editForm.formState.errors.email ? (
               <p className="text-sm text-destructive">{editForm.formState.errors.email.message}</p>
             ) : null}
           </div>
         ) : (
           <div className="space-y-2">
-            <Label>{t("ltfLicensePrefixLabel")}</Label>
+            <div className="flex items-center sm:min-h-[var(--control-height)]">
+              <Label>{t("ltfLicensePrefixLabel")}</Label>
+            </div>
             <PopoverSelect
               ariaLabel={t("ltfLicensePrefixLabel")}
               className="w-full"
-              value={createForm.watch("ltf_license_prefix")}
+              guide="member.prefix"
+              value={createLtfLicensePrefix}
               onValueChange={(value) =>
                 createForm.setValue("ltf_license_prefix", value as "LTF" | "LUX", { shouldValidate: true })
               }
@@ -438,67 +515,80 @@ export function MemberFormPanel({
           </div>
         )}
         <div className="space-y-2">
-          <Label htmlFor="member-panel-wt">{importT("wtLicenseLabel")}</Label>
+          <div className="flex items-center sm:min-h-[var(--control-height)]">
+            <Label htmlFor="member-panel-wt">{importT("wtLicenseLabel")}</Label>
+          </div>
           <Input
             id="member-panel-wt"
+            className="w-full"
             {...(editing ? editForm.register("wt_licenseid") : createForm.register("wt_licenseid"))}
           />
         </div>
         {editing ? (
           <div className="space-y-2">
-            <Label htmlFor="member-panel-ltf">{t("ltfLicenseLabel")}</Label>
-            <Input id="member-panel-ltf" {...editForm.register("ltf_licenseid")} />
+            <div className="flex items-center sm:min-h-[var(--control-height)]">
+              <Label htmlFor="member-panel-ltf">{t("ltfLicenseLabel")}</Label>
+            </div>
+            <Input id="member-panel-ltf" className="w-full" {...editForm.register("ltf_licenseid")} />
           </div>
         ) : (
-          <>
-            <div className="space-y-2">
+          <div className="space-y-2">
+            <div className="flex items-center sm:min-h-[var(--control-height)]">
               <Label>{t("beltRankLabel")}</Label>
-              <p className="text-sm font-medium text-foreground">10th Kup</p>
-              <p className="text-xs text-muted">{t("beltRankCreateHint")}</p>
             </div>
-          </>
+            <p className="text-sm font-medium text-foreground sm:flex sm:min-h-[var(--control-height)] sm:items-center">10th Kup</p>
+            <p className="text-xs text-muted">{t("beltRankCreateHint")}</p>
+          </div>
         )}
         <div className="space-y-2">
-          <Label htmlFor="member-panel-dob">{t("dobLabel")}</Label>
+          <div className="flex min-h-[var(--control-height)] items-center gap-2">
+            <Label htmlFor="member-panel-dob" className="w-auto">{t("dobLabel")}</Label>
+            <FieldLock
+              locked={Boolean(editing && member?.card_verified)}
+              lockedLabel={verifyT("fieldLocked")}
+              openLabel={verifyT("fieldOpen")}
+            />
+          </div>
           <Input
             id="member-panel-dob"
-            placeholder="29 Nov 2026"
+            placeholder={t("dobPlaceholder")}
+            data-guide="member.birth-date"
             disabled={Boolean(editing && member?.card_verified)}
             {...(editing ? editForm.register("date_of_birth") : createForm.register("date_of_birth"))}
           />
+          {(editing ? editForm.formState.errors.date_of_birth : createForm.formState.errors.date_of_birth) ? (
+            <p className="text-sm text-destructive">{t("dobFormatError")}</p>
+          ) : null}
         </div>
-        {editing ? (
-          <div className="space-y-2">
-            <Label htmlFor="member-panel-usual">{verifyT("usualName")}</Label>
-            <Input id="member-panel-usual" {...editForm.register("usual_name")} />
-          </div>
-        ) : null}
-        <div className="space-y-2 sm:col-span-2">
-          <div className="flex items-center gap-2">
+        <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+          <div className="space-y-2 sm:flex sm:flex-col sm:gap-2 sm:space-y-0">
+          <div className="flex min-h-[var(--control-height)] items-center gap-2">
             <IdCard className="h-4 w-4 text-muted" aria-hidden="true" />
-            <Label htmlFor="member-panel-ssn" required={requireSsn && !editing}>{clubT("ssn")}</Label>
+            <Label className="w-auto">{verifyT("ssnCountry")}</Label>
+            <FieldLock
+              locked={Boolean(editing && member?.card_verified)}
+              lockedLabel={verifyT("fieldLocked")}
+              openLabel={verifyT("fieldOpen")}
+            />
           </div>
-          <p className="text-xs text-muted">{verifyT("identityHint")}</p>
-          {editing && member?.card_verified ? <p className="text-xs text-muted">{verifyT("lockedHint")}</p> : null}
+          <p className="text-xs text-muted sm:order-3">{verifyT("identityHint")}</p>
+          {editing && member?.card_verified ? <p className="text-xs text-muted sm:order-3">{verifyT("lockedHint")}</p> : null}
+          <div className="sm:order-2">
           <PopoverSelect
             ariaLabel={verifyT("ssnCountry")}
             className="w-full"
             disabled={Boolean(editing && member?.card_verified)}
-            value={(editing ? editForm.watch("social_security_country") : createForm.watch("social_security_country")) || "LU"}
+            value={activeSsnCountry}
             onValueChange={(value) => {
               const country = value as "LU" | "DE" | "FR" | "BE";
+              const current = (editing ? editForm.getValues("social_security_number") : createForm.getValues("social_security_number")) || "";
+              const nextNumber = isMaskedSecretNumber(current) ? current : sanitizeStoredNumber(country, current);
               if (editing) {
                 editForm.setValue("social_security_country", country);
-                editForm.setValue(
-                  "social_security_number",
-                  sanitizeStoredNumber(country, editForm.getValues("social_security_number") || ""),
-                );
+                editForm.setValue("social_security_number", nextNumber);
               } else {
                 createForm.setValue("social_security_country", country);
-                createForm.setValue(
-                  "social_security_number",
-                  sanitizeStoredNumber(country, createForm.getValues("social_security_number") || ""),
-                );
+                createForm.setValue("social_security_number", nextNumber);
               }
             }}
             options={[
@@ -508,16 +598,25 @@ export function MemberFormPanel({
               { value: "BE", label: verifyT("countryBE") },
             ]}
           />
-          <Input
+          </div>
+          </div>
+          <SecretNumberField
+            key={editing ? `edit-${member?.id ?? "new"}` : "create"}
             id="member-panel-ssn"
-            autoComplete="off"
+            label={clubT("ssn")}
             required={requireSsn && !editing}
-            disabled={Boolean(editing && member?.card_verified)}
-            maxLength={((editing ? editForm.watch("social_security_country") : createForm.watch("social_security_country")) || "LU") === "FR" ? 15 : ((editing ? editForm.watch("social_security_country") : createForm.watch("social_security_country")) || "LU") === "DE" ? 12 : ((editing ? editForm.watch("social_security_country") : createForm.watch("social_security_country")) || "LU") === "BE" ? 11 : 13}
-            {...(editing ? editForm.register("social_security_number") : createForm.register("social_security_number"))}
-            onChange={(event) => {
+            locked={Boolean(editing && member?.card_verified)}
+            canReveal
+            lockedLabel={verifyT("fieldLocked")}
+            openLabel={verifyT("fieldOpen")}
+            showLabel={verifyT("showNumber")}
+            hideLabel={verifyT("hideNumber")}
+            memberId={editing ? member?.id : undefined}
+            maxLength={activeSsnCountry === "FR" ? 15 : activeSsnCountry === "DE" ? 12 : activeSsnCountry === "BE" ? 11 : 13}
+            value={editing ? editSsnNumber : createSsnNumber}
+            onChange={(nextValue) => {
               const country = (editing ? editForm.getValues("social_security_country") : createForm.getValues("social_security_country")) || "LU";
-              const next = sanitizeStoredNumber(country, event.target.value);
+              const next = sanitizeStoredNumber(country, nextValue);
               if (editing) {
                 editForm.setValue("social_security_number", next);
               } else {
@@ -530,7 +629,7 @@ export function MemberFormPanel({
           <NationalityField
             label={clubT("nationality1")}
             icon={<Flag className="h-4 w-4 text-muted" aria-hidden="true" />}
-            value={nationalityCodeFromStored((editing ? editForm.watch("nationality_1") : createForm.watch("nationality_1")) || "")}
+            value={nationalityCodeFromStored(editing ? editNationality1 : createNationality1)}
             noneLabel={clubT("nationalityNone")}
             locale={locale}
             onChange={(next) => {
@@ -545,7 +644,7 @@ export function MemberFormPanel({
         <div className="space-y-2">
           <NationalityField
             label={clubT("nationality2")}
-            value={nationalityCodeFromStored((editing ? editForm.watch("nationality_2") : createForm.watch("nationality_2")) || "")}
+            value={nationalityCodeFromStored(editing ? editNationality2 : createNationality2)}
             noneLabel={clubT("nationalityNone")}
             locale={locale}
             onChange={(next) => {
@@ -593,7 +692,7 @@ export function MemberFormPanel({
             ariaLabel={t("secondaryLicenseRoleLabel")}
             className="w-full"
             disabled={!(editing ? editPrimary : createPrimary)}
-            value={(editing ? editForm.watch("secondary_license_role") : createForm.watch("secondary_license_role")) || "none"}
+            value={(editing ? editSecondary : createSecondary) || "none"}
             onValueChange={(value) => {
               const next = value === "none" ? "" : value;
               if (editing) {
@@ -610,7 +709,7 @@ export function MemberFormPanel({
         </div>
         <label className="flex items-center gap-2 text-sm sm:col-span-2">
           <Checkbox
-            checked={editing ? editForm.watch("is_active") : createForm.watch("is_active")}
+            checked={editing ? editIsActive : createIsActive}
             onCheckedChange={(checked) => {
               if (editing) {
                 editForm.setValue("is_active", Boolean(checked));

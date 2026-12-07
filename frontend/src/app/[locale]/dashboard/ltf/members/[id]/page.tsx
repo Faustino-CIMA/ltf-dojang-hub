@@ -474,6 +474,10 @@ export default function LtfMemberDetailPage() {
                       <span className="text-xs text-muted">{t("ltfLicenseLabel")}</span>
                       <span className="font-medium">{member.ltf_licenseid || "-"}</span>
                     </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs text-muted">{t("wtLicenseLabel")}</span>
+                      <span className="font-medium">{member.wt_licenseid || "-"}</span>
+                    </div>
                   </div>
                   {canManageStaff ? (
                     <div className="mt-4 flex flex-wrap gap-2">

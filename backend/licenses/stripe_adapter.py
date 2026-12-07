@@ -9,8 +9,8 @@ from __future__ import annotations
 import stripe
 from django.conf import settings
 
-StripeError = stripe.error.StripeError
-SignatureVerificationError = stripe.error.SignatureVerificationError
+StripeError = stripe.StripeError
+SignatureVerificationError = stripe.SignatureVerificationError
 
 
 def _configure() -> None:

@@ -1,6 +1,6 @@
 # LTF Dojang Hub
 
-The Luxembourg Taekwondo Federation desk for clubs: members, licenses, training, billing, the shop, and a shared calendar.
+The Luxembourg Taekwondo Federation desk for clubs: members, licenses, billing, and more.
 
 ## Branches
 
@@ -336,8 +336,8 @@ Performance:
 - `CELERY_RECONCILE_EXPIRED_LICENSES_MINUTE` (default `11`, daily expired-license reconciliation minute)
 
 Encryption:
-- `FERNET_KEYS` (optional, comma-separated keys for encrypted finance fields)
-- If the variable is omitted, the app derives one key from `DJANGO_SECRET_KEY`. An empty `FERNET_KEYS=` does not use that default.
+- `FERNET_KEYS` (optional, comma-separated keys for encrypted fields)
+- If the variable is omitted or blank, the app derives one key from `DJANGO_SECRET_KEY`. Set your own key only when you mean to replace that one. Keep the previous key in the list until older rows have been saved again.
 
 Product codes (not member licenses):
 - Leave `MODULE_CODE_PUBLIC_KEY` and `MODULE_CODE_PRIVATE_KEY` unset. Startup runs `ensure_module_keys` and stores one signing key in the database. Back up the database to keep it.

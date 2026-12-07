@@ -1,3 +1,4 @@
+import json
 from datetime import date, timedelta
 from decimal import Decimal
 from unittest.mock import patch
@@ -105,7 +106,23 @@ class ClubManagementTests(TestCase):
             format="json",
         )
         self.assertEqual(saved.status_code, 200)
-        self.assertEqual(saved.data["social_security_number"], "1971100213046")
+        self.assertEqual(saved.data["social_security_number"], "•" * 13)
+        self.assertNotIn("1971100213046", json.dumps(saved.data))
+        self.member.club_record.refresh_from_db()
+        self.assertEqual(self.member.club_record.social_security_number, "1971100213046")
+        kept = self.client.put(
+            f"/api/club-management/records/for-member/{self.member.id}/",
+            {
+                "social_security_number": "•" * 13,
+                "social_security_country": "LU",
+                "joined_at": "2020-09-01",
+            },
+            format="json",
+        )
+        self.assertEqual(kept.status_code, 200, kept.data)
+        self.assertFalse(any(character.isdigit() for character in kept.data["social_security_number"]))
+        self.member.club_record.refresh_from_db()
+        self.assertEqual(self.member.club_record.social_security_number, "1971100213046")
         self.assertEqual(len(saved.data["emails"]), 1)
 
     def test_person_name_casing_matches_members(self):
@@ -214,27 +231,50 @@ class ClubManagementTests(TestCase):
         adult = listed.data["members"][0]
         self.assertEqual(adult["first_name"], "Bea")
         self.assertEqual(adult["age"], 25)
-        self.assertFalse(adult["publish_facebook"])
+        self.assertFalse(adult["publish_social"])
         self.assertIsNotNone(adult["date_of_birth"])
         saved = self.client.post(
             f"/api/club-management/publication-consent/?club={self.club.id}",
-            {"member": self.adult.id, "publish_facebook": True, "publish_print": True},
+            {"member": self.adult.id, "publish_social": True, "publish_print": True},
             format="json",
         )
         self.assertEqual(saved.status_code, 200, saved.data)
-        self.assertTrue(saved.data["publish_facebook"])
+        self.assertTrue(saved.data["publish_social"])
         self.assertTrue(saved.data["publish_print"])
-        self.assertFalse(saved.data["publish_instagram"])
+        self.assertFalse(saved.data["publish_webpage"])
+        adult_record = MemberRecord.objects.get(member=self.adult)
+        self.assertTrue(adult_record.publish_facebook)
+        self.assertTrue(adult_record.publish_instagram)
+        self.assertTrue(adult_record.publish_x)
+        self.assertTrue(adult_record.publish_tiktok)
+        self.assertFalse(adult_record.publish_webpage)
         refused = self.client.post(
             f"/api/club-management/publication-consent/?club={self.club.id}",
-            {"member": self.adult.id, "publish_x": "yes"},
+            {"member": self.adult.id, "publish_social": "yes"},
             format="json",
         )
         self.assertEqual(refused.status_code, 400)
+        printed = self.client.post(
+            f"/api/club-management/publication-consent/?club={self.club.id}",
+            {"member": self.adult.id, "publish_print": False},
+            format="json",
+        )
+        self.assertEqual(printed.status_code, 200, printed.data)
+        adult_record.refresh_from_db()
+        self.assertTrue(adult_record.publish_tiktok)
+        self.assertFalse(adult_record.publish_print)
+        shown = self.client.get(f"/api/members/{self.adult.id}/")
+        self.assertEqual(shown.status_code, 200, shown.data)
+        self.assertTrue(shown.data["media_social"])
+        self.assertFalse(shown.data["media_web"])
+        self.assertFalse(shown.data["media_print"])
+        self.assertNotIn("publish_facebook", shown.data)
         exported = self.client.get(f"/api/club-management/publication-consent/export.csv?club={self.club.id}")
         self.assertEqual(exported.status_code, 200)
         text = exported.content.decode("utf-8-sig")
-        self.assertIn("Last name,First name,Date of birth,Age,Facebook,Instagram,X,TikTok,Website,Print media", text)
+        self.assertIn("Last name,First name,Date of birth,Age,Social media,Web page,Print media", text)
+        self.assertNotIn("Facebook", text)
+        self.assertNotIn("TikTok", text)
         self.assertIn("ADULT,Bea", text)
         self.assertIn("Yes", text)
         self.assertNotIn("LEFT", text)
@@ -242,7 +282,7 @@ class ClubManagementTests(TestCase):
             f"/api/club-management/publication-consent/export.xlsx?club={self.club.id}"
         ).content))
         sheet = workbook.active
-        self.assertEqual(sheet["E4"].value, "Facebook")
+        self.assertEqual(sheet["E4"].value, "Social media")
         self.assertEqual(sheet["A5"].value, "ADULT")
         self.assertEqual(sheet["E5"].value, "Yes")
         pdf = self.client.get(f"/api/club-management/publication-consent/export.pdf?club={self.club.id}")
@@ -262,32 +302,46 @@ class ClubManagementTests(TestCase):
             is_active=False,
             date_of_birth=date(1990, 1, 1),
         )
-        MemberRecord.objects.create(member=self.adult, pays_license_fee=False, publish_instagram=True)
+        MemberRecord.objects.create(
+            member=self.adult,
+            pays_license_fee=False,
+            publish_facebook=True,
+            publish_instagram=True,
+            publish_x=True,
+            publish_tiktok=False,
+        )
         column = self.client.post(
             f"/api/club-management/publication-consent/column/?club={self.club.id}",
-            {"field": "publish_facebook", "value": True},
+            {"field": "publish_social", "value": True},
             format="json",
         )
         self.assertEqual(column.status_code, 200, column.data)
         by_name = {row["last_name"]: row for row in column.data["members"]}
         self.assertEqual(set(by_name), {"ADULT", "MEMBER"})
-        self.assertTrue(by_name["ADULT"]["publish_facebook"])
-        self.assertTrue(by_name["ADULT"]["publish_instagram"])
-        self.assertTrue(by_name["MEMBER"]["publish_facebook"])
-        self.assertFalse(by_name["MEMBER"]["publish_instagram"])
+        self.assertTrue(by_name["ADULT"]["publish_social"])
+        self.assertTrue(by_name["MEMBER"]["publish_social"])
         adult_record = MemberRecord.objects.get(member=self.adult)
+        self.assertTrue(adult_record.publish_tiktok)
         self.assertFalse(adult_record.pays_license_fee)
         member_record = MemberRecord.objects.get(member=self.member)
         self.assertTrue(member_record.pays_license_fee)
+        self.assertTrue(member_record.publish_facebook)
         self.assertFalse(MemberRecord.objects.filter(member=inactive).exists())
         cleared = self.client.post(
             f"/api/club-management/publication-consent/column/?club={self.club.id}",
-            {"field": "publish_facebook", "value": False},
+            {"field": "publish_social", "value": False},
             format="json",
         )
         self.assertEqual(cleared.status_code, 200, cleared.data)
-        self.assertTrue(all(not row["publish_facebook"] for row in cleared.data["members"]))
-        self.assertTrue(MemberRecord.objects.get(member=self.adult).publish_instagram)
+        self.assertTrue(all(not row["publish_social"] for row in cleared.data["members"]))
+        self.assertFalse(MemberRecord.objects.get(member=self.adult).publish_tiktok)
+        printed = self.client.post(
+            f"/api/club-management/publication-consent/?club={self.club.id}",
+            {"member": self.adult.id, "publish_print": True},
+            format="json",
+        )
+        self.assertEqual(printed.status_code, 200, printed.data)
+        self.assertFalse(MemberRecord.objects.get(member=self.adult).publish_tiktok)
         refused_field = self.client.post(
             f"/api/club-management/publication-consent/column/?club={self.club.id}",
             {"field": "pays_license_fee", "value": False},
@@ -296,7 +350,7 @@ class ClubManagementTests(TestCase):
         self.assertEqual(refused_field.status_code, 400)
         refused_value = self.client.post(
             f"/api/club-management/publication-consent/column/?club={self.club.id}",
-            {"field": "publish_facebook", "value": "yes"},
+            {"field": "publish_social", "value": "yes"},
             format="json",
         )
         self.assertEqual(refused_value.status_code, 400)
@@ -304,41 +358,32 @@ class ClubManagementTests(TestCase):
         mixed = Member.objects.create(club=self.club, first_name="Cal", last_name="Mixed")
         self.client.post(
             f"/api/club-management/publication-consent/?club={self.club.id}",
-            {"member": self.adult.id, "publish_facebook": True, "publish_instagram": True},
+            {"member": self.adult.id, "publish_social": True},
             format="json",
         )
-        self.client.post(
-            f"/api/club-management/publication-consent/?club={self.club.id}",
-            {"member": self.member.id, "publish_facebook": False, "publish_instagram": False},
-            format="json",
-        )
-        self.client.post(
-            f"/api/club-management/publication-consent/?club={self.club.id}",
-            {"member": mixed.id, "publish_facebook": True, "publish_instagram": False},
-            format="json",
-        )
+        MemberRecord.objects.create(member=mixed, publish_facebook=True, publish_instagram=False)
+        mixed_view = self.client.get(f"/api/members/{mixed.id}/")
+        self.assertEqual(mixed_view.status_code, 200, mixed_view.data)
+        self.assertFalse(mixed_view.data["media_social"])
         rows = publication_rows(self.club)
-        channels = [("publish_facebook", "Facebook"), ("publish_instagram", "Instagram")]
+        channels = [("publish_social", "Social media")]
         denied, denied_scope = filter_publication_rows(rows, "denied", channels)
         allowed, allowed_scope = filter_publication_rows(rows, "allowed", channels)
-        either, either_scope = filter_publication_rows(rows, "denied_any", channels)
         everyone, everyone_scope = filter_publication_rows(rows, "all", channels)
-        self.assertEqual([row["last_name"] for row in denied], ["MEMBER"])
-        self.assertEqual(denied_scope, "Members not allowed on Facebook and Instagram")
+        self.assertEqual([row["last_name"] for row in denied], ["MEMBER", "MIXED"])
+        self.assertEqual(denied_scope, "Members not allowed on Social media")
         self.assertEqual([row["last_name"] for row in allowed], ["ADULT"])
-        self.assertEqual(allowed_scope, "Members allowed on Facebook and Instagram")
-        self.assertEqual([row["last_name"] for row in either], ["MEMBER", "MIXED"])
-        self.assertEqual(either_scope, "Members not allowed on at least one of Facebook and Instagram")
+        self.assertEqual(allowed_scope, "Members allowed on Social media")
         self.assertEqual([row["last_name"] for row in everyone], ["ADULT", "MEMBER", "MIXED"])
         self.assertEqual(everyone_scope, "All active members")
         self.assertEqual(
             self.client.get(
-                f"/api/club-management/publication-consent/export.pdf?club={self.club.id}&rule=denied&channels=publish_instagram,publish_facebook"
+                f"/api/club-management/publication-consent/export.pdf?club={self.club.id}&rule=denied&channels=publish_social"
             ).status_code,
             200,
         )
         empty = self.client.get(
-            f"/api/club-management/publication-consent/export.pdf?club={self.club.id}&rule=allowed&channels=publish_tiktok"
+            f"/api/club-management/publication-consent/export.pdf?club={self.club.id}&rule=allowed&channels=publish_webpage"
         )
         self.assertEqual(empty.status_code, 200)
         self.assertTrue(empty.content.startswith(b"%PDF"))
@@ -352,7 +397,7 @@ class ClubManagementTests(TestCase):
         )
         self.assertEqual(unknown.status_code, 400)
         bad_rule = self.client.get(
-            f"/api/club-management/publication-consent/export.pdf?club={self.club.id}&rule=nope&channels=publish_facebook"
+            f"/api/club-management/publication-consent/export.pdf?club={self.club.id}&rule=nope&channels=publish_social"
         )
         self.assertEqual(bad_rule.status_code, 400)
         full_csv = self.client.get(f"/api/club-management/publication-consent/export.csv?club={self.club.id}")
@@ -2342,6 +2387,68 @@ class ClubShopTests(TestCase):
             f"?club={self.club.id}&printer_profile=99999"
         )
         self.assertEqual(missing.status_code, 400)
+
+    def test_sticker_sheet_shows_name_price_and_size(self):
+        import re
+        from io import BytesIO
+
+        from pypdf import PdfReader
+
+        from .models import ShopItem
+        from .shop import sticker_sheet_html
+
+        def visible(html):
+            return re.sub(r'src="[^"]*"', "", html)
+
+        self._unlock()
+        self._auth(self.club_admin)
+        long_name = "Junior club winter training jacket with a hood and a small crest"
+        sized = self.client.post(
+            f"/api/club-management/shop/items/?club={self.club.id}",
+            {
+                "name": long_name,
+                "category": "tshirt",
+                "sizes": [{"label": "160", "sale_price": "45.00"}],
+            },
+            format="json",
+        )
+        self.assertEqual(sized.status_code, 201, sized.data)
+        sized_item = ShopItem.objects.get(pk=sized.data["id"])
+        html = sticker_sheet_html(sized_item, copies=1, variants=list(sized_item.variants.all()))
+        sheet = visible(html)
+        self.assertIn(long_name, sheet)
+        self.assertIn("45.00 EUR", sheet)
+        self.assertIn(">160<", sheet)
+        self.assertNotIn("Standard", sheet)
+        self.assertIn("width: 23.5mm", html)
+        self.assertNotIn("max-height: 7mm", html)
+
+        pdf = self.client.get(
+            f"/api/club-management/shop/items/{sized.data['id']}/stickers/"
+            f"?club={self.club.id}&copies=1&variant={sized.data['variants'][0]['id']}"
+        )
+        self.assertEqual(pdf.status_code, 200)
+        text = " ".join(
+            "\n".join((page.extract_text() or "") for page in PdfReader(BytesIO(pdf.content)).pages).split()
+        )
+        self.assertIn(long_name, text)
+        self.assertIn("45.00 EUR", text)
+        self.assertIn("160", text)
+        self.assertNotIn("Standard", text)
+
+        plain = self.client.post(
+            f"/api/club-management/shop/items/?club={self.club.id}",
+            {"name": "Club belt", "category": "belt", "sale_price": "10.00", "track_stock": False},
+            format="json",
+        )
+        self.assertEqual(plain.status_code, 201, plain.data)
+        plain_item = ShopItem.objects.get(pk=plain.data["id"])
+        plain_html = sticker_sheet_html(plain_item, copies=1)
+        plain_sheet = visible(plain_html)
+        self.assertIn("Club belt", plain_sheet)
+        self.assertIn("10.00 EUR", plain_sheet)
+        self.assertNotIn("Standard", plain_sheet)
+        self.assertNotIn('class="size"', plain_sheet)
 
 
 class OneInvoiceAddressTests(TestCase):

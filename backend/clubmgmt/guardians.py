@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import date
-
 from django.db import transaction
 from rest_framework.exceptions import ValidationError
 
+from members.age import is_underage_member
 from members.models import Member
 
 from .member_match import adopt_member, member_match_payload, members_with_name
@@ -41,15 +40,6 @@ FEMALE_RELATIONS = {
 class GuardianMatches(Exception):
     def __init__(self, matches: list[dict]):
         self.matches = matches
-
-
-def is_underage_member(member, today: date | None = None) -> bool:
-    dob = getattr(member, "date_of_birth", None)
-    if not dob:
-        return False
-    today = today or date.today()
-    years = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
-    return years < 18
 
 
 def ordered_memberships(family: Family):

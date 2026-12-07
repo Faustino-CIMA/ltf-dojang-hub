@@ -11,8 +11,11 @@ export const LICENSE_PHOTO_BACKGROUND_DEFAULT = "#D9D9D9";
 /**
  * Soft shadow on the card grey. The size follows the picture, so the small
  * preview and the saved frame show the same shadow. One place for both.
+ * Strength is how dark the grey gets. Offset and blur are fractions of the height.
  */
-export const CUTOUT_SHADOW_STRENGTH = 0.55;
+export const CUTOUT_SHADOW_STRENGTH = 0.37;
+export const CUTOUT_SHADOW_OFFSET = 0.018;
+export const CUTOUT_SHADOW_BLUR = 0.044;
 export const BACKGROUND_REMOVAL_MODEL = "isnet_fp16";
 export const BACKGROUND_REMOVAL_LONG_SIDE = 1024;
 export const BACKGROUND_REMOVAL_CROP_MARGIN = 0.08;
@@ -156,23 +159,6 @@ export function progressFromLibraryKey(
     return { phase: "edges" };
   }
   return { phase: "prepare" };
-}
-
-/** Bar position. Download uses the real percent, scaled so later stages never jump backwards. */
-export function progressBarPercent(progress: PhotoBackgroundProgress): number {
-  if (progress.phase === "download") {
-    return Math.round(progress.percent * 0.7);
-  }
-  if (progress.phase === "prepare") {
-    return 74;
-  }
-  if (progress.phase === "person") {
-    return 82;
-  }
-  if (progress.phase === "edges") {
-    return 90;
-  }
-  return 96;
 }
 
 /**
@@ -1005,8 +991,8 @@ export function compositeOntoColor(pixels: Uint8ClampedArray, color: Rgb): void 
 export function cutoutShadowForFrame(height: number): { offsetY: number; blur: number; strength: number } {
   const span = Math.max(1, height);
   return {
-    offsetY: Math.max(2, Math.round(span * 0.03)),
-    blur: Math.max(2, Math.round(span * 0.07)),
+    offsetY: Math.max(2, Math.round(span * CUTOUT_SHADOW_OFFSET)),
+    blur: Math.max(2, Math.round(span * CUTOUT_SHADOW_BLUR)),
     strength: CUTOUT_SHADOW_STRENGTH,
   };
 }
@@ -1555,8 +1541,11 @@ export async function removeProfileBackground(options: {
     onFallback: options.onFallback,
     portrait: async () => {
       const { portraitMatte } = await import("./modnet-mask");
+      report({ phase: "person" });
       const small = await portraitMatte(full, window.location.origin);
+      report({ phase: "edges" });
       cleanCutoutEdges(small);
+      report({ phase: "colour" });
       return applyMaskOnce(full, small);
     },
     standard: async () => removeWithStandardModel(inputBlob, full, options, report),
@@ -1598,5 +1587,6 @@ async function removeWithStandardModel(
   report({ phase: "edges" });
   const cutout = await rasterFromBlob(asPngBlob(removed));
   cleanCutoutEdges(cutout);
+  report({ phase: "colour" });
   return applyMaskOnce(full, cutout);
 }

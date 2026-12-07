@@ -7,7 +7,8 @@ const labels = {
   openDesigner: "Open designer",
   setDefault: "Set default",
   alreadyDefault: "Default",
-  clone: "Save as new template",
+  rename: "Rename template",
+  clone: "Duplicate template",
   export: "Export",
   exporting: "Exporting",
   delete: "Delete template",
@@ -17,6 +18,7 @@ describe("LicenseCardRowActions", () => {
   it("puts every template action in the row menu and styles delete as destructive", () => {
     const onOpenDesigner = jest.fn();
     const onDelete = jest.fn();
+    const onRename = jest.fn();
     render(
       <LicenseCardRowActions
         isDefault={false}
@@ -24,6 +26,7 @@ describe("LicenseCardRowActions", () => {
         labels={labels}
         onOpenDesigner={onOpenDesigner}
         onSetDefault={jest.fn()}
+        onRename={onRename}
         onClone={jest.fn()}
         onExport={jest.fn()}
         onDelete={onDelete}
@@ -36,7 +39,8 @@ describe("LicenseCardRowActions", () => {
     expect(items.map((item) => item.textContent)).toEqual([
       "Open designer",
       "Set default",
-      "Save as new template",
+      "Rename template",
+      "Duplicate template",
       "Export",
       "Delete template",
     ]);
@@ -48,6 +52,11 @@ describe("LicenseCardRowActions", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Open designer" }));
     expect(onOpenDesigner).toHaveBeenCalledTimes(1);
     expect(onDelete).not.toHaveBeenCalled();
+    expect(onRename).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Row actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename template" }));
+    expect(onRename).toHaveBeenCalledTimes(1);
   });
 
   it("disables set default when the template is already the default", () => {
@@ -59,6 +68,7 @@ describe("LicenseCardRowActions", () => {
         labels={labels}
         onOpenDesigner={jest.fn()}
         onSetDefault={onSetDefault}
+        onRename={jest.fn()}
         onClone={jest.fn()}
         onExport={jest.fn()}
         onDelete={jest.fn()}

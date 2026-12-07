@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from .fields import EncryptedCharField
 from .stripe_ids import stripe_session_lookup
-from simple_history.models import HistoricalRecords  # pyright: ignore[reportMissingImports]
+from simple_history.models import HistoricalRecords
 from django.utils.text import slugify
 
 from clubs.models import Club
@@ -54,16 +54,16 @@ class LicenseTypePolicy(models.Model):
     license_type = models.OneToOneField(
         LicenseType, on_delete=models.CASCADE, related_name="policy"
     )
-    allow_current_year_order = models.BooleanField(default=True)  # pyright: ignore[reportArgumentType]
-    current_start_month = models.PositiveSmallIntegerField(default=1)  # pyright: ignore[reportArgumentType]
-    current_start_day = models.PositiveSmallIntegerField(default=1)  # pyright: ignore[reportArgumentType]
-    current_end_month = models.PositiveSmallIntegerField(default=12)  # pyright: ignore[reportArgumentType]
-    current_end_day = models.PositiveSmallIntegerField(default=31)  # pyright: ignore[reportArgumentType]
-    allow_next_year_preorder = models.BooleanField(default=False)  # pyright: ignore[reportArgumentType]
-    next_start_month = models.PositiveSmallIntegerField(default=12)  # pyright: ignore[reportArgumentType]
-    next_start_day = models.PositiveSmallIntegerField(default=1)  # pyright: ignore[reportArgumentType]
-    next_end_month = models.PositiveSmallIntegerField(default=12)  # pyright: ignore[reportArgumentType]
-    next_end_day = models.PositiveSmallIntegerField(default=31)  # pyright: ignore[reportArgumentType]
+    allow_current_year_order = models.BooleanField(default=True)
+    current_start_month = models.PositiveSmallIntegerField(default=1)
+    current_start_day = models.PositiveSmallIntegerField(default=1)
+    current_end_month = models.PositiveSmallIntegerField(default=12)
+    current_end_day = models.PositiveSmallIntegerField(default=31)
+    allow_next_year_preorder = models.BooleanField(default=False)
+    next_start_month = models.PositiveSmallIntegerField(default=12)
+    next_start_day = models.PositiveSmallIntegerField(default=1)
+    next_end_month = models.PositiveSmallIntegerField(default=12)
+    next_end_day = models.PositiveSmallIntegerField(default=31)
     class ValidityMode(models.TextChoices):
         CALENDAR_YEAR = "calendar_year", "Calendar year"
         DURATION = "duration", "Duration"
@@ -745,7 +745,7 @@ class OrderItem(models.Model):
     period_key = models.CharField(max_length=7, blank=True, default="")
     charge_active = models.BooleanField(default=False)
     price_snapshot = models.DecimalField(max_digits=10, decimal_places=2)
-    quantity = models.PositiveIntegerField(default=1)  # type: ignore[arg-type]
+    quantity = models.PositiveIntegerField(default=1)
     active_member_count = models.PositiveIntegerField(null=True, blank=True)
     minimum_applied = models.BooleanField(default=False)
     maximum_applied = models.BooleanField(default=False)
@@ -1034,7 +1034,7 @@ class ExpenseCategory(models.Model):
         related_name="expense_categories",
     )
     sort_order = models.PositiveSmallIntegerField(default=100)
-    is_active = models.BooleanField(default=True)  # pyright: ignore[reportArgumentType]
+    is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -1195,7 +1195,7 @@ class IncomeCategory(models.Model):
         related_name="income_categories",
     )
     sort_order = models.PositiveSmallIntegerField(default=100)
-    is_active = models.BooleanField(default=True)  # pyright: ignore[reportArgumentType]
+    is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -1609,8 +1609,8 @@ class CardFormatPreset(models.Model):
         decimal_places=2,
         validators=[MinValueValidator(Decimal("0.01"))],
     )
-    is_custom = models.BooleanField(default=False)  # pyright: ignore[reportArgumentType]
-    is_active = models.BooleanField(default=True)  # pyright: ignore[reportArgumentType]
+    is_custom = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -1693,11 +1693,11 @@ class PaperProfile(models.Model):
         default=Decimal("0.00"),
         validators=[MinValueValidator(Decimal("0.00"))],
     )
-    columns = models.PositiveSmallIntegerField(default=1)  # pyright: ignore[reportArgumentType]
-    rows = models.PositiveSmallIntegerField(default=1)  # pyright: ignore[reportArgumentType]
-    slot_count = models.PositiveSmallIntegerField(default=1)  # pyright: ignore[reportArgumentType]
-    is_preset = models.BooleanField(default=False)  # pyright: ignore[reportArgumentType]
-    is_active = models.BooleanField(default=True)  # pyright: ignore[reportArgumentType]
+    columns = models.PositiveSmallIntegerField(default=1)
+    rows = models.PositiveSmallIntegerField(default=1)
+    slot_count = models.PositiveSmallIntegerField(default=1)
+    is_preset = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -1752,8 +1752,8 @@ class PrinterProfile(models.Model):
 class CardTemplate(models.Model):
     name = models.CharField(max_length=120)
     description = models.TextField(blank=True)
-    is_default = models.BooleanField(default=False)  # pyright: ignore[reportArgumentType]
-    is_active = models.BooleanField(default=True)  # pyright: ignore[reportArgumentType]
+    is_default = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -1798,7 +1798,7 @@ def card_image_asset_upload_to(instance: "CardImageAsset", filename: str) -> str
 class CardFontAsset(models.Model):
     name = models.CharField(max_length=120)
     file = models.FileField(upload_to=card_font_asset_upload_to, max_length=500)
-    is_active = models.BooleanField(default=True)  # pyright: ignore[reportArgumentType]
+    is_active = models.BooleanField(default=True)
     metadata = models.JSONField(default=dict, blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -1823,7 +1823,7 @@ class CardFontAsset(models.Model):
 class CardImageAsset(models.Model):
     name = models.CharField(max_length=120)
     image = models.ImageField(upload_to=card_image_asset_upload_to, max_length=500)
-    is_active = models.BooleanField(default=True)  # pyright: ignore[reportArgumentType]
+    is_active = models.BooleanField(default=True)
     metadata = models.JSONField(default=dict, blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -1984,10 +1984,10 @@ class PrintJob(models.Model):
     )
     side = models.CharField(max_length=10, choices=Side.choices, default=Side.FRONT)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
-    total_items = models.PositiveIntegerField(default=0)  # pyright: ignore[reportArgumentType]
+    total_items = models.PositiveIntegerField(default=0)
     selected_slots = models.JSONField(default=list, blank=True)
-    include_bleed_guide = models.BooleanField(default=False)  # pyright: ignore[reportArgumentType]
-    include_safe_area_guide = models.BooleanField(default=False)  # pyright: ignore[reportArgumentType]
+    include_bleed_guide = models.BooleanField(default=False)
+    include_safe_area_guide = models.BooleanField(default=False)
     bleed_mm = models.DecimalField(
         max_digits=8,
         decimal_places=2,
@@ -2020,9 +2020,9 @@ class PrintJob(models.Model):
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
-    execution_attempts = models.PositiveIntegerField(default=0)  # pyright: ignore[reportArgumentType]
+    execution_attempts = models.PositiveIntegerField(default=0)
     artifact_pdf = models.FileField(upload_to="print_jobs/artifacts/", blank=True)
-    artifact_size_bytes = models.PositiveIntegerField(default=0)  # pyright: ignore[reportArgumentType]
+    artifact_size_bytes = models.PositiveIntegerField(default=0)
     artifact_sha256 = models.CharField(max_length=64, blank=True)
     error_detail = models.TextField(blank=True)
     last_error_at = models.DateTimeField(null=True, blank=True)
@@ -2065,7 +2065,7 @@ class PrintJobItem(models.Model):
         null=True,
         blank=True,
     )
-    quantity = models.PositiveIntegerField(default=1)  # pyright: ignore[reportArgumentType]
+    quantity = models.PositiveIntegerField(default=1)
     slot_index = models.PositiveIntegerField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     metadata = models.JSONField(default=dict, blank=True)

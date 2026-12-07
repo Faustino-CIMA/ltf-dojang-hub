@@ -1,0 +1,273 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+import { ImportSuccessConfetti } from "@/components/import/import-success-confetti";
+
+import { ClubJoinOverview } from "./club-join-overview";
+
+const getJoinOverview = jest.fn();
+const requestJoinCode = jest.fn();
+const confirmJoinCode = jest.fn();
+const lookupJoinAddress = jest.fn();
+const submitAdultJoin = jest.fn();
+const confetti = Object.assign(jest.fn(), { reset: jest.fn() });
+
+jest.mock("next-intl", () => ({
+  useTranslations: () => (key: string, values?: Record<string, string | number>) =>
+    values ? `${key} ${Object.values(values).join(" ")}` : key,
+  useLocale: () => "en",
+}));
+
+jest.mock("next/navigation", () => ({
+  usePathname: () => "/en/join/example",
+  useRouter: () => ({ push: jest.fn() }),
+}));
+
+jest.mock("canvas-confetti", () => ({
+  __esModule: true,
+  default: confetti,
+}));
+
+jest.mock("@/lib/clubmgmt-api", () => ({
+  JOIN_RESUME_PROOF: "cookie",
+  getJoinOverview: (...args: unknown[]) => getJoinOverview(...args),
+  requestJoinCode: (...args: unknown[]) => requestJoinCode(...args),
+  confirmJoinCode: (...args: unknown[]) => confirmJoinCode(...args),
+  confirmJoinInvite: jest.fn(),
+  submitAdultJoin: (...args: unknown[]) => submitAdultJoin(...args),
+  lookupLuAddress: jest.fn().mockResolvedValue({ postal_code: "", localities: [], streets: [], houses: [] }),
+  lookupJoinAddress: (...args: unknown[]) => lookupJoinAddress(...args),
+}));
+
+function setMotion(reduced: boolean) {
+  window.matchMedia = ((query: string) => ({
+    matches: reduced && query.includes("reduce"),
+    media: query,
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+    addListener: jest.fn(),
+    removeListener: jest.fn(),
+    dispatchEvent: jest.fn(),
+    onchange: null,
+  })) as unknown as typeof window.matchMedia;
+}
+
+async function openAdultForm() {
+  render(<ClubJoinOverview token="join-token" />);
+  expect(await screen.findByRole("heading", { name: "Example Dojang" })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("emailLabel"), { target: { value: "lea.keller@example.test" } });
+  fireEvent.click(screen.getByRole("button", { name: "emailSend" }));
+  fireEvent.change(await screen.findByLabelText("emailCode"), { target: { value: "482913" } });
+  fireEvent.click(screen.getByRole("button", { name: "emailCheck" }));
+  await screen.findByRole("heading", { name: "whoTitle" });
+  fireEvent.click(screen.getByRole("button", { name: "adultChoice" }));
+  expect(await screen.findByLabelText("lastName")).toBeInTheDocument();
+}
+
+function fillAbout() {
+  fireEvent.change(screen.getByLabelText("lastName"), { target: { value: "Keller" } });
+  fireEvent.change(screen.getByLabelText("firstName"), { target: { value: "Lea" } });
+  fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1990-04-12" } });
+  fireEvent.change(screen.getByLabelText("sex"), { target: { value: "F" } });
+  fireEvent.change(screen.getByLabelText("nationality"), { target: { value: "LU" } });
+  fireEvent.change(screen.getByLabelText("ssnNumber"), { target: { value: "1893120105732" } });
+  fireEvent.change(screen.getByLabelText("phoneMobile"), { target: { value: "621000000" } });
+}
+
+function fillAddress() {
+  fireEvent.change(screen.getByLabelText("postalCode"), { target: { value: "1234" } });
+  fireEvent.change(screen.getByLabelText("locality"), { target: { value: "Exampleville" } });
+  fireEvent.change(screen.getByLabelText("street"), { target: { value: "Rue des Exemples" } });
+  fireEvent.change(screen.getByLabelText("houseNumber"), { target: { value: "12" } });
+}
+
+function drawSignature() {
+  const canvas = document.querySelector("canvas");
+  if (!canvas) throw new Error("signature pad missing");
+  fireEvent.pointerDown(canvas, { clientX: 8, clientY: 8, pointerId: 1 });
+  fireEvent.pointerMove(canvas, { clientX: 24, clientY: 16, pointerId: 1 });
+  fireEvent.pointerUp(canvas, { clientX: 24, clientY: 16, pointerId: 1 });
+}
+
+const overview = {
+  name: "Example Dojang",
+  city: "Exampleville",
+  logo_url: "",
+  email: "club@example.test",
+  website: "",
+  iban: "",
+  bank_name: "",
+  equipment_note: "",
+  fees: [],
+  license_fee: null,
+  timetable: [],
+  rules: { version: 2, effective_on: "2026-12-01", kind: "url", url: "https://example.test/rules", filename: "" },
+  committee: [],
+  coaches: [],
+  access: "link",
+  bound_email: "",
+  photo_requirement: "hidden",
+  medico_requirement: "hidden",
+  health_questions: [
+    { code: "asthma", allows_note: false, label_en: "Asthma", label_fr: "Asthme", label_de: "Asthma", label_lb: "Asthma" },
+    { code: "other", allows_note: true, label_en: "Other", label_fr: "Autre", label_de: "Andere", label_lb: "Aner" },
+  ],
+};
+
+describe("adult join form", () => {
+  beforeEach(() => {
+    getJoinOverview.mockReset();
+    requestJoinCode.mockReset();
+    confirmJoinCode.mockReset();
+    submitAdultJoin.mockReset();
+    confetti.mockReset();
+    getJoinOverview.mockResolvedValue(overview);
+    requestJoinCode.mockResolvedValue({ detail: "code_sent" });
+    confirmJoinCode.mockResolvedValue({ detail: "code_ok", proof: "proof-1" });
+    submitAdultJoin.mockResolvedValue({ detail: "stored" });
+    lookupJoinAddress.mockReset();
+    lookupJoinAddress.mockResolvedValue({ postal_code: "1234", localities: ["Exampleville"], streets: ["Rue des Exemples"], houses: [] });
+    setMotion(false);
+    HTMLCanvasElement.prototype.getContext = jest.fn(() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+  });
+
+  it("opens a wizard and blocks Next until the step is valid", async () => {
+    await openAdultForm();
+    expect(screen.queryByRole("heading", { name: "whoTitle" })).not.toBeInTheDocument();
+    const labels = ["wizardAbout", "wizardAddress", "wizardHealth", "wizardRules", "wizardReview"];
+    const pills = labels.map((label) => screen.getAllByText(label)[0]);
+    for (let index = 0; index < pills.length - 1; index += 1) {
+      expect(pills[index].compareDocumentPosition(pills[index + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    const lastName = screen.getByLabelText("lastName");
+    const firstName = screen.getByLabelText("firstName");
+    expect(lastName.compareDocumentPosition(firstName) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.getByText("name_required")).toBeInTheDocument();
+    expect(screen.getByLabelText("lastName")).toBeInTheDocument();
+
+    const listeners = jest.spyOn(window, "addEventListener");
+    fillAbout();
+    await waitFor(() => expect(listeners.mock.calls.some((call) => call[0] === "beforeunload")).toBe(true));
+    listeners.mockRestore();
+    expect(screen.getAllByText("12.04.1990")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.getByLabelText("postalCode")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.getByText("address_required")).toBeInTheDocument();
+    expect(screen.getByLabelText("postalCode")).toBeInTheDocument();
+  });
+
+  it("returns to the choice buttons from the first step", async () => {
+    await openAdultForm();
+    fireEvent.click(screen.getByRole("button", { name: "wizardLeave" }));
+    expect(await screen.findByRole("heading", { name: "whoTitle" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("lastName")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "childChoice" }));
+    expect(screen.getByText("childLater")).toBeInTheDocument();
+    expect(screen.queryByLabelText("lastName")).not.toBeInTheDocument();
+  });
+
+  it("keeps health rules and stores nothing in the browser", async () => {
+    const setItem = jest.spyOn(Storage.prototype, "setItem");
+    await openAdultForm();
+    const writes = setItem.mock.calls.length;
+    fillAbout();
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    fillAddress();
+    expect(lookupJoinAddress).toHaveBeenCalledWith("join-token", "1234", "");
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+
+    expect(screen.getByRole("checkbox", { name: "healthConsent" })).not.toBeChecked();
+    expect(screen.queryByLabelText("healthSummary")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Asthma" }));
+    expect(screen.getByRole("checkbox", { name: "Asthma" })).toBeChecked();
+    expect(screen.queryByLabelText("healthSummary")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Other" }));
+    expect(screen.getByLabelText("healthSummary")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.getByText("summary_required")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "healthNone" }));
+    expect(screen.getByRole("checkbox", { name: "healthNone" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Asthma" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Asthma" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Other" })).not.toBeChecked();
+    expect(screen.queryByLabelText("healthSummary")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "healthNone" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Other" }));
+    fireEvent.change(screen.getByLabelText("healthSummary"), { target: { value: "Inhaler in the kit bag." } });
+    expect(setItem.mock.calls.length).toBe(writes);
+    expect(setItem.mock.calls.some((call) => call.some((part) => String(part).includes("1893120105732")))).toBe(false);
+    setItem.mockRestore();
+  });
+
+  it("hides the social security number on review and welcomes the person", async () => {
+    const previousContext = HTMLCanvasElement.prototype.getContext;
+    const previousBlob = HTMLCanvasElement.prototype.toBlob;
+    const previousCapture = HTMLCanvasElement.prototype.setPointerCapture;
+    const previousRect = HTMLCanvasElement.prototype.getBoundingClientRect;
+    const ctx = {
+      setTransform: jest.fn(),
+      beginPath: jest.fn(),
+      moveTo: jest.fn(),
+      lineTo: jest.fn(),
+      stroke: jest.fn(),
+    };
+    HTMLCanvasElement.prototype.getContext = jest.fn(() => ctx) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.toBlob = ((callback: BlobCallback) => {
+      callback(new Blob(["png"], { type: "image/png" }));
+    }) as HTMLCanvasElement["toBlob"];
+    HTMLCanvasElement.prototype.setPointerCapture = jest.fn();
+    HTMLCanvasElement.prototype.getBoundingClientRect = () =>
+      ({ width: 480, height: 240, left: 0, top: 0, right: 480, bottom: 240, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+    try {
+    await openAdultForm();
+    fillAbout();
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    fillAddress();
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "healthNone" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "healthConsent" }));
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.queryByLabelText("photoFile")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "wizardRules" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "publishSocial" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "publishWebpage" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "publishPrint" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "publishFacebook" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /rulesAccept/ })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("signerName"), { target: { value: "Keller Lea" } });
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.getByText("signature_missing")).toBeInTheDocument();
+    drawSignature();
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.getByText("•".repeat(13))).toBeInTheDocument();
+    expect(screen.queryByText("1893120105732")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "submitApplication" }));
+    await waitFor(() => expect(submitAdultJoin).toHaveBeenCalled());
+    const sent = submitAdultJoin.mock.calls[0][1] as FormData;
+    expect(sent.has("photo")).toBe(false);
+    expect(sent.get("rules_accepted")).toBeNull();
+    expect(JSON.parse(String(sent.get("publication")))).toEqual({
+      publish_social: false,
+      publish_webpage: false,
+      publish_print: false,
+    });
+    expect(await screen.findByRole("heading", { name: "wizardWelcome Example Dojang" })).toBeInTheDocument();
+    expect(screen.getByText("wizardWelcomeBody")).toBeInTheDocument();
+    await waitFor(() => expect(confetti).toHaveBeenCalled());
+    } finally {
+      HTMLCanvasElement.prototype.getContext = previousContext;
+      HTMLCanvasElement.prototype.toBlob = previousBlob;
+      HTMLCanvasElement.prototype.setPointerCapture = previousCapture;
+      HTMLCanvasElement.prototype.getBoundingClientRect = previousRect;
+    }
+  });
+
+  it("skips confetti when reduced motion is on", async () => {
+    setMotion(true);
+    render(<ImportSuccessConfetti active />);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(confetti).not.toHaveBeenCalled();
+  });
+});

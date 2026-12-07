@@ -57,6 +57,14 @@ const CLUB_NAV: RoleNavDef[] = [
     matchMode: "prefix",
   },
   {
+    id: "data",
+    href: (locale) => `/${locale}/dashboard/club/data`,
+    labelKey: "navData",
+    namespace: "ClubAdmin",
+    icon: Database,
+    matchMode: "prefix",
+  },
+  {
     id: "licenses",
     href: (locale) => `/${locale}/dashboard/club/licenses`,
     labelKey: "navLicenses",
@@ -360,8 +368,11 @@ export function getRoleNavDefs(role: string, options?: { isSuperuser?: boolean }
   if (role === "ltf_finance") {
     return LTF_FINANCE_NAV;
   }
-  if (role === "club_admin" || role === "coach") {
+  if (role === "club_admin") {
     return CLUB_NAV;
+  }
+  if (role === "coach") {
+    return CLUB_NAV.filter((item) => item.id !== "data");
   }
   if (role === "member") {
     return MEMBER_NAV;

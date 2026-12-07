@@ -127,6 +127,27 @@ export function StatusLegend({
   );
 }
 
+export function WizardFooter({
+  sticky = false,
+  children,
+}: {
+  sticky?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      className={
+        sticky
+          ? "sticky bottom-0 z-20 rounded-[var(--radius-card)] border border-border bg-card p-4 shadow-[var(--shadow-float)]"
+          : "rounded-[var(--radius-card)] bg-card p-4 border border-border"
+      }
+      data-wizard-nav
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">{children}</div>
+    </section>
+  );
+}
+
 export function StepIntro({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="space-y-2">

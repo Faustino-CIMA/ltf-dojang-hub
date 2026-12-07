@@ -31,7 +31,7 @@ export function ltfFinanceSidebarGroup(): SidebarGroup {
 }
 
 export function clubSidebarGroup(itemId: string): SidebarGroup | undefined {
-  if (itemId === "admins" || itemId === "settings") {
+  if (itemId === "admins" || itemId === "settings" || itemId === "documents") {
     return undefined;
   }
   if (CLUB_MANAGEMENT_ITEM_IDS.has(itemId)) {

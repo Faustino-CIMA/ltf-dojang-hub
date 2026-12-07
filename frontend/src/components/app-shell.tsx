@@ -3,10 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { LucideIcon } from "lucide-react";
-import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { CircleHelp, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 
 import { apiRequest } from "@/lib/api";
 import {
@@ -50,11 +50,11 @@ import {
 } from "@/components/club-selection-provider";
 import { AppVersionLink } from "@/components/app-version-link";
 import { ClubSwitcher } from "@/components/club-switcher";
-import { LanguageSwitcher } from "@/components/language-switcher";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { HeaderMoreMenu } from "@/components/header-more-menu";
 import { Button } from "@/components/ui/button";
 import { FloatingNotice, PageNotice } from "@/components/ui/list-page-chrome";
 import { playMfaCelebration } from "@/lib/mfa-celebration";
+import { deskHasGuide, GUIDE_RUN_KEY, parseGuideRun, type GuideRun } from "@/lib/guide-run";
 import { cn } from "@/lib/utils";
 
 export type AppNavGroup = {
@@ -75,6 +75,24 @@ export type AppNavItem = {
 };
 
 const SIDEBAR_COLLAPSED_KEY = "ltf-sidebar-collapsed";
+const HELP_HINT_KEY = "ltf.helpHintDismissed";
+
+type HelpPanelProps = {
+  locale: string;
+  desk: string | null;
+  pathname: string;
+  onClose: () => void;
+  onStartGuide: (id: string) => void;
+};
+
+type GuideLayerProps = {
+  desk: string | null;
+  pathname: string;
+  run: GuideRun;
+  onRunChange: (run: GuideRun) => void;
+  onExit: () => void;
+  onOpenManual: () => void;
+};
 
 type AppShellProps = {
   title: string;
@@ -175,6 +193,12 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, chil
   const [activeHeader, setActiveHeader] = useState<string | null>(null);
   const [pendingDesk, setPendingDesk] = useState<DeskChoice | null>(null);
   const [securityOpen, setSecurityOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [HelpView, setHelpView] = useState<ComponentType<HelpPanelProps> | null>(null);
+  const [helpHintDismissed, setHelpHintDismissed] = useState(true);
+  const [guideRun, setGuideRun] = useState<GuideRun | null>(null);
+  const [guideReady, setGuideReady] = useState(false);
+  const [GuideView, setGuideView] = useState<ComponentType<GuideLayerProps> | null>(null);
   const [enrolToast, setEnrolToast] = useState(false);
   const [recoveryLeft, setRecoveryLeft] = useState<number | null>(null);
   const stopCelebration = useRef<(() => void) | null>(null);
@@ -210,9 +234,82 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, chil
     const sync = () => {
       setCollapsed(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1");
       setCollapseReady(true);
+      setHelpHintDismissed(window.localStorage.getItem(HELP_HINT_KEY) === "1");
+      setGuideRun(parseGuideRun(window.sessionStorage.getItem(GUIDE_RUN_KEY)));
+      setGuideReady(true);
     };
     sync();
   }, []);
+
+  useEffect(() => {
+    if (!helpOpen || HelpView) {
+      return;
+    }
+    let cancelled = false;
+    void import("@/components/help/help-panel").then((mod) => {
+      if (!cancelled) {
+        setHelpView(() => mod.HelpPanel);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [helpOpen, HelpView]);
+
+  useEffect(() => {
+    if (!guideRun || GuideView) {
+      return;
+    }
+    let cancelled = false;
+    void import("@/components/help/guide-layer").then((mod) => {
+      if (!cancelled) {
+        setGuideView(() => mod.GuideLayer);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [guideRun, GuideView]);
+
+  const updateGuide = (next: GuideRun | null) => {
+    if (!guideReady) {
+      return;
+    }
+    if (next) {
+      window.sessionStorage.setItem(GUIDE_RUN_KEY, JSON.stringify(next));
+    } else {
+      window.sessionStorage.removeItem(GUIDE_RUN_KEY);
+    }
+    setGuideRun(next);
+  };
+
+  const startGuide = (id: string) => {
+    updateGuide({ id, stepId: "", mode: "walk" });
+    setHelpOpen(false);
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (guideRun) {
+        return;
+      }
+      if (event.key !== "?" || event.metaKey || event.ctrlKey || event.altKey || event.repeat) {
+        return;
+      }
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+        return;
+      }
+      if (document.querySelector("[role='dialog'], [role='menu']")) {
+        return;
+      }
+      event.preventDefault();
+      setHelpOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [guideRun]);
 
   useEffect(() => {
     if (!collapseReady) {
@@ -302,6 +399,7 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, chil
   const shownHeader = displayedDeskHeader(pathname, storedHeader, desks);
   const activeDesk = desks.find((desk) => deskHeaderValue(desk) === shownHeader) ?? null;
   const deskReadOnly = activeDesk?.level === "read_only";
+  const helpDesk = activeDesk?.desk ?? (me?.is_superuser ? "ops" : me?.role ?? null);
 
   useEffect(() => {
     rememberDeskLevel(activeDesk?.level ?? null);
@@ -427,13 +525,6 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, chil
           member: t("roleMember"),
         }[me.role] ?? me.role)
     : "";
-  const roleTone = me?.is_superuser
-    ? "danger"
-    : me?.role === "ltf_finance"
-      ? "warning"
-      : me?.role === "club_admin"
-        ? "success"
-        : "info";
 
   const isOpsDashboard = (pathname || "").includes("/dashboard/ops");
   const federationHref = me
@@ -611,23 +702,23 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, chil
         <header className="z-40 shrink-0 border-b border-border/80 bg-surface/90 backdrop-blur-md">
           <div
             className={cn(
-              "flex min-h-[var(--topbar-height)] flex-wrap items-center justify-between gap-3",
+              "flex min-h-[var(--topbar-height)] min-w-0 flex-nowrap items-center gap-2",
               isWorkspace ? "px-3 py-1.5" : "px-[var(--page-padding-x)] py-1.5"
             )}
           >
-            <div className="flex min-w-0 items-center gap-3">
-              {isWorkspace ? null : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="lg:hidden"
-                  onClick={() => setNavOpen(true)}
-                  aria-label={t("navOpen")}
-                >
-                  <Menu className="size-4" />
-                </Button>
-              )}
+            {isWorkspace ? null : (
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="shrink-0 lg:hidden"
+                onClick={() => setNavOpen(true)}
+                aria-label={t("navOpen")}
+              >
+                <Menu className="size-4" />
+              </Button>
+            )}
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <div className="min-w-0">
                 {tone === "brand" || tone === "overview" ? (
                   <h1 className="sr-only">{title}</h1>
@@ -648,7 +739,7 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, chil
               </div>
             </div>
 
-            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-3">
+            <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
               {showLegacyClubPicker(desks.length) && showClubSelector ? (
                 <ClubSwitcher
                   clubs={clubs}
@@ -672,61 +763,75 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, chil
               ) : null}
 
               {desks.length > 1 ? (
-                <DeskSwitcher
-                  desks={desks}
-                  active={activeDesk}
-                  names={deskNames}
-                  viewOnlyLabel={t("deskViewOnly")}
-                  menuLabel={t("deskSwitcherLabel")}
-                  onSelect={requestSwitch}
-                />
-              ) : null}
-
-              {me ? (
-                <div className="hidden items-center gap-2 sm:flex">
-                  <div className="min-w-0 text-right">
-                    <p className="truncate text-sm font-medium text-foreground">{displayName}</p>
-                    <p className="truncate text-meta">{me.username}</p>
-                  </div>
-                  <StatusBadge label={roleLabel} tone={roleTone} />
+                <div className="min-w-0 flex-1">
+                  <DeskSwitcher
+                    desks={desks}
+                    active={activeDesk}
+                    names={deskNames}
+                    viewOnlyLabel={t("deskViewOnly")}
+                    menuLabel={t("deskSwitcherLabel")}
+                    onSelect={requestSwitch}
+                  />
                 </div>
               ) : null}
 
-              {showOpsConsoleButton ? (
-                <Button asChild variant="outline">
-                  <Link
-                    href={`/${locale}/dashboard/ops`}
-                    onClick={() => {
-                      activateOpsDesk(desks);
-                    }}
-                  >
-                    {t("openOpsConsole")}
-                  </Link>
-                </Button>
-              ) : null}
-              {showFederationDashboardButton && federationHref ? (
-                <Button asChild variant="outline">
-                  <Link href={federationHref}>{t("openFederationDashboard")}</Link>
-                </Button>
-              ) : null}
+              <div className="flex shrink-0 items-center gap-2">
               {activeDesk?.desk === "member" || (!activeDesk && me?.role === "member") ? (
                 <AdminNoticeBell audience="member" />
               ) : null}
               {!deskReadOnly && (activeDesk?.desk === "club_admin" || activeDesk?.desk === "ltf_admin" || (!activeDesk && (me?.role === "club_admin" || me?.role === "ltf_admin"))) ? (
                 <AdminNoticeBell namespace={activeDesk?.desk === "ltf_admin" || (!activeDesk && me?.role === "ltf_admin") ? "LtfAdmin" : "ClubAdmin"} />
               ) : null}
-              <ThemeToggle />
-              <LanguageSwitcher compact />
-              <Button variant="outline" onClick={() => setSecurityOpen(true)}>
-                {authCopy("mfaSecurity")}
+              <Button type="button" variant="outline" className="shrink-0" onClick={() => setHelpOpen(true)}>
+                <CircleHelp aria-hidden />
+                {t("help")}
               </Button>
-              <Button variant="outline" onClick={handleSignOut}>
-                {t("signOut")}
-              </Button>
+              <HeaderMoreMenu
+                name={displayName}
+                role={roleLabel}
+                onSecurity={() => setSecurityOpen(true)}
+                onSignOut={() => void handleSignOut()}
+                opsLabel={showOpsConsoleButton ? t("openOpsConsole") : undefined}
+                onOps={
+                  showOpsConsoleButton
+                    ? () => {
+                        activateOpsDesk(desks);
+                        router.push(`/${locale}/dashboard/ops`);
+                      }
+                    : undefined
+                }
+                federationLabel={showFederationDashboardButton && federationHref ? t("openFederationDashboard") : undefined}
+                onFederation={
+                  showFederationDashboardButton && federationHref
+                    ? () => router.push(federationHref)
+                    : undefined
+                }
+              />
+              </div>
             </div>
           </div>
         </header>
 
+        {me && deskHasGuide(helpDesk) && !helpHintDismissed && !helpOpen && !guideRun ? (
+          <div className="flex flex-wrap items-center gap-3 border-b border-border px-[var(--page-padding-x)] py-2">
+            <p className="inline-flex items-center gap-2 text-sm text-foreground">
+              <CircleHelp aria-hidden className="size-4 text-link" />
+              {t("helpHint")}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                window.localStorage.setItem(HELP_HINT_KEY, "1");
+                setHelpHintDismissed(true);
+              }}
+            >
+              <X aria-hidden />
+              {t("helpDismiss")}
+            </Button>
+          </div>
+        ) : null}
         {recoveryLeft != null ? (
           <div className="flex flex-wrap items-center gap-3 border-b border-border px-[var(--page-padding-x)] py-2">
             <PageNotice tone={recoveryLeft <= 0 ? "danger" : recoveryLeft <= 3 ? "warning" : "info"}>
@@ -749,6 +854,25 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, chil
             </Button>
           </div>
         ) : null}
+        {helpOpen && HelpView ? (
+          <HelpView
+            locale={locale}
+            desk={helpDesk}
+            pathname={pathname ?? ""}
+            onClose={() => setHelpOpen(false)}
+            onStartGuide={startGuide}
+          />
+        ) : null}
+        {guideRun && GuideView ? (
+          <GuideView
+            desk={helpDesk}
+            pathname={pathname ?? ""}
+            run={guideRun}
+            onRunChange={updateGuide}
+            onExit={() => updateGuide(null)}
+            onOpenManual={() => setHelpOpen(true)}
+          />
+        ) : null}
         <MfaSecurityPanel
           open={securityOpen}
           status={me?.mfa ?? null}
@@ -768,7 +892,7 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, chil
           dismissLabel={authCopy("mfaClose")}
           onDismiss={() => setEnrolToast(false)}
         >
-          {authCopy("mfaEnabled")}
+          <span data-guide="mfa.enabled">{authCopy("mfaEnabled")}</span>
         </FloatingNotice>
         <main
           className={cn(

@@ -11,7 +11,6 @@ from django.template.loader import render_to_string
 
 from .models import Invoice, ModulePurchase, Order
 
-_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 _ZERO_FAMILY_REBATE = re.compile(
     r"\s*\((?:0+(?:[.,]0+)?\s*%|0+(?:[.,]0+)?\s*EUR)\s+family rebate\)",
     re.IGNORECASE,
@@ -75,10 +74,9 @@ def invoice_balance_due_text(invoice: Invoice) -> str:
 
 
 def _short_date(value) -> str:
-    if not value:
-        return ""
-    day = value.date() if hasattr(value, "hour") else value
-    return f"{day.day} {_MONTHS[day.month - 1]} {day.year}"
+    from clubs.display_dates import format_display_date
+
+    return format_display_date(value)
 
 
 def _postal_locality(postal_code: str, locality: str) -> str:
@@ -293,6 +291,16 @@ def _member_name(member) -> str:
     return " ".join(part for part in (last, first) if part)
 
 
+def club_pdf_header_html(club) -> str:
+    """Club name, logo, and address for club documents.
+
+    The same issuer block as a club invoice. Licence cards do not use this.
+    """
+    if club is None:
+        return ""
+    return render_to_string("clubs/club_pdf_header.html", {"issuer": _club_issuer(club)})
+
+
 def _club_issuer(club) -> dict:
     lines = _club_lines(club)
     if lines and not any("luxembourg" in line.casefold() for line in lines):
@@ -307,26 +315,16 @@ def _club_issuer(club) -> dict:
     }
 
 
-def _member_invoice_lines(member) -> list[str]:
+def _member_invoice_lines(member, language: str = "en") -> list[str]:
     if member is None:
         return []
     try:
-        from clubmgmt.billing import invoice_address
+        from clubmgmt.billing import _pdf_address_lines, invoice_address
 
         address = invoice_address(member) or {}
     except Exception:
         return []
-    number = str(address.get("house_number") or "").strip()
-    street = str(address.get("street") or "").strip()
-    if number and street:
-        line1 = f"{number}, {street}"
-    else:
-        line1 = street or number
-    lines = [line for line in (line1, str(address.get("line2") or "").strip()) if line]
-    postal = _postal_locality(str(address.get("postal_code") or ""), str(address.get("locality") or ""))
-    if postal:
-        lines.append(postal)
-    return lines
+    return _pdf_address_lines(address, language)
 
 
 def _club_item_rows(items) -> list[dict]:
@@ -492,14 +490,14 @@ def build_invoice_context(invoice: Invoice) -> dict:
     delivery_label = ""
     if invoice.member_id:
         try:
-            from clubmgmt.billing import invoice_address, invoice_emails
+            from clubmgmt.billing import _pdf_address_lines, invoice_address, invoice_emails
 
             address = invoice_address(invoice.member)
             emails = invoice_emails(invoice.member)
             bill_to = {
                 "name": f"{invoice.member.first_name} {invoice.member.last_name}",
                 "email": emails[0] if emails else (invoice.member.email or ""),
-                "address_lines": (address["formatted"].split("\n") if address else []),
+                "address_lines": _pdf_address_lines(address, doc_language),
             }
         except Exception:
             bill_to = {
@@ -535,7 +533,7 @@ def build_invoice_context(invoice: Invoice) -> dict:
         if snapshot_address:
             recipient_lines = [line.strip() for line in snapshot_address.splitlines() if line.strip()]
         else:
-            recipient_lines = _member_invoice_lines(invoice.member)
+            recipient_lines = _member_invoice_lines(invoice.member, doc_language)
         total_qty = sum(row["quantity"] for row in club_rows)
         due = invoice.outstanding()
         if due <= 0:
@@ -646,6 +644,9 @@ def render_statement_pdf(context: dict, *, base_url: str) -> bytes | None:
     from clubs.document_copy import statement_labels
 
     payload = dict(context)
+    club = payload.pop("club", None)
+    if club is not None:
+        payload["issuer"] = _club_issuer(club)
     payload.setdefault("labels", statement_labels("en"))
     html = render_to_string("finance/statement_pdf.html", payload)
     return write_pdf(html, base_url=base_url)

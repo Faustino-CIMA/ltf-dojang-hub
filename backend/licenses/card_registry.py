@@ -34,6 +34,11 @@ MERGE_FIELD_REGISTRY = [
         "description": "Official LTF license identifier.",
     },
     {
+        "key": "member.wt_licenseid",
+        "label": "WT license ID",
+        "description": "International license number used for WT tournament registrations.",
+    },
+    {
         "key": "member.sex",
         "label": "Member sex",
         "description": "Member sex value (M/F).",

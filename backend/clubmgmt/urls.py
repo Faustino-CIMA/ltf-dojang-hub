@@ -72,6 +72,28 @@ from .training_views import (
     TrainingSessionDetailView,
     TrainingSessionView,
 )
+from .onboarding_views import (
+    EnrolmentApproveView,
+    EnrolmentListView,
+    EnrolmentPdfDownloadView,
+    EnrolmentWithdrawView,
+    ClubOnboardingInviteView,
+    ClubOnboardingLinkView,
+    ClubOnboardingQrView,
+    ClubOnboardingView,
+    ClubRulesFileView,
+    ClubRulesVersionView,
+    PublicAdultJoinView,
+    PublicJoinAddressView,
+    PublicJoinCodeCheckView,
+    PublicSignatureHandoffCreateView,
+    PublicSignatureHandoffPhoneView,
+    PublicSignatureHandoffPollView,
+    PublicJoinCodeView,
+    PublicJoinInviteConfirmView,
+    PublicOnboardingRulesFileView,
+    PublicOnboardingView,
+)
 from .shop_views import (
     ShopCataloguePdfView,
     ShopItemViewSet,
@@ -96,6 +118,78 @@ router.register(r"shop/sales", ShopSaleViewSet, basename="clubmgmt-shop-sale")
 router.register(r"shop/snapshots", ShopSnapshotViewSet, basename="clubmgmt-shop-snapshot")
 
 urlpatterns = [
+    path("onboarding/public/<str:token>/", PublicOnboardingView.as_view(), name="clubmgmt-onboarding-public"),
+    path(
+        "onboarding/public/<str:token>/rules/",
+        PublicOnboardingRulesFileView.as_view(),
+        name="clubmgmt-onboarding-public-rules",
+    ),
+    path("onboarding/public/<str:token>/code/", PublicJoinCodeView.as_view(), name="clubmgmt-onboarding-code"),
+    path(
+        "onboarding/public/<str:token>/code/check/",
+        PublicJoinCodeCheckView.as_view(),
+        name="clubmgmt-onboarding-code-check",
+    ),
+    path(
+        "onboarding/public/<str:token>/adult/",
+        PublicAdultJoinView.as_view(),
+        name="clubmgmt-onboarding-adult",
+    ),
+    path(
+        "onboarding/public/<str:token>/address/",
+        PublicJoinAddressView.as_view(),
+        name="clubmgmt-onboarding-address",
+    ),
+    path(
+        "onboarding/public/<str:token>/signature-handoff/",
+        PublicSignatureHandoffCreateView.as_view(),
+        name="clubmgmt-onboarding-signature-handoff",
+    ),
+    path(
+        "onboarding/public/<str:token>/signature-handoff/<str:handoff_token>/",
+        PublicSignatureHandoffPollView.as_view(),
+        name="clubmgmt-onboarding-signature-handoff-poll",
+    ),
+    path(
+        "onboarding/signature-handoff/<str:handoff_token>/",
+        PublicSignatureHandoffPhoneView.as_view(),
+        name="clubmgmt-onboarding-signature-handoff-phone",
+    ),
+    path("onboarding/", ClubOnboardingView.as_view(), name="clubmgmt-onboarding"),
+    path(
+        "onboarding/submissions/",
+        EnrolmentListView.as_view(),
+        name="clubmgmt-enrolment-list",
+    ),
+    path(
+        "onboarding/submissions/<int:submission_id>/approve/",
+        EnrolmentApproveView.as_view(),
+        name="clubmgmt-enrolment-approve",
+    ),
+    path(
+        "onboarding/submissions/<int:submission_id>/withdraw/",
+        EnrolmentWithdrawView.as_view(),
+        name="clubmgmt-enrolment-withdraw",
+    ),
+    path(
+        "onboarding/submissions/<int:submission_id>/pdf/",
+        EnrolmentPdfDownloadView.as_view(),
+        name="clubmgmt-enrolment-pdf",
+    ),
+    path(
+        "onboarding/public/<str:token>/invite/confirm/",
+        PublicJoinInviteConfirmView.as_view(),
+        name="clubmgmt-onboarding-invite-confirm",
+    ),
+    path("onboarding/link/", ClubOnboardingLinkView.as_view(), name="clubmgmt-onboarding-link"),
+    path("onboarding/invites/", ClubOnboardingInviteView.as_view(), name="clubmgmt-onboarding-invites"),
+    path("onboarding/qr/", ClubOnboardingQrView.as_view(), name="clubmgmt-onboarding-qr"),
+    path("onboarding/rules/", ClubRulesVersionView.as_view(), name="clubmgmt-onboarding-rules"),
+    path(
+        "onboarding/rules/<int:version_id>/file/",
+        ClubRulesFileView.as_view(),
+        name="clubmgmt-onboarding-rules-file",
+    ),
     path("addresses/", views.LuxembourgAddressView.as_view(), name="clubmgmt-addresses"),
     path("finance-access/", views.ClubFinanceAccessView.as_view(), name="clubmgmt-finance-access"),
     path("billing/", ClubBillingView.as_view(), name="clubmgmt-billing"),

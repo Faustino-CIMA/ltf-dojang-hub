@@ -15,7 +15,6 @@ import {
   licensePhotoFromStored,
   noteFetchProgress,
   parseLicensePhotoColor,
-  progressBarPercent,
   progressFromLibraryKey,
   rasterForPrintFrame,
   readJpegOrientation,
@@ -87,10 +86,12 @@ describe("photo background maths", () => {
     }
     compositeCutoutForCard(data, width, height, parseLicensePhotoColor("#D9D9D9"));
     const beside = (centerY * width + centerX + 24) * 4;
-    expect(data[beside]).toBeLessThan(200);
+    expect(data[beside]).toBeLessThan(217);
+    expect(data[beside]).toBeGreaterThan(185);
     expect(data[beside + 3]).toBe(255);
     const below = ((centerY + 26) * width + centerX) * 4;
-    expect(data[below]).toBeLessThan(200);
+    expect(data[below]).toBeLessThan(217);
+    expect(data[below]).toBeGreaterThan(185);
     const far = 0;
     expect(data[far]).toBe(217);
     const subject = (centerY * width + centerX) * 4;
@@ -99,6 +100,9 @@ describe("photo background maths", () => {
     const preview = cutoutShadowForFrame(200);
     expect(saved.blur).toBeGreaterThan(preview.blur);
     expect(saved.offsetY).toBeGreaterThan(8);
+    expect(saved.strength).toBeCloseTo(0.37);
+    expect(saved.offsetY).toBe(21);
+    expect(saved.blur).toBe(52);
   });
 
   it("scales the long side to 1024 and keeps the portrait shape", () => {
@@ -154,8 +158,6 @@ describe("photo background maths", () => {
     expect(noteFetchProgress(downloads, "fetch:/onnxruntime-web/ort.wasm", 10, 10)).toBe(45);
     const person = progressFromLibraryKey("compute:inference", 1, 4, downloads);
     expect(person).toEqual({ phase: "person" });
-    expect(progressBarPercent({ phase: "download", percent: 100 })).toBe(70);
-    expect(progressBarPercent(person)).toBe(82);
   });
 
   it("unmixes the old background and composites onto the card colour", () => {

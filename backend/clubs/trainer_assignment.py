@@ -1,26 +1,17 @@
 from __future__ import annotations
 
-from datetime import date
-
 from django.conf import settings
 from django.utils.crypto import get_random_string
 
 from accounts.email_utils import build_password_reset_url, send_club_admin_welcome_email
 from accounts.models import User
+from members.age import is_adult
 from members.models import Member
 
 from .admin_assignment import AdminAssignmentError, build_username
 from .models import Club
 
 PROTECTED_ROLES = {User.Roles.LTF_ADMIN, User.Roles.LTF_FINANCE}
-
-
-def _is_adult(born: date | None, on: date | None = None) -> bool:
-    if born is None:
-        return False
-    today = on or date.today()
-    age = today.year - born.year - ((today.month, today.day) < (born.month, born.day))
-    return age >= 18
 
 
 def list_trainers(club: Club) -> list[dict]:
@@ -67,7 +58,7 @@ def add_trainer(club: Club, *, member_id, email: str | None = None, locale: str 
         raise AdminAssignmentError({"detail": "Member not found."}, 400)
     if member.club_id != club.id:
         raise AdminAssignmentError({"detail": "home_club_only"}, 400)
-    if not _is_adult(member.date_of_birth):
+    if not is_adult(member.date_of_birth):
         raise AdminAssignmentError({"detail": "This person cannot be a coach."}, 400)
 
     created_user = False
