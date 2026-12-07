@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="{{ labels.doc_lang }}">
+<head>
+  <meta charset="utf-8" />
+  <title>{{ labels.title }}</title>
+  <style>
+    body {
+      margin: 12mm;
+      color: #1c2430;
+      font-family: "Liberation Sans", sans-serif;
+      font-size: 10pt;
+      line-height: 1.35;
+    }
+    h1 {
+      margin: 0 0 4mm;
+      font-size: 14pt;
+    }
+    h2 {
+      margin: 5mm 0 2mm;
+      font-size: 11pt;
+    }
+    p { margin: 0 0 1.5mm; }
+    .muted { color: #475467; }
+    .rules { margin-top: 6mm; }
+    .signature {
+      max-width: 70mm;
+      max-height: 28mm;
+    }
+  </style>
+</head>
+<body>
+  {{ header_html|safe }}
+  <h1>{{ labels.title }}</h1>
+  <p><span class="muted">{{ labels.name }}: </span>{{ person_name }}</p>
+  <p><span class="muted">{{ labels.born }}: </span>{{ born }}</p>
+  <p><span class="muted">{{ labels.sex }}: </span>{{ sex }}</p>
+  <p><span class="muted">{{ labels.nationality }}: </span>{{ nationality }}</p>
+  <p><span class="muted">{{ labels.email }}: </span>{{ email }}</p>
+  <p><span class="muted">{{ labels.address }}: </span>{{ address }}</p>
+  <p><span class="muted">{{ labels.phones }}: </span>{{ phones }}</p>
+  <p><span class="muted">{{ labels.ssn }}: </span>{{ ssn_mask }}</p>
+
+  <h2>{{ labels.publication }}</h2>
+  {% for row in publication %}
+    <p>{{ row.label }}: {{ row.value }}</p>
+  {% endfor %}
+
+  <h2>{{ labels.health }}</h2>
+  {% if health_none %}
+    <p>{{ labels.health_none }}</p>
+  {% else %}
+    {% for line in health_lines %}
+      <p>{{ line }}</p>
+    {% empty %}
+      <p>{{ labels.health_none }}</p>
+    {% endfor %}
+  {% endif %}
+  {% if summary %}
+    <p><span class="muted">{{ labels.summary }}: </span>{{ summary }}</p>
+  {% endif %}
+
+  <h2>{{ labels.signature }}</h2>
+  <p>{{ signer_name }}</p>
+  {% if signature_uri %}
+    <img class="signature" src="{{ signature_uri }}" alt="" />
+  {% endif %}
+  <p><span class="muted">{{ labels.signed_at }}: </span>{{ signed_at }}</p>
+  <p class="rules">{{ labels.rules }}</p>
+</body>
+</html>

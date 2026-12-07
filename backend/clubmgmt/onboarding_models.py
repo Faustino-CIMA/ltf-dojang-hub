@@ -144,6 +144,7 @@ class OnboardingSubmission(models.Model):
         PENDING = "pending", "Pending"
         APPROVED = "approved", "Approved"
         REJECTED = "rejected", "Rejected"
+        WITHDRAWN = "withdrawn", "Withdrawn"
 
     club = models.ForeignKey("clubs.Club", on_delete=models.CASCADE, related_name="onboarding_submissions")
     storage_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
@@ -178,6 +179,12 @@ class OnboardingSubmission(models.Model):
 
     def store_signature(self, data: bytes, name: str = "signature.bin") -> None:
         self._store_encrypted(self.signature_file, "signature", name, data)
+
+    def store_pdf(self, data: bytes, name: str = "enrolment.pdf") -> None:
+        self._store_encrypted(self.pdf_file, "pdf", name, data)
+
+    def read_pdf(self) -> bytes:
+        return self._read_encrypted(self.pdf_file)
 
     def read_medico(self) -> bytes:
         return self._read_encrypted(self.medico_file)

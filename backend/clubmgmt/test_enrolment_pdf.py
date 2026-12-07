@@ -1,0 +1,225 @@
+import hashlib
+import io
+import json
+from unittest.mock import patch
+
+from django.test import TestCase, override_settings
+from django.utils import timezone
+from PIL import Image
+from rest_framework.test import APIClient
+
+from accounts.models import DeskGrant, User
+from clubs.models import Club
+from modules.codes import build_payload, sign_payload
+from modules.entitlements import install_id_str, redeem_product_code, set_club_assignment
+from modules.registry import CLUB_MANAGEMENT_MODULE_ID
+
+from .onboarding_models import HealthQuestion, OnboardingSubmission
+
+SSN = "1893120105732"
+
+
+def _png() -> bytes:
+    image = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
+    image.putpixel((2, 2), (0, 0, 0, 255))
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+@override_settings(DEBUG=True, MODULE_CODE_PUBLIC_KEY="", MODULE_CODE_PRIVATE_KEY="", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class EnrolmentPdfTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.ltf = User.objects.create_user(username="ltf-pdf", password="pass12345", role=User.Roles.LTF_ADMIN)
+        self.admin = User.objects.create_user(username="club-pdf", password="pass12345", role=User.Roles.CLUB_ADMIN)
+        self.coach = User.objects.create_user(username="coach-pdf", password="pass12345", role=User.Roles.COACH)
+        self.other = User.objects.create_user(username="other-pdf", password="pass12345", role=User.Roles.CLUB_ADMIN)
+        self.club = Club.objects.create(
+            name="Example Dojang",
+            locality="Exampleville",
+            communication_language="en",
+            created_by=self.ltf,
+        )
+        self.elsewhere = Club.objects.create(name="Other Dojang", created_by=self.ltf)
+        self.club.admins.add(self.admin)
+        self.elsewhere.admins.add(self.other)
+        self.club.trainers.add(self.coach)
+        DeskGrant.objects.create(
+            user=self.ltf,
+            desk=DeskGrant.Desk.CLUB_ADMIN,
+            level=DeskGrant.Level.FULL,
+            club=self.club,
+            source=DeskGrant.Source.LEGACY,
+            valid_from=timezone.localdate(),
+        )
+        HealthQuestion.objects.get_or_create(
+            code="asthma",
+            defaults={
+                "label_en": "Asthma",
+                "label_fr": "Asthme",
+                "label_de": "Asthma",
+                "label_lb": "Asthma",
+                "position": 1,
+            },
+        )
+        self._unlock()
+        self.row = self._submission()
+
+    def _unlock(self):
+        token = sign_payload(build_payload(module_ids=[CLUB_MANAGEMENT_MODULE_ID], install_id=install_id_str()))
+        redeem_product_code(token)
+        set_club_assignment(club=self.club, module_id=CLUB_MANAGEMENT_MODULE_ID, enabled=True, user=self.ltf)
+        set_club_assignment(club=self.elsewhere, module_id=CLUB_MANAGEMENT_MODULE_ID, enabled=True, user=self.ltf)
+
+    def _submission(self, **extra) -> OnboardingSubmission:
+        application = {
+            "last_name": "Keller",
+            "first_name": "Lea",
+            "date_of_birth": "1893-12-01",
+            "sex": "F",
+            "nationality": "LU",
+            "email": "lea.keller@example.test",
+            "address": {
+                "house_number": "12",
+                "street": "Rue des Exemples",
+                "postal_code": "1234",
+                "locality": "Exampleville",
+            },
+            "phones": [{"label": "mobile", "number": "621000000"}],
+            "publication": {
+                "publish_facebook": True,
+                "publish_instagram": True,
+                "publish_x": True,
+                "publish_tiktok": True,
+                "publish_webpage": False,
+                "publish_print": True,
+            },
+        }
+        application.update(extra)
+        row = OnboardingSubmission(
+            club=self.club,
+            ssn_country="LU",
+            social_security_number=SSN,
+            health_answers=json.dumps({"none": False, "codes": ["asthma"]}, separators=(",", ":")),
+            medical_summary="Inhaler in the kit bag.",
+            audit_payload=json.dumps(
+                {"signer_name": "KELLER Lea", "signed_at": "2026-12-03T13:05:00+00:00", "email": "lea.keller@example.test"},
+                separators=(",", ":"),
+            ),
+            application=application,
+        )
+        row.save()
+        row.store_signature(_png(), "signature.png")
+        row.save()
+        return row
+
+    def _auth(self, user, desk=""):
+        self.client.force_authenticate(user=user)
+        if desk:
+            self.client.credentials(HTTP_X_DESK=desk)
+        else:
+            self.client.credentials()
+
+    def _approve(self, user=None, club=None, row=None):
+        self._auth(user or self.admin)
+        target = row or self.row
+        return self.client.post(f"/api/club-management/onboarding/submissions/{target.id}/approve/?club={club or self.club.id}")
+
+    def test_approval_writes_one_pdf_and_masks_the_number(self):
+        from django.core import mail
+
+        from licenses.weasyprint_adapter import write_pdf as real_write
+
+        seen = {}
+
+        def capture(html, **kwargs):
+            seen["html"] = html
+            rendered = real_write(html, **kwargs)
+            self.assertTrue(rendered and rendered.startswith(b"%PDF"))
+            return rendered
+
+        with patch("clubmgmt.enrolment_pdf.write_pdf", side_effect=capture):
+            response = self._approve()
+        self.assertEqual(response.status_code, 200, response.data)
+        self.row.refresh_from_db()
+        self.assertEqual(self.row.status, OnboardingSubmission.Status.APPROVED)
+        pdf = self.row.read_pdf()
+        self.assertEqual(self.row.pdf_sha256, hashlib.sha256(pdf).hexdigest())
+        self.assertEqual(response.data["pdf_sha256"], self.row.pdf_sha256)
+        self.assertTrue(pdf.startswith(b"%PDF"))
+        html = seen["html"]
+        self.assertNotIn(SSN, html)
+        self.assertIn("•" * 13, html)
+        self.assertIn("KELLER Lea", html)
+        self.assertLess(html.index("KELLER"), html.index("Lea"))
+        self.assertIn("01.12.1893", html)
+        self.assertIn("03.12.2026 14:05", html)
+        self.assertIn("handed over in person", html)
+        self.assertIn("Asthma", html)
+        self.assertIn("Inhaler in the kit bag.", html)
+        self.assertIn("Social media", html)
+        self.assertIn("Example Dojang", html)
+        self.assertEqual(mail.outbox, [])
+        audit = json.loads(self.row.audit_payload)
+        self.assertEqual(audit["pdf_sha256"], self.row.pdf_sha256)
+
+    def test_missing_key_refuses_approval(self):
+        with override_settings(FERNET_KEYS=[]):
+            response = self._approve()
+        self.assertEqual(response.status_code, 503, response.data)
+        self.assertEqual(response.data["detail"], "fernet_missing")
+        self.row.refresh_from_db()
+        self.assertEqual(self.row.status, OnboardingSubmission.Status.PENDING)
+        self.assertEqual(self.row.pdf_sha256, "")
+        self.assertFalse(self.row.pdf_file)
+
+    def test_undo_keeps_the_pdf_and_marks_it_withdrawn(self):
+        with patch("clubmgmt.enrolment_pdf.write_pdf", return_value=b"%PDF-1.4 enrolment"):
+            self.assertEqual(self._approve().status_code, 200)
+        self.row.refresh_from_db()
+        digest = self.row.pdf_sha256
+        name = self.row.pdf_file.name
+        withdrawn = self.client.post(
+            f"/api/club-management/onboarding/submissions/{self.row.id}/withdraw/?club={self.club.id}"
+        )
+        self.assertEqual(withdrawn.status_code, 200, withdrawn.data)
+        self.row.refresh_from_db()
+        self.assertEqual(self.row.status, OnboardingSubmission.Status.WITHDRAWN)
+        self.assertEqual(self.row.pdf_sha256, digest)
+        self.assertEqual(self.row.pdf_file.name, name)
+        self.assertEqual(self.row.read_pdf(), b"%PDF-1.4 enrolment")
+        download = self.client.get(f"/api/club-management/onboarding/submissions/{self.row.id}/pdf/?club={self.club.id}")
+        self.assertEqual(download.status_code, 200)
+        self.assertEqual(download.content, b"%PDF-1.4 enrolment")
+        self.assertIn("enrolment.pdf", download["Content-Disposition"])
+
+    def test_download_is_limited_to_this_club(self):
+        with patch("clubmgmt.enrolment_pdf.write_pdf", return_value=b"%PDF-1.4 enrolment"):
+            self.assertEqual(self._approve().status_code, 200)
+        url = f"/api/club-management/onboarding/submissions/{self.row.id}/pdf/?club={self.club.id}"
+
+        self._auth(self.coach)
+        self.assertEqual(self.client.get(url).status_code, 200)
+
+        self._auth(self.coach)
+        refused = self.client.post(f"/api/club-management/onboarding/submissions/{self.row.id}/approve/?club={self.club.id}")
+        self.assertEqual(refused.status_code, 403)
+
+        self._auth(self.other)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        missing = self.client.get(
+            f"/api/club-management/onboarding/submissions/{self.row.id}/pdf/?club={self.elsewhere.id}"
+        )
+        self.assertEqual(missing.status_code, 404)
+
+        self._auth(self.ltf)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self._auth(self.ltf, "ltf_admin")
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self._auth(self.ltf, f"club_admin:{self.club.id}")
+        allowed = self.client.get(url)
+        self.assertEqual(allowed.status_code, 200, allowed.content[:80])
+
+        self.client.force_authenticate(user=None)
+        self.assertIn(self.client.get(url).status_code, {401, 403})

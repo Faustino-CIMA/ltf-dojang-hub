@@ -6,9 +6,9 @@ from io import BytesIO
 from pathlib import Path
 
 from django.db import transaction
-from django.http import FileResponse
-from rest_framework.exceptions import NotFound, ValidationError
-from rest_framework.permissions import AllowAny
+from django.http import FileResponse, HttpResponse
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -34,7 +34,14 @@ from .onboarding_code import (
     send_join_code,
 )
 from .onboarding_invite import confirm_invite, invite_state, issue_invite
-from .onboarding_models import ClubOnboardingSettings, ClubRulesVersion
+from .enrolment_pdf import (
+    EnrolmentPdfError,
+    approve_adult_enrolment,
+    can_approve_enrolment,
+    can_download_enrolment,
+    withdraw_enrolment,
+)
+from .onboarding_models import ClubOnboardingSettings, ClubRulesVersion, OnboardingSubmission
 from .onboarding_public import current_rules_file, public_overview
 from .onboarding_resume import attach_resume, clear_resume_cookie, read_resume
 from .views import ClubMgmtPermission, _require_club
@@ -435,3 +442,75 @@ class ClubRulesFileView(APIView):
         if row is None or not row.file:
             raise NotFound()
         return FileResponse(row.file.open("rb"), as_attachment=False, filename=Path(row.file.name).name)
+
+
+def _enrolment_submission(request, submission_id: int) -> OnboardingSubmission:
+    from .views import _club_id
+
+    club_id = _club_id(request)
+    if club_id is None:
+        raise PermissionDenied(detail="not_allowed")
+    row = OnboardingSubmission.objects.select_related("club").filter(pk=submission_id, club_id=club_id).first()
+    if row is None:
+        raise NotFound(detail="not_found")
+    return row
+
+
+class EnrolmentApproveView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, submission_id: int):
+        try:
+            row = _enrolment_submission(request, submission_id)
+            if not can_approve_enrolment(request.user, row.club_id):
+                raise PermissionDenied(detail="not_allowed")
+            saved = approve_adult_enrolment(row)
+        except MissingFernetKey:
+            return Response({"detail": "fernet_missing"}, status=503)
+        except EnrolmentPdfError as exc:
+            return Response({"detail": exc.code}, status=exc.status)
+        return Response({"id": saved.id, "status": saved.status, "pdf_sha256": saved.pdf_sha256})
+
+
+class EnrolmentWithdrawView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, submission_id: int):
+        try:
+            row = _enrolment_submission(request, submission_id)
+            if not can_approve_enrolment(request.user, row.club_id):
+                raise PermissionDenied(detail="not_allowed")
+            saved = withdraw_enrolment(row)
+        except MissingFernetKey:
+            return Response({"detail": "fernet_missing"}, status=503)
+        except EnrolmentPdfError as exc:
+            return Response({"detail": exc.code}, status=exc.status)
+        return Response(
+            {
+                "id": saved.id,
+                "status": saved.status,
+                "pdf_sha256": saved.pdf_sha256,
+                "has_pdf": bool(saved.pdf_file),
+            }
+        )
+
+
+class EnrolmentPdfDownloadView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, submission_id: int):
+        try:
+            row = _enrolment_submission(request, submission_id)
+        except MissingFernetKey:
+            return Response({"detail": "fernet_missing"}, status=503)
+        if not can_download_enrolment(request.user, row.club_id):
+            raise PermissionDenied(detail="not_allowed")
+        if not row.pdf_file:
+            raise NotFound(detail="not_found")
+        try:
+            payload = row.read_pdf()
+        except MissingFernetKey:
+            return Response({"detail": "fernet_missing"}, status=503)
+        response = HttpResponse(payload, content_type="application/pdf")
+        response["Content-Disposition"] = 'attachment; filename="enrolment.pdf"'
+        return response
