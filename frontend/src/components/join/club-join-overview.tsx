@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { AdultJoinForm } from "@/components/join/adult-join-form";
+import { ChildJoinForm } from "@/components/join/child-join-form";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,7 +40,7 @@ export function ClubJoinOverview({ token }: { token: string }) {
   const [confirmed, setConfirmed] = useState(false);
   const [proof, setProof] = useState("");
   const [adultOpen, setAdultOpen] = useState(false);
-  const [childNote, setChildNote] = useState(false);
+  const [childOpen, setChildOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [sentNote, setSentNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -105,6 +106,28 @@ export function ClubJoinOverview({ token }: { token: string }) {
           medicoRequirement={overview.medico_requirement ?? "optional"}
           healthQuestions={overview.health_questions ?? []}
           onLeave={() => setAdultOpen(false)}
+        />
+      </article>
+    );
+  }
+  if (confirmed && proof && childOpen) {
+    return (
+      <article className="min-w-0 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="truncate text-section text-foreground">{overview.name}</h1>
+            {overview.city ? <p className="text-sm text-muted">{overview.city}</p> : null}
+          </div>
+          <LanguageSwitcher compact />
+        </div>
+        <ChildJoinForm
+          token={token}
+          proof={proof}
+          email={overview.bound_email || email}
+          clubName={overview.name}
+          medicoRequirement={overview.medico_requirement ?? "optional"}
+          healthQuestions={overview.health_questions ?? []}
+          onLeave={() => setChildOpen(false)}
         />
       </article>
     );
@@ -308,11 +331,10 @@ export function ClubJoinOverview({ token }: { token: string }) {
             <Button type="button" onClick={() => setAdultOpen(true)}>
               {t("adultChoice")}
             </Button>
-            <Button type="button" variant="outline" aria-pressed={childNote} onClick={() => setChildNote(true)}>
+            <Button type="button" variant="outline" onClick={() => setChildOpen(true)}>
               {t("childChoice")}
             </Button>
           </div>
-          {childNote ? <p className="text-sm text-foreground">{t("childLater")}</p> : null}
         </section>
       ) : null}
       </div>

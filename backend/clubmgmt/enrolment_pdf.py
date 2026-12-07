@@ -185,7 +185,7 @@ def enrolment_pdf_html(submission: OnboardingSubmission) -> str:
 
 def _is_adult(submission: OnboardingSubmission) -> bool:
     application = submission.application if isinstance(submission.application, dict) else {}
-    if application.get("children"):
+    if application.get("kind") == "child" or application.get("children"):
         return False
     born = _born(application.get("date_of_birth"))
     if born is None:
