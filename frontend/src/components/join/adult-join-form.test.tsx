@@ -66,7 +66,7 @@ async function openAdultForm() {
 function fillAbout() {
   fireEvent.change(screen.getByLabelText("lastName"), { target: { value: "Keller" } });
   fireEvent.change(screen.getByLabelText("firstName"), { target: { value: "Lea" } });
-  fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1990-04-12" } });
+  fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1893-12-01" } });
   fireEvent.change(screen.getByLabelText("sex"), { target: { value: "F" } });
   fireEvent.change(screen.getByLabelText("nationality"), { target: { value: "LU" } });
   fireEvent.change(screen.getByLabelText("ssnNumber"), { target: { value: "1893120105732" } });
@@ -150,12 +150,47 @@ describe("adult join form", () => {
     fillAbout();
     await waitFor(() => expect(listeners.mock.calls.some((call) => call[0] === "beforeunload")).toBe(true));
     listeners.mockRestore();
-    expect(screen.getAllByText("12.04.1990")).toHaveLength(1);
+    expect(screen.getAllByText("01.12.1893")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.getByLabelText("postalCode")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.getByText("address_required")).toBeInTheDocument();
     expect(screen.getByLabelText("postalCode")).toBeInTheDocument();
+  });
+
+  it("shows a bad number, a date mismatch, and a blank number on the About step", async () => {
+    await openAdultForm();
+    fireEvent.change(screen.getByLabelText("lastName"), { target: { value: "Keller" } });
+    fireEvent.change(screen.getByLabelText("firstName"), { target: { value: "Lea" } });
+    fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1893-12-01" } });
+    fireEvent.change(screen.getByLabelText("sex"), { target: { value: "F" } });
+    fireEvent.change(screen.getByLabelText("nationality"), { target: { value: "LU" } });
+    fireEvent.change(screen.getByLabelText("phoneMobile"), { target: { value: "621000000" } });
+    const number = screen.getByLabelText("ssnNumber");
+    expect(number).toHaveAttribute("inputMode", "numeric");
+
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.getByText("ssn_invalid")).toBeInTheDocument();
+    expect(screen.getByLabelText("lastName")).toBeInTheDocument();
+
+    fireEvent.change(number, { target: { value: "1893120105733" } });
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.getByText("ssn_invalid")).toBeInTheDocument();
+
+    fireEvent.change(number, { target: { value: "1893120105732" } });
+    fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1893-12-02" } });
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.getByText("birth_mismatch")).toBeInTheDocument();
+    expect(screen.queryByLabelText("postalCode")).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("ssnCountry"), { target: { value: "DE" } });
+    fireEvent.change(number, { target: { value: "A123456789" } });
+    expect(number).not.toHaveAttribute("inputMode", "numeric");
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.getByText("health_card")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("ssnCountry"), { target: { value: "FR" } });
+    expect(number).not.toHaveAttribute("inputMode", "numeric");
   });
 
   it("returns to the choice buttons from the first step", async () => {

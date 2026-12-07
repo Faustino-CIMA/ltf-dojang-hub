@@ -63,7 +63,7 @@ function renderForm() {
 async function reachRules() {
   fireEvent.change(screen.getByLabelText("lastName"), { target: { value: "Keller" } });
   fireEvent.change(screen.getByLabelText("firstName"), { target: { value: "Lea" } });
-  fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1990-04-12" } });
+  fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1893-12-01" } });
   fireEvent.change(screen.getByLabelText("sex"), { target: { value: "F" } });
   fireEvent.change(screen.getByLabelText("nationality"), { target: { value: "LU" } });
   fireEvent.change(screen.getByLabelText("ssnNumber"), { target: { value: "1893120105732" } });

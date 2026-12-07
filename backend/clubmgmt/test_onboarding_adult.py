@@ -213,6 +213,24 @@ class AdultJoinTests(TestCase):
         self.assertEqual(wrong.status_code, 403)
         self.assertFalse(OnboardingSubmission.objects.exists())
 
+    def test_a_bad_luxembourg_check_digit_is_refused(self):
+        response = self._post(social_security_number="1893120105733")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data["detail"], "ssn_invalid")
+        self.assertFalse(OnboardingSubmission.objects.exists())
+
+    def test_a_number_that_disagrees_with_the_birth_date_is_refused(self):
+        response = self._post(date_of_birth="1893-12-02")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data["detail"], "birth_mismatch")
+        self.assertFalse(OnboardingSubmission.objects.exists())
+
+    def test_a_blank_number_is_an_invalid_number(self):
+        response = self._post(social_security_number="   ")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data["detail"], "ssn_invalid")
+        self.assertFalse(OnboardingSubmission.objects.exists())
+
     def test_german_health_insurance_number_is_refused(self):
         response = self._post(
             date_of_birth="1990-01-01",
