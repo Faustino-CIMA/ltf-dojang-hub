@@ -5955,6 +5955,7 @@
     "myDataCsv": "Tableaux CSV (un zip)",
     "myDataXlsx": "Classeur Excel",
     "myDataHint": "Votre fiche, vos licences et votre historique des grades.",
+    "myDataIncludeNumber": "Inclure le numéro de sécurité sociale en entier. Ce choix est enregistré.",
     "myDataMinor": "Ce fichier contient les données de l'enfant. Le parent qui détient le compte peut les télécharger ici.",
     "myDataFailed": "Le fichier n'a pas pu être téléchargé.",
     "navOverview": "Historique",
