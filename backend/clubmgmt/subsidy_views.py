@@ -240,7 +240,16 @@ class SubsidyYouthIdView(APIView):
                 raise ValidationError({"national_id": error.messages}) from error
             record.social_security_country = "LU"
         record.social_security_number = raw
-        record.save(update_fields=["social_security_number", "social_security_country", "updated_at"])
+        from members.ssn_api import guard_ssn_write
+
+        try:
+            with guard_ssn_write():
+                record.save(update_fields=["social_security_number", "social_security_country", "updated_at"])
+        except ValidationError as exc:
+            detail = getattr(exc, "detail", None)
+            if isinstance(detail, dict) and "social_security_number" in detail:
+                raise ValidationError({"national_id": detail["social_security_number"]}) from exc
+            raise
         return Response(_screen(club, _year(request)))
 
 

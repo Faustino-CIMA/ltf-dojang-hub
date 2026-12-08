@@ -252,10 +252,18 @@ def _create_member(club, details: dict, applicant: OnboardingApplicant, email: s
     try:
         record.save()
     except Exception as exc:
+        from django.core.exceptions import ValidationError
+
+        from licenses.fields import MissingFernetKey
+        from members.ssn_countries import SsnError
         from members.ssn_identity import SsnTaken
 
         if isinstance(exc, SsnTaken):
             raise EnrolmentPdfError("ssn_taken") from exc
+        if isinstance(exc, MissingFernetKey):
+            raise
+        if isinstance(exc, (SsnError, ValidationError)):
+            raise EnrolmentPdfError("ssn_invalid") from exc
         raise
     if any(address.get(key) for key in ("street", "house_number", "postal_code", "locality")):
         MemberAddress.objects.create(

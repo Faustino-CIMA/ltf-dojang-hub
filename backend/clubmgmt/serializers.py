@@ -243,8 +243,20 @@ class MemberRecordSerializer(serializers.ModelSerializer):
                         except_member_id=getattr(member, "pk", None),
                     )
                 except SsnTaken as exc:
-                    raise serializers.ValidationError(exc.message_dict) from exc
+                    raise serializers.ValidationError({"social_security_number": ["ssn_taken"]}) from exc
         return attrs
+
+    def create(self, validated_data):
+        from members.ssn_api import guard_ssn_write
+
+        with guard_ssn_write():
+            return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        from members.ssn_api import guard_ssn_write
+
+        with guard_ssn_write():
+            return super().update(instance, validated_data)
 
 
 class FamilyMemberSerializer(serializers.ModelSerializer):

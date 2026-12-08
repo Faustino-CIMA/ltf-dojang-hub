@@ -283,6 +283,7 @@ async function executeApiRequest<T>(path: string, options: RequestOptions = {}):
         normalizedMessage = `Request failed (${response.status}). Please try again.`;
       }
     }
+    let parsedBody: unknown;
     if (contentType?.includes("application/json") && message) {
       try {
         const parsed = JSON.parse(message) as {
@@ -291,6 +292,7 @@ async function executeApiRequest<T>(path: string, options: RequestOptions = {}):
           message?: string;
           error?: string;
         };
+        parsedBody = parsed;
         const fieldMessage = collectJsonMessage(parsed);
         if (fieldMessage) {
           normalizedMessage = fieldMessage;
@@ -321,13 +323,35 @@ async function executeApiRequest<T>(path: string, options: RequestOptions = {}):
     if (presented.code) {
       throw new AuthApiError(presented.code, presented.text, presented.tone);
     }
-    throw new Error(presented.text);
+    const failure = new Error(presented.text);
+    if (parsedBody && typeof parsedBody === "object") {
+      Object.assign(failure, { body: parsedBody });
+    }
+    throw failure;
   }
 
   if (response.status === 204) {
     return null as T;
   }
   return (await response.json()) as T;
+}
+
+export function apiErrorField(error: unknown, field: string): string {
+  if (!error || typeof error !== "object" || !("body" in error)) {
+    return "";
+  }
+  const body = (error as { body?: unknown }).body;
+  if (!body || typeof body !== "object") {
+    return "";
+  }
+  const value = (body as Record<string, unknown>)[field];
+  if (typeof value === "string") {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => (typeof item === "string" ? item : "")).filter(Boolean).join(" ");
+  }
+  return "";
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {

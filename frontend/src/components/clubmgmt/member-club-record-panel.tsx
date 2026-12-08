@@ -23,6 +23,8 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDisplayDate } from "@/lib/date-display";
 import { formatFullName } from "@/lib/person-name";
 import { sanitizeStoredNumber } from "@/lib/card-read";
+import { apiErrorField } from "@/lib/api";
+import { ssnFieldLabel } from "@/lib/ssn-field-error";
 import {
   convertPersonToMember,
   findContactMemberMatches,
@@ -225,6 +227,7 @@ export function MemberClubRecordPanel({
   const router = useRouter();
   const [record, setRecord] = useState<MemberRecord | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [ssnError, setSsnError] = useState("");
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [checkups, setCheckups] = useState<Array<{ id: number; checked_on: string; notes: string }>>([]);
   const [contacts, setContacts] = useState<MemberContactRow[]>([]);
@@ -359,14 +362,16 @@ export function MemberClubRecordPanel({
 
   const saveIdentity = async () => {
     setErrorMessage(null);
+    setSsnError("");
     try {
       await persist(record);
     } catch (error) {
-      setErrorMessage(
-        error instanceof Error && error.message === "ssn_taken"
-          ? t("ssnTaken")
-          : invoiceAddressSaveMessage(error, t("oneInvoiceAddress"), t("saveError")),
-      );
+      const field = apiErrorField(error, "social_security_number");
+      if (field) {
+        setSsnError(ssnFieldLabel(field, t));
+        return;
+      }
+      setErrorMessage(invoiceAddressSaveMessage(error, t("oneInvoiceAddress"), t("saveError")));
     }
   };
 
@@ -959,12 +964,14 @@ export function MemberClubRecordPanel({
             memberId={memberId}
             maxLength={(record.social_security_country || "LU") === "FR" ? 15 : (record.social_security_country || "LU") === "DE" ? 12 : (record.social_security_country || "LU") === "BE" ? 11 : 13}
             value={record.social_security_number}
-            onChange={(next) =>
+            error={ssnError}
+            onChange={(next) => {
+              setSsnError("");
               setRecord({
                 ...record,
                 social_security_number: sanitizeStoredNumber(record.social_security_country || "LU", next),
-              })
-            }
+              });
+            }}
           />
           <div className="space-y-2">
             <div className="flex min-h-[var(--control-height)] items-center">

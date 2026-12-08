@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** An invalid social security number on a member save is a field error. The member is not changed. A duplicate number is still refused.
 - **Members:** A member's social security number is encrypted at rest. `encrypt_member_ssn` rewrites existing rows and import undo snapshots. The number is not printed. Uniqueness stays on the check value.
 - **Members:** A member's social security number keeps a check value, `ssn_key`, so one number can belong to only one person. The number itself stays stored as it is today. Saving a member, approving a child application, or importing a row sets that check value.
 - **Documentation:** Spec for encrypting a member's social security number at rest (`docs/specs/ssn-encryption.md`). No code change.
