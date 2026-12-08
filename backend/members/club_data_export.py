@@ -729,6 +729,10 @@ _RELATIONS = {
         "partner": "Partner",
         "spouse": "Spouse",
         "other": "Other",
+        "grandparent": "Grandparent",
+        "aunt_uncle": "Aunt or uncle",
+        "sibling": "Brother or sister",
+        "family_friend": "Neighbour or friend of the family",
     },
     "fr": {
         "father": "Père",
@@ -743,6 +747,10 @@ _RELATIONS = {
         "partner": "Partenaire",
         "spouse": "Conjoint",
         "other": "Autre",
+        "grandparent": "Grand-parent",
+        "aunt_uncle": "Tante ou oncle",
+        "sibling": "Frère ou sœur",
+        "family_friend": "Voisin ou ami de la famille",
     },
     "de": {
         "father": "Vater",
@@ -757,6 +765,10 @@ _RELATIONS = {
         "partner": "Partner",
         "spouse": "Ehepartner",
         "other": "Andere",
+        "grandparent": "Grosselternteil",
+        "aunt_uncle": "Tante oder Onkel",
+        "sibling": "Bruder oder Schwester",
+        "family_friend": "Nachbar oder Freund der Familie",
     },
     "lb": {
         "father": "Papp",
@@ -771,6 +783,10 @@ _RELATIONS = {
         "partner": "Partner",
         "spouse": "Bestuet",
         "other": "Aner",
+        "grandparent": "Grousselteren",
+        "aunt_uncle": "Tatta oder Monni",
+        "sibling": "Brudder oder Schwëster",
+        "family_friend": "Noper oder Frënd vun der Famill",
     },
 }
 

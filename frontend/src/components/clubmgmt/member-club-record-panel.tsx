@@ -66,7 +66,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const RELATIONS = ["father", "mother", "grandfather", "grandmother", "uncle", "aunt", "brother", "sister", "guardian", "partner", "spouse", "other"] as const;
+const RELATIONS = ["father", "mother", "grandfather", "grandmother", "uncle", "aunt", "brother", "sister", "guardian", "partner", "spouse", "other", "grandparent", "aunt_uncle", "sibling", "family_friend"] as const;
 const PARENT_RELATIONS = new Set(["father", "mother", "guardian", "grandfather", "grandmother"]);
 const NONE_VALUE = "none";
 

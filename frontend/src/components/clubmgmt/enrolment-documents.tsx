@@ -6,7 +6,9 @@ import { useTranslations } from "next-intl";
 
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { LoadingCard } from "@/components/ui/loading-card";
+import { PopoverSelect } from "@/components/ui/popover-select";
 import { Modal } from "@/components/ui/modal";
 import { SidePanel } from "@/components/ui/side-panel";
 import { PageNotice } from "@/components/ui/list-page-chrome";
@@ -35,6 +37,8 @@ const KNOWN_ERRORS = new Set([
   "fee_required",
   "ssn_taken",
   "family_invalid",
+  "family_name_required",
+  "family_name_invalid",
 ]);
 
 export function enrolmentErrorKey(code: string): string {
@@ -59,6 +63,10 @@ export function enrolmentErrorKey(code: string): string {
       return "documentsErrorSsn";
     case "family_invalid":
       return "documentsErrorFamily";
+    case "family_name_required":
+      return "documentsFamilyRequired";
+    case "family_name_invalid":
+      return "documentsFamilyTooLong";
     default:
       return "documentsErrorGeneric";
   }
@@ -69,8 +77,19 @@ function errorCodeOf(error: unknown, fallback: string) {
   return KNOWN_ERRORS.has(code) ? code : fallback;
 }
 
-function personName(row: EnrolmentPersonRow) {
+function personName(row: { last_name: string; first_name: string }) {
   return formatFullName({ last_name: row.last_name, first_name: row.first_name });
+}
+
+function isChildApplication(row: EnrolmentPersonRow) {
+  return row.kind === "child";
+}
+
+function newMemberNames(row: EnrolmentPersonRow): string[] {
+  if (!isChildApplication(row)) return [personName(row)];
+  const names = (row.children ?? []).map((child) => personName(child)).filter(Boolean);
+  if (row.also_joining) names.push(personName(row));
+  return names;
 }
 
 export function EnrolmentDocuments({ clubId }: { clubId: number }) {
@@ -83,6 +102,8 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
   const [undoRow, setUndoRow] = useState<EnrolmentDocumentRow | null>(null);
   const [review, setReview] = useState<EnrolmentPersonRow | null>(null);
   const [feeId, setFeeId] = useState("");
+  const [familyMode, setFamilyMode] = useState<"new" | "existing">("new");
+  const [familyName, setFamilyName] = useState("");
   const [familyId, setFamilyId] = useState("");
   const [panelError, setPanelError] = useState("");
 
@@ -119,13 +140,13 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
     };
   }, [clubId]);
 
-  const run = async (action: () => Promise<unknown>, done: string) => {
+  const run = async (action: () => Promise<unknown>, done: string | ((result: unknown) => string)) => {
     setBusy(true);
     setErrorCode("");
     setNotice("");
     try {
-      await action();
-      setNotice(done);
+      const result = await action();
+      setNotice(typeof done === "function" ? done(result) : done);
       await load();
     } catch (caught) {
       setErrorCode(errorCodeOf(caught, "action"));
@@ -164,7 +185,7 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
               <thead className="border-b border-border text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th className="px-[var(--control-padding-x)] py-1 font-medium" scope="col">
-                    {t("documentsMember")}
+                    {t("documentsApplicants")}
                   </th>
                   <th className="px-[var(--control-padding-x)] py-1 font-medium" scope="col">
                     {t("documentsEnrolled")}
@@ -177,7 +198,19 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
               <tbody>
                 {pending.map((row) => (
                   <tr key={row.id} className="h-[var(--table-row-height)] border-b border-border">
-                    <td className="px-[var(--control-padding-x)] py-1">{personName(row)}</td>
+                    <td className="px-[var(--control-padding-x)] py-1">
+                      <div className="space-y-0.5">
+                        {newMemberNames(row).map((name, index) => (
+                          <p key={`${row.id}-${index}`}>{name}</p>
+                        ))}
+                        {isChildApplication(row) ? (
+                          <p className="text-muted">
+                            {t("documentsGuardian")}: {personName(row)}
+                            {row.also_joining ? ` (${t("documentsAlsoJoining")})` : ""}
+                          </p>
+                        ) : null}
+                      </div>
+                    </td>
                     <td className="px-[var(--control-padding-x)] py-1">{formatDisplayDate(row.enrolled)}</td>
                     <td className="px-[var(--control-padding-x)] py-1 text-right">
                       <Button
@@ -188,7 +221,9 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
                         onClick={() => {
                           if (row.kind === "child") {
                             setFeeId("");
-                            setFamilyId("");
+                            setFamilyMode("new");
+                            setFamilyName(row.proposed_family_name || row.last_name || "");
+                            setFamilyId(row.suggested_family_id ? String(row.suggested_family_id) : "");
                             setPanelError("");
                             setReview(row);
                             return;
@@ -304,15 +339,34 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
                 setPanelError(t("documentsFeeRequired"));
                 return;
               }
+              const name = familyName.trim();
+              if (familyMode === "new" && !name) {
+                setPanelError(t("documentsFamilyRequired"));
+                return;
+              }
+              if (familyMode === "new" && name.length > 150) {
+                setPanelError(t("documentsFamilyTooLong"));
+                return;
+              }
+              if (familyMode === "existing" && !familyId) {
+                setPanelError(t("documentsErrorFamily"));
+                return;
+              }
               const current = review;
+              const body =
+                familyMode === "existing"
+                  ? { fee_id: Number(feeId), family_id: Number(familyId) }
+                  : { fee_id: Number(feeId), family_name: name };
               setReview(null);
               void run(
-                () =>
-                  approveEnrolment(clubId, current.id, {
-                    fee_id: Number(feeId),
-                    ...(familyId ? { family_id: Number(familyId) } : {}),
-                  }),
-                t("documentsApprovedDone"),
+                () => approveEnrolment(clubId, current.id, body),
+                (result) => {
+                  const saved = result as { family_name?: string; family_created?: boolean };
+                  if (!saved.family_name) return t("documentsApprovedDone");
+                  return t(saved.family_created ? "documentsApprovedFamily" : "documentsApprovedFamilyUsed", {
+                    name: saved.family_name,
+                  });
+                },
               );
             }}
           >
@@ -324,35 +378,82 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
         {review ? (
           <div className="space-y-3 text-sm text-foreground">
             {panelError ? <PageNotice tone="danger">{panelError}</PageNotice> : null}
+            <div className="space-y-1">
+              <p className="font-medium">{t("documentsApplicants")}</p>
+              {(review.children ?? []).map((child) => (
+                <p key={`${child.last_name}-${child.first_name}-${child.date_of_birth}`}>
+                  {formatFullName(child)}
+                  {child.date_of_birth ? `, ${formatDisplayDate(child.date_of_birth)}` : ""}
+                  {child.social_security_number ? `, ${child.social_security_number}` : ""}
+                </p>
+              ))}
+              {review.also_joining ? (
+                <p>
+                  {personName(review)} ({t("documentsAlsoJoining")})
+                </p>
+              ) : null}
+            </div>
             <p>
               <span className="text-muted">{t("documentsGuardian")}: </span>
               {personName(review)}
-              {review.also_joining ? ` (${t("documentsAlsoJoining")})` : ""}
             </p>
-            {(review.children ?? []).map((child) => (
-              <p key={`${child.last_name}-${child.first_name}-${child.date_of_birth}`}>
-                {formatFullName(child)}
-                {child.date_of_birth ? `, ${formatDisplayDate(child.date_of_birth)}` : ""}
-                {child.social_security_number ? `, ${child.social_security_number}` : ""}
-              </p>
-            ))}
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium">{t("documentsNewFamily")}</legend>
+              {review.suggested_family_id ? (
+                <p className="text-muted">
+                  {t("documentsFamilySuggested", {
+                    name: (review.families ?? []).find((family) => family.id === review.suggested_family_id)?.name || "",
+                  })}
+                </p>
+              ) : null}
               <label className="flex items-center gap-2">
-                <input type="radio" name="child-family" checked={familyId === ""} onChange={() => setFamilyId("")} />
+                <input type="radio" name="child-family" checked={familyMode === "new"} onChange={() => setFamilyMode("new")} />
                 <span>{t("documentsNewFamily")}</span>
               </label>
-              {(review.families ?? []).map((family) => (
-                <label key={family.id} className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="child-family"
-                    checked={familyId === String(family.id)}
-                    onChange={() => setFamilyId(String(family.id))}
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="child-family"
+                  checked={familyMode === "existing"}
+                  onChange={() => setFamilyMode("existing")}
+                />
+                <span>{t("documentsFamilyExisting")}</span>
+              </label>
+              {familyMode === "new" ? (
+                <div className="space-y-1">
+                  <label className="block space-y-1" htmlFor="child-family-name">
+                    <span className="text-sm font-medium">{t("documentsFamilyName")}</span>
+                    <Input
+                      id="child-family-name"
+                      value={familyName}
+                      maxLength={150}
+                      onChange={(event) => setFamilyName(event.target.value)}
+                    />
+                  </label>
+                  <p className="text-muted">{t("documentsFamilyWillCreate", { name: familyName.trim() })}</p>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  <PopoverSelect
+                    className="w-full"
+                    searchable
+                    ariaLabel={t("documentsFamilyChoose")}
+                    searchPlaceholder={t("documentsFamilySearch")}
+                    emptyMessage={t("documentsFamilyNone")}
+                    placeholder={t("documentsFamilyChoose")}
+                    value={familyId}
+                    onValueChange={setFamilyId}
+                    options={(review.families ?? []).map((family) => ({ value: String(family.id), label: family.name }))}
                   />
-                  <span>{family.name}</span>
-                </label>
-              ))}
+                  <p className="text-muted">
+                    {familyId
+                      ? t("documentsFamilyWillUse", {
+                          name: (review.families ?? []).find((family) => String(family.id) === familyId)?.name || "",
+                        })
+                      : t("documentsFamilyChoose")}
+                  </p>
+                </div>
+              )}
             </fieldset>
             <label className="block space-y-1" htmlFor="child-fee">
               <span className="text-sm font-medium">{t("documentsFee")}</span>

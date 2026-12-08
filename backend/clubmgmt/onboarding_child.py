@@ -46,8 +46,6 @@ def submit_child(request, token: str) -> OnboardingSubmission:
     _unique_numbers(numbers)
     address = _address(data.get("address"))
     contacts = _contacts(data.get("emergency"))
-    if not _flag(data.get("rules_accepted")):
-        raise JoinCodeError("rules_required", 400)
     typed = " ".join(str(data.get("signer_name") or "").split())
     if not typed:
         raise JoinCodeError("signer_required", 400)
@@ -102,7 +100,6 @@ def submit_child(request, token: str) -> OnboardingSubmission:
         "address": address,
         "emergency_contacts": contacts,
         "email": proof.email,
-        "rules_accepted": True,
     }
     if joining is not None:
         application["guardian"].update(
@@ -117,7 +114,6 @@ def submit_child(request, token: str) -> OnboardingSubmission:
         "email": proof.email,
         "signed_at": timezone.now().isoformat(),
         "signer_name": f"{guardian['last_name']} {guardian['first_name']}",
-        "rules_accepted": True,
     }
     with transaction.atomic():
         row = OnboardingSubmission(
