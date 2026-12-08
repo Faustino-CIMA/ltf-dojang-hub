@@ -131,4 +131,45 @@ describe("EnrolmentDocuments", () => {
     fireEvent.click(await screen.findByRole("button", { name: "documentsApprove" }));
     expect(await screen.findByText("documentsErrorFernet")).toBeInTheDocument();
   });
+
+  it("opens a child family in the side panel and sends the chosen fee", async () => {
+    listEnrolmentDocuments.mockResolvedValue({
+      can_approve: true,
+      pending: [
+        {
+          id: 11,
+          kind: "child",
+          last_name: "Keller",
+          first_name: "Lea",
+          enrolled: "2026-12-07",
+          also_joining: true,
+          children: [
+            {
+              last_name: "Keller",
+              first_name: "Ada",
+              date_of_birth: "2015-06-01",
+              social_security_number: "•••••••••••••",
+            },
+          ],
+          families: [{ id: 3, name: "KELLER" }],
+          fees: [{ id: 9, name: "Youth", amount: "120.00" }],
+        },
+      ],
+      enrolments: [],
+    });
+    approveEnrolment.mockResolvedValue({ id: 11, status: "approved" });
+    render(<EnrolmentDocuments clubId={4} />);
+    fireEvent.click(await screen.findByRole("button", { name: "documentsApprove" }));
+    expect(await screen.findByRole("heading", { name: "documentsChildTitle" })).toBeInTheDocument();
+    expect(screen.getByText(/KELLER Ada/)).toBeInTheDocument();
+    expect(screen.getByText(/01\.06\.2015/)).toBeInTheDocument();
+    expect(screen.getByText(/•••••••••••••/)).toBeInTheDocument();
+    expect(approveEnrolment).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole("button", { name: "documentsApprove" })[1]);
+    expect(screen.getByText("documentsFeeRequired")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("documentsFee"), { target: { value: "9" } });
+    fireEvent.click(screen.getByRole("radio", { name: "KELLER" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "documentsApprove" })[1]);
+    await waitFor(() => expect(approveEnrolment).toHaveBeenCalledWith(4, 11, { fee_id: 9, family_id: 3 }));
+  });
 });

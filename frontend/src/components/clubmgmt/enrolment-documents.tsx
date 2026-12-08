@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/club-admin/empty-state";
 import { Button } from "@/components/ui/button";
 import { LoadingCard } from "@/components/ui/loading-card";
 import { Modal } from "@/components/ui/modal";
+import { SidePanel } from "@/components/ui/side-panel";
 import { PageNotice } from "@/components/ui/list-page-chrome";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
@@ -31,6 +32,9 @@ const KNOWN_ERRORS = new Set([
   "not_approved",
   "not_allowed",
   "not_found",
+  "fee_required",
+  "ssn_taken",
+  "family_invalid",
 ]);
 
 export function enrolmentErrorKey(code: string): string {
@@ -49,6 +53,12 @@ export function enrolmentErrorKey(code: string): string {
       return "documentsErrorNotAllowed";
     case "not_found":
       return "documentsErrorNotFound";
+    case "fee_required":
+      return "documentsErrorFee";
+    case "ssn_taken":
+      return "documentsErrorSsn";
+    case "family_invalid":
+      return "documentsErrorFamily";
     default:
       return "documentsErrorGeneric";
   }
@@ -71,6 +81,10 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
   const [errorCode, setErrorCode] = useState("");
   const [notice, setNotice] = useState("");
   const [undoRow, setUndoRow] = useState<EnrolmentDocumentRow | null>(null);
+  const [review, setReview] = useState<EnrolmentPersonRow | null>(null);
+  const [feeId, setFeeId] = useState("");
+  const [familyId, setFamilyId] = useState("");
+  const [panelError, setPanelError] = useState("");
 
   const load = async () => {
     try {
@@ -171,7 +185,16 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
                         size="sm"
                         write
                         disabled={busy}
-                        onClick={() => void run(() => approveEnrolment(clubId, row.id), t("documentsApprovedDone"))}
+                        onClick={() => {
+                          if (row.kind === "child") {
+                            setFeeId("");
+                            setFamilyId("");
+                            setPanelError("");
+                            setReview(row);
+                            return;
+                          }
+                          void run(() => approveEnrolment(clubId, row.id), t("documentsApprovedDone"));
+                        }}
                       >
                         <Check aria-hidden />
                         {t("documentsApprove")}
@@ -258,6 +281,92 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
           ) : null}
         </div>
       </section>
+      <SidePanel
+        open={review !== null}
+        wide
+        title={t("documentsChildTitle")}
+        closeLabel={t("documentsCancel")}
+        onClose={() => setReview(null)}
+        footer={
+          <Button
+            type="button"
+            write
+            disabled={busy || review === null}
+            onClick={() => {
+              if (!review) return;
+              if (!feeId) {
+                setPanelError(t("documentsFeeRequired"));
+                return;
+              }
+              const current = review;
+              setReview(null);
+              void run(
+                () =>
+                  approveEnrolment(clubId, current.id, {
+                    fee_id: Number(feeId),
+                    ...(familyId ? { family_id: Number(familyId) } : {}),
+                  }),
+                t("documentsApprovedDone"),
+              );
+            }}
+          >
+            <Check aria-hidden />
+            {t("documentsApprove")}
+          </Button>
+        }
+      >
+        {review ? (
+          <div className="space-y-3 text-sm text-foreground">
+            {panelError ? <PageNotice tone="danger">{panelError}</PageNotice> : null}
+            <p>
+              <span className="text-muted">{t("documentsGuardian")}: </span>
+              {personName(review)}
+              {review.also_joining ? ` (${t("documentsAlsoJoining")})` : ""}
+            </p>
+            {(review.children ?? []).map((child) => (
+              <p key={`${child.last_name}-${child.first_name}-${child.date_of_birth}`}>
+                {formatFullName(child)}
+                {child.date_of_birth ? `, ${formatDisplayDate(child.date_of_birth)}` : ""}
+                {child.social_security_number ? `, ${child.social_security_number}` : ""}
+              </p>
+            ))}
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">{t("documentsNewFamily")}</legend>
+              <label className="flex items-center gap-2">
+                <input type="radio" name="child-family" checked={familyId === ""} onChange={() => setFamilyId("")} />
+                <span>{t("documentsNewFamily")}</span>
+              </label>
+              {(review.families ?? []).map((family) => (
+                <label key={family.id} className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="child-family"
+                    checked={familyId === String(family.id)}
+                    onChange={() => setFamilyId(String(family.id))}
+                  />
+                  <span>{family.name}</span>
+                </label>
+              ))}
+            </fieldset>
+            <label className="block space-y-1" htmlFor="child-fee">
+              <span className="text-sm font-medium">{t("documentsFee")}</span>
+              <select
+                id="child-fee"
+                className="h-[var(--control-height)] w-full rounded-[var(--radius-form)] border border-border bg-[var(--field-background)] px-3 text-sm text-[var(--field-foreground)]"
+                value={feeId}
+                onChange={(event) => setFeeId(event.target.value)}
+              >
+                <option value="">{t("documentsFee")}</option>
+                {(review.fees ?? []).map((fee) => (
+                  <option key={fee.id} value={fee.id}>
+                    {fee.name} {fee.amount}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        ) : null}
+      </SidePanel>
       <Modal
         title={t("documentsUndoTitle")}
         description={t("documentsUndoBody")}

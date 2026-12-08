@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from PIL import Image
 from rest_framework.test import APIClient
@@ -16,8 +16,11 @@ from clubs.models import Club
 from members.models import Member
 from members.ssn_countries import luxembourg_check_digits
 
+from licenses.fields import MissingFernetKey
+
 from .enrolment_pdf import EnrolmentPdfError, approve_adult_enrolment
-from .models import Family, Person
+from .models import Family, FamilyMember, MemberContact, MemberRecord, MembershipFee, Person
+from .onboarding_approve import approve_child_enrolment
 from .onboarding_models import (
     ClubOnboardingSettings,
     ClubRulesVersion,
@@ -243,3 +246,86 @@ class ChildJoinTests(TestCase):
         )
         self.assertEqual(adult.status_code, 400)
         self.assertEqual(adult.data["detail"], "age_child")
+
+    def _fee(self):
+        return MembershipFee.objects.create(club=self.club, name="Youth", amount="120.00", year=2026, is_active=True)
+
+    def test_approval_creates_two_children_and_a_guardian_member(self):
+        second = _child_ssn("002")
+        response = self._post(
+            also_joining="true",
+            guardian_date_of_birth="1893-12-01",
+            guardian_sex="F",
+            guardian_nationality="LU",
+            guardian_ssn_country="LU",
+            guardian_social_security_number=GUARDIAN_SSN,
+            guardian_health_none="true",
+            guardian_health_codes="[]",
+            guardian_health_consent="true",
+            guardian_publication=json.dumps({"publish_print": True}),
+            children=json.dumps(
+                [
+                    self._child(),
+                    self._child(first_name="Bea", social_security_number=second, publication={"publish_webpage": True}),
+                ]
+            ),
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        row = OnboardingSubmission.objects.get(pk=response.data["id"])
+        fee = self._fee()
+        approved = approve_child_enrolment(row, fee_id=fee.id)
+        self.assertEqual(approved.status, OnboardingSubmission.Status.APPROVED)
+        self.assertFalse(approved.pdf_file)
+        ada = Member.objects.get(first_name="Ada")
+        bea = Member.objects.get(first_name="Bea")
+        guardian = Member.objects.get(first_name="Lea")
+        self.assertEqual(ada.belt_rank, "10th Kup")
+        self.assertEqual(bea.belt_rank, "10th Kup")
+        self.assertEqual(guardian.belt_rank, "10th Kup")
+        self.assertEqual(ada.club_record.social_security_number, self.child_number)
+        self.assertTrue(bea.club_record.publish_webpage)
+        self.assertTrue(guardian.club_record.publish_print)
+        self.assertEqual(ada.club_record.medical_notes, "")
+        self.assertIn("none", ada.health_note.health_answers)
+        family = Family.objects.get(club=self.club)
+        self.assertEqual(
+            set(FamilyMember.objects.filter(family=family).values_list("member_id", flat=True)),
+            {ada.id, bea.id, guardian.id},
+        )
+        self.assertEqual(family.invoice_member_id, guardian.id)
+        self.assertIsNone(family.bill_to_person_id)
+        self.assertTrue(MemberContact.objects.filter(member=ada, person__converted_member=guardian, relation="mother").exists())
+        self.assertTrue(MemberContact.objects.filter(member=ada, is_emergency=True, is_primary=True).exists())
+        self.assertEqual(self.club.orders.count(), 1)
+        applicant = row.applicants.get(role="child", position=0)
+        self.assertNotIn(self.child_number, self._raw_applicant(applicant.pk))
+
+    def test_a_guardian_who_does_not_join_is_billed_as_a_person(self):
+        response = self._post()
+        self.assertEqual(response.status_code, 201, response.data)
+        row = OnboardingSubmission.objects.get(pk=response.data["id"])
+        approve_child_enrolment(row, fee_id=self._fee().id)
+        self.assertFalse(Member.objects.filter(first_name="Lea").exists())
+        person = Person.objects.get(first_name="Lea", last_name="KELLER")
+        family = Family.objects.get()
+        self.assertEqual(family.bill_to_person_id, person.id)
+        self.assertEqual(family.memberships.count(), 1)
+        self.assertEqual(family.club.orders.count(), 1)
+
+    def test_a_duplicate_number_and_a_missing_key_refuse_approval(self):
+        response = self._post()
+        row = OnboardingSubmission.objects.get(pk=response.data["id"])
+        other = Member.objects.create(club=self.club, first_name="Cal", last_name="Taken", sex=Member.Sex.MALE, date_of_birth=date(2015, 6, 1))
+        MemberRecord.objects.create(member=other, social_security_number=self.child_number, social_security_country="LU")
+        with self.assertRaises(EnrolmentPdfError) as caught:
+            approve_child_enrolment(row, fee_id=self._fee().id)
+        self.assertEqual(caught.exception.code, "ssn_taken")
+        self.assertEqual(Member.objects.filter(first_name="Ada").count(), 0)
+        self.assertEqual(row.status, OnboardingSubmission.Status.PENDING)
+        JoinEmailProof.objects.filter(club=self.club).update(used_at=None)
+        fresh = self._post(children=json.dumps([self._child(social_security_number=_child_ssn("009"), first_name="Noa")]))
+        stored = OnboardingSubmission.objects.get(pk=fresh.data["id"])
+        with override_settings(FERNET_KEYS=[]):
+            with self.assertRaises(MissingFernetKey):
+                approve_child_enrolment(stored, fee_id=self._fee().id)
+        self.assertFalse(Member.objects.filter(first_name="Noa").exists())

@@ -20,6 +20,10 @@ def purge_expired_onboarding_submissions(now=None) -> int:
     )
     for row in rows:
         row.delete_files()
+        for applicant in row.applicants.all():
+            OnboardingApplicant = applicant.__class__
+            if applicant.medico_file:
+                OnboardingApplicant._delete_named(applicant.medico_file)
         row.delete()
     purge_expired_signature_handoffs(moment)
     return len(rows)

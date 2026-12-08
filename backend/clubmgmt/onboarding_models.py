@@ -214,6 +214,17 @@ class OnboardingSubmission(models.Model):
         self.medical_summary = ""
         self.audit_payload = ""
         self.ssn_country = ""
+        self.ssn_key = ""
+        for applicant in self.applicants.all():
+            if applicant.medico_file:
+                OnboardingApplicant._delete_named(applicant.medico_file)
+                applicant.medico_file = ""
+            applicant.social_security_number = ""
+            applicant.health_answers = ""
+            applicant.medical_summary = ""
+            applicant.ssn_country = ""
+            applicant.ssn_key = ""
+            applicant.save()
         self.status = self.Status.REJECTED
         self.decision_reason = str(reason or "")[:255]
         self.decided_at = timezone.now()
