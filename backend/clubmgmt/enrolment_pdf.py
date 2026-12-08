@@ -119,6 +119,10 @@ def list_enrolment_documents(user, club: Club) -> dict:
             enrolments.append({**item, "approved": _lux_day(row.decided_at), "status": row.status})
         elif can_approve and row.status == OnboardingSubmission.Status.PENDING and _is_adult(row):
             pending.append(item)
+        elif can_approve and row.status == OnboardingSubmission.Status.PENDING and _is_child(row):
+            from .onboarding_approve import child_pending_row
+
+            pending.append(child_pending_row(row))
     return {"can_approve": can_approve, "pending": pending, "enrolments": enrolments}
 
 
@@ -181,6 +185,11 @@ def enrolment_pdf_html(submission: OnboardingSubmission) -> str:
             "signed_at": format_display_datetime(_signed_at(audit)),
         },
     )
+
+
+def _is_child(submission: OnboardingSubmission) -> bool:
+    application = submission.application if isinstance(submission.application, dict) else {}
+    return application.get("kind") == "child"
 
 
 def _is_adult(submission: OnboardingSubmission) -> bool:

@@ -8,6 +8,7 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from licenses.fields import EncryptedTextField
 from members.age import is_underage_member, member_is_adult as _member_is_adult
 
 
@@ -301,6 +302,27 @@ class MemberContact(models.Model):
                 name="clubmgmt_one_primary_contact",
             ),
         ]
+
+
+class MemberHealthNote(models.Model):
+    """Encrypted health answers for one member. Not the plain medical notes."""
+
+    member = models.OneToOneField(
+        "members.Member",
+        on_delete=models.CASCADE,
+        related_name="health_note",
+    )
+    health_answers = EncryptedTextField(blank=True)
+    medical_summary = EncryptedTextField(blank=True)
+
+    def save(self, *args, **kwargs):
+        from licenses.fields import _get_fernets
+
+        if not _get_fernets():
+            from licenses.fields import MissingFernetKey
+
+            raise MissingFernetKey()
+        super().save(*args, **kwargs)
 
 
 class MedicalCheckup(models.Model):

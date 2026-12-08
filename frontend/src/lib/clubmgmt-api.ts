@@ -1295,11 +1295,23 @@ export type ClubOnboardingSettings = {
   join_url: string;
 };
 
+export type EnrolmentChildRow = {
+  last_name: string;
+  first_name: string;
+  date_of_birth: string;
+  social_security_number: string;
+};
+
 export type EnrolmentPersonRow = {
   id: number;
   last_name: string;
   first_name: string;
   enrolled: string;
+  kind?: "child";
+  also_joining?: boolean;
+  children?: EnrolmentChildRow[];
+  families?: { id: number; name: string }[];
+  fees?: { id: number; name: string; amount: string }[];
 };
 
 export type EnrolmentDocumentRow = EnrolmentPersonRow & {
@@ -1317,10 +1329,14 @@ export function listEnrolmentDocuments(clubId: number) {
   return apiRequest<EnrolmentDocumentList>(`/api/club-management/onboarding/submissions/?club=${clubId}`);
 }
 
-export function approveEnrolment(clubId: number, submissionId: number) {
+export function approveEnrolment(
+  clubId: number,
+  submissionId: number,
+  body?: { fee_id: number; family_id?: number },
+) {
   return apiRequest<{ id: number; status: string; pdf_sha256: string }>(
     `/api/club-management/onboarding/submissions/${submissionId}/approve/?club=${clubId}`,
-    { method: "POST" },
+    { method: "POST", ...(body ? { body: JSON.stringify(body) } : {}) },
   );
 }
 

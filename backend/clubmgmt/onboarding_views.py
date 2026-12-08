@@ -502,7 +502,17 @@ class EnrolmentApproveView(APIView):
             row = _enrolment_submission(request, submission_id)
             if not can_approve_enrolment(request.user, row.club_id):
                 raise PermissionDenied(detail="not_allowed")
-            saved = approve_adult_enrolment(row)
+            if (row.application or {}).get("kind") == "child":
+                from .onboarding_approve import approve_child_enrolment
+
+                saved = approve_child_enrolment(
+                    row,
+                    fee_id=request.data.get("fee_id"),
+                    family_id=request.data.get("family_id") or None,
+                    actor=request.user,
+                )
+            else:
+                saved = approve_adult_enrolment(row)
         except MissingFernetKey:
             return Response({"detail": "fernet_missing"}, status=503)
         except EnrolmentPdfError as exc:

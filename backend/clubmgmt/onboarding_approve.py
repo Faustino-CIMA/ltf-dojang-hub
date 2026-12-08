@@ -1,0 +1,309 @@
+"""Approve a child join application. No PDF in this step."""
+
+from __future__ import annotations
+
+from datetime import date
+
+from django.db import transaction
+from django.utils import timezone
+
+from members.models import Member
+from members.ssn_identity import member_ssn_taken
+from members.ssn_mask import MASKED_SOCIAL_SECURITY_NUMBER
+
+from .billing import create_membership_invoice, describe_bill_to
+from .enrolment_pdf import EnrolmentPdfError
+from .guardians import ordered_memberships
+from .models import (
+    Family,
+    FamilyMember,
+    MemberAddress,
+    MemberContact,
+    MemberHealthNote,
+    MemberPhone,
+    MemberRecord,
+    MembershipFee,
+    MembershipFeePrice,
+    Person,
+    PersonEmail,
+    PersonPhone,
+)
+from .onboarding_models import OnboardingApplicant, OnboardingSubmission
+
+_TICKS = (
+    "publish_facebook",
+    "publish_instagram",
+    "publish_x",
+    "publish_tiktok",
+    "publish_webpage",
+    "publish_print",
+)
+
+
+def is_child_submission(submission: OnboardingSubmission) -> bool:
+    application = submission.application if isinstance(submission.application, dict) else {}
+    return application.get("kind") == "child"
+
+
+def child_pending_row(submission: OnboardingSubmission) -> dict:
+    application = submission.application if isinstance(submission.application, dict) else {}
+    guardian = application.get("guardian") if isinstance(application.get("guardian"), dict) else {}
+    children = application.get("children") if isinstance(application.get("children"), list) else []
+    email = str(application.get("email") or guardian.get("email") or "").strip()
+    filed = submission.filed_at
+    enrolled = timezone.localtime(filed).date().isoformat() if filed else ""
+    return {
+        "id": submission.id,
+        "kind": "child",
+        "last_name": str(guardian.get("last_name") or "").strip(),
+        "first_name": str(guardian.get("first_name") or "").strip(),
+        "enrolled": enrolled,
+        "also_joining": bool(guardian.get("also_joining")),
+        "children": [
+            {
+                "last_name": str(child.get("last_name") or "").strip(),
+                "first_name": str(child.get("first_name") or "").strip(),
+                "date_of_birth": str(child.get("date_of_birth") or "")[:10],
+                "social_security_number": MASKED_SOCIAL_SECURITY_NUMBER,
+            }
+            for child in children
+            if isinstance(child, dict)
+        ],
+        "families": [
+            {"id": family.id, "name": family.name}
+            for family in _families_for_email(submission.club, email)
+        ],
+        "fees": [
+            {"id": fee.id, "name": fee.name, "amount": f"{fee.amount:.2f}"}
+            for fee in MembershipFee.objects.filter(club=submission.club, is_active=True).order_by("name")
+        ],
+    }
+
+
+def approve_child_enrolment(submission: OnboardingSubmission, *, fee_id, family_id=None, actor=None) -> OnboardingSubmission:
+    from licenses.fields import MissingFernetKey, _get_fernets
+
+    if not _get_fernets():
+        raise MissingFernetKey()
+    if submission.status != OnboardingSubmission.Status.PENDING:
+        raise EnrolmentPdfError("not_pending")
+    if not is_child_submission(submission):
+        raise EnrolmentPdfError("not_adult")
+    fee = MembershipFee.objects.filter(pk=fee_id, club_id=submission.club_id, is_active=True).first()
+    if fee is None:
+        raise EnrolmentPdfError("fee_required")
+    with transaction.atomic():
+        locked = OnboardingSubmission.objects.select_for_update().get(pk=submission.pk)
+        if locked.status != OnboardingSubmission.Status.PENDING:
+            raise EnrolmentPdfError("not_pending")
+        _approve_locked(locked, fee=fee, family_id=family_id, actor=actor)
+    submission.refresh_from_db()
+    return submission
+
+
+def _approve_locked(submission: OnboardingSubmission, *, fee, family_id, actor) -> None:
+    application = submission.application if isinstance(submission.application, dict) else {}
+    guardian = application.get("guardian") if isinstance(application.get("guardian"), dict) else {}
+    children = [row for row in application.get("children") or [] if isinstance(row, dict)]
+    child_rows = list(submission.applicants.filter(role=OnboardingApplicant.Role.CHILD).order_by("position", "id"))
+    if not children or len(child_rows) != len(children):
+        raise EnrolmentPdfError("child_invalid")
+    joining = submission.applicants.filter(role=OnboardingApplicant.Role.GUARDIAN).first()
+    if bool(guardian.get("also_joining")) != (joining is not None):
+        raise EnrolmentPdfError("child_invalid")
+    club = submission.club
+    email = str(application.get("email") or "").strip()
+    address = application.get("address") if isinstance(application.get("address"), dict) else {}
+    contacts = application.get("emergency_contacts") if isinstance(application.get("emergency_contacts"), list) else []
+    _refuse_taken(child_rows)
+    if joining is not None:
+        _refuse_taken([joining])
+    child_members = [
+        _create_member(club, child, applicant, email, address)
+        for child, applicant in zip(children, child_rows, strict=True)
+    ]
+    guardian_member = None
+    if joining is not None:
+        guardian_member = _create_member(club, guardian, joining, email, address)
+    mobile = str(guardian.get("mobile") or "").strip()
+    if mobile:
+        for member in [*child_members, *([guardian_member] if guardian_member is not None else [])]:
+            if not member.club_phones.exists():
+                MemberPhone.objects.create(member=member, number=mobile, label="mobile")
+    person = _guardian_person(club, guardian, email, guardian_member)
+    emergency = [_emergency_person(club, row) for row in contacts if isinstance(row, dict)]
+    family = _family(club, guardian, person, guardian_member, family_id)
+    for index, member in enumerate(child_members):
+        FamilyMember.objects.create(family=family, member=member, sort_order=index + 1)
+        _link_contacts(member, person, str(guardian.get("relation") or "guardian"), emergency, primary_guardian=not emergency)
+    if guardian_member is not None:
+        FamilyMember.objects.create(family=family, member=guardian_member, sort_order=len(child_members) + 1)
+        _link_contacts(guardian_member, person, str(guardian.get("relation") or "guardian"), emergency, primary_guardian=not emergency)
+    _invoice(club, fee, family, actor)
+    submission.status = OnboardingSubmission.Status.APPROVED
+    submission.decided_at = timezone.now()
+    submission.save(update_fields=["status", "decided_at"])
+
+
+def _refuse_taken(applicants) -> None:
+    for applicant in applicants:
+        if member_ssn_taken(applicant.ssn_country, applicant.social_security_number):
+            raise EnrolmentPdfError("ssn_taken")
+
+
+def _create_member(club, details: dict, applicant: OnboardingApplicant, email: str, address: dict) -> Member:
+    born = _born(details.get("date_of_birth"))
+    member = Member.objects.create(
+        club=club,
+        first_name=str(details.get("first_name") or ""),
+        last_name=str(details.get("last_name") or ""),
+        date_of_birth=born,
+        sex=str(details.get("sex") or ""),
+        email=email,
+        belt_rank="10th Kup",
+        is_active=True,
+    )
+    ticks = details.get("publication") if isinstance(details.get("publication"), dict) else {}
+    record = MemberRecord(
+        member=member,
+        social_security_country=applicant.ssn_country,
+        social_security_number=applicant.social_security_number,
+        nationality_1=str(details.get("nationality") or ""),
+        joined_at=timezone.localdate(),
+        **{field: bool(ticks.get(field)) for field in _TICKS},
+    )
+    try:
+        record.save()
+    except Exception as exc:
+        from members.ssn_identity import SsnTaken
+
+        if isinstance(exc, SsnTaken):
+            raise EnrolmentPdfError("ssn_taken") from exc
+        raise
+    if any(address.get(key) for key in ("street", "house_number", "postal_code", "locality")):
+        MemberAddress.objects.create(
+            member=member,
+            street=str(address.get("street") or ""),
+            house_number=str(address.get("house_number") or ""),
+            line2=str(address.get("line2") or ""),
+            postal_code=str(address.get("postal_code") or ""),
+            locality=str(address.get("locality") or ""),
+            country=str(address.get("country") or "LU"),
+            use_for_invoice=True,
+        )
+    MemberHealthNote.objects.create(
+        member=member,
+        health_answers=applicant.health_answers or "",
+        medical_summary=applicant.medical_summary or "",
+    )
+    return member
+
+
+def _guardian_person(club, guardian: dict, email: str, member: Member | None) -> Person:
+    person = Person(
+        club=club,
+        first_name=str(guardian.get("first_name") or ""),
+        last_name=str(guardian.get("last_name") or ""),
+        sex=str(guardian.get("sex") or Person.Sex.FEMALE),
+    )
+    if member is not None:
+        person.converted_member = member
+    person.save()
+    if email:
+        PersonEmail.objects.create(person=person, email=email, use_for_invoice=member is None)
+    mobile = str(guardian.get("mobile") or "").strip()
+    if mobile:
+        PersonPhone.objects.create(person=person, number=mobile, label="mobile")
+    return person
+
+
+def _emergency_person(club, row: dict) -> tuple[Person, str]:
+    person = Person.objects.create(
+        club=club,
+        first_name=str(row.get("first_name") or ""),
+        last_name=str(row.get("last_name") or ""),
+    )
+    phone = str(row.get("phone") or "").strip()
+    if phone:
+        PersonPhone.objects.create(person=person, number=phone, label="mobile")
+    return person, str(row.get("relation") or "other")
+
+
+def _link_contacts(member, guardian: Person, relation: str, emergency: list[tuple[Person, str]], *, primary_guardian: bool) -> None:
+    if relation not in {choice for choice, _label in MemberContact.Relation.choices}:
+        relation = MemberContact.Relation.GUARDIAN
+    MemberContact.objects.create(
+        member=member,
+        person=guardian,
+        relation=relation,
+        is_emergency=False,
+        is_primary=primary_guardian,
+    )
+    for index, (person, contact_relation) in enumerate(emergency):
+        if contact_relation not in {choice for choice, _label in MemberContact.Relation.choices}:
+            contact_relation = MemberContact.Relation.OTHER
+        MemberContact.objects.create(
+            member=member,
+            person=person,
+            relation=contact_relation,
+            is_emergency=True,
+            is_primary=index == 0,
+        )
+
+
+def _family(club, guardian: dict, person: Person, guardian_member: Member | None, family_id) -> Family:
+    if family_id:
+        family = Family.objects.filter(pk=family_id, club=club).first()
+        if family is None:
+            raise EnrolmentPdfError("family_invalid")
+        if guardian_member is None and family.bill_to_person_id is None:
+            family.bill_to_person = person
+            family.bill_to_delivery = MemberRecord.InvoiceDelivery.HAND
+            family.save(update_fields=["bill_to_person", "bill_to_delivery"])
+        elif guardian_member is not None and family.invoice_member_id is None and family.bill_to_person_id is None:
+            family.invoice_member = guardian_member
+            family.save(update_fields=["invoice_member"])
+        return family
+    return Family.objects.create(
+        club=club,
+        name=str(guardian.get("last_name") or "Family")[:150],
+        bill_to_person=None if guardian_member is not None else person,
+        invoice_member=guardian_member,
+        bill_to_delivery=MemberRecord.InvoiceDelivery.HAND,
+    )
+
+
+def _families_for_email(club, email: str):
+    if not email:
+        return Family.objects.none()
+    return (
+        Family.objects.filter(club=club)
+        .filter(bill_to_person__emails__email__iexact=email)
+        .distinct()
+        .order_by("name")
+    )
+
+
+def _invoice(club, fee: MembershipFee, family: Family, actor) -> None:
+    year = timezone.localdate().year
+    memberships = ordered_memberships(family)
+    if not memberships:
+        raise EnrolmentPdfError("child_invalid")
+    recipient = describe_bill_to(family, memberships)
+    amount = MembershipFeePrice.amount_for_year(fee, year)
+    create_membership_invoice(
+        club=club,
+        year=year,
+        payer=recipient["ledger_member"],
+        lines=[{"fee_name": fee.name, "member_name": recipient["name"] or family.name, "amount": amount}],
+        total=amount,
+        actor=actor,
+        recipient=recipient,
+    )
+
+
+def _born(value) -> date:
+    try:
+        return date.fromisoformat(str(value or "")[:10])
+    except ValueError as exc:
+        raise EnrolmentPdfError("dob_invalid") from exc
