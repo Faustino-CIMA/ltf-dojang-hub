@@ -8,7 +8,7 @@ from clubmgmt.models import MemberRecord
 from clubs.models import Club
 from members.models import Member
 from members.ssn_countries import french_key, luxembourg_check_digits
-from members.ssn_identity import SsnTaken, duplicate_groups
+from members.ssn_identity import SsnTaken, duplicate_groups, ssn_hmac
 
 
 def _lu(body: str) -> str:
@@ -34,14 +34,22 @@ class UniqueSsnTests(TestCase):
         record.refresh_from_db()
         self.assertEqual(record.social_security_number, self.number)
         self.assertEqual(record.social_security_country, "LU")
+        self.assertEqual(record.ssn_key, ssn_hmac("LU", self.number))
+        self.assertNotIn(self.number, record.ssn_key)
         with self.assertRaises(SsnTaken):
             MemberRecord.objects.create(
                 member=self._member("Bea"),
                 social_security_country="LU",
                 social_security_number=self.number,
             )
-        MemberRecord.objects.create(member=self._member("Cal"), social_security_number="")
+        empty = MemberRecord.objects.create(member=self._member("Cal"), social_security_number="")
+        self.assertEqual(empty.ssn_key, "")
         MemberRecord.objects.create(member=self._member("Dee"), social_security_number="")
+        record.social_security_number = ""
+        record.save(update_fields=["social_security_number"])
+        record.refresh_from_db()
+        self.assertEqual(record.ssn_key, "")
+        self.assertEqual(record.social_security_number, "")
 
     def test_the_check_command_prints_ids_and_not_the_number(self):
         MemberRecord.objects.create(
@@ -77,3 +85,45 @@ class UniqueSsnTests(TestCase):
         )
         self.assertEqual(record.social_security_number, number)
         self.assertNotIn("a", record.social_security_number)
+        self.assertEqual(record.ssn_key, ssn_hmac("FR", number))
+
+    def test_backfill_sets_the_key_and_refuses_a_duplicate_without_the_number(self):
+        import importlib
+
+        from django.apps import apps
+
+        _backfill = importlib.import_module("clubmgmt.migrations.0061_member_ssn_key")._backfill
+
+        ada = MemberRecord.objects.create(
+            member=self._member("Ada"),
+            social_security_country="LU",
+            social_security_number=self.number,
+        )
+        MemberRecord.objects.filter(pk=ada.pk).update(ssn_key="")
+        _backfill(apps, None)
+        ada.refresh_from_db()
+        self.assertEqual(ada.social_security_number, self.number)
+        self.assertEqual(ada.ssn_key, ssn_hmac("LU", self.number))
+
+        other = _lu("19900101120")
+        bea = MemberRecord.objects.create(
+            member=self._member("Bea"),
+            social_security_country="LU",
+            social_security_number=other,
+        )
+        MemberRecord.objects.filter(pk__in=[ada.pk, bea.pk]).update(ssn_key="", social_security_number=self.number)
+        with self.assertRaises(RuntimeError) as caught:
+            _backfill(apps, None)
+        message = str(caught.exception)
+        self.assertNotIn(self.number, message)
+        self.assertIn(str(ada.pk), message)
+        self.assertIn(str(bea.pk), message)
+
+    def test_import_save_sets_the_key(self):
+        from members.club_data_import_commit import _write_record
+
+        person = self._member("Ivo")
+        _write_record(person, self.number, "LU", {"nationality_1": ""}, MemberRecord)
+        record = MemberRecord.objects.get(member=person)
+        self.assertEqual(record.social_security_number, self.number)
+        self.assertEqual(record.ssn_key, ssn_hmac("LU", self.number))

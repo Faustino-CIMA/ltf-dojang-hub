@@ -51,7 +51,7 @@ def member_ssn_taken(country: str, compact: str, *, except_member_id: int | None
         return False
     from clubmgmt.models import MemberRecord
 
-    rows = MemberRecord.objects.filter(social_security_country=country, social_security_number=compact)
+    rows = MemberRecord.objects.filter(ssn_key=ssn_hmac(country, compact))
     if except_member_id is not None:
         rows = rows.exclude(member_id=except_member_id)
     return rows.exists()
