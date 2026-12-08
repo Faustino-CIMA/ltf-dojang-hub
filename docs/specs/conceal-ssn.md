@@ -87,6 +87,6 @@ Each item is its own small pull request. This file does not build them.
 - (b) Django admin: the MemberRecord change form masks or hides the number.
 - (c) Staff download: mask by default, with an audited option to include the full number.
 - (d) Required: `SecretNumberField` on the member's own record. Eye and EyeOff, hide after 30 seconds, using the existing reveal endpoint. No audit event for a self-reveal. Decided 7 Dec 2026, 16:37.
-- (e) Later, its own spec: encrypt `MemberRecord.social_security_number` at rest. The mask, the eye, and the lock do not wait for that.
+- (e) Encrypt `MemberRecord.social_security_number` at rest. Spec: `docs/specs/ssn-encryption.md`. The mask, the eye, and the lock do not wait for that.
 
 Import and export rules stay in the data-exchange spec (PR #248, `docs/specs/data-exchange.md`). The table above is only so a later change does not put the full number back into a preview, a club spreadsheet, a club PDF, or the audit log.
