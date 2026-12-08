@@ -1317,6 +1317,7 @@ export type EnrolmentPersonRow = {
 export type EnrolmentDocumentRow = EnrolmentPersonRow & {
   approved: string;
   status: "approved" | "withdrawn";
+  applicant?: number;
 };
 
 export type EnrolmentDocumentList = {
@@ -1347,11 +1348,12 @@ export function withdrawEnrolment(clubId: number, submissionId: number) {
   );
 }
 
-export async function downloadEnrolmentPdf(clubId: number, submissionId: number) {
+export async function downloadEnrolmentPdf(clubId: number, submissionId: number, applicantId?: number) {
   const token = getToken();
   const deskHeader = readActiveDeskHeader();
+  const applicant = applicantId ? `&applicant=${applicantId}` : "";
   const response = await fetch(
-    `${API_URL}/api/club-management/onboarding/submissions/${submissionId}/pdf/?club=${clubId}`,
+    `${API_URL}/api/club-management/onboarding/submissions/${submissionId}/pdf/?club=${clubId}${applicant}`,
     {
       headers: {
         ...(token ? { Authorization: `Token ${token}` } : {}),

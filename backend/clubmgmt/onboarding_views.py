@@ -553,12 +553,22 @@ class EnrolmentPdfDownloadView(APIView):
             return Response({"detail": "fernet_missing"}, status=503)
         if not can_download_enrolment(request.user, row.club_id):
             raise PermissionDenied(detail="not_allowed")
-        if not row.pdf_file:
+        applicant_id = request.query_params.get("applicant")
+        if applicant_id:
+            applicant = row.applicants.filter(pk=applicant_id).exclude(pdf_file="").first()
+            if applicant is None:
+                raise NotFound(detail="not_found")
+            try:
+                payload = applicant.read_pdf()
+            except MissingFernetKey:
+                return Response({"detail": "fernet_missing"}, status=503)
+        elif not row.pdf_file:
             raise NotFound(detail="not_found")
-        try:
-            payload = row.read_pdf()
-        except MissingFernetKey:
-            return Response({"detail": "fernet_missing"}, status=503)
+        else:
+            try:
+                payload = row.read_pdf()
+            except MissingFernetKey:
+                return Response({"detail": "fernet_missing"}, status=503)
         response = HttpResponse(payload, content_type="application/pdf")
         response["Content-Disposition"] = 'attachment; filename="enrolment.pdf"'
         return response

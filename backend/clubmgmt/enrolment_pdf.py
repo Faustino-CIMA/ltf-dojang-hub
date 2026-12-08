@@ -115,6 +115,21 @@ def list_enrolment_documents(user, club: Club) -> dict:
             "first_name": str(application.get("first_name") or "").strip(),
             "enrolled": _lux_day(row.filed_at),
         }
+        if _is_child(row) and row.status in kept:
+            for applicant in row.applicants.exclude(pdf_file="").order_by("position", "id"):
+                last_name, first_name = _applicant_names(application, applicant)
+                enrolments.append(
+                    {
+                        "id": row.id,
+                        "applicant": applicant.id,
+                        "last_name": last_name,
+                        "first_name": first_name,
+                        "enrolled": item["enrolled"],
+                        "approved": _lux_day(row.decided_at),
+                        "status": row.status,
+                    }
+                )
+            continue
         if row.status in kept and row.pdf_file:
             enrolments.append({**item, "approved": _lux_day(row.decided_at), "status": row.status})
         elif can_approve and row.status == OnboardingSubmission.Status.PENDING and _is_adult(row):
@@ -134,14 +149,16 @@ def _lux_day(value) -> str:
     return ""
 
 
-def enrolment_pdf_html(submission: OnboardingSubmission) -> str:
+def enrolment_pdf_html(submission: OnboardingSubmission, person: dict | None = None, *, health_text: str = "", summary_text: str = "", pdf_sha: str = "") -> str:
     application = submission.application if isinstance(submission.application, dict) else {}
     language = resolve_document_language(club=submission.club)
     labels = enrolment_labels(language)
-    last_name = str(application.get("last_name") or "").strip()
-    first_name = str(application.get("first_name") or "").strip()
-    born = _born(application.get("date_of_birth"))
-    health = _json_object(submission.health_answers)
+    subject = person if person is not None else application
+    last_name = str(subject.get("last_name") or "").strip()
+    first_name = str(subject.get("first_name") or "").strip()
+    born = _born(subject.get("date_of_birth"))
+    health = _json_object(health_text if person is not None else submission.health_answers)
+    summary = (summary_text if person is not None else str(submission.medical_summary or "")).strip()
     audit = _json_object(submission.audit_payload)
     codes = health.get("codes") if isinstance(health.get("codes"), list) else []
     questions = {
@@ -170,21 +187,50 @@ def enrolment_pdf_html(submission: OnboardingSubmission) -> str:
             "header_html": club_pdf_header_html(submission.club),
             "person_name": " ".join(part for part in (last_name.upper(), first_name) if part),
             "born": format_display_date(born),
-            "sex": labels["sex_f"] if str(application.get("sex") or "").upper() == "F" else labels["sex_m"],
-            "nationality": country_name(application.get("nationality"), language),
-            "email": str(application.get("email") or ""),
+            "sex": labels["sex_f"] if str(subject.get("sex") or "").upper() == "F" else labels["sex_m"],
+            "nationality": country_name(subject.get("nationality"), language),
+            "email": str(audit.get("email") or application.get("email") or ""),
             "address": _address(application.get("address")),
-            "phones": _phones(application.get("phones")),
+            "phones": _phones(application.get("phones")) or str((application.get("guardian") or {}).get("mobile") or ""),
             "ssn_mask": SSN_MASK,
-            "publication": _publication_rows(application.get("publication"), labels),
+            "publication": _publication_rows(subject.get("publication"), labels),
             "health_none": bool(health.get("none")),
             "health_lines": health_lines,
-            "summary": str(submission.medical_summary or "").strip(),
+            "summary": summary,
             "signer_name": signer,
             "signature_uri": signature_uri,
             "signed_at": format_display_datetime(_signed_at(audit)),
+            "audit_email": str(audit.get("email") or application.get("email") or ""),
+            "rules_id": _rules_id(submission),
+            "rules_sha": _rules_sha(submission),
+            "pdf_sha": pdf_sha,
         },
     )
+
+
+def _applicant_names(application: dict, applicant) -> tuple[str, str]:
+    if applicant.role == "guardian":
+        guardian = application.get("guardian") if isinstance(application.get("guardian"), dict) else {}
+        return str(guardian.get("last_name") or ""), str(guardian.get("first_name") or "")
+    children = [row for row in application.get("children") or [] if isinstance(row, dict)]
+    if 0 <= applicant.position < len(children):
+        row = children[applicant.position]
+        return str(row.get("last_name") or ""), str(row.get("first_name") or "")
+    return "", ""
+
+
+def _rules_id(submission: OnboardingSubmission) -> str:
+    from .onboarding_models import ClubRulesVersion
+
+    row = ClubRulesVersion.objects.filter(club_id=submission.club_id, is_current=True).order_by("-id").first()
+    return str(row.id) if row is not None else ""
+
+
+def _rules_sha(submission: OnboardingSubmission) -> str:
+    from .onboarding_models import ClubRulesVersion
+
+    row = ClubRulesVersion.objects.filter(club_id=submission.club_id, is_current=True).order_by("-id").first()
+    return str(row.sha256 or "") if row is not None else ""
 
 
 def _is_child(submission: OnboardingSubmission) -> bool:
@@ -249,7 +295,10 @@ def _phones(value) -> str:
 
 def _publication_rows(raw, labels: dict) -> list[dict]:
     flags = raw if isinstance(raw, dict) else {}
-    social = all(bool(flags.get(field)) for field in _SOCIAL)
+    if any(field in flags for field in _SOCIAL):
+        social = all(bool(flags.get(field)) for field in _SOCIAL)
+    else:
+        social = bool(flags.get("publish_social"))
     rows = [
         ("social", social),
         ("web", bool(flags.get("publish_webpage"))),

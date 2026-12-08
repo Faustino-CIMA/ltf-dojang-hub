@@ -65,6 +65,10 @@
     <img class="signature" src="{{ signature_uri }}" alt="" />
   {% endif %}
   <p><span class="muted">{{ labels.signed_at }}: </span>{{ signed_at }}</p>
+  {% if audit_email %}<p><span class="muted">{{ labels.email }}: </span>{{ audit_email }}</p>{% endif %}
+  {% if rules_id %}<p><span class="muted">{{ labels.rules_id }}: </span>{{ rules_id }}</p>{% endif %}
+  {% if rules_sha %}<p><span class="muted">{{ labels.rules_sha }}: </span>{{ rules_sha }}</p>{% endif %}
+  {% if pdf_sha %}<p><span class="muted">{{ labels.pdf_sha }}: </span>{{ pdf_sha }}</p>{% endif %}
   <p class="rules">{{ labels.rules }}</p>
 </body>
 </html>

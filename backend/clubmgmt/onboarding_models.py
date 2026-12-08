@@ -261,6 +261,10 @@ def applicant_photo_upload(instance, filename: str) -> str:
     return _private_path(instance, "photo", filename)
 
 
+def applicant_pdf_upload(instance, filename: str) -> str:
+    return _private_path(instance, "pdf", filename)
+
+
 class OnboardingApplicant(models.Model):
     """One person on a child submission. The household row does not hold their number."""
 
@@ -282,6 +286,15 @@ class OnboardingApplicant(models.Model):
     health_answers = EncryptedTextField(blank=True)
     medical_summary = EncryptedTextField(blank=True)
     medico_file = models.FileField(upload_to=applicant_medico_upload, blank=True)
+    pdf_file = models.FileField(upload_to=applicant_pdf_upload, blank=True)
+    pdf_sha256 = models.CharField(max_length=64, blank=True)
+    member = models.ForeignKey(
+        "members.Member",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="enrolment_files",
+    )
 
     class Meta:
         ordering = ["position", "id"]
@@ -303,6 +316,16 @@ class OnboardingApplicant(models.Model):
     def store_medico(self, data: bytes, name: str = "medico.bin") -> None:
         self._delete_named(self.medico_file)
         self.medico_file.save(f"medico-{name}", ContentFile(encrypt_bytes(data)), save=False)
+
+    def store_pdf(self, data: bytes, name: str = "enrolment.pdf") -> None:
+        self._delete_named(self.pdf_file)
+        self.pdf_file.save(f"pdf-{name}", ContentFile(encrypt_bytes(data)), save=False)
+
+    def read_pdf(self) -> bytes:
+        if not self.pdf_file:
+            return b""
+        with self.pdf_file.open("rb") as handle:
+            return decrypt_bytes(handle.read())
 
     @staticmethod
     def _delete_named(field) -> None:

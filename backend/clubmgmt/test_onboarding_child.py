@@ -3,6 +3,8 @@ import io
 import json
 from datetime import date, timedelta
 
+from unittest.mock import patch
+
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
@@ -273,7 +275,9 @@ class ChildJoinTests(TestCase):
         self.assertEqual(response.status_code, 201, response.data)
         row = OnboardingSubmission.objects.get(pk=response.data["id"])
         fee = self._fee()
-        approved = approve_child_enrolment(row, fee_id=fee.id)
+        with patch("licenses.weasyprint_adapter.write_pdf", return_value=b"%PDF"):
+            with patch("accounts.email_utils.send_resend_email"):
+                approved = approve_child_enrolment(row, fee_id=fee.id)
         self.assertEqual(approved.status, OnboardingSubmission.Status.APPROVED)
         self.assertFalse(approved.pdf_file)
         ada = Member.objects.get(first_name="Ada")
@@ -304,7 +308,9 @@ class ChildJoinTests(TestCase):
         response = self._post()
         self.assertEqual(response.status_code, 201, response.data)
         row = OnboardingSubmission.objects.get(pk=response.data["id"])
-        approve_child_enrolment(row, fee_id=self._fee().id)
+        with patch("licenses.weasyprint_adapter.write_pdf", return_value=b"%PDF"):
+            with patch("accounts.email_utils.send_resend_email"):
+                approve_child_enrolment(row, fee_id=self._fee().id)
         self.assertFalse(Member.objects.filter(first_name="Lea").exists())
         person = Person.objects.get(first_name="Lea", last_name="KELLER")
         family = Family.objects.get()
@@ -329,3 +335,90 @@ class ChildJoinTests(TestCase):
             with self.assertRaises(MissingFernetKey):
                 approve_child_enrolment(stored, fee_id=self._fee().id)
         self.assertFalse(Member.objects.filter(first_name="Noa").exists())
+
+    def test_two_children_get_two_pdfs_and_the_email_waits_for_approval(self):
+        from accounts.models import User
+        from modules.codes import build_payload, sign_payload
+        from modules.entitlements import install_id_str, redeem_product_code, set_club_assignment
+        from modules.registry import CLUB_MANAGEMENT_MODULE_ID
+
+        from .enrolment_pdf import list_enrolment_documents
+
+        htmls = []
+
+        def fake_pdf(html, base_url=None):
+            htmls.append(html)
+            return f"%PDF-{len(htmls)}".encode()
+
+        with patch("accounts.email_utils.send_resend_email") as mailed:
+            response = self._post(
+                children=json.dumps(
+                    [
+                        self._child(),
+                        self._child(first_name="Bea", social_security_number=_child_ssn("002")),
+                    ]
+                )
+            )
+            self.assertEqual(response.status_code, 201, response.data)
+            self.assertEqual(mailed.call_count, 0)
+            row = OnboardingSubmission.objects.get(pk=response.data["id"])
+            with patch("licenses.weasyprint_adapter.write_pdf", side_effect=fake_pdf):
+                approve_child_enrolment(row, fee_id=self._fee().id)
+            self.assertEqual(mailed.call_count, 1)
+            attachments = mailed.call_args.kwargs["attachments"]
+            self.assertEqual(len(attachments), 2)
+            self.assertEqual(mailed.call_args.args[0], EMAIL)
+        signed = [html for html in htmls if "data:image/png;base64" in html]
+        self.assertTrue(all("KELLER Lea" in html for html in signed))
+        self.assertTrue(any("KELLER Ada" in html for html in signed))
+        self.assertTrue(any("KELLER Bea" in html for html in signed))
+        self.assertTrue(any("PDF check" in html and "KELLER Ada" in html for html in signed))
+        self.assertTrue(all(EMAIL in html and "Rules version" in html for html in signed))
+        self.assertRegex(" ".join(signed), r"\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}")
+        self.assertNotIn(self.child_number, " ".join(htmls))
+        self.assertIn("•" * 13, htmls[-1])
+        files = list(row.applicants.exclude(pdf_file=""))
+        self.assertEqual(len(files), 2)
+        for applicant in files:
+            self.assertEqual(applicant.pdf_sha256, hashlib.sha256(applicant.read_pdf()).hexdigest())
+            self.assertIsNotNone(applicant.member_id)
+        admin = User.objects.create_user(username="child-pdf-admin", password="pass12345", role=User.Roles.CLUB_ADMIN)
+        self.club.admins.add(admin)
+        token = sign_payload(build_payload(module_ids=[CLUB_MANAGEMENT_MODULE_ID], install_id=install_id_str()))
+        redeem_product_code(token)
+        set_club_assignment(club=self.club, module_id=CLUB_MANAGEMENT_MODULE_ID, enabled=True, user=admin)
+        listed = list_enrolment_documents(admin, self.club)
+        names = {(item["last_name"], item["first_name"]) for item in listed["enrolments"]}
+        self.assertEqual(names, {("KELLER", "Ada"), ("KELLER", "Bea")})
+        self.assertTrue(all(item.get("applicant") for item in listed["enrolments"]))
+        self.assertEqual(listed["pending"], [])
+
+    def test_a_joining_guardian_gets_an_adult_pdf(self):
+        htmls = []
+
+        def fake_pdf(html, base_url=None):
+            htmls.append(html)
+            return b"%PDF-guardian"
+
+        response = self._post(
+            also_joining="true",
+            guardian_date_of_birth="1893-12-01",
+            guardian_sex="F",
+            guardian_nationality="LU",
+            guardian_ssn_country="LU",
+            guardian_social_security_number=GUARDIAN_SSN,
+            guardian_health_none="true",
+            guardian_health_codes="[]",
+            guardian_health_consent="true",
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        row = OnboardingSubmission.objects.get(pk=response.data["id"])
+        with patch("licenses.weasyprint_adapter.write_pdf", side_effect=fake_pdf):
+            with patch("accounts.email_utils.send_resend_email") as mailed:
+                approve_child_enrolment(row, fee_id=self._fee().id)
+                self.assertEqual(len(mailed.call_args.kwargs["attachments"]), 1)
+        self.assertEqual(row.applicants.exclude(pdf_file="").count(), 2)
+        guardian_pdf = next(html for html in htmls if "KELLER Ada" not in html)
+        self.assertIn("KELLER Lea", guardian_pdf)
+        self.assertIn("data:image/png;base64", guardian_pdf)
+        self.assertNotIn(GUARDIAN_SSN, guardian_pdf)
