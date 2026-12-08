@@ -84,6 +84,7 @@ from .onboarding_views import (
     ClubRulesFileView,
     ClubRulesVersionView,
     PublicAdultJoinView,
+    PublicChildJoinView,
     PublicJoinAddressView,
     PublicJoinCodeCheckView,
     PublicSignatureHandoffCreateView,
@@ -134,6 +135,11 @@ urlpatterns = [
         "onboarding/public/<str:token>/adult/",
         PublicAdultJoinView.as_view(),
         name="clubmgmt-onboarding-adult",
+    ),
+    path(
+        "onboarding/public/<str:token>/child/",
+        PublicChildJoinView.as_view(),
+        name="clubmgmt-onboarding-child",
     ),
     path(
         "onboarding/public/<str:token>/address/",

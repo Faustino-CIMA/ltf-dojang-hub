@@ -63,9 +63,14 @@ def submission_ssn_taken(country: str, compact: str) -> bool:
     from clubmgmt.onboarding_models import OnboardingSubmission
 
     key = ssn_hmac(country, compact)
-    return OnboardingSubmission.objects.filter(
+    open_status = [OnboardingSubmission.Status.PENDING, OnboardingSubmission.Status.APPROVED]
+    if OnboardingSubmission.objects.filter(ssn_key=key, status__in=open_status).exists():
+        return True
+    from clubmgmt.onboarding_models import OnboardingApplicant
+
+    return OnboardingApplicant.objects.filter(
         ssn_key=key,
-        status__in=[OnboardingSubmission.Status.PENDING, OnboardingSubmission.Status.APPROVED],
+        submission__status__in=open_status,
     ).exists()
 
 

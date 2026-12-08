@@ -17,6 +17,7 @@ from licenses.fields import MissingFernetKey
 
 from .addresses import lookup_luxembourg
 from .onboarding_adult import _club_for_submit, submit_adult
+from .onboarding_child import submit_child
 from .onboarding_handoff import (
     cancel_signature_handoff,
     create_signature_handoff,
@@ -290,6 +291,23 @@ class PublicAdultJoinView(APIView):
         try:
             guard_join_submit(request)
             row = submit_adult(request, token)
+        except JoinCodeError as exc:
+            return Response({"detail": exc.code}, status=exc.status)
+        except MissingFernetKey:
+            return Response({"detail": "fernet_missing"}, status=503)
+        response = Response({"detail": "application_stored", "id": row.id}, status=201)
+        return clear_resume_cookie(response, token)
+
+
+class PublicChildJoinView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = []
+
+    def post(self, request, token: str):
+        try:
+            guard_join_submit(request)
+            row = submit_child(request, token)
         except JoinCodeError as exc:
             return Response({"detail": exc.code}, status=exc.status)
         except MissingFernetKey:

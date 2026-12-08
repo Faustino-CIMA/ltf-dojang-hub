@@ -242,6 +242,64 @@ class OnboardingSubmission(models.Model):
             field.storage.delete(name)
 
 
+def applicant_medico_upload(instance, filename: str) -> str:
+    return _private_path(instance, "medico", filename)
+
+
+def applicant_photo_upload(instance, filename: str) -> str:
+    return _private_path(instance, "photo", filename)
+
+
+class OnboardingApplicant(models.Model):
+    """One person on a child submission. The household row does not hold their number."""
+
+    class Role(models.TextChoices):
+        GUARDIAN = "guardian", "Guardian"
+        CHILD = "child", "Child"
+
+    submission = models.ForeignKey(
+        OnboardingSubmission,
+        on_delete=models.CASCADE,
+        related_name="applicants",
+    )
+    role = models.CharField(max_length=16, choices=Role.choices)
+    position = models.PositiveSmallIntegerField(default=0)
+    storage_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    ssn_country = models.CharField(max_length=2, blank=True)
+    social_security_number = EncryptedTextField(blank=True)
+    ssn_key = models.CharField(max_length=64, blank=True)
+    health_answers = EncryptedTextField(blank=True)
+    medical_summary = EncryptedTextField(blank=True)
+    medico_file = models.FileField(upload_to=applicant_medico_upload, blank=True)
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["ssn_key"],
+                condition=~Q(ssn_key=""),
+                name="clubmgmt_applicant_one_ssn",
+            )
+        ]
+
+    def save(self, *args, **kwargs):
+        from licenses.fields import _get_fernets
+
+        if not _get_fernets():
+            raise MissingFernetKey()
+        super().save(*args, **kwargs)
+
+    def store_medico(self, data: bytes, name: str = "medico.bin") -> None:
+        self._delete_named(self.medico_file)
+        self.medico_file.save(f"medico-{name}", ContentFile(encrypt_bytes(data)), save=False)
+
+    @staticmethod
+    def _delete_named(field) -> None:
+        name = getattr(field, "name", "")
+        if name:
+            field.storage.delete(name)
+
+
 class HealthQuestion(models.Model):
     """Federation catalogue. A club cannot add a question."""
 

@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** A guardian can file a join application for one or more children, and can tick that they are joining too. The social security number is checked the same way as for an adult, and it cannot be used twice. Approval of a child application is not in this step.
 - **Members:** A member sees their own social security number as 13 bullets, and can show it with the eye control for 30 seconds. They cannot open another member's number. Showing their own number is not recorded.
 - **Members:** Download member data masks the social security number unless the club admin chooses to include it. That choice is recorded, without the number. A member's own download is unchanged.
 - **Members:** The Django admin member record shows the social security number as 13 bullets. The list and the change history do not print it. Saving a new number still checks the digits and that the number is unique.

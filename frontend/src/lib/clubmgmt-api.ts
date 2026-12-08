@@ -1477,6 +1477,13 @@ export function lookupJoinAddress(token: string, postalCode: string, street = ""
   );
 }
 
+export function submitChildJoin(token: string, body: FormData) {
+  return apiRequest<{ detail: string; id: number }>(
+    `/api/club-management/onboarding/public/${encodeURIComponent(token)}/child/`,
+    { method: "POST", body, ...joinCookie },
+  );
+}
+
 export function submitAdultJoin(token: string, body: FormData) {
   return apiRequest<{ detail: string; id: number }>(
     `/api/club-management/onboarding/public/${encodeURIComponent(token)}/adult/`,

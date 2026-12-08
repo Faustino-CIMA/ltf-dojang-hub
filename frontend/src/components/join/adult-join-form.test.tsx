@@ -199,8 +199,43 @@ describe("adult join form", () => {
     expect(await screen.findByRole("heading", { name: "whoTitle" })).toBeInTheDocument();
     expect(screen.queryByLabelText("lastName")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "childChoice" }));
-    expect(screen.getByText("childLater")).toBeInTheDocument();
-    expect(screen.queryByLabelText("lastName")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "guardianTitle" })).toBeInTheDocument();
+    expect(screen.queryByText("childLater")).not.toBeInTheDocument();
+  });
+
+  it("keeps one child, adds another, and refuses an adult date on the child path", async () => {
+    const setItem = jest.spyOn(Storage.prototype, "setItem");
+    render(<ClubJoinOverview token="join-token" />);
+    expect(await screen.findByRole("heading", { name: "Example Dojang" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("emailLabel"), { target: { value: "ada.guardian@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "emailSend" }));
+    fireEvent.change(await screen.findByLabelText("emailCode"), { target: { value: "482913" } });
+    fireEvent.click(screen.getByRole("button", { name: "emailCheck" }));
+    await screen.findByRole("heading", { name: "whoTitle" });
+    const writes = setItem.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "childChoice" }));
+    expect(screen.getByRole("checkbox", { name: "alsoJoining" })).not.toBeChecked();
+    fireEvent.click(screen.getByRole("checkbox", { name: "alsoJoining" }));
+    expect(screen.getByLabelText("birthDate")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "alsoJoining" }));
+    fireEvent.change(screen.getByLabelText("lastName"), { target: { value: "Keller" } });
+    fireEvent.change(screen.getByLabelText("firstName"), { target: { value: "Lea" } });
+    fireEvent.change(screen.getByLabelText("guardianMobile"), { target: { value: "621000000" } });
+    fireEvent.change(screen.getByLabelText("contactRelation"), { target: { value: "mother" } });
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.getByRole("heading", { name: "childHeading 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "removeChild" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "addChild" }));
+    expect(screen.getByRole("heading", { name: "childHeading 2" })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "removeChild" })[0]);
+    expect(screen.queryByRole("heading", { name: "childHeading 2" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("lastName"), { target: { value: "Keller" } });
+    fireEvent.change(screen.getByLabelText("firstName"), { target: { value: "Ada" } });
+    const birth = screen.getByLabelText("birthDate");
+    fireEvent.change(birth, { target: { value: "1893-12-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.getByText("age_adult")).toBeInTheDocument();
+    expect(setItem.mock.calls.length).toBe(writes);
   });
 
   it("keeps health rules and stores nothing in the browser", async () => {
