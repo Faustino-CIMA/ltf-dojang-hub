@@ -73,6 +73,10 @@ export type Member = {
   is_active: boolean;
   account_state?: "none" | "pending" | "active" | "disabled";
   card_verified?: boolean;
+  card_verified_at?: string | null;
+  media_social?: boolean;
+  media_web?: boolean;
+  media_print?: boolean;
   minor_account?: boolean;
   picture_review?: "" | "pending";
   review_state?: "" | "none" | "pending" | "rejected";
@@ -86,6 +90,7 @@ export type Member = {
   is_ltf_staff?: boolean;
   ltf_staff?: LtfStaffRecord | null;
   linked_user?: LinkedLtfUser | null;
+  social_security_number?: string;
 };
 
 export type CurrentLicense = {

@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+import { apiRequest } from "@/lib/api";
 import ClubDashboardLayout from "@/app/[locale]/dashboard/club/layout";
 import LtfDashboardLayout from "@/app/[locale]/dashboard/ltf/layout";
 import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
@@ -131,6 +132,10 @@ describe("sidebar navigation", () => {
     expect(screen.getByText("navGroupCalendar")).toBeInTheDocument();
     expect(screen.queryByText("navOrders")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "navAdmins" })).not.toBeInTheDocument();
+    const documents = await screen.findByRole("link", { name: "navDocuments" });
+    expect(documents).toHaveAttribute("href", "/en/dashboard/club/documents");
+    const settings = screen.getByRole("link", { name: "navSettings" });
+    expect(settings.compareDocumentPosition(documents) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("gives active, idle, and badge links the same box classes", async () => {
@@ -143,6 +148,7 @@ describe("sidebar navigation", () => {
     );
 
     const members = await screen.findByRole("link", { name: "navMembers" });
+    expect(await screen.findByRole("link", { name: "navData" })).toBeInTheDocument();
     const overview = screen.getByRole("link", { name: "navOverview" });
     const calendar = await screen.findByRole("link", { name: /navCalendar/ });
 
@@ -156,6 +162,52 @@ describe("sidebar navigation", () => {
     expect(members.querySelector("svg")?.getAttribute("class")).toContain("sidebar-nav-icon");
     expect(overview.querySelector("svg")?.getAttribute("class")).toContain("sidebar-nav-icon");
     expect(screen.getByRole("navigation").className).toContain("sidebar-scroll");
+  });
+
+  it("keeps the phone menu button visible and opens the navigation", async () => {
+    render(
+      <ClubDashboardLayout>
+        <ClubAdminLayout title="Members" subtitle="Roster">
+          <p>Members body</p>
+        </ClubAdminLayout>
+      </ClubDashboardLayout>
+    );
+    const open = await screen.findByRole("button", { name: "navOpen" });
+    expect(open.className).toContain("shrink-0");
+    expect(open.className).toContain("lg:hidden");
+    expect(open.className).not.toContain("hidden ");
+    fireEvent.click(open);
+    const close = screen.getAllByRole("button", { name: "navClose" });
+    expect(close.length).toBeGreaterThan(0);
+    fireEvent.click(close[0]);
+    expect(screen.queryByRole("button", { name: "navClose" })).not.toBeInTheDocument();
+  });
+
+  it("hides Data from a coach", async () => {
+    (apiRequest as jest.Mock).mockImplementation(async (requestPath: string) => {
+      if (requestPath === "/api/auth/me/") {
+        return { role: "coach", username: "coach", first_name: "Kim", is_superuser: false };
+      }
+      return [];
+    });
+    render(
+      <ClubDashboardLayout>
+        <ClubAdminLayout title="Members" subtitle="Roster">
+          <p>Members body</p>
+        </ClubAdminLayout>
+      </ClubDashboardLayout>
+    );
+    expect(await screen.findByRole("link", { name: "navMembers" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole("link", { name: "navData" })).not.toBeInTheDocument();
+    });
+    expect(await screen.findByRole("link", { name: "navDocuments" })).toBeInTheDocument();
+    (apiRequest as jest.Mock).mockImplementation(async (requestPath: string) => {
+      if (requestPath === "/api/auth/me/") {
+        return { role: "club_admin", username: "anne.reding", first_name: "Anne", is_superuser: false };
+      }
+      return [];
+    });
   });
 
   it("keeps a single LTF sidebar when the page component changes", async () => {
@@ -203,6 +255,7 @@ describe("sidebar navigation", () => {
     expect(screen.getByText("navGroupLtfManagement")).toBeInTheDocument();
     expect(screen.getByText("navCommittee")).toBeInTheDocument();
     expect(screen.getByText("navGroupCalendar")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "navDocuments" })).not.toBeInTheDocument();
   });
 
   it("locks sidebar item metrics to theme tokens", () => {

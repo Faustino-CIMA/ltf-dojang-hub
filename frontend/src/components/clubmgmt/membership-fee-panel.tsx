@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Pencil, Trash2 } from "lucide-react";
 
@@ -185,7 +185,7 @@ export function MembershipFeePanel({ clubId, onSuccess, onError }: Props) {
   const [licenseFeeBillingSaving, setLicenseFeeBillingSaving] = useState(false);
   const [isDeletingBilling, setIsDeletingBilling] = useState(false);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       const [nextFees, nextRules, nextLicense] = await Promise.all([
         listFees(clubId),
@@ -198,24 +198,27 @@ export function MembershipFeePanel({ clubId, onSuccess, onError }: Props) {
     } catch (error) {
       onError(error instanceof Error ? error.message : t("loadError"));
     }
-  };
+  }, [clubId, onError, t]);
 
-  const loadBillings = async (year: string) => {
-    try {
-      const next = await listBillings(clubId, Number(year));
-      setBillings(next.billings);
-    } catch (error) {
-      onError(error instanceof Error ? error.message : t("loadError"));
-    }
-  };
+  const loadBillings = useCallback(
+    async (year: string) => {
+      try {
+        const next = await listBillings(clubId, Number(year));
+        setBillings(next.billings);
+      } catch (error) {
+        onError(error instanceof Error ? error.message : t("loadError"));
+      }
+    },
+    [clubId, onError, t]
+  );
 
   useEffect(() => {
     void load();
-  }, [clubId]);
+  }, [load]);
 
   useEffect(() => {
     void loadBillings(billingYear);
-  }, [clubId, billingYear]);
+  }, [billingYear, loadBillings]);
 
   return (
     <div className="space-y-3">

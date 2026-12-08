@@ -6,9 +6,11 @@ from rest_framework.test import APIClient
 from accounts.models import User
 from clubmgmt.models import MemberRecord
 from clubs.models import Club
+from ops.models import OpsAuditLog
 
 from members.models import Member, MemberVerification
 from members.ssn_countries import luxembourg_check_digits
+from members.ssn_mask import MASKED_SOCIAL_SECURITY_NUMBER
 from members.test_verification import _open_grace
 
 
@@ -49,11 +51,27 @@ class MemberIdentityPanelTests(TestCase):
             nationality_2="PT",
         )
 
+    def test_staff_cannot_give_a_second_member_the_same_number(self):
+        other = Member.objects.create(club=self.club, first_name="Bea", last_name="COSTA", sex=Member.Sex.FEMALE)
+        spaced = f"{self.number[0:4]} {self.number[4:8]} {self.number[8:11]} {self.number[11:]}"
+        self.client.force_authenticate(user=self.club_admin)
+        response = self.client.patch(
+            f"/api/members/{other.id}/",
+            {"social_security_number": spaced, "social_security_country": "LU"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertIn("ssn_taken", json.dumps(response.data))
+        self.assertNotIn(self.number, response.content.decode())
+        self.assertFalse(MemberRecord.objects.filter(member=other, social_security_number=self.number).exists())
+
     def test_detail_shows_identity_to_the_club_admin_and_hides_it_from_other_roles(self):
         self.client.force_authenticate(user=self.club_admin)
         detail = self.client.get(f"/api/members/{self.member.id}/")
         self.assertEqual(detail.status_code, 200, detail.data)
-        self.assertEqual(detail.data["social_security_number"], self.number)
+        self.assertEqual(detail.data["social_security_number"], MASKED_SOCIAL_SECURITY_NUMBER)
+        self.assertFalse(any(character.isdigit() for character in detail.data["social_security_number"]))
+        self.assertNotIn(self.number, json.dumps(detail.data))
         self.assertEqual(detail.data["social_security_country"], "LU")
         self.assertEqual(detail.data["nationality_1"], "LU")
         self.assertEqual(detail.data["nationality_2"], "PT")
@@ -92,3 +110,102 @@ class MemberIdentityPanelTests(TestCase):
         self.assertIn("social_security_number", blocked.data)
         self.member.club_record.refresh_from_db()
         self.assertEqual(self.member.club_record.social_security_number, self.number)
+
+    def test_given_name_save_keeps_nationality_and_a_clear_still_clears(self):
+        self.member.first_name = "Ada Jules"
+        self.member.save(update_fields=["first_name"])
+        self.client.force_authenticate(user=self.club_admin)
+        renamed = self.client.patch(
+            f"/api/members/{self.member.id}/",
+            {"first_name": "Ada"},
+            format="json",
+        )
+        self.assertEqual(renamed.status_code, 200, renamed.data)
+        self.member.refresh_from_db()
+        self.member.club_record.refresh_from_db()
+        self.assertEqual(self.member.first_name, "Ada")
+        self.assertEqual(self.member.club_record.nationality_1, "LU")
+        self.assertEqual(self.member.club_record.nationality_2, "PT")
+
+        cleared = self.client.patch(
+            f"/api/members/{self.member.id}/",
+            {"nationality_1": "", "nationality_2": "PT"},
+            format="json",
+        )
+        self.assertEqual(cleared.status_code, 200, cleared.data)
+        self.member.club_record.refresh_from_db()
+        self.assertEqual(self.member.club_record.nationality_1, "")
+        self.assertEqual(self.member.club_record.nationality_2, "PT")
+
+        changed = self.client.patch(
+            f"/api/members/{self.member.id}/",
+            {"nationality_1": "FR", "nationality_2": "PT"},
+            format="json",
+        )
+        self.assertEqual(changed.status_code, 200, changed.data)
+        self.member.club_record.refresh_from_db()
+        self.assertEqual(self.member.club_record.nationality_1, "FR")
+        self.assertEqual(self.member.club_record.nationality_2, "PT")
+
+    def test_saving_the_mask_keeps_the_stored_number(self):
+        self.client.force_authenticate(user=self.club_admin)
+        saved = self.client.patch(
+            f"/api/members/{self.member.id}/",
+            {"social_security_number": MASKED_SOCIAL_SECURITY_NUMBER, "social_security_country": "LU"},
+            format="json",
+        )
+        self.assertEqual(saved.status_code, 200, saved.data)
+        self.member.club_record.refresh_from_db()
+        self.assertEqual(self.member.club_record.social_security_number, self.number)
+        detail = self.client.get(f"/api/members/{self.member.id}/")
+        self.assertEqual(detail.data["social_security_number"], MASKED_SOCIAL_SECURITY_NUMBER)
+        self.assertNotIn(self.number, json.dumps(detail.data))
+
+    def test_the_member_can_read_their_own_number_and_not_another(self):
+        owner = User.objects.create_user(username="identity-owner", password="pass12345", role=User.Roles.MEMBER)
+        _open_grace(owner)
+        self.member.user = owner
+        self.member.save(update_fields=["user"])
+        other = Member.objects.create(club=self.club, first_name="Bea", last_name="COSTA", sex=Member.Sex.FEMALE)
+        MemberRecord.objects.create(member=other, social_security_number=_lu("19900101120"), social_security_country="LU")
+        self.client.force_authenticate(user=owner)
+        own = self.client.get(f"/api/members/{self.member.id}/")
+        self.assertEqual(own.status_code, 200, own.data)
+        self.assertEqual(own.data["social_security_number"], MASKED_SOCIAL_SECURITY_NUMBER)
+        self.assertNotIn(self.number, json.dumps(own.data))
+        revealed = self.client.post(f"/api/members/{self.member.id}/social-security-number/reveal/")
+        self.assertEqual(revealed.status_code, 200, revealed.data)
+        self.assertEqual(revealed.data["social_security_number"], self.number)
+        self.assertEqual(OpsAuditLog.objects.filter(action="member.social_security_shown").count(), 0)
+        other_number = _lu("19900101120")
+        stolen = self.client.post(f"/api/members/{other.id}/social-security-number/reveal/")
+        self.assertEqual(stolen.status_code, 404)
+        self.assertNotIn(other_number, stolen.content.decode())
+        self.assertNotIn(self.number, stolen.content.decode())
+        self.assertEqual(OpsAuditLog.objects.filter(action="member.social_security_shown").count(), 0)
+        hidden = self.client.get(f"/api/members/{other.id}/")
+        if hidden.status_code == 200:
+            self.assertNotIn("social_security_number", hidden.data)
+
+    def test_showing_the_number_is_audited_for_staff_and_refused_for_a_coach(self):
+        self.client.force_authenticate(user=self.club_admin)
+        shown = self.client.post(f"/api/members/{self.member.id}/social-security-number/reveal/")
+        self.assertEqual(shown.status_code, 200, shown.data)
+        self.assertEqual(shown.data["social_security_number"], self.number)
+        audit = OpsAuditLog.objects.get(action="member.social_security_shown", target_id=str(self.member.id))
+        self.assertEqual(audit.actor_id, self.club_admin.id)
+        self.assertNotIn(self.number, audit.message)
+        self.assertNotIn(self.number, json.dumps(audit.metadata))
+        self.client.force_authenticate(user=self.coach)
+        refused = self.client.post(f"/api/members/{self.member.id}/social-security-number/reveal/")
+        self.assertEqual(refused.status_code, 403)
+        self.assertEqual(OpsAuditLog.objects.filter(action="member.social_security_shown").count(), 1)
+        owner = User.objects.create_user(username="identity-self", password="pass12345", role=User.Roles.MEMBER)
+        _open_grace(owner)
+        self.member.user = owner
+        self.member.save(update_fields=["user"])
+        self.client.force_authenticate(user=owner)
+        quiet = self.client.post(f"/api/members/{self.member.id}/social-security-number/reveal/")
+        self.assertEqual(quiet.status_code, 200, quiet.data)
+        self.assertEqual(quiet.data["social_security_number"], self.number)
+        self.assertEqual(OpsAuditLog.objects.filter(action="member.social_security_shown").count(), 1)

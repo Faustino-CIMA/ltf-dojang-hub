@@ -41,6 +41,23 @@ from imports.views import (
     MemberImportConfirmView,
     MemberImportPreviewView,
 )
+from members.club_data_import_views import (
+    ClubDataImportBatchView,
+    ClubDataImportCheckView,
+    ClubDataImportCommitView,
+    ClubDataImportDryRunView,
+    ClubDataImportMappingView,
+    ClubDataImportResultView,
+    ClubDataImportTemplateView,
+    ClubDataImportUndoView,
+    ClubDataImportUploadView,
+)
+from members.club_data_views import (
+    ClubDataExportFileView,
+    ClubDataExportJobView,
+    ClubDataExportView,
+    MemberOwnDataView,
+)
 from members.parked_views import (
     ParkedMemberBulkAssignView,
     ParkedMemberBulkDeleteView,
@@ -389,6 +406,47 @@ urlpatterns = [
     path("api/clubs/admins/<int:user_id>/access-link/", ClubAdminAccessLinkView.as_view(), name="club-admin-access-link"),
     path("api/clubs/admins/access-links/", ClubAdminAccessLinksCsvView.as_view(), name="club-admin-access-links-csv"),
     path("api/members/user-accounts/", MemberUserAccountsView.as_view(), name="member-user-accounts"),
+    path("api/club-data/export/", ClubDataExportView.as_view(), name="club-data-export"),
+    path("api/members/<int:member_id>/my-data/", MemberOwnDataView.as_view(), name="member-own-data"),
+    path("api/club-data/import/template/", ClubDataImportTemplateView.as_view(), name="club-data-import-template"),
+    path("api/club-data/import/", ClubDataImportUploadView.as_view(), name="club-data-import"),
+    path(
+        "api/club-data/import/<int:upload_id>/check/",
+        ClubDataImportCheckView.as_view(),
+        name="club-data-import-check",
+    ),
+    path(
+        "api/club-data/import/<int:upload_id>/dry-run/",
+        ClubDataImportDryRunView.as_view(),
+        name="club-data-import-dry-run",
+    ),
+    path("api/club-data/import/mappings/", ClubDataImportMappingView.as_view(), name="club-data-import-mappings"),
+    path(
+        "api/club-data/import/<int:upload_id>/commit/",
+        ClubDataImportCommitView.as_view(),
+        name="club-data-import-commit",
+    ),
+    path(
+        "api/club-data/import/batches/<int:batch_id>/",
+        ClubDataImportBatchView.as_view(),
+        name="club-data-import-batch",
+    ),
+    path(
+        "api/club-data/import/batches/<int:batch_id>/result/",
+        ClubDataImportResultView.as_view(),
+        name="club-data-import-result",
+    ),
+    path(
+        "api/club-data/import/batches/<int:batch_id>/undo/",
+        ClubDataImportUndoView.as_view(),
+        name="club-data-import-undo",
+    ),
+    path("api/club-data/export/jobs/<int:job_id>/", ClubDataExportJobView.as_view(), name="club-data-export-job"),
+    path(
+        "api/club-data/export/jobs/<int:job_id>/file/",
+        ClubDataExportFileView.as_view(),
+        name="club-data-export-file",
+    ),
     path(
         "api/verification-challenges/<str:token>/",
         VerificationChallengeView.as_view(),

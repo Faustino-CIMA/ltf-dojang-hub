@@ -5,9 +5,11 @@ import { Check, Circle, Download, Upload, Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
+import { SubsidyYouthNumber } from "@/components/clubmgmt/subsidy-youth-number";
 import { ClubFinanceTabs } from "@/components/club-admin/club-finance-tabs";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { useClubSelection } from "@/components/club-selection-provider";
+import { formatDisplayDate } from "@/lib/date-display";
 import { Button } from "@/components/ui/button";
 import { InfoHint } from "@/components/ui/info-hint";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -788,17 +790,14 @@ export default function ClubSubsidiesPage() {
                       {dossier.youth.map((row) => (
                         <tr key={row.id} className="border-b border-border last:border-0">
                           <td className="px-[var(--control-padding-x)] py-1 text-sm">{formatFullName(row)}</td>
-                          <td className="px-[var(--control-padding-x)] py-1 text-sm text-muted">{row.date_of_birth}</td>
+                          <td className="px-[var(--control-padding-x)] py-1 text-sm text-muted">{formatDisplayDate(row.date_of_birth)}</td>
                           <td className="px-[var(--control-padding-x)] py-1">
-                            <Input
-                              className="max-w-44"
-                              defaultValue={row.national_id}
-                              placeholder={t("subsidiesNationalId")}
-                              aria-label={t("subsidiesNationalId")}
-                              inputMode="numeric"
-                              onBlur={(event) => {
+                            <SubsidyYouthNumber
+                              memberId={row.id}
+                              value={row.national_id}
+                              onCommit={(next) => {
                                 if (!selectedClubId) return;
-                                void saveSubsidyYouthId(selectedClubId, dossier.year, row.id, event.target.value.replace(/\D/g, "").slice(0, 13))
+                                void saveSubsidyYouthId(selectedClubId, dossier.year, row.id, next)
                                   .then(remember)
                                   .catch(fail);
                               }}

@@ -1,0 +1,175 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+import de from "../../messages/de.json";
+import en from "../../messages/en.json";
+import fr from "../../messages/fr.json";
+import lb from "../../messages/lb.json";
+
+import { EnrolmentDocuments } from "./enrolment-documents";
+
+const listEnrolmentDocuments = jest.fn();
+const approveEnrolment = jest.fn();
+const withdrawEnrolment = jest.fn();
+const downloadEnrolmentPdf = jest.fn();
+
+jest.mock("next-intl", () => ({
+  useTranslations: () => (key: string) => key,
+}));
+
+jest.mock("@/lib/clubmgmt-api", () => ({
+  listEnrolmentDocuments: (...args: unknown[]) => listEnrolmentDocuments(...args),
+  approveEnrolment: (...args: unknown[]) => approveEnrolment(...args),
+  withdrawEnrolment: (...args: unknown[]) => withdrawEnrolment(...args),
+  downloadEnrolmentPdf: (...args: unknown[]) => downloadEnrolmentPdf(...args),
+}));
+
+const waiting = {
+  can_approve: true,
+  pending: [{ id: 7, last_name: "Keller", first_name: "Lea", enrolled: "2026-12-03" }],
+  enrolments: [],
+};
+
+const filed = {
+  can_approve: true,
+  pending: [],
+  enrolments: [
+    {
+      id: 7,
+      last_name: "Keller",
+      first_name: "Lea",
+      enrolled: "2026-12-03",
+      approved: "2026-12-07",
+      status: "approved",
+    },
+    {
+      id: 8,
+      last_name: "Mixed",
+      first_name: "Cal",
+      enrolled: "2026-11-02",
+      approved: "2026-11-03",
+      status: "withdrawn",
+    },
+  ],
+};
+
+describe("enrolment document labels", () => {
+  it("uses the spec names in English, French, German, and Luxembourgish", () => {
+    expect(en.ClubAdmin.navDocuments).toBe("Documents");
+    expect(fr.ClubAdmin.navDocuments).toBe("Documents");
+    expect(de.ClubAdmin.navDocuments).toBe("Dokumente");
+    expect(lb.ClubAdmin.navDocuments).toBe("Dokumenter");
+    expect(en.ClubAdmin.documentsEnrolmentsTab).toBe("Enrolments");
+    expect(fr.ClubAdmin.documentsEnrolmentsTab).toBe("Adhésions");
+    expect(de.ClubAdmin.documentsEnrolmentsTab).toBe("Aufnahmen");
+    expect(lb.ClubAdmin.documentsEnrolmentsTab).toBe("Bäitrittsformulairen");
+    expect(en.ClubAdmin.documentsHint).toContain("does not email");
+    expect(fr.ClubAdmin.documentsHint).toContain("n'envoie pas");
+    expect(de.ClubAdmin.documentsHint).toContain("nicht per E-Mail");
+    expect(lb.ClubAdmin.documentsHint).toContain("net per E-Mail");
+  });
+});
+
+describe("EnrolmentDocuments", () => {
+  beforeEach(() => {
+    listEnrolmentDocuments.mockReset();
+    approveEnrolment.mockReset();
+    withdrawEnrolment.mockReset();
+    downloadEnrolmentPdf.mockReset();
+  });
+
+  it("shows a waiting adult and the no-email hint when nothing has been filed", async () => {
+    listEnrolmentDocuments.mockResolvedValue(waiting);
+    render(<EnrolmentDocuments clubId={4} />);
+    expect(await screen.findByText("KELLER Lea")).toBeInTheDocument();
+    expect(screen.getByText("03.12.2026")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "documentsApprove" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "documentsEnrolmentsTab" })).toBeInTheDocument();
+    expect(screen.getByText("documentsEmpty")).toBeInTheDocument();
+    expect(screen.getAllByText("documentsHint").length).toBeGreaterThan(1);
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+    expect(screen.getByRole("table").className).toContain("min-w-[40rem]");
+  });
+
+  it("approves, then undoes only after a confirm, and marks a withdrawn file", async () => {
+    listEnrolmentDocuments.mockResolvedValue(filed);
+    approveEnrolment.mockResolvedValue({ id: 7, status: "approved" });
+    withdrawEnrolment.mockResolvedValue({ id: 7, status: "withdrawn" });
+    downloadEnrolmentPdf.mockResolvedValue(undefined);
+    render(<EnrolmentDocuments clubId={4} />);
+    expect(await screen.findByText("KELLER Lea")).toBeInTheDocument();
+    expect(screen.getByText("07.12.2026")).toBeInTheDocument();
+    expect(screen.getByText("MIXED Cal")).toBeInTheDocument();
+    expect(screen.getByText("documentsWithdrawn")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "documentsDownload" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "documentsUndo" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "documentsApprove" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "documentsUndo" }));
+    expect(await screen.findByRole("heading", { name: "documentsUndoTitle" })).toBeInTheDocument();
+    expect(withdrawEnrolment).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "documentsUndoConfirm" }));
+    await waitFor(() => expect(withdrawEnrolment).toHaveBeenCalledWith(4, 7));
+    expect(await screen.findByText("documentsWithdrawnDone")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "documentsDownload" })[0]).not.toBeDisabled());
+
+    fireEvent.click(screen.getAllByRole("button", { name: "documentsDownload" })[0]);
+    await waitFor(() => expect(downloadEnrolmentPdf).toHaveBeenCalledWith(4, 7));
+  });
+
+  it("hides the decision buttons from a coach and translates a missing key", async () => {
+    listEnrolmentDocuments.mockResolvedValue({ ...filed, can_approve: false, pending: waiting.pending });
+    render(<EnrolmentDocuments clubId={4} />);
+    expect(await screen.findByText("KELLER Lea")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "documentsApprove" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "documentsUndo" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "documentsDownload" })).toHaveLength(2);
+    expect(screen.queryByText("documentsPendingTitle")).not.toBeInTheDocument();
+
+    listEnrolmentDocuments.mockResolvedValue(waiting);
+    approveEnrolment.mockRejectedValue(new Error("fernet_missing"));
+    render(<EnrolmentDocuments clubId={9} />);
+    fireEvent.click(await screen.findByRole("button", { name: "documentsApprove" }));
+    expect(await screen.findByText("documentsErrorFernet")).toBeInTheDocument();
+  });
+
+  it("opens a child family in the side panel and sends the chosen fee", async () => {
+    listEnrolmentDocuments.mockResolvedValue({
+      can_approve: true,
+      pending: [
+        {
+          id: 11,
+          kind: "child",
+          last_name: "Keller",
+          first_name: "Lea",
+          enrolled: "2026-12-07",
+          also_joining: true,
+          children: [
+            {
+              last_name: "Keller",
+              first_name: "Ada",
+              date_of_birth: "2015-06-01",
+              social_security_number: "•••••••••••••",
+            },
+          ],
+          families: [{ id: 3, name: "KELLER" }],
+          fees: [{ id: 9, name: "Youth", amount: "120.00" }],
+        },
+      ],
+      enrolments: [],
+    });
+    approveEnrolment.mockResolvedValue({ id: 11, status: "approved" });
+    render(<EnrolmentDocuments clubId={4} />);
+    fireEvent.click(await screen.findByRole("button", { name: "documentsApprove" }));
+    expect(await screen.findByRole("heading", { name: "documentsChildTitle" })).toBeInTheDocument();
+    expect(screen.getByText(/KELLER Ada/)).toBeInTheDocument();
+    expect(screen.getByText(/01\.06\.2015/)).toBeInTheDocument();
+    expect(screen.getByText(/•••••••••••••/)).toBeInTheDocument();
+    expect(approveEnrolment).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole("button", { name: "documentsApprove" })[1]);
+    expect(screen.getByText("documentsFeeRequired")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("documentsFee"), { target: { value: "9" } });
+    fireEvent.click(screen.getByRole("radio", { name: "KELLER" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "documentsApprove" })[1]);
+    await waitFor(() => expect(approveEnrolment).toHaveBeenCalledWith(4, 11, { fee_id: 9, family_id: 3 }));
+  });
+});

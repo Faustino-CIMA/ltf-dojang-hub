@@ -12,6 +12,7 @@ import { LtfStaffPanel, type StaffPanelMode } from "@/components/ltf-admin/ltf-s
 import { MemberAccountBadge } from "@/components/members/member-account-badge";
 import { memberVerifyPath, verifyMemberMenuAction } from "@/components/members/verify-member-action";
 import { VerifiedBadge } from "@/components/members/verified-badge";
+import { MediaConsentBadge } from "@/components/members/media-consent-badge";
 import { PhotoReviewMark, PictureReviewPanel } from "@/components/members/picture-review-panel";
 import { useDeskAccess } from "@/components/desk-access";
 import { MemberAccountPanel } from "@/components/members/member-account-panel";
@@ -78,6 +79,7 @@ function staffFunctionLabel(t: (key: string) => string, member: Member) {
 
 export default function LtfAdminMembersPage() {
   const t = useTranslations("LtfAdmin");
+  const mediaT = useTranslations("ClubMgmt");
   const verifyT = useTranslations("Verification");
   const importT = useTranslations("Import");
   const common = useTranslations("Common");
@@ -281,12 +283,15 @@ export default function LtfAdminMembersPage() {
   }, [visibleIds]);
   const headerCheck = visibleHeaderCheck(selectedIds, visibleIds);
   const otherPageCount = offPageSelectedCount(selectedIds, visibleIds);
-  const accountLabel = (state: AccountState | undefined) => {
-    if (state === "pending") return t("accountBadgePending");
-    if (state === "active") return t("accountBadgeActive");
-    if (state === "disabled") return t("accountBadgeDisabled");
-    return t("accountBadgeNone");
-  };
+  const accountLabel = useCallback(
+    (state: AccountState | undefined) => {
+      if (state === "pending") return t("accountBadgePending");
+      if (state === "active") return t("accountBadgeActive");
+      if (state === "disabled") return t("accountBadgeDisabled");
+      return t("accountBadgeNone");
+    },
+    [t]
+  );
 
   const openPanel = useCallback(async (mode: StaffPanelMode, member: Member | null) => {
     setPanelMember(member);
@@ -394,6 +399,17 @@ export default function LtfAdminMembersPage() {
         ),
       },
       {
+        key: "media",
+        header: mediaT("mediaBadge"),
+        render: (row: Member) => (
+          <MediaConsentBadge
+            social={Boolean(row.media_social)}
+            web={Boolean(row.media_web)}
+            print={Boolean(row.media_print)}
+          />
+        ),
+      },
+      {
         key: "account",
         header: t("accountColumn"),
         sortable: true,
@@ -424,6 +440,12 @@ export default function LtfAdminMembersPage() {
         header: t("ltfLicenseLabel"),
         sortable: true,
         render: (row: Member) => row.ltf_licenseid || "-",
+      },
+      {
+        key: "wt_licenseid",
+        header: t("wtLicenseLabel"),
+        sortable: true,
+        render: (row: Member) => row.wt_licenseid || "-",
       },
       {
         key: "belt_rank",
@@ -581,7 +603,7 @@ export default function LtfAdminMembersPage() {
           ]
         : []),
     ],
-    [accountLabel, canDecidePhoto, canManageStaff, clubById, common, currentUserId, getLicenseStatusMeta, grantClubAdmin, headerCheck, locale, openPanel, readOnly, router, selectedIds, t, toggleSelectRow, verifyT, visibleIds]
+    [accountLabel, canDecidePhoto, canManageStaff, clubById, common, currentUserId, getLicenseStatusMeta, grantClubAdmin, headerCheck, locale, mediaT, openPanel, readOnly, router, selectedIds, t, toggleSelectRow, verifyT, visibleIds]
   );
 
   return (

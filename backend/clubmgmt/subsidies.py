@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from clubs.models import FederationProfile
 from licenses.models import License
+from members.age import age_on, is_adult
 from members.grades import OFFICIAL_GRADES
 from members.models import Member
 
@@ -45,17 +46,6 @@ FORM_FILES = {
 
 def included_in_qualite(qualification: CoachQualification | None) -> bool:
     return qualification is None or qualification.include_in_qualite
-
-
-def age_on(born: date | None, on: date) -> int | None:
-    if born is None:
-        return None
-    return on.year - born.year - ((on.month, on.day) < (born.month, born.day))
-
-
-def is_adult(born: date | None, on: date) -> bool:
-    age = age_on(born, on)
-    return age is not None and age >= 18
 
 
 def _adult_ids(members, cutoff: date) -> set[int]:
@@ -482,20 +472,6 @@ def headcount_rows(club, year: int, season: SubsidySeason, members, licensed: se
     ]
 
 
-_FRENCH_MONTHS = (
-    "janvier",
-    "février",
-    "mars",
-    "avril",
-    "mai",
-    "juin",
-    "juillet",
-    "août",
-    "septembre",
-    "octobre",
-    "novembre",
-    "décembre",
-)
 _EQF_FR = {
     CoachQualification.Level.EQF1: "EQF 1",
     CoachQualification.Level.EQF2: "EQF 2",
@@ -508,7 +484,9 @@ _EQF_FR = {
 
 
 def _french_date(value: date) -> str:
-    return f"{value.day} {_FRENCH_MONTHS[value.month - 1]} {value.year}"
+    from clubs.display_dates import format_display_date
+
+    return format_display_date(value)
 
 
 def _formal_name(last: str, first: str) -> str:
@@ -731,6 +709,20 @@ def render_training_list_pdf(club, year: int) -> bytes:
     return pdf
 
 
+def screen_dossier(dossier: dict) -> dict:
+    """The page and the dossier API show the mask. The ministry file keeps the stored number."""
+    from members.ssn_mask import mask_social_security_number
+
+    shown = dict(dossier)
+    youth = []
+    for row in dossier.get("youth") or []:
+        item = dict(row)
+        item["national_id"] = mask_social_security_number(item.get("national_id") or "")
+        youth.append(item)
+    shown["youth"] = youth
+    return shown
+
+
 def youth_csv(club, year: int) -> str:
     dossier = build_dossier(club, year)
     buffer = StringIO()
@@ -867,7 +859,9 @@ def youth_xlsx(club, year: int) -> bytes:
 
 
 def _fmt_date(value: date | None) -> str:
-    return value.strftime("%d.%m.%Y") if value else ""
+    from clubs.display_dates import format_display_date
+
+    return format_display_date(value)
 
 
 def _amount(value) -> Decimal:

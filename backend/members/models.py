@@ -129,7 +129,7 @@ class Member(models.Model):
         blank=True,
         related_name="photo_consent_attestations",
     )
-    is_active = models.BooleanField(default=True)  # type: ignore[call-arg]
+    is_active = models.BooleanField(default=True)
     is_demo = models.BooleanField(
         default=False,
         help_text="Marks a fictional member created for the separate demo app.",
@@ -287,7 +287,7 @@ class MemberLicenseIdCounter(models.Model):
         LTF = "LTF", _("LTF")
 
     prefix = models.CharField(max_length=8, choices=Prefix.choices, unique=True)
-    next_value = models.PositiveBigIntegerField(default=1)  # type: ignore[call-arg]
+    next_value = models.PositiveBigIntegerField(default=1)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
@@ -501,6 +501,7 @@ class MemberVerification(models.Model):
 
     class Method(models.TextChoices):
         CARD = "card", _("Card check")
+        MANUAL = "manual", _("Manual")
 
     member = models.OneToOneField(
         Member,
@@ -593,3 +594,116 @@ class VerificationChallenge(models.Model):
         indexes = [
             models.Index(fields=["member", "session_key"], name="member_verif_chal_session"),
         ]
+
+
+class ClubDataExportJob(models.Model):
+    """A prepared club data file. The PDF is built in the background."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        RUNNING = "running", "Running"
+        SUCCEEDED = "succeeded", "Succeeded"
+        FAILED = "failed", "Failed"
+
+    club = models.ForeignKey("clubs.Club", on_delete=models.CASCADE, related_name="data_export_jobs")
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="data_export_jobs",
+    )
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.QUEUED)
+    progress = models.PositiveSmallIntegerField(default=0)
+    file_format = models.CharField(max_length=8)
+    locale = models.CharField(max_length=8, default="en")
+    sheets = models.JSONField(default=list)
+    artifact = models.FileField(upload_to="club-data-exports/%Y/%m/", blank=True)
+    error_detail = models.CharField(max_length=240, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+
+class ClubDataImportUpload(models.Model):
+    """A private club file waiting to be checked. It is not a committed import."""
+
+    club = models.ForeignKey("clubs.Club", on_delete=models.CASCADE, related_name="data_import_uploads")
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="data_import_uploads",
+    )
+    stored = models.FileField(upload_to="club-data-imports/%Y/%m/")
+    original_name = models.CharField(max_length=180, blank=True)
+    file_format = models.CharField(max_length=8)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+
+class ClubDataSavedMapping(models.Model):
+    """A column mapping remembered for one club and one header shape."""
+
+    club = models.ForeignKey("clubs.Club", on_delete=models.CASCADE, related_name="data_import_mappings")
+    name = models.CharField(max_length=80)
+    sheet_key = models.CharField(max_length=32)
+    headers = models.JSONField(default=list)
+    mapping = models.JSONField(default=dict)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="data_import_mappings",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+
+class ClubDataImportBatch(models.Model):
+    """One saved import. Undo can run once, for 72 hours, and never deletes a grade."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        RUNNING = "running", "Running"
+        SUCCEEDED = "succeeded", "Succeeded"
+        FAILED = "failed", "Failed"
+
+    club = models.ForeignKey("clubs.Club", on_delete=models.CASCADE, related_name="data_import_batches")
+    upload = models.ForeignKey(
+        "members.ClubDataImportUpload",
+        on_delete=models.CASCADE,
+        related_name="batches",
+    )
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="data_import_batches",
+    )
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.QUEUED)
+    rows_done = models.PositiveIntegerField(default=0)
+    rows_total = models.PositiveIntegerField(default=0)
+    counts = models.JSONField(default=dict)
+    late_errors = models.JSONField(default=list)
+    snapshot = models.JSONField(default=list)
+    mapping = models.JSONField(default=dict)
+    actions = models.JSONField(default=dict)
+    grades_included = models.BooleanField(default=False)
+    numbers_included = models.BooleanField(default=False)
+    error_detail = models.CharField(max_length=240, blank=True)
+    undone_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]

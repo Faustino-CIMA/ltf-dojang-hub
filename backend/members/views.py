@@ -3,7 +3,7 @@ from pathlib import Path
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Count, Exists, F, Min, OuterRef, Prefetch, Q
+from django.db.models import Count, Exists, F, Min, OuterRef, Prefetch, Q, Subquery
 from django.db.models.deletion import ProtectedError
 from django.http import FileResponse, HttpResponse
 from rest_framework import permissions, status, viewsets
@@ -22,6 +22,8 @@ from clubmgmt.body_measurements import annotate_latest_measurements, measurement
 from clubmgmt.teams import ClubTeamMembership
 
 from .models import GradePromotionHistory, LtfStaffFunction, Member, MemberTransfer, MemberVerification
+from ops.request_utils import write_ops_audit
+
 from .serializers import (
     GradePromotionCreateSerializer,
     GradePromotionHistorySerializer,
@@ -30,6 +32,7 @@ from .serializers import (
     MemberProfilePictureSerializer,
     MemberProfilePictureUploadSerializer,
     MemberSerializer,
+    _may_see_member_identity,
 )
 from accounts.permissions import IsLtfAdmin
 from clubs.models import Club
@@ -96,19 +99,41 @@ def _finance_only_view(user) -> bool:
 
 
 def _with_card_verified(queryset):
+    verified = MemberVerification.objects.filter(
+        member_id=OuterRef("pk"),
+        status=MemberVerification.Status.VERIFIED,
+    )
     return queryset.annotate(
-        card_verified=Exists(
-            MemberVerification.objects.filter(
-                member_id=OuterRef("pk"),
-                status=MemberVerification.Status.VERIFIED,
-            )
-        )
+        card_verified=Exists(verified),
+        card_verified_at=Subquery(verified.values("verified_at")[:1]),
     )
 
 
 class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVerificationActions):
     serializer_class = MemberSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    @action(detail=True, methods=["post"], url_path="social-security-number/reveal")
+    def reveal_social_security_number(self, request, pk=None):
+        member = self.get_object()
+        user = request.user
+        own = bool(getattr(user, "is_authenticated", False) and member.user_id and member.user_id == user.pk)
+        if not own and not _may_see_member_identity(user, member):
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        if not own:
+            write_ops_audit(
+                request,
+                action="member.social_security_shown",
+                message="Social security number was shown.",
+                target_type="member",
+                target_id=member.pk,
+            )
+        from clubmgmt.models import MemberRecord
+
+        record = MemberRecord.objects.filter(member=member).only("social_security_number").first()
+        number = record.social_security_number if record is not None else ""
+        return Response({"social_security_number": number})
+
     _COACH_ALLOWED_UPDATE_FIELDS = {"belt_rank"}
     _STAFF_ACTIONS = {
         "create_ltf_staff",
@@ -144,23 +169,23 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
 
         if holds_desk(user, "ltf_admin") or holds_desk(user, "ltf_finance"):
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by"
+                "club", "user", "photo_consent_attested_by", "club_record"
             )
         elif user.role == "club_admin":
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by"
+                "club", "user", "photo_consent_attested_by", "club_record"
             ).filter(
                 club__admins=user
             )
         elif user.role == "coach":
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by"
+                "club", "user", "photo_consent_attested_by", "club_record"
             ).filter(
                 Q(club__admins=user) | Q(club__trainers=user)
             ).distinct()
         else:
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by"
+                "club", "user", "photo_consent_attested_by", "club_record"
             ).filter(user=user)
 
         roster = (self.request.query_params.get("roster") or "").strip()
@@ -278,6 +303,7 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
             "name": ("last_name", "first_name", "id"),
             "club": ("club__name", "last_name", "first_name", "id"),
             "ltf_licenseid": ("ltf_licenseid", "last_name", "first_name", "id"),
+            "wt_licenseid": ("wt_licenseid", "last_name", "first_name", "id"),
             "belt_rank": ("belt_rank", "last_name", "first_name", "id"),
             "is_active": ("is_active", "last_name", "first_name", "id"),
             "sex": ("sex", "last_name", "first_name", "id"),

@@ -3,9 +3,13 @@ from datetime import date
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
-from django.db import models
+from django.db import IntegrityError, models
 from django.db.models import Q
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+from licenses.fields import EncryptedTextField
+from members.age import is_underage_member, member_is_adult as _member_is_adult
 
 
 def validate_luxembourg_ssn(value: str) -> None:
@@ -177,12 +181,49 @@ class MemberRecord(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def is_underage(self, today: date | None = None) -> bool:
-        dob = getattr(self.member, "date_of_birth", None)
-        if not dob:
-            return False
-        today = today or date.today()
-        years = today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
-        return years < 18
+        return is_underage_member(self.member, today)
+
+    def save(self, *args, **kwargs):
+        updating = kwargs.get("update_fields")
+        if updating is None or "social_security_number" in updating:
+            from members.ssn_identity import SsnTaken, normalized_ssn
+
+            from members.ssn_countries import SsnError
+
+            if str(self.social_security_number or "").strip():
+                try:
+                    country, compact = normalized_ssn(self.social_security_country, self.social_security_number)
+                except SsnError as exc:
+                    raise ValidationError({"social_security_number": exc.ssn_code}) from exc
+                self.social_security_country = country
+                self.social_security_number = compact
+                if updating is not None and "social_security_country" not in updating:
+                    kwargs["update_fields"] = [*updating, "social_security_country"]
+                clash = MemberRecord.objects.filter(
+                    social_security_country=country,
+                    social_security_number=compact,
+                )
+                if self.pk:
+                    clash = clash.exclude(pk=self.pk)
+                if clash.exists():
+                    raise SsnTaken()
+        try:
+            super().save(*args, **kwargs)
+        except IntegrityError as exc:
+            if "clubmgmt_memberrecord_one_ssn" in str(exc):
+                from members.ssn_identity import SsnTaken
+
+                raise SsnTaken() from exc
+            raise
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["social_security_country", "social_security_number"],
+                condition=~Q(social_security_number=""),
+                name="clubmgmt_memberrecord_one_ssn",
+            )
+        ]
 
 
 class MemberEmail(models.Model):
@@ -261,6 +302,27 @@ class MemberContact(models.Model):
                 name="clubmgmt_one_primary_contact",
             ),
         ]
+
+
+class MemberHealthNote(models.Model):
+    """Encrypted health answers for one member. Not the plain medical notes."""
+
+    member = models.OneToOneField(
+        "members.Member",
+        on_delete=models.CASCADE,
+        related_name="health_note",
+    )
+    health_answers = EncryptedTextField(blank=True)
+    medical_summary = EncryptedTextField(blank=True)
+
+    def save(self, *args, **kwargs):
+        from licenses.fields import _get_fernets
+
+        if not _get_fernets():
+            from licenses.fields import MissingFernetKey
+
+            raise MissingFernetKey()
+        super().save(*args, **kwargs)
 
 
 class MedicalCheckup(models.Model):
@@ -547,12 +609,7 @@ class CommitteeMandate(models.Model):
 
     @staticmethod
     def member_is_adult(member, as_of: date | None = None) -> bool:
-        dob = getattr(member, "date_of_birth", None)
-        if dob is None:
-            return False
-        as_of = as_of or date.today()
-        years = as_of.year - dob.year - ((as_of.month, as_of.day) < (dob.month, dob.day))
-        return years >= 18
+        return _member_is_adult(member, as_of)
 
     @classmethod
     def overlapping_office_exists(
@@ -589,7 +646,7 @@ class CommitteeMandate(models.Model):
             raise ValidationError(_("Choose either a member or a person, not both."))
         if self.ended_on and self.ended_on < self.started_on:
             raise ValidationError({"ended_on": _("End must be on or after the start.")})
-        if self.member_id and not self.member_is_adult(self.member, self.started_on or date.today()):
+        if self.member_id and not self.member_is_adult(self.member, self.started_on or timezone.localdate()):
             raise ValidationError({"member": _("Committee members must be 18 or older.")})
         if self.committee_id and self.started_on and self.overlapping_office_exists(
             committee=self.committee,
@@ -951,3 +1008,4 @@ from . import clothing as _clothing  # noqa: E402,F401
 from . import gear as _gear  # noqa: E402,F401
 from . import teams as _teams  # noqa: E402,F401
 from . import training_models as _training_models  # noqa: E402,F401
+from . import onboarding_models as _onboarding_models  # noqa: E402,F401

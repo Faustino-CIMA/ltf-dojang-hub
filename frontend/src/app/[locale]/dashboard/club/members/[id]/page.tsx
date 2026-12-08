@@ -11,7 +11,6 @@ import {
   History,
   IdCard,
   Landmark,
-  Pencil,
   User,
   UserPlus,
 } from "lucide-react";
@@ -23,9 +22,12 @@ import { EmptyState } from "@/components/club-admin/empty-state";
 import { MemberHistoryTimeline } from "@/components/history/member-history-timeline";
 import { CurrentLicensesPanel } from "@/components/member/current-licenses-panel";
 import { ProfilePhotoManager } from "@/components/profile-photo/profile-photo-manager";
+import { readActiveDeskHeader } from "@/lib/active-desk";
 import { faceCheckEditorLabels } from "@/lib/face-check";
 import { MemberAccountBadge } from "@/components/members/member-account-badge";
 import { VerifiedBadge } from "@/components/members/verified-badge";
+import { clubMemberOverviewActions } from "@/components/members/club-member-overview-actions";
+import { DownloadMyData } from "@/components/members/download-my-data";
 import { MemberAccountPanel } from "@/components/members/member-account-panel";
 import { Button } from "@/components/ui/button";
 import { RowActionMenu } from "@/components/ui/row-action-menu";
@@ -86,6 +88,7 @@ function parseMemberDetailTab(value: string | null): MemberDetailTab {
 
 export default function ClubMemberDetailPage() {
   const t = useTranslations("ClubAdmin");
+  const memberT = useTranslations("Member");
   const verifyT = useTranslations("Verification");
   const commonT = useTranslations("Common");
   const importT = useTranslations("Import");
@@ -98,6 +101,7 @@ export default function ClubMemberDetailPage() {
   const locale = typeof rawLocale === "string" ? rawLocale : "en";
   const memberId = typeof rawId === "string" ? Number(rawId) : Number(rawId?.[0]);
   const isEditing = searchParams.get("edit") === "1";
+  const focusSsn = searchParams.get("focus") === "ssn";
   const urlTab = parseMemberDetailTab(searchParams.get("tab"));
   const [activeTab, setActiveTabState] = useState<MemberDetailTab>(urlTab);
   const [member, setMember] = useState<Member | null>(null);
@@ -108,6 +112,7 @@ export default function ClubMemberDetailPage() {
   const [currentRole, setCurrentRole] = useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = useState<number | null>(null);
   const [accountPanel, setAccountPanel] = useState<"create" | "copy" | null>(null);
+  const [memberDataOpen, setMemberDataOpen] = useState(false);
   const { selectedClubId } = useClubSelection();
   const [clubMgmtOn, setClubMgmtOn] = useState(false);
   const [competitionOn, setCompetitionOn] = useState(false);
@@ -271,6 +276,9 @@ export default function ClubMemberDetailPage() {
 
   const isCoach = currentRole === "coach";
   const canManageMemberFull = currentRole === "club_admin";
+  const actingAsThisClub =
+    member != null && readActiveDeskHeader() === `club_admin:${member.club}`;
+  const canMarkVerified = canManageMemberFull || (currentRole === "ltf_admin" && actingAsThisClub);
   const canEditMember = canManageMemberFull || isCoach;
   const canManageGrades = canEditMember;
 
@@ -340,17 +348,6 @@ export default function ClubMemberDetailPage() {
           <Button variant="outline" size="sm" className="h-[var(--control-height)] min-h-[var(--control-height)]" asChild>
             <Link href={`/${locale}/dashboard/club/members`}>{t("backToMembers")}</Link>
           </Button>
-          {clubMgmtOn && member && selectedClubId != null ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-[var(--control-height)] min-h-[var(--control-height)]"
-              onClick={() => void handleStatementDownload()}
-            >
-              {t("downloadStatementAction")}
-            </Button>
-          ) : null}
         </div>
 
         <ActionNotices error={errorMessage} onDismiss={() => setErrorMessage(null)} />
@@ -423,6 +420,8 @@ export default function ClubMemberDetailPage() {
                 clubId={member.club}
                 overviewEmail={member.email ?? ""}
                 numberLocked={Boolean(member.card_verified)}
+                canMarkVerified={canMarkVerified}
+                onVerified={() => void loadMember()}
               />
             ) : null}
             {activeTab === "overview" ? (
@@ -444,31 +443,50 @@ export default function ClubMemberDetailPage() {
                     }
                   />
                   <MemberNationalTeamBadge memberId={member.id} />
-                  {member.card_verified ? <VerifiedBadge label={verifyT("badge")} /> : null}
+                  {member.card_verified ? (
+                    <VerifiedBadge
+                      label={
+                        member.card_verified_at
+                          ? verifyT("verifiedOn", { date: formatDisplayDate(member.card_verified_at) })
+                          : verifyT("badge")
+                      }
+                    />
+                  ) : null}
                 </div>
-                {canManageMemberFull ? (
-                  <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm" asChild>
-                    <Link href={`/${locale}/dashboard/club/members/${member.id}/verify`}>{verifyT("verify")}</Link>
-                  </Button>
-                  <RowActionMenu
-                    label={commonT("rowActionsLabel")}
-                    actions={[
-                      { key: "edit", label: t("editAction"), icon: <Pencil aria-hidden />, onSelect: onEdit },
-                      ...(accountRowAction(
-                        member.account_state,
-                        member.user != null && member.user === currentUserId,
-                      ) === "create"
-                        ? [{ key: "create", label: t("createUserAccount"), icon: <UserPlus aria-hidden />, onSelect: () => setAccountPanel("create") }]
-                        : []),
-                      ...(accountRowAction(
-                        member.account_state,
-                        member.user != null && member.user === currentUserId,
-                      ) === "copy"
-                        ? [{ key: "copy", label: t("copyFirstLoginLink"), icon: <Copy aria-hidden />, onSelect: () => setAccountPanel("copy") }]
-                        : []),
-                    ]}
-                  />
+                {canManageMemberFull || (clubMgmtOn && selectedClubId != null) ? (
+                  <div className="shrink-0">
+                    <RowActionMenu
+                      label={commonT("rowActionsLabel")}
+                      actions={clubMemberOverviewActions({
+                        canManage: canManageMemberFull,
+                        statementAvailable: clubMgmtOn && selectedClubId != null,
+                        editLabel: t("editAction"),
+                        onEdit,
+                        statementLabel: t("downloadStatementAction"),
+                        onStatement: () => void handleStatementDownload(),
+                        memberDataLabel: memberT("myDataAdminButton"),
+                        onMemberData: () => setMemberDataOpen(true),
+                        verifyLabel: verifyT("verify"),
+                        verifyHref: `/${locale}/dashboard/club/members/${member.id}/verify`,
+                        verified: Boolean(member.card_verified),
+                        unlockLabel: verifyT("unlockCardCheck"),
+                        onUnlock: () => router.push(`/${locale}/dashboard/club/members/${member.id}/verify`),
+                        accountActions: [
+                          ...(accountRowAction(
+                            member.account_state,
+                            member.user != null && member.user === currentUserId,
+                          ) === "create"
+                            ? [{ key: "create", label: t("createUserAccount"), icon: <UserPlus aria-hidden />, onSelect: () => setAccountPanel("create") }]
+                            : []),
+                          ...(accountRowAction(
+                            member.account_state,
+                            member.user != null && member.user === currentUserId,
+                          ) === "copy"
+                            ? [{ key: "copy", label: t("copyFirstLoginLink"), icon: <Copy aria-hidden />, onSelect: () => setAccountPanel("copy") }]
+                            : []),
+                        ],
+                      })}
+                    />
                   </div>
                 ) : null}
               </div>
@@ -546,12 +564,12 @@ export default function ClubMemberDetailPage() {
               </div>
                 <div className="mt-4 grid gap-3 text-sm text-foreground md:grid-cols-2">
                   <div className="flex flex-col gap-1">
-                    <span className="text-xs text-muted">{t("firstNameLabel")}</span>
-                    <span className="font-medium">{member.first_name}</span>
-                  </div>
-                  <div className="flex flex-col gap-1">
                     <span className="text-xs text-muted">{t("lastNameLabel")}</span>
                     <span className="font-medium">{member.last_name}</span>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs text-muted">{t("firstNameLabel")}</span>
+                    <span className="font-medium">{member.first_name}</span>
                   </div>
                   <div className="flex flex-col gap-1">
                     <span className="text-xs text-muted">{t("sexLabel")}</span>
@@ -711,6 +729,17 @@ export default function ClubMemberDetailPage() {
           </div>
         )}
       </div>
+      {member && canManageMemberFull ? (
+        <DownloadMyData
+          memberId={member.id}
+          locale={locale}
+          minor={Boolean(member.minor_account)}
+          admin
+          showTrigger={false}
+          open={memberDataOpen}
+          onOpenChange={setMemberDataOpen}
+        />
+      ) : null}
       {member && accountPanel ? (
         <MemberAccountPanel
           open
@@ -729,6 +758,7 @@ export default function ClubMemberDetailPage() {
         member={member}
         clubs={[]}
         selectedClubId={selectedClubId}
+        focusSsn={focusSsn}
         onClose={onCancelEdit}
         onSaved={async () => {
           onCancelEdit();

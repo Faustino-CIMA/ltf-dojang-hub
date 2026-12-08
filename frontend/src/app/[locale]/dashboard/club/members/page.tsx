@@ -30,6 +30,7 @@ import { RowActionMenu } from "@/components/ui/row-action-menu";
 import { MemberAccountBadge } from "@/components/members/member-account-badge";
 import { memberVerifyPath, verifyMemberMenuAction } from "@/components/members/verify-member-action";
 import { VerifiedBadge } from "@/components/members/verified-badge";
+import { MediaConsentBadge } from "@/components/members/media-consent-badge";
 import { MemberAccountPanel } from "@/components/members/member-account-panel";
 import { PhotoReviewMark, PictureReviewPanel } from "@/components/members/picture-review-panel";
 import { useDeskAccess } from "@/components/desk-access";
@@ -109,6 +110,7 @@ function memberToUpdateBody(member: Member, is_active: boolean) {
 
 export default function ClubAdminMembersPage() {
   const t = useTranslations("ClubAdmin");
+  const mediaT = useTranslations("ClubMgmt");
   const verifyT = useTranslations("Verification");
   const importT = useTranslations("Import");
   const common = useTranslations("Common");
@@ -135,6 +137,7 @@ export default function ClubAdminMembersPage() {
   const [pageSizeHydrated, setPageSizeHydrated] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [memberSaved, setMemberSaved] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [grantNote, setGrantNote] = useState<string | null>(null);
   const clubNames = useRef(new Map<number, string>());
@@ -628,6 +631,7 @@ export default function ClubAdminMembersPage() {
     if (!canManageMembers) {
       return;
     }
+    setMemberSaved(false);
     setCreateOpen(true);
   };
 
@@ -778,6 +782,11 @@ export default function ClubAdminMembersPage() {
         }}
       />
       {grantNote ? <PageNotice tone="info">{grantNote}</PageNotice> : null}
+      {memberSaved ? (
+        <div data-guide="member.saved">
+          <PageNotice tone="info">{t("memberCreated")}</PageNotice>
+        </div>
+      ) : null}
 
       <Modal
         isOpen={Boolean(pendingRowStatusMember)}
@@ -954,10 +963,12 @@ export default function ClubAdminMembersPage() {
               <div className="flex min-h-[var(--control-height)] flex-wrap items-center gap-3">
                 <ActionMenu
                   label={t("membersMenuLabel")}
+                  guide="members.menu"
                   actions={[
-                    { key: "create", icon: <UserPlus aria-hidden />, label: t("createMember"), onSelect: startCreate },
+                    { key: "create", guide: "members.create", icon: <UserPlus aria-hidden />, label: t("createMember"), onSelect: startCreate },
                     {
                       key: "import",
+                      guide: "members.import",
                       icon: <Upload aria-hidden />,
                       label: importT("importMembers"),
                       onSelect: () => router.push(`/${locale}/dashboard/club/members/import`),
@@ -968,6 +979,7 @@ export default function ClubAdminMembersPage() {
                 <ActionMenu
                   label={common("batchActionsLabel")}
                   disabled={selectedIds.length === 0}
+                  guide="members.batch-actions"
                   actions={[
                     { key: "delete", label: common("batchDeleteLabel"), onSelect: () => void openBatchDelete() },
                     {
@@ -976,7 +988,12 @@ export default function ClubAdminMembersPage() {
                       disabled: !canBulkCreateAccounts(selectedIds, members),
                       onSelect: () => setAccountPanel({ intent: "create", ids: selectedIds }),
                     },
-                    { key: "order-license", label: t("actionOrderLicense"), onSelect: openOrderPage },
+                    {
+                      key: "order-license",
+                      guide: "members.order-license",
+                      label: t("actionOrderLicense"),
+                      onSelect: openOrderPage,
+                    },
                     {
                       key: "print-cards",
                       label: t("printLicenceCardsAction"),
@@ -1088,6 +1105,7 @@ export default function ClubAdminMembersPage() {
                         >
                           <Checkbox
                             aria-label={common("selectRowLabel")}
+                            data-guide="members.select-row"
                             checked={selectedIds.includes(member.id)}
                             onPointerDown={(event) => {
                               rowSelectModifierRef.current = {
@@ -1112,8 +1130,28 @@ export default function ClubAdminMembersPage() {
                 render: (member: Member) => (
                   <span className="inline-flex flex-wrap items-center gap-2">
                     <span>{formatFullName(member)}</span>
-                    {member.card_verified ? <VerifiedBadge label={verifyT("badge")} /> : null}
+                    {member.card_verified ? (
+                      <VerifiedBadge
+                        iconOnly
+                        label={
+                          member.card_verified_at
+                            ? verifyT("verifiedOn", { date: formatDisplayDate(member.card_verified_at) })
+                            : verifyT("badge")
+                        }
+                      />
+                    ) : null}
                   </span>
+                ),
+              },
+              {
+                key: "media",
+                header: mediaT("mediaBadge"),
+                render: (member: Member) => (
+                  <MediaConsentBadge
+                    social={Boolean(member.media_social)}
+                    web={Boolean(member.media_web)}
+                    print={Boolean(member.media_print)}
+                  />
                 ),
               },
               {
@@ -1224,6 +1262,9 @@ export default function ClubAdminMembersPage() {
                                 verified: Boolean(member.card_verified),
                                 label: verifyT("verifyMember"),
                                 onSelect: () => router.push(memberVerifyPath(locale, "club", member.id)),
+                                canUnlock: true,
+                                unlockLabel: verifyT("unlockCardCheck"),
+                                onUnlock: () => router.push(memberVerifyPath(locale, "club", member.id)),
                               }),
                               ...(accountRowAction(
                                 member.account_state,
@@ -1371,6 +1412,7 @@ export default function ClubAdminMembersPage() {
         onClose={() => setCreateOpen(false)}
         onSaved={async () => {
           setCreateOpen(false);
+          setMemberSaved(true);
           await loadData();
         }}
       />

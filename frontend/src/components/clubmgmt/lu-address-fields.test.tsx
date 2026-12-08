@@ -291,4 +291,26 @@ describe("joined address line round trip", () => {
     expect(screen.getByLabelText("street")).toHaveValue("Rue des Lilas");
     expect(screen.getByTestId("stored-line")).toHaveTextContent("17C Rue des Lilas");
   });
+
+  it("uses a lookup passed in, and leaves the logged-in lookup alone", () => {
+    const custom = jest.fn().mockResolvedValue({ postal_code: "1234", localities: [], streets: [], houses: [] });
+    render(
+      <LuAddressFields
+        value={{
+          postal_code: "",
+          locality: "",
+          street: "",
+          house_number: "",
+          line2: "",
+          country: "LU",
+          use_for_invoice: false,
+        }}
+        onChange={jest.fn()}
+        lookupAddress={custom}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("postalCode"), { target: { value: "1234" } });
+    expect(custom).toHaveBeenCalledWith("1234");
+    expect(lookup).not.toHaveBeenCalled();
+  });
 });

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -104,18 +104,24 @@ export function EventFormPanel({
 }) {
   const t = useTranslations("Events");
   const { selectedClubId } = useClubSelection();
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [canEdit, setCanEdit] = useState(variant !== "member");
+  const panelKey = `${open}:${eventId ?? "new"}`;
+  const [errorState, setErrorState] = useState<{ key: string; message: string } | null>(null);
+  const errorMessage = errorState?.key === panelKey ? errorState.message : null;
+  const setErrorMessage = (message: string | null) =>
+    setErrorState(message ? { key: panelKey, message } : null);
   const [clubs, setClubs] = useState<Array<{ id: number; name: string }>>([]);
   const [loadedEvent, setLoadedEvent] = useState<CalendarEvent | null>(null);
+  const activeLoadedEvent = eventId && loadedEvent?.id === eventId ? loadedEvent : null;
+  const canEdit = variant === "member" ? false : activeLoadedEvent ? activeLoadedEvent.can_edit : true;
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: emptyValues,
   });
-  const allDay = form.watch("all_day");
-  const visibility = form.watch("visibility");
-  const audienceClubs = form.watch("audience_clubs");
+  const allDay = useWatch({ control: form.control, name: "all_day" });
+  const visibility = useWatch({ control: form.control, name: "visibility" });
+  const audienceClubs = useWatch({ control: form.control, name: "audience_clubs" });
+  const kind = useWatch({ control: form.control, name: "kind" });
 
   useEffect(() => {
     if (variant !== "ltf") return;
@@ -137,9 +143,6 @@ export function EventFormPanel({
   useEffect(() => {
     if (!open) return;
     if (!eventId) {
-      setLoadedEvent(null);
-      setCanEdit(variant !== "member");
-      setErrorMessage(null);
       form.reset(emptyValues);
       return;
     }
@@ -149,7 +152,6 @@ export function EventFormPanel({
         if (cancelled) return;
         setLoadedEvent(event);
         notifyCalendarAttention();
-        setCanEdit(event.can_edit && variant !== "member");
         form.reset({
           title: event.title,
           description: event.description,
@@ -165,13 +167,16 @@ export function EventFormPanel({
       })
       .catch((error) => {
         if (!cancelled) {
-          setErrorMessage(error instanceof Error ? error.message : t("calendarLoadError"));
+          setErrorState({
+            key: panelKey,
+            message: error instanceof Error ? error.message : t("calendarLoadError"),
+          });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [eventId, form, open, t, variant]);
+  }, [eventId, form, open, panelKey, t]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     setErrorMessage(null);
@@ -241,13 +246,13 @@ export function EventFormPanel({
       }
     >
       <ActionNotices error={errorMessage} onDismiss={() => setErrorMessage(null)} />
-      {variant === "club" && eventId && loadedEvent ? (
+      {variant === "club" && eventId && activeLoadedEvent ? (
         <div className="mb-4">
           <EventReminderPanel
             eventId={eventId}
-            startsAt={loadedEvent.starts_at}
-            endsAt={loadedEvent.ends_at}
-            initial={loadedEvent.reminder}
+            startsAt={activeLoadedEvent.starts_at}
+            endsAt={activeLoadedEvent.ends_at}
+            initial={activeLoadedEvent.reminder}
           />
         </div>
       ) : null}
@@ -314,7 +319,7 @@ export function EventFormPanel({
           <Label>{t("calendarFieldKind")}</Label>
           <PopoverSelect
             className="mt-1 w-full"
-            value={form.watch("kind")}
+            value={kind}
             onValueChange={(value) => form.setValue("kind", value as FormValues["kind"])}
             ariaLabel={t("calendarFieldKind")}
             disabled={readOnly}

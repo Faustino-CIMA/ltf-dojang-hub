@@ -46,7 +46,7 @@ export function BankStatementWorkspace({
   const [isCompleting, setIsCompleting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const isOpen = statement.status === "open";
-  const lines = statement.lines ?? [];
+  const lines = useMemo(() => statement.lines ?? [], [statement.lines]);
   const summary = statement.summary;
 
   useEffect(() => {

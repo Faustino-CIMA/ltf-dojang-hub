@@ -78,10 +78,6 @@ export function normalizeHeader(value: string): string {
     .trim();
 }
 
-function compactHeader(value: string): string {
-  return normalizeHeader(value).replace(/ /g, "");
-}
-
 function candidateForms(field: ImportMappingField): { normalized: Set<string>; compact: Set<string> } {
   const raw = [
     field.key,
