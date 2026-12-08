@@ -4,6 +4,7 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 - **Documentation:** Spec for encrypting a member's social security number at rest (`docs/specs/ssn-encryption.md`). No code change.
+- **Documentation:** The encryption spec now covers the import undo snapshot, the date-of-birth check, and the Coolify key order. No code change.
 - **Members:** Approving a child application writes one enrolment PDF per child, with the guardian's signature, and one adult PDF when the guardian also joins. The Documents list shows those rows. The guardian is emailed the children's PDFs after approval.
 - **Members:** Approving a child application creates each child as a member at 10th Kup, in a family billed to the guardian. A guardian who is also joining becomes a member in that family. A duplicate social security number is refused. The child PDF is not in this step.
 - **Members:** A guardian can file a join application for one or more children, and can tick that they are joining too. The social security number is checked the same way as for an adult, and it cannot be used twice. Approval of a child application is not in this step.

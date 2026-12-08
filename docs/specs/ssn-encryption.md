@@ -8,7 +8,7 @@ Status: spec only, 8 Dec 2026. Nothing in this file is built. Examples use `1893
 
 Store it with the existing `EncryptedTextField` (`backend/licenses/fields.py:81-98`). That field uses `FERNET_KEYS`. The first key encrypts (`backend/licenses/fields.py:24-28`). Every key is tried on read (`backend/licenses/fields.py:47-55`). This is the same field as an onboarding submission (`backend/clubmgmt/onboarding_models.py:156`) and a `MemberHealthNote` (`backend/clubmgmt/models.py:315-316`).
 
-Do not add a library. Do not add a new kind of key. Do not invent a key and do not rotate one in this work. Do not use `EncryptedCharField`: when the key list is empty it stores the plaintext (`backend/licenses/fields.py:63-65`), and 20 characters cannot hold a Fernet token.
+Do not add a library. Do not add a new kind of key. This document does not contain a key value. Do not use `EncryptedCharField`: when the key list is empty it stores the plaintext (`backend/licenses/fields.py:63-65`), and 20 characters cannot hold a Fernet token.
 
 A blank `FERNET_KEYS` environment variable is not an empty list. The app derives one key from `DJANGO_SECRET_KEY` (`backend/config/settings.py:59-64` and `:524`). "Empty" means `_get_fernets()` returns nothing (`backend/licenses/fields.py:19-21`). Tests force that with `FERNET_KEYS=[]`. A save that writes a number then raises `MissingFernetKey`, the same as a health note (`backend/clubmgmt/models.py:318-324`) and an onboarding submission (`backend/clubmgmt/onboarding_models.py:179-184`). Child approval already refuses before it creates members (`backend/clubmgmt/onboarding_approve.py:84-86`). A save that does not touch the number still proceeds. An empty number stays empty and is not encrypted.
 
@@ -53,8 +53,8 @@ The screens do not change. They already receive the number from Python. After th
 | Django admin | The change form shows the mask. A masked submit keeps the stored number. The list does not include the field. The history page does not contain the number (`backend/clubmgmt/admin.py:26-61`). | Same. Keep a single-line input. Do not add `search_fields` on the number. Checksum and `ssn_taken` still run on the typed value (`backend/clubmgmt/admin.py:39-55`). |
 | Checksum, sex, date of birth | `validate_ssn` and `birth_agrees` run on the plaintext before save (`backend/members/ssn_countries.py:216-219` and `:256-263`). Card check and "mark verified without a card" read the stored number in Python (`backend/members/verification.py:310-318` and `:564-593`). | Same. They never search the column. |
 | Search and filters | The member list searches name, email, licence, and belt (`backend/members/views.py:249-258`). It does not search the number. Filters are active and issue, not the number. | Same. Typing `1893120105732` into search must not find the member. |
-| Import | Preview is masked (`backend/members/club_data_import.py:1016-1017`). Matching loads every stored number and compares in Python (`backend/members/club_data_import.py:631-648`). | Match with `ssn_hmac` and `ssn_key`. Do not load every decrypted number. Preview stays masked. A clash is still `ssn_taken`. |
-| Import undo snapshot | The previous number sits in plaintext JSON for 72 hours (`backend/members/models.py:672` and `:698`, `backend/members/club_data_import_commit.py:252`). | Unchanged by this spec. See open questions. |
+| Import | Preview is masked (`backend/members/club_data_import.py:1016-1017`). Matching loads every stored number and compares in Python (`backend/members/club_data_import.py:631-648`). | Match with `ssn_hmac` and `ssn_key`. Do not load every decrypted number. Preview stays masked. A clash is still `ssn_taken`. A date of birth that does not match the date in the number is `dob_mismatch` and the row is not saved (`docs/specs/data-exchange.md`). |
+| Import undo snapshot | The previous number sits in plaintext JSON for 72 hours (`backend/members/models.py:672` and `:698`, `backend/members/club_data_import_commit.py:21` and `:252`). Undo is refused after that, but the JSON is not deleted. | Encrypted with the same `EncryptedTextField` and `FERNET_KEYS`. No plaintext number in a snapshot. See Existing rows. |
 | Licence cards and letterheads | They do not read the number. | Do not touch those files. |
 | Enrolment PDF | Already 13 bullets, and the submission is already encrypted. | Approval copies the decrypted applicant number onto the member record, which then encrypts it and sets `ssn_key`. |
 
@@ -72,24 +72,33 @@ The command:
 - Skips a row the current keys already decrypt.
 - Stops with a non-zero status if two rows share an HMAC. It prints the count and the record ids. It does not delete or merge.
 - `--dry-run` prints counts only and writes nothing.
+- Encrypts an import snapshot that is still inside the 72-hour undo window, by saving it through `EncryptedTextField`.
+- Clears a snapshot older than 72 hours. Undo is already refused (`backend/members/club_data_import_commit.py:21`), so those copies are purged. They are not left as plaintext and they are not kept as ciphertext.
+
+`ClubDataImportBatch.snapshot` is a JSON field today (`backend/members/models.py:698`). It becomes an `EncryptedTextField`. New imports write the snapshot that way. The previous number is never stored in the clear.
 
 Dry-run output looks like this, with no number in it:
 
-`member records with a number: 12. already encrypted: 0. left in the clear: 12. duplicate groups: 0.`
+`member records with a number: 12. already encrypted: 0. left in the clear: 12. duplicate groups: 0. snapshots to encrypt: 1. snapshots to clear: 3.`
 
-On the Coolify terminal for the backend service, Faustino runs one line, with no `docker` prefix:
-
-`python manage.py encrypt_member_ssn --dry-run`
-
-When the counts look right, the same line without `--dry-run`.
-
-Until that command finishes, a database dump still contains plaintext for the rows it has not reached.
+Until that command finishes, a database dump can still contain a plaintext number on a member row the command has not reached, or in a snapshot it has not encrypted or cleared.
 
 ## Keys and backups
 
-To rotate a Fernet key later, put the new key first in `FERNET_KEYS` and keep the old key in the list. New saves use the first key. Old rows still open with a later key (`backend/licenses/fields.py:24-28` and `:47-55`). Remove the old key only after a rewrite has saved every row with the new key. That rewrite is not part of this spec. Do not rotate `DJANGO_SECRET_KEY` in the same step. The HMAC depends on it.
+To rotate a Fernet key later, put the new key first in `FERNET_KEYS` and keep the old key in the list. New saves use the first key. Old rows still open with a later key (`backend/licenses/fields.py:24-28` and `:47-55`). Remove the old key only after a rewrite has saved every row with the new key. That later rotation is not this rollout.
 
-A database dump of the column is ciphertext. Restoring it needs the same `FERNET_KEYS` the app used, including a key that was only derived from `DJANGO_SECRET_KEY`. The HMAC cannot be turned back into the number. A dump taken before the command is still plaintext and must be kept as secret as the key. The command never prints a number, and neither does a migration.
+This rollout, in order:
+
+1. Merge the HMAC pull request and the encryption pull request.
+2. Deploy.
+3. In Coolify, set `FERNET_KEYS` with a new key first and the key the app currently derives from `DJANGO_SECRET_KEY` still in the list. Do not drop the derived key. This spec does not write either value.
+4. Redeploy, so the running app uses that list.
+5. On the backend terminal, with no `docker` prefix: `python manage.py encrypt_member_ssn --dry-run`
+6. Then the same line without `--dry-run`.
+
+`DJANGO_SECRET_KEY` is not rotated in this work. The HMAC from #340 depends on it. The rewrite is this one-off command, not a data migration, and it is irreversible.
+
+A database dump of the column is ciphertext after the command. Restoring it needs the same `FERNET_KEYS` the app used, including the derived key while it is still in the list. The HMAC cannot be turned back into the number. A dump taken before the command is still plaintext and must be kept as secret as the key. The command never prints a number, and neither does a migration.
 
 ## Risks
 
@@ -97,20 +106,22 @@ A database dump of the column is ciphertext. Restoring it needs the same `FERNET
 - `QuerySet.update` on the number writes plaintext. The app and the command save through the model.
 - From the deploy until the command finishes, old rows are still readable in a dump.
 - A blank `FERNET_KEYS` on Coolify already encrypts onboarding with a key derived from the secret. Pointing `FERNET_KEYS` at a new key without keeping that derived key makes those rows, and any member rows encrypted with it, unreadable.
-- The import undo snapshot remains a plaintext copy for 72 hours (`backend/members/models.py:672` and `:698`).
+- Until the command finishes, a snapshot can still hold a plaintext number. After it, in-window snapshots are ciphertext and older snapshots are empty.
 
-## Open questions
+## Decisions
 
-1. Does the 72-hour import undo snapshot stay plaintext, or is encrypting it part of this work?
-2. Will production set an explicit `FERNET_KEYS` before the command, and keep the derived secret key in that list until every row has been rewritten?
-3. Confirm `DJANGO_SECRET_KEY` will not be rotated in this work.
-4. Confirm the rewrite is the Coolify command above, not an automatic data migration, and that reversing it is refused.
-5. Confirm the country column stays plaintext.
+Decided 8 Dec 2026. Nothing here is still open.
+
+1. The 72-hour import undo snapshot is encrypted with the same `EncryptedTextField` and `FERNET_KEYS`. The command encrypts snapshots still inside that window and clears older ones. No plaintext number remains in a snapshot.
+2. Before the command, production sets an explicit `FERNET_KEYS` in Coolify. The new key is first. The key derived from `DJANGO_SECRET_KEY` stays in the list. No key value is written in this spec.
+3. `DJANGO_SECRET_KEY` is not rotated in this work. The HMAC from #340 depends on it.
+4. The rewrite is the one-off Coolify command above, not an automatic data migration. It is irreversible.
+5. The country column stays plaintext.
 
 ## Build order
 
 This file is the docs pull request. The code is three later pull requests, each from `develop`, not stacked.
 
 1. Add `ssn_key`, write it on every save, and move `member_ssn_taken`, `MemberRecord.save`, and the unique constraint off the plain column. The column stays plaintext. Tests use `1893120105732`.
-2. Switch the column to `EncryptedTextField`. A save that writes a number refuses when the key list is empty. Add `encrypt_member_ssn` with `--dry-run`. Do not run it from the migration.
-3. Point import matching at `ssn_key`. Tests still cover the mask, the eye, the ministry file, `include_number`, the admin form, the checksum and date check, and that search does not find `1893120105732`.
+2. Switch the member column to `EncryptedTextField`, and store the import snapshot with the same field. A save that writes a number refuses when the key list is empty. Add `encrypt_member_ssn` with `--dry-run`. The command encrypts member rows, encrypts snapshots still inside 72 hours, and clears older snapshots. Do not run it from the migration.
+3. Point import matching at `ssn_key`. A row whose date of birth does not match the date encoded in the number is `dob_mismatch` and is not saved, the same `birth_agrees` check as the join form (`docs/specs/data-exchange.md`). Tests still cover the mask, the eye, the ministry file, `include_number`, the admin form, the checksum, and that search does not find `1893120105732`.
