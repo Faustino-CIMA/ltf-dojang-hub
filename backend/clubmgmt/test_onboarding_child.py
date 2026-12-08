@@ -116,7 +116,6 @@ class ChildJoinTests(TestCase):
             "emergency": json.dumps(
                 [{"last_name": "Costa", "first_name": "Bea", "relation": "father", "phone": "621000001"}]
             ),
-            "rules_accepted": "true",
             "signer_name": "Keller Lea",
             "signature": SimpleUploadedFile("signature.png", _png(), content_type="image/png"),
         }
@@ -157,6 +156,8 @@ class ChildJoinTests(TestCase):
         self.assertEqual(applicant.social_security_number, self.child_number)
         self.assertNotIn(self.child_number, self._raw_applicant(applicant.pk))
         self.assertTrue(row.read_signature())
+        self.assertNotIn("rules_accepted", row.application)
+        self.assertNotIn("rules_accepted", json.loads(row.audit_payload))
         self.assertFalse(row.pdf_file)
         with self.assertRaises(EnrolmentPdfError) as caught:
             approve_adult_enrolment(row)

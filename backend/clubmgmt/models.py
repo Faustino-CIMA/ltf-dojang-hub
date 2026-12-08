@@ -295,6 +295,10 @@ class MemberContact(models.Model):
         PARTNER = "partner", _("Partner")
         SPOUSE = "spouse", _("Spouse")
         OTHER = "other", _("Other")
+        GRANDPARENT = "grandparent", _("Grandparent")
+        AUNT_UNCLE = "aunt_uncle", _("Aunt or uncle")
+        SIBLING = "sibling", _("Brother or sister")
+        FAMILY_FRIEND = "family_friend", _("Neighbour or friend of the family")
 
     member = models.ForeignKey("members.Member", on_delete=models.CASCADE, related_name="club_contacts")
     person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="member_links")
