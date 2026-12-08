@@ -144,6 +144,7 @@ class EnrolmentPdfTests(TestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertNotIn("family_name", response.data)
         self.assertEqual(Family.objects.count(), before)
+        self.assertEqual(self.club.orders.count(), 0)
         adult.refresh_from_db()
         self.assertEqual(adult.status, OnboardingSubmission.Status.APPROVED)
         self.row.refresh_from_db()

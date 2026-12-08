@@ -2,6 +2,7 @@ import hashlib
 import io
 import json
 from datetime import date, timedelta
+from decimal import Decimal
 
 from unittest.mock import patch
 
@@ -21,7 +22,7 @@ from members.ssn_countries import luxembourg_check_digits
 from licenses.fields import MissingFernetKey
 
 from .enrolment_pdf import EnrolmentPdfError, approve_adult_enrolment
-from .models import Family, FamilyMember, MemberContact, MemberRecord, MembershipFee, Person
+from .models import Family, FamilyMember, FamilyRebateRule, MemberContact, MemberRecord, MembershipFee, Person
 from .onboarding_approve import approve_child_enrolment
 from .onboarding_models import (
     ClubOnboardingSettings,
@@ -519,4 +520,99 @@ class ChildJoinTests(TestCase):
         )
         self.assertEqual(refused.status_code, 400, refused.data)
         self.assertEqual(refused.data["detail"], "family_invalid")
+        self.assertFalse(Member.objects.filter(first_name="Ada").exists())
+
+    def _lines(self):
+        order = self.club.orders.get()
+        return list(order.items.order_by("id").values_list("description", "price_snapshot"))
+
+    def test_a_non_joining_guardian_is_invoiced_for_each_child(self):
+        second = _child_ssn("004")
+        response = self._post(
+            children=json.dumps(
+                [
+                    self._child(),
+                    self._child(first_name="Bea", social_security_number=second),
+                ]
+            )
+        )
+        row = OnboardingSubmission.objects.get(pk=response.data["id"])
+        self._approve(row)
+        self.assertFalse(Member.objects.filter(first_name="Lea").exists())
+        self.assertFalse(MemberRecord.objects.filter(member__first_name="Lea").exists())
+        self.assertEqual(self.club.orders.count(), 1)
+        invoice = self.club.orders.get().invoice
+        self.assertEqual(invoice.bill_to_name, "KELLER Lea")
+        self.assertIn(invoice.member.first_name, {"Ada", "Bea"})
+        descriptions = [text for text, _price in self._lines()]
+        self.assertEqual(len(descriptions), 2)
+        self.assertIn("KELLER Ada", descriptions[0])
+        self.assertIn("KELLER Bea", descriptions[1])
+        self.assertNotIn("Lea", " ".join(descriptions))
+        self.assertEqual([price for _text, price in self._lines()], [Decimal("120.00"), Decimal("120.00")])
+
+    def test_a_joining_guardian_gets_a_third_membership_line(self):
+        second = _child_ssn("005")
+        response = self._post(
+            also_joining="true",
+            guardian_date_of_birth="1893-12-01",
+            guardian_sex="F",
+            guardian_nationality="LU",
+            guardian_ssn_country="LU",
+            guardian_social_security_number=GUARDIAN_SSN,
+            guardian_health_none="true",
+            guardian_health_codes="[]",
+            guardian_health_consent="true",
+            children=json.dumps(
+                [
+                    self._child(),
+                    self._child(first_name="Bea", social_security_number=second),
+                ]
+            ),
+        )
+        row = OnboardingSubmission.objects.get(pk=response.data["id"])
+        self._approve(row)
+        self.assertTrue(Member.objects.filter(first_name="Lea").exists())
+        descriptions = [text for text, _price in self._lines()]
+        self.assertEqual(len(descriptions), 3)
+        self.assertIn("KELLER Ada", descriptions[0])
+        self.assertIn("KELLER Bea", descriptions[1])
+        self.assertIn("KELLER Lea", descriptions[2])
+
+    def test_a_sibling_rebate_and_an_assigned_fee_set_the_amount(self):
+        from .onboarding_approve import _invoice
+
+        FamilyRebateRule.objects.create(club=self.club, member_rank=2, percent_off="50.00")
+        second = _child_ssn("006")
+        response = self._post(
+            children=json.dumps(
+                [
+                    self._child(),
+                    self._child(first_name="Bea", social_security_number=second),
+                ]
+            )
+        )
+        row = OnboardingSubmission.objects.get(pk=response.data["id"])
+        self._approve(row)
+        self.assertEqual([price for _text, price in self._lines()], [Decimal("120.00"), Decimal("60.00")])
+
+        youth = MembershipFee.objects.get(club=self.club, name="Youth")
+        adult = MembershipFee.objects.create(club=self.club, name="Adult", amount="200.00", year=2026, is_active=True)
+        adult.refresh_from_db()
+        ada = Member.objects.get(first_name="Ada")
+        ada.club_record.membership_fee = adult
+        ada.club_record.save(update_fields=["membership_fee"])
+        family = Family.objects.get(club=self.club)
+        _invoice(self.club, youth, family, None, [ada])
+        item = self.club.orders.order_by("-id").first().items.get()
+        self.assertIn("KELLER Ada", item.description)
+        self.assertEqual(item.price_snapshot, Decimal("200.00"))
+
+    def test_approval_without_a_fee_creates_no_invoice(self):
+        response = self._post()
+        row = OnboardingSubmission.objects.get(pk=response.data["id"])
+        with self.assertRaises(EnrolmentPdfError) as caught:
+            approve_child_enrolment(row, fee_id=None)
+        self.assertEqual(caught.exception.code, "fee_required")
+        self.assertEqual(self.club.orders.count(), 0)
         self.assertFalse(Member.objects.filter(first_name="Ada").exists())

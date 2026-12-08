@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 
 from django.db import transaction
 from django.utils import timezone
@@ -11,19 +12,19 @@ from members.models import Member
 from members.ssn_identity import member_ssn_taken
 from members.ssn_mask import MASKED_SOCIAL_SECURITY_NUMBER
 
-from .billing import create_membership_invoice, describe_bill_to
+from .billing import _line_payload, _pdf_name, create_membership_invoice, describe_bill_to, rebate_rule_for_rank
 from .enrolment_pdf import EnrolmentPdfError
 from .guardians import ordered_memberships
 from .models import (
     Family,
     FamilyMember,
+    FamilyRebateRule,
     MemberAddress,
     MemberContact,
     MemberHealthNote,
     MemberPhone,
     MemberRecord,
     MembershipFee,
-    MembershipFeePrice,
     Person,
     PersonEmail,
     PersonPhone,
@@ -183,7 +184,10 @@ def _approve_locked(submission: OnboardingSubmission, *, fee, family_id, family_
     if guardian_member is not None:
         FamilyMember.objects.create(family=family, member=guardian_member, sort_order=len(child_members) + 1)
         _link_contacts(guardian_member, person, str(guardian.get("relation") or "guardian"), emergency, primary_guardian=not emergency)
-    _invoice(club, fee, family, actor)
+    billed = list(child_members)
+    if guardian_member is not None:
+        billed.append(guardian_member)
+    _invoice(club, fee, family, actor, billed)
     pdfs = _store_pdfs(
         submission,
         [(child, applicant, member) for child, applicant, member in zip(children, child_rows, child_members, strict=True)]
@@ -402,19 +406,45 @@ def _families_for_email(club, email: str):
     )
 
 
-def _invoice(club, fee: MembershipFee, family: Family, actor) -> None:
+def _fee_on_the_line(club, member: Member, selected: MembershipFee) -> MembershipFee:
+    record = getattr(member, "club_record", None)
+    assigned = getattr(record, "membership_fee", None) if record is not None else None
+    if assigned is not None and assigned.is_active and assigned.club_id == club.id:
+        return assigned
+    return selected
+
+
+def _invoice(club, fee: MembershipFee, family: Family, actor, billed_members: list[Member]) -> None:
+    """One membership line per person who joined. The guardian is the addressee when they did not."""
+    if not billed_members:
+        return
     year = timezone.localdate().year
     memberships = ordered_memberships(family)
     if not memberships:
         raise EnrolmentPdfError("child_invalid")
     recipient = describe_bill_to(family, memberships)
-    amount = MembershipFeePrice.amount_for_year(fee, year)
+    rules = {row.member_rank: row for row in FamilyRebateRule.objects.filter(club=club)}
+    rank_of = {link.member_id: index for index, link in enumerate(memberships, start=1)}
+    lines = []
+    total = Decimal("0.00")
+    for member in billed_members:
+        rank = rank_of.get(member.id) or (len(rank_of) + 1)
+        line = _line_payload(
+            member=member,
+            fee=_fee_on_the_line(club, member, fee),
+            year=year,
+            rank=rank,
+            rule=rebate_rule_for_rank(rules, rank),
+        )
+        line["member_name"] = _pdf_name(member.first_name, member.last_name)
+        lines.append(line)
+        total += Decimal(line["amount"])
     create_membership_invoice(
         club=club,
         year=year,
         payer=recipient["ledger_member"],
-        lines=[{"fee_name": fee.name, "member_name": recipient["name"] or family.name, "amount": amount}],
-        total=amount,
+        lines=lines,
+        total=total,
         actor=actor,
         recipient=recipient,
     )

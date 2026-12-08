@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** Approving children bills the guardian as the payer, with one membership line per child. A guardian who did not join is not a member on that invoice. A guardian who did join gets their own line.
 - **Members:** Approving a child application shows the family name first. The club admin can edit that name or choose an existing family in the same club. The confirmation names the family that was created or used.
 - **Members:** The join signature is drawn in the theme colour and stored as black ink on white, so it stays readable on the form and on the enrolment PDF. On Documents, a waiting child application lists the children who are joining and labels the legal guardian separately.
 - **Members:** The child join form no longer asks the guardian to tick the club rules. An emergency contact is someone other than the person filling in the form, and the relation is to the child.
