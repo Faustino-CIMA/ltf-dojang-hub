@@ -11,8 +11,8 @@ A family joins Example Dojang. Approval writes one club invoice, the way child a
 Three gaps:
 
 - An issued invoice cannot be revoked. A credit note exists, and it only reduces an unpaid invoice. A paid invoice cannot be credited, and there is no refund to record. A full credit on an unpaid federation invoice marks that invoice paid and activates the licence. That is the wrong outcome for a family that is leaving.
-- Deleting a member who has an invoice fails, and the message says the member has related licences. The invoices, orders, and payments are what actually stop the delete. Licences are removed with the member.
-- The contact person, their phone, email, and address, and an empty family stay behind. Health notes and the member's photos go away only because those rows hang off the member. The signed enrolment PDF stays, and so does any login.
+- Deleting a member who has an invoice fails, and the message says the member has related licences. The invoices are what stop the delete. An active licence is removed with the member today. Faustino decided on 8 Dec 2026 that an active licence blocks deletion as well.
+- The contact person, their phone, email, and address, and an empty family stay behind. Health notes and the member's photos go away only because those rows hang off the member. The médico file and the join photo stay on the application. The signed enrolment PDF stays, and so does any login.
 
 ## What the code does today
 
@@ -80,7 +80,9 @@ There is no parent login. `docs/specs/member-user-accounts.md` gives a login to 
 
 ## A. Cancellation and refunds
 
-Issued invoices stay in the database. The number they already have stays with them. A credit note is how an issued invoice is reversed. Drafts stay too: a draft is voided in place, with no credit note, because it was never issued (`status` is `draft` and `issued_at` is empty). Membership invoices from `create_membership_invoice` are issued at once, so the family-leaves case is an issued invoice.
+An issued invoice stays in the database for 10 years after the end of the financial year of its invoice date. In this app the books close on the calendar year: `year_end` in `backend/licenses/finance_reports.py` is 31 December. An invoice dated 08.12.2026 is kept through 31.12.2036. The credit note, the payments, the refunds, the audit row, and the stored credit-note PDF follow that invoice. These pull requests add no job that deletes them sooner. A credit note is how an issued invoice is reversed. The number it was issued with stays on it.
+
+A draft that was never issued (`status` is `draft` and `issued_at` is empty) is not an accounting document. The same desks that can cancel an issued invoice of that ledger may delete the draft. Deleting it frees no yearly number, because a draft never takes one. Membership invoices from `create_membership_invoice` are issued at once, so the family-leaves case is an issued invoice.
 
 The existing credit-note call stays for a reduction that is not a cancellation. A partial credit on an unpaid invoice still only lowers `outstanding()`. A full credit on an unpaid federation licence invoice still settles it and activates the licence, as the current test requires. Cancellation is a separate action, so a family leaving the club does not come out as a paid invoice.
 
@@ -140,9 +142,11 @@ That pull request is the one that edits the protected adapter. This spec does no
 
 ### Who may do it
 
-Club ledger (membership invoices, including the one from child approval): the same people who may issue a credit note today. A club admin who holds an active president, vice-president, secretary general, treasurer, or secretary mandate on that club. Coaches, committee members, cashier auditors, and federation desks cannot cancel a club invoice or record a club refund.
+Decided by Faustino on 8 Dec 2026.
 
-Federation ledger: `IsLtfFinance`, the same gate as `POST /api/invoices/{id}/credit-note/`.
+Club ledger (membership invoices, including the one from child approval): only that club's committee desks who can already issue a credit note. A club admin who holds an active president, vice-president, secretary general, treasurer, or secretary mandate on that club (`CommitteeMandate.UNIQUE_CURRENT_ROLES` and `can_mutate_club_books`). Any other club admin, a coach, a committee member, a cashier auditor, and the federation desks cannot cancel a club invoice, record a club refund, or delete a club draft.
+
+Federation ledger: LTF finance desks only (`IsLtfFinance`), the same gate as `POST /api/invoices/{id}/credit-note/`.
 
 The screen hides the buttons when the gate fails. The API still returns 403.
 
@@ -150,11 +154,19 @@ The screen hides the buttons when the gate fails. The API still returns 403.
 
 Every cancel, credit, and refund writes `FinanceAuditLog` with actor, club, member, order, and invoice. The log row is not deleted when the member later goes. `member` is already `SET_NULL`.
 
+### Numbers
+
+Decided by Faustino on 8 Dec 2026. New invoices and new credit notes use a gap-free yearly sequence. Rows that already have an `INV-` or `CN-` token plus 12 hex characters keep that token. Orders stay on `ORD-` plus 12 hex characters.
+
+The year is the Luxembourg date the document is issued. The first federation invoice issued in 2026 is `INV-2026-0001`, then `INV-2026-0002`. The first credit note issued that year is `CN-2026-0001`. Each club has its own pair of sequences, so Example Dojang can also issue `INV-2026-0001`. The federation has its own pair. A number is taken inside the same database transaction as the issued row, with the counter row locked. A rolled-back transaction puts the number back. A draft has an empty `invoice_number` until it is issued, so deleting a draft leaves no gap. An issued invoice and an issued credit note are never deleted, so the sequence does not skip.
+
 ### Credit-note PDF
 
-`render_credit_note_pdf` sits next to `render_invoice_pdf` and uses the same WeasyPrint adapter and the same letterhead. A club credit note uses the club invoice letterhead. A federation credit note uses the federation one. The licence-card renderer is not used, and no PDF package is added.
+Decided by Faustino on 8 Dec 2026. The PDF is written once, when the credit note is issued, and stored on the credit note. Later downloads return that file. It is not rendered again, and a later change to the letterhead or the member does not replace the bytes.
 
-The PDF shows the club or federation letterhead, the word for credit note, the credit number, the invoice number, the date as `DD.MM.YYYY`, the bill-to block already stored on the invoice, the reason, and the amount with the currency. It is generated when an officer downloads it. It is not stored as a file. Download sits with the invoice PDF, for the same people who can open that invoice.
+`render_credit_note_pdf` uses the same WeasyPrint adapter and the same letterhead as `render_invoice_pdf`. A club credit note uses the club invoice letterhead. A federation credit note uses the federation one. The licence-card renderer is not used, and no PDF package is added. Invoice PDFs stay rendered on download, which is what `render_invoice_pdf` does today. The credit note is the document that is stored.
+
+The file shows the club or federation letterhead, the word for credit note, the credit number, the invoice number, the date as `DD.MM.YYYY`, the bill-to block already stored on the invoice, the reason, and the amount with the currency. The row stores the file and a SHA-256 of the bytes, the same shape as `OnboardingApplicant.pdf_file` and `pdf_sha256`. Download sits with the invoice PDF, for the same people who can open that invoice. The file follows the 10-year retention of its invoice.
 
 Copy follows the club's document language, the same way invoice PDFs already do, in English, French, German, and Luxembourgish.
 
@@ -193,26 +205,18 @@ The API returns those codes (`invoice_already_void`, `invoice_has_payments`, `cr
 
 Invoices, orders, payments, credit notes, and refunds stay. Deleting a member must not cascade into them.
 
-### Recommendation
+Decided by Faustino on 8 Dec 2026. Deletion is blocked while any invoice linked to the member is open. Open means unpaid or partly paid, and neither cancelled nor credited: status `draft` or `issued`. A settled invoice (`paid`), a cancelled invoice (`void`), and an invoice whose credit notes cover the total do not block. Once every linked invoice is settled, cancelled, or credited, deletion is allowed.
 
-Block deletion while the books for that member are still open. Open means any of these:
+`Invoice.member` and `Order.member` change from `PROTECT` to `SET_NULL`. The bill-to snapshot (`bill_to_name`, `bill_to_email`, `bill_to_address`) stays on the invoice. `destroy` checks the blocks and returns the 409 before Django deletes the row. The check comes first so an open invoice is not cleared by `SET_NULL`. When the check passes, the database clears the member link as the row goes. Payments, credit notes, and refunds stay on the invoice.
 
-- an invoice with `member` set to them whose status is `draft` or `issued`
-- an invoice with `member` set to them whose status is `paid` and whose money to return is greater than zero
-- an order with `member` set to them whose status is `draft` or `pending`
+An active licence also blocks. `License.status` `active` is the block. A pending, expired, or revoked licence does not block, and those rows still cascade with the member, as they do today.
 
-A void invoice, a paid invoice that is fully settled (no money left to return), and a cancelled or refunded order are closed. The bill-to snapshot is already on the invoice (`bill_to_name`, `bill_to_email`, `bill_to_address`). The delete then, in one transaction:
+The delete then:
 
-1. Sets `Invoice.member` and `Order.member` to null on those closed rows. `PROTECT` stays on the foreign key, so a delete that skips this step still cannot drop the member out from under an invoice.
-2. Refuses, with the structured error below, when a `MemberTransfer` or a `PrintJobItem` still points at them. Those are not financial documents and this spec does not delete them.
-3. Deletes the member. The cascades in the table above run. `FinanceAuditLog.member` goes null. The log text keeps the invoice number.
+1. Returns `member_delete_blocked` when any linked invoice is open, any licence is `active`, a `MemberTransfer` still points at them, or a `PrintJobItem` still points at them. Transfers and print jobs stay `PROTECT`. This spec does not delete them.
+2. Otherwise deletes the member. `SET_NULL` clears the closed invoice and order links. The cascades in the table above run for everything else. `FinanceAuditLog.member` goes null. The log text keeps the invoice number.
 
-Licences cascade today, and the warning text claims that is the reason delete fails. The recommendation changes that message. Licences still cascade once deletion is allowed. They do not block. Grade history is included in the counts because its `delete()` currently raises, and the implementation catches that and deletes those rows as part of the member delete (the append-only rule remains for deleting a single grade from the grade screen).
-
-The other two options are real and are listed for a decision. They are not the default this spec builds:
-
-- Allow deletion while an invoice is still open. Null `Invoice.member` and `Order.member` immediately and keep the bill-to snapshot. The club then chases a name on the invoice with no member row. An unpaid invoice becomes easy to lose.
-- Do not delete the member. Anonymise the row: clear the name, email, phones, addresses, social security number, photos, and health notes, and keep the id on the invoice. Stronger for the audit trail, and it is not what the delete button says it does.
+Grade history is included in the counts because `GradePromotionHistory.delete` currently raises `ValidationError`, and `destroy` does not catch it. The implementation catches that and removes those rows with the member. The append-only rule remains for deleting a single grade from the grade screen.
 
 ### The error
 
@@ -235,7 +239,7 @@ HTTP 409, code `member_delete_blocked`. The body is structured. Counts are integ
 }
 ```
 
-`payments` counts `Payment` rows on those invoices and orders. `credit_notes` and `refunds` count the same way. The UI builds the sentence from the counts that are greater than zero, last name then first name, in the active language. The API does not send an English sentence.
+`licenses` counts active licences only. `payments` counts `Payment` rows on the open invoices and their orders. `credit_notes` and `refunds` count the same way, and only for invoices that still block. The UI builds the sentence from the counts that are greater than zero, last name then first name, in the active language. The API does not send an English sentence.
 
 | Locale | Sentence, with the counts filled in |
 | --- | --- |
@@ -246,7 +250,7 @@ HTTP 409, code `member_delete_blocked`. The body is structured. Counts are integ
 
 The words for the other kinds: licence / licence / Lizenz / Lizenz, credit note / avoir / Gutschrift / Gutschrëft, refund / remboursement / Erstattung / Réckerstattung, transfer / transfert / Wechsel / Wiessel, print job / travail d'impression / Druckauftrag / Drockauftrag, grade / grade / Grad / Grad. Plurals follow the language. A count of zero is left out of the sentence and stays in the JSON.
 
-The confirm panel stops saying that licences are why delete fails. While the books are open it shows this sentence. Once deletion is allowed it says that the member, the photos, the health notes, and contacts linked only to them will be removed, and that invoices stay with the name already printed on them.
+The confirm panel stops saying that every licence is why delete fails. While an invoice is open or an active licence exists, it shows this sentence. Once deletion is allowed it says that the member, the photos, the health notes, the médico file, the join photo, and contacts linked only to them will be removed, and that invoices stay with the name already printed on them. The signed enrolment PDF stays.
 
 ## C. Contact cleanup
 
@@ -260,14 +264,14 @@ This runs only after the member row is actually deleted, in the same transaction
    - `Person.user` is set (that login belongs to a committee contact and is not removed here)
    - `Person.converted_member` still points at a member
 3. Otherwise delete the `Person`. `PersonEmail`, `PersonPhone`, and `PersonAddress` cascade.
-4. For each `Family` the member belonged to, if no `FamilyMember` remains, delete the `Family`. Do this before step 3, so a person who was only `bill_to_person` of that empty family is not kept by step 2. `FamilyRebateRule` belongs to the club and stays. `MembershipYearConfirmation` is a household key, not a family foreign key, and stays (it records a zero-fee year, not personal contact data).
-5. A member who was in no family uses the same person rules. There is no family row to remove.
+4. For each `Family` the member belonged to, if no `FamilyMember` remains, delete the `Family`. Do this before step 3, so a person who was only `bill_to_person` of that empty family is not kept by step 2. `FamilyRebateRule` belongs to the club and stays. Decided by Faustino on 8 Dec 2026: `MembershipYearConfirmation` rows for that household are deleted with the family. The household key is `family-{id}` (`list_households` in `backend/clubmgmt/billing.py`). Delete rows for that club whose `household_key` is that value. A family that still has another member keeps its confirmation rows.
+5. A member who was in no family uses the same person rules. There is no family row to remove. Their household key is `member-{id}`. When that member is deleted, delete `MembershipYearConfirmation` rows for that club and that key. The household became empty.
 
 Health goes with the member: `MemberHealthNote`, `MemberRecord.medical_notes`, `MedicalCheckup`, and `BodyMeasurement` cascade. Nothing copies them onto the invoice.
 
 Profile pictures: the delete path removes the files for `profile_picture_original`, `profile_picture_processed`, `profile_picture_thumbnail`, `profile_picture_pending_processed`, and `profile_picture_pending_thumbnail` from storage, then deletes the row.
 
-Enrolment PDF: `OnboardingApplicant.member` is set null and the PDF stays. That matches the rule that a withdrawn approval keeps the file. The PDF is a club document, not the live member file.
+Enrolment files, decided by Faustino on 8 Dec 2026. `OnboardingApplicant.member` is set null. The signed PDF (`pdf_file`, `pdf_sha256`) stays on the applicant and on `OnboardingSubmission`. That matches the rule that a withdrawn approval keeps the file. The médico file (`medico_file` on the applicant, and on the submission when it belongs to this member) and the join photo (`photo_file` on the submission) are deleted from storage with the member. `ssn_key` on `OnboardingApplicant` and `OnboardingSubmission` stays.
 
 `Member.user` is set null. The `User` stays, including when the member was the guardian who also joined. This path does not delete a login, does not delete a club-admin user, and does not delete `Person.user`. Removing a login stays on the existing account screen. A guardian who never became a member has no `Member.user`. If their `Person` is deleted in step 3, they had no login.
 
@@ -277,29 +281,30 @@ Enrolment PDF: `OnboardingApplicant.member` is set null and the PDF stays. That 
 
 Fake club Example Dojang. Guardian Lea Keller, child Max Keller, number `1893120105732` on Max. One issued club invoice of 120.00 whose `member` is Max and whose `bill_to_name` is KELLER Lea. One `Person` for Lea with one email, one phone, and one address, linked by `MemberContact` only to Max, and set as `bill_to_person` on a family whose only member is Max.
 
-- Cancel the unpaid invoice. Status `void`, one credit note for 120.00, order `cancelled`, no licence activation, invoice number unchanged, row still present. A second cancel returns `invoice_already_void`.
+- Cancel the unpaid invoice. Status `void`, one credit note for 120.00, order `cancelled`, no licence activation, the issued number unchanged, row still present. A second cancel returns `invoice_already_void`. The stored credit-note file downloads twice with the same SHA-256, and it names the credit number, the invoice number, and KELLER Lea.
+- The first new club invoice issued on 08.12.2026 for Example Dojang is `INV-2026-0001`. The next is `INV-2026-0002`. An older row whose number is `INV-` plus 12 hex characters is unchanged. A draft with an empty number can be deleted, and the next issued invoice is still the next integer. A rolled-back issue does not consume a number.
 - A partial credit of 20.00 on a second unpaid invoice leaves it `issued` with outstanding 100.00. The old federation test that a full credit settles and activates still passes.
 - Mark 120.00 paid by bank transfer. A credit of 120.00 then a refund of 120.00 on 08.12.2026 by bank transfer. `Refund` is `completed`. Collected totals for that month no longer include the 120.00. A refund of 0.01 more returns `refund_exceeds_paid`.
 - A Stripe payment records a pending refund, and a signed `charge.refunded` webhook completes it. A bad signature does not. `construct_event` is still the only signature call.
-- Credit-note PDF bytes name the credit number, the invoice number, and KELLER Lea.
 - Delete Max while the invoice is `issued`. HTTP 409 `member_delete_blocked` with `invoices` 1. The member, the person, and the invoice stay. The body has no English sentence.
-- Cancel the invoice, then delete Max. The invoice remains, `member` is null, `bill_to_name` is still KELLER Lea. Lea’s `Person`, email, phone, and address are gone. The family is gone. Max’s health note and profile picture file are gone. The enrolment PDF still downloads. A second child in the same family, with the same contact, keeps Lea’s `Person` when only Max is deleted.
+- With the invoice settled, an active licence still returns 409 with `licenses` 1. An expired licence does not block.
+- Cancel the invoice, with no active licence, then delete Max. The invoice remains, `member` is null, `bill_to_name` is still KELLER Lea. Lea’s `Person`, email, phone, and address are gone. The family is gone. `MembershipYearConfirmation` for `family-{id}` is gone, and a confirmation for another family stays. Max’s health note, profile picture, médico file, and join photo are gone. The enrolment PDF still downloads and `ssn_key` still matches `1893120105732`. A second child in the same family, with the same contact, keeps Lea’s `Person` when only Max is deleted.
 - A `Person` with `Person.user` set is kept. `Member.user` on Max, if set, still exists and its `member_profile` is empty.
-- Club admin without a bank-access mandate receives 403 on cancel and on refund. LTF finance receives 403 on a club invoice and 200 on a federation invoice.
+- A club admin without a bank-access mandate receives 403 on cancel, on refund, and on deleting a draft. Another club admin who is only a committee member receives 403. LTF finance receives 403 on a club invoice and 200 on a federation invoice.
 - The four message catalogs have the new keys, and the member-list test renders the French sentence when the locale is `fr`.
 
 ## Build plan
 
 Each step is its own pull request onto `develop`. None of them stacks. No lockfile and no package upgrade.
 
-1. This spec. Documentation only.
-2. The 409 body `member_delete_blocked` and the four-language sentence on the member list. Deletion rules stay as they are, apart from catching the grade-history `ValidationError` so it becomes this 409 instead of a server error. Counts include licences, invoices, orders, payments, transfers, print jobs, and grade rows.
-3. Cancel an unpaid invoice: credit note, `void`, order `cancelled`, audit log, no licence activation. Club and federation endpoints. No PDF yet.
+1. This spec, including the decisions of 8 Dec 2026. Documentation only.
+2. Gap-free yearly numbers for new invoices and credit notes. Drafts keep an empty number and may be deleted by the same desks that can cancel. Existing `INV-` and `CN-` tokens stay. Orders stay on the hex token.
+3. Cancel an unpaid issued invoice: credit note, `void`, order `cancelled`, audit log, no licence activation. Club committee desks and LTF finance, each on their own ledger.
 4. Credit notes on paid and partly paid invoices, the `Refund` model, manual refunds, and the report totals (`outstanding()` and collected-minus-refunds).
-5. Credit-note PDF and the screen copy in English, French, German, and Luxembourgish.
+5. Store the credit-note PDF when the note is issued, with a SHA-256, and serve that file on download. Screen copy in English, French, German, and Luxembourgish.
 6. Stripe refund inside `backend/licenses/stripe_adapter.py`, plus the webhook events. Protected path. Signature check unchanged.
-7. Member delete once the books are closed: null the closed invoice and order links, then delete. Transfers and print jobs still block, with the same 409.
-8. Contact cleanup, empty family, profile-picture files, and the tests in section C. Health notes already cascade. Enrolment PDFs stay.
+7. Member delete. Migration: `Invoice.member` and `Order.member` become `SET_NULL`. The 409 `member_delete_blocked` runs first and blocks on an open invoice (`draft` or `issued`) and on an active licence, and still blocks on a transfer or a print job. The four-language sentence uses those counts. Grade-history `ValidationError` becomes part of this delete instead of a server error. When the check passes, the member link on the closed invoice is cleared and the bill-to snapshot stays.
+8. Contact cleanup, the empty family, `MembershipYearConfirmation` for `family-{id}` or `member-{id}`, profile pictures, the médico file, and the join photo. The signed enrolment PDF and `ssn_key` stay. Health notes already cascade.
 
 ## Test plan
 
@@ -309,13 +314,15 @@ Frontend tests cover the member-list sentence in all four locales and the financ
 
 The Docker backend run for each code pull request uses the repo’s `manage.py test` for the modules that changed. Fake data only.
 
-## Open decisions
+## Decisions
 
-1. Who may cancel a club invoice. Recommendation: the bank-access officers who can already issue a credit note (president, vice-president, secretary general, treasurer, secretary). Alternative: any club admin of that club.
-2. What delete does while an invoice is open. Recommendation: block until the invoice is void, or paid and fully refunded, then null the member link and delete. Alternative A: delete immediately and keep the bill-to snapshot. Alternative B: anonymise the member and keep the link.
-3. Licences on delete. Recommendation: keep today’s cascade once deletion is allowed, and stop claiming they are the block. Alternative: block while any licence exists.
-4. Document numbers. Today they are `INV-`, `ORD-`, and `CN-` plus 12 hex characters, unique, not a sequence. Recommendation: keep that. Issued rows are never removed, so no number is reused. Alternative: a yearly sequence (`INV-2026-0001`) for new rows only, with no renumbering of old ones, and a credit-note sequence of the same kind. A sequence has to be gap-free, which means a rolled-back insert must not consume a number.
-5. How long the 10 years run, and from which date. Requirement to record: accounting documents (the invoice, the credit note, the payment, the refund, and the audit row) are kept for 10 years, and an issued invoice is reversed with a credit note rather than removed. No statute is cited here. Open: whether the 10 years start on the invoice date, the end of the financial year, or the refund date, and whether a draft that was never issued counts as an accounting document. Recommendation until that is answered: no job deletes these rows, and a draft is voided rather than removed.
-6. Whether the credit-note PDF must be stored. Recommendation: regenerate it from the rows, as invoice PDFs already are. Alternative: store the bytes and a hash next to the invoice, the way enrolment PDFs are stored.
-7. Enrolment extras after the member is gone. Recommendation: keep the signed PDF and the applicant `ssn_key`, and delete the member’s profile pictures and health rows. Open: whether the médico file and the photo on `OnboardingApplicant` / `OnboardingSubmission` are deleted at the same time. They are health data and a picture, and they are not required to re-download the PDF.
-8. `MembershipYearConfirmation` for an empty household. Recommendation: keep the row. It records a zero-fee confirmation, not a contact.
+Faustino decided these on 8 Dec 2026.
+
+1. Club invoices: cancel, refund, and draft delete only by that club's committee desks who can already issue a credit note (president, vice-president, secretary general, treasurer, secretary). Not every club admin. Federation invoices: LTF finance desks only.
+2. Deleting a member is blocked while any linked invoice is open (unpaid or partly paid, status `draft` or `issued`, and not cancelled or credited). Once every linked invoice is settled, cancelled, or credited, deletion is allowed. The invoice keeps its bill-to snapshot. `Invoice.member` and `Order.member` become `SET_NULL`, and the delete check runs before that clear.
+3. An active licence also blocks member deletion. A pending, expired, or revoked licence does not.
+4. New invoices and new credit notes use a gap-free yearly sequence (`INV-2026-0001`, `CN-2026-0001`), per issuer (the federation, or one club). Existing `INV-` and `CN-` tokens stay. Orders stay on the hex token. A draft takes no number.
+5. The 10 years run from the end of the financial year of the invoice date. This app closes the year on 31 December (`finance_reports.year_end`). An invoice dated 08.12.2026 is kept through 31.12.2036, with its credit note, payments, refunds, audit row, and stored credit-note PDF. A draft that was never issued does not count and may be deleted.
+6. The credit-note PDF is stored as a file when the note is issued, with a SHA-256, and later downloads return that file. It is not rendered again.
+7. The médico file and the join photo are deleted with the member. The signed enrolment PDF and `ssn_key` stay.
+8. `MembershipYearConfirmation` rows of a household that becomes empty are deleted with that family (`household_key` `family-{id}`), or with the member when they had no family (`member-{id}`).
