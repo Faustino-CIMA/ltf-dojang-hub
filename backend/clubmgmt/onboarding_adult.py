@@ -310,18 +310,17 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
     try:
         number = validate_ssn(country, data.get("social_security_number"))
     except SsnError as exc:
-        code = "health_card" if exc.ssn_code == "health_card" else "ssn_invalid"
         if exc.ssn_code == "country":
-            code = "ssn_country"
-        raise JoinCodeError(code, 400) from exc
+            raise JoinCodeError("ssn_country", 400) from exc
+        raise JoinCodeError("ssn_invalid", 400) from exc
     if not number:
         raise JoinCodeError("ssn_invalid", 400)
     if not birth_agrees(country, number, born):
-        raise JoinCodeError("birth_mismatch", 400)
+        raise JoinCodeError("ssn_invalid", 400)
     from members.ssn_identity import member_ssn_taken, ssn_hmac, submission_ssn_taken
 
     if member_ssn_taken(country, number) or submission_ssn_taken(country, number):
-        raise JoinCodeError("ssn_taken", 400)
+        raise JoinCodeError("ssn_unaccepted", 400)
     address = _address(data.get("address"))
     home = _clip(data.get("phone_home"), 40)
     mobile = _clip(data.get("phone_mobile"), 40)
@@ -383,7 +382,7 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
             row.save()
         except IntegrityError as exc:
             if "clubmgmt_submission_one_ssn" in str(exc):
-                raise JoinCodeError("ssn_taken", 400) from exc
+                raise JoinCodeError("ssn_unaccepted", 400) from exc
             raise
         row.store_signature(signature, "signature.png")
         if medico:

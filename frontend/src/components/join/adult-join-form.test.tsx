@@ -180,14 +180,14 @@ describe("adult join form", () => {
     fireEvent.change(number, { target: { value: "1893120105732" } });
     fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1893-12-02" } });
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
-    expect(screen.getByText("birth_mismatch")).toBeInTheDocument();
+    expect(screen.getByText("ssn_invalid")).toBeInTheDocument();
     expect(screen.queryByLabelText("postalCode")).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("ssnCountry"), { target: { value: "DE" } });
     fireEvent.change(number, { target: { value: "A123456789" } });
     expect(number).not.toHaveAttribute("inputMode", "numeric");
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
-    expect(screen.getByText("health_card")).toBeInTheDocument();
+    expect(screen.getByText("ssn_invalid")).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("ssnCountry"), { target: { value: "FR" } });
     expect(number).not.toHaveAttribute("inputMode", "numeric");

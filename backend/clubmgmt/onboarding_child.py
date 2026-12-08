@@ -252,14 +252,13 @@ def _identity(sex_raw, nationality_raw, country_raw, number_raw, born) -> dict:
     try:
         number = validate_ssn(country, number_raw)
     except SsnError as exc:
-        code = "health_card" if exc.ssn_code == "health_card" else "ssn_invalid"
         if exc.ssn_code == "country":
-            code = "ssn_country"
-        raise JoinCodeError(code, 400) from exc
+            raise JoinCodeError("ssn_country", 400) from exc
+        raise JoinCodeError("ssn_invalid", 400) from exc
     if not number:
         raise JoinCodeError("ssn_invalid", 400)
     if not birth_agrees(country, number, born):
-        raise JoinCodeError("birth_mismatch", 400)
+        raise JoinCodeError("ssn_invalid", 400)
     return {
         "sex": sex,
         "nationality": nationality,
@@ -273,7 +272,7 @@ def _unique_numbers(pairs: list[tuple[str, str]]) -> None:
     for country, number in pairs:
         key = (country, number)
         if key in seen or member_ssn_taken(country, number) or submission_ssn_taken(country, number):
-            raise JoinCodeError("ssn_taken", 400)
+            raise JoinCodeError("ssn_unaccepted", 400)
         seen.add(key)
 
 
@@ -304,6 +303,6 @@ def _store_person(submission, role: str, position: int, person: dict) -> Onboard
         row.save()
     except IntegrityError as exc:
         if "clubmgmt_applicant_one_ssn" in str(exc) or "clubmgmt_submission_one_ssn" in str(exc):
-            raise JoinCodeError("ssn_taken", 400) from exc
+            raise JoinCodeError("ssn_unaccepted", 400) from exc
         raise
     return row

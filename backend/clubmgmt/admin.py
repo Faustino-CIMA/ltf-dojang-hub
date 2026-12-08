@@ -49,7 +49,7 @@ class MemberRecordAdminForm(forms.ModelForm):
         try:
             compact = validate_ssn(country, value)
         except SsnError as exc:
-            raise forms.ValidationError(exc.messages) from exc
+            raise forms.ValidationError("ssn_invalid") from exc
         member_id = getattr(self.instance, "member_id", None)
         if member_ssn_taken(country, compact, except_member_id=member_id):
             raise forms.ValidationError("ssn_taken")

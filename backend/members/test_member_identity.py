@@ -233,10 +233,21 @@ class MemberIdentityPanelTests(TestCase):
             format="json",
         )
         self.assertEqual(refused.status_code, 400, refused.data)
-        self.assertIn("check digit", str(refused.data["social_security_number"]))
+        self.assertEqual(refused.data["social_security_number"], ["ssn_invalid"])
+        self.assertNotIn("check", json.dumps(refused.data).lower())
         self.member.refresh_from_db()
         self.member.club_record.refresh_from_db()
         self.assertEqual(self.member.first_name, "Ada")
+        self.assertEqual(self.member.club_record.social_security_number, self.number)
+        for bad in ("123", "1893023105732"):
+            shaped = self.client.patch(
+                f"/api/members/{self.member.id}/",
+                {"social_security_number": bad, "social_security_country": "LU"},
+                format="json",
+            )
+            self.assertEqual(shaped.status_code, 400, shaped.data)
+            self.assertEqual(shaped.data["social_security_number"], ["ssn_invalid"])
+        self.member.club_record.refresh_from_db()
         self.assertEqual(self.member.club_record.social_security_number, self.number)
 
         fresh = Member.objects.create(club=self.club, first_name="Noa", last_name="KELLER", sex=Member.Sex.FEMALE)
@@ -256,7 +267,7 @@ class MemberIdentityPanelTests(TestCase):
             format="json",
         )
         self.assertEqual(record.status_code, 400, record.data)
-        self.assertIn("check digit", str(record.data["social_security_number"]))
+        self.assertEqual(record.data["social_security_number"], ["ssn_invalid"])
         self.member.club_record.refresh_from_db()
         self.assertEqual(self.member.club_record.social_security_number, self.number)
 
@@ -267,5 +278,21 @@ class MemberIdentityPanelTests(TestCase):
         )
         self.assertEqual(taken.status_code, 400, taken.data)
         self.assertIn("ssn_taken", json.dumps(taken.data))
+        fresh.club_record.refresh_from_db()
+        self.assertEqual(fresh.club_record.social_security_number, "1893120105732")
+
+        owner = User.objects.create_user(username="identity-own-ssn", password="pass12345", role=User.Roles.MEMBER)
+        _open_grace(owner)
+        fresh.user = owner
+        fresh.save(update_fields=["user"])
+        self.client.force_authenticate(user=owner)
+        hidden = self.client.patch(
+            f"/api/members/{fresh.id}/",
+            {"social_security_number": self.number, "social_security_country": "LU"},
+            format="json",
+        )
+        self.assertEqual(hidden.status_code, 400, hidden.data)
+        self.assertEqual(hidden.data["social_security_number"], ["ssn_unaccepted"])
+        self.assertNotIn("ssn_taken", json.dumps(hidden.data))
         fresh.club_record.refresh_from_db()
         self.assertEqual(fresh.club_record.social_security_number, "1893120105732")

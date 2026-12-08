@@ -184,6 +184,7 @@ def _status_ok(item: dict) -> bool:
         "unknown_nationality",
         "other_club",
         "ssn_taken",
+        "ssn_invalid",
         "promotion_too_early",
         "duplicate_in_file",
         "bad_status",
@@ -214,7 +215,7 @@ def _apply_member(club_id, item, row, refs, validate_ssn, SsnError, MemberRecord
         try:
             clean_number = validate_ssn(country or "LU", number)
         except SsnError as exc:
-            raise ValidationError("bad_number") from exc
+            raise ValidationError("ssn_invalid") from exc
     stored = item.get("stored_date") or ""
     born = date.fromisoformat(stored) if stored else None
     sex = row["sex"].strip().upper() or Member.Sex.MALE

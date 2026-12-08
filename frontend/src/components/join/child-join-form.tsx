@@ -28,6 +28,7 @@ const CHILD_ERRORS = [
   "health_card",
   "birth_mismatch",
   "ssn_taken",
+  "ssn_unaccepted",
   "name_required",
   "nationality_invalid",
   "address_required",
@@ -246,7 +247,7 @@ export function ChildJoinForm({
       const health = healthError(child.healthNone, child.healthCodes, child.summary, child.healthConsent);
       if (health) return health;
       const key = `${child.ssnCountry}:${child.ssn.replace(/[\s.-]/g, "").toUpperCase()}`;
-      if (seen.has(key)) return t("ssn_taken");
+      if (seen.has(key)) return t("ssn_unaccepted");
       seen.add(key);
     }
     return "";
