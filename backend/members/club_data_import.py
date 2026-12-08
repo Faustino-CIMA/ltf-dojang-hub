@@ -847,6 +847,7 @@ def _status(codes: list[str]) -> str:
         "unknown_nationality",
         "other_club",
         "ssn_taken",
+        "ssn_invalid",
         "promotion_too_early",
         "duplicate_in_file",
         "bad_status",
@@ -903,7 +904,7 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
             try:
                 compact = validate_ssn(country, number)
             except SsnError:
-                codes.append("bad_number")
+                codes.append("ssn_invalid")
         matched = None
         if license_id and license_id in other_clubs:
             codes.append("other_club")

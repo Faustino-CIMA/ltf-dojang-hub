@@ -11,7 +11,7 @@ import {
   validLuxembourgNumber,
 } from "@/lib/card-read";
 
-export type JoinSsnError = "" | "ssn_invalid" | "health_card" | "birth_mismatch";
+export type JoinSsnError = "" | "ssn_invalid";
 
 const DE_HEALTH = /^[A-Z]\d{8,10}$/;
 
@@ -80,7 +80,7 @@ export function joinSsnError(country: string, value: string, birthDate: string):
   }
   const code = country.toUpperCase();
   if (code === "DE" && DE_HEALTH.test(compact)) {
-    return "health_card";
+    return "ssn_invalid";
   }
   const valid =
     code === "LU"
@@ -96,7 +96,7 @@ export function joinSsnError(country: string, value: string, birthDate: string):
     return "ssn_invalid";
   }
   if (!birthAgrees(code, compact, birthDate)) {
-    return "birth_mismatch";
+    return "ssn_invalid";
   }
   return "";
 }

@@ -190,7 +190,8 @@ class AdultJoinTests(TestCase):
         self.assertEqual(stored.social_security_country, "LU")
         response = self._post(social_security_number="1893.1201.057-32")
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.data["detail"], "ssn_taken")
+        self.assertEqual(response.data["detail"], "ssn_unaccepted")
+        self.assertNotIn("ssn_taken", response.content.decode())
         self.assertNotIn(SSN, response.content.decode())
         self.assertFalse(OnboardingSubmission.objects.exists())
 
@@ -200,7 +201,8 @@ class AdultJoinTests(TestCase):
         JoinEmailProof.objects.filter(club=self.club).update(used_at=None)
         second = self._post()
         self.assertEqual(second.status_code, 400)
-        self.assertEqual(second.data["detail"], "ssn_taken")
+        self.assertEqual(second.data["detail"], "ssn_unaccepted")
+        self.assertNotIn("ssn_taken", second.content.decode())
         self.assertNotIn(SSN, second.content.decode())
         self.assertEqual(OnboardingSubmission.objects.count(), 1)
 
@@ -250,7 +252,8 @@ class AdultJoinTests(TestCase):
     def test_a_number_that_disagrees_with_the_birth_date_is_refused(self):
         response = self._post(date_of_birth="1893-12-02")
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.data["detail"], "birth_mismatch")
+        self.assertEqual(response.data["detail"], "ssn_invalid")
+        self.assertNotIn("birth", response.data["detail"])
         self.assertFalse(OnboardingSubmission.objects.exists())
 
     def test_a_blank_number_is_an_invalid_number(self):
@@ -266,7 +269,8 @@ class AdultJoinTests(TestCase):
             social_security_number="A123456789",
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.data["detail"], "health_card")
+        self.assertEqual(response.data["detail"], "ssn_invalid")
+        self.assertNotIn("health", response.content.decode())
         self.assertNotIn(SSN, response.content.decode())
         self.assertFalse(OnboardingSubmission.objects.exists())
 

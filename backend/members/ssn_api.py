@@ -13,6 +13,8 @@ from members.ssn_countries import SsnError
 from members.ssn_identity import SsnTaken
 
 _KNOWN_CODES = ("checksum", "shape", "country", "health_card")
+PUBLIC_INVALID = "ssn_invalid"
+PUBLIC_UNACCEPTED = "ssn_unaccepted"
 
 
 class FernetMissing(APIException):
@@ -25,19 +27,20 @@ class FernetMissing(APIException):
 
 def _present(item: str) -> str:
     if item in _KNOWN_CODES:
-        return str(SsnError(item).messages[0])
+        return PUBLIC_INVALID
     return str(item)
 
 
-def drf_ssn_error(exc: BaseException) -> APIException | None:
+def drf_ssn_error(exc: BaseException, *, reveal_taken: bool = True) -> APIException | None:
     if isinstance(exc, serializers.ValidationError):
         return exc
     if isinstance(exc, MissingFernetKey):
         return FernetMissing()
     if isinstance(exc, SsnTaken):
-        return serializers.ValidationError({"social_security_number": ["ssn_taken"]})
+        code = "ssn_taken" if reveal_taken else PUBLIC_UNACCEPTED
+        return serializers.ValidationError({"social_security_number": [code]})
     if isinstance(exc, SsnError):
-        return serializers.ValidationError({"social_security_number": list(exc.messages)})
+        return serializers.ValidationError({"social_security_number": [PUBLIC_INVALID]})
     if isinstance(exc, DjangoValidationError):
         if getattr(exc, "error_dict", None):
             data = {
@@ -50,11 +53,11 @@ def drf_ssn_error(exc: BaseException) -> APIException | None:
 
 
 @contextmanager
-def guard_ssn_write():
+def guard_ssn_write(*, reveal_taken: bool = True):
     try:
         yield
     except Exception as exc:
-        mapped = drf_ssn_error(exc)
+        mapped = drf_ssn_error(exc, reveal_taken=reveal_taken)
         if mapped is None:
             raise
         raise mapped from exc

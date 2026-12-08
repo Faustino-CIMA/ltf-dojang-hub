@@ -202,7 +202,8 @@ class ChildJoinTests(TestCase):
             )
         )
         self.assertEqual(same.status_code, 400)
-        self.assertEqual(same.data["detail"], "ssn_taken")
+        self.assertEqual(same.data["detail"], "ssn_unaccepted")
+        self.assertNotIn("ssn_taken", same.content.decode())
         self.assertNotIn(self.child_number, same.content.decode())
         self.assertEqual(OnboardingSubmission.objects.count(), 0)
         taken = Member.objects.create(
@@ -217,7 +218,8 @@ class ChildJoinTests(TestCase):
         MemberRecord.objects.create(member=taken, social_security_number=self.child_number, social_security_country="LU")
         used = self._post()
         self.assertEqual(used.status_code, 400)
-        self.assertEqual(used.data["detail"], "ssn_taken")
+        self.assertEqual(used.data["detail"], "ssn_unaccepted")
+        self.assertNotIn("ssn_taken", used.content.decode())
         adult = self.client.post(
             f"/api/club-management/onboarding/public/{self.settings.link_token}/adult/",
             {

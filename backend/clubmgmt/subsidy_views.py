@@ -237,7 +237,7 @@ class SubsidyYouthIdView(APIView):
             try:
                 raw = validate_ssn("LU", raw)
             except SsnError as error:
-                raise ValidationError({"national_id": error.messages}) from error
+                raise ValidationError({"national_id": ["ssn_invalid"]}) from error
             record.social_security_country = "LU"
         record.social_security_number = raw
         from members.ssn_api import guard_ssn_write

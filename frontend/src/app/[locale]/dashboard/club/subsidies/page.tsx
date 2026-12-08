@@ -10,6 +10,8 @@ import { ClubFinanceTabs } from "@/components/club-admin/club-finance-tabs";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { useClubSelection } from "@/components/club-selection-provider";
 import { formatDisplayDate } from "@/lib/date-display";
+import { apiErrorField } from "@/lib/api";
+import { ssnFieldLabel } from "@/lib/ssn-field-error";
 import { Button } from "@/components/ui/button";
 import { InfoHint } from "@/components/ui/info-hint";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -205,6 +207,7 @@ function MemberPicker({
 
 export default function ClubSubsidiesPage() {
   const t = useTranslations("ClubAdmin");
+  const clubT = useTranslations("ClubMgmt");
   const common = useTranslations("Common");
   const { clubs, selectedClubId } = useClubSelection();
   const selectedClubName = clubs.find((club) => club.id === selectedClubId)?.name ?? "";
@@ -266,6 +269,11 @@ export default function ClubSubsidiesPage() {
   };
 
   const fail = (error: unknown) => {
+    const field = apiErrorField(error, "national_id") || apiErrorField(error, "social_security_number");
+    if (field) {
+      setErrorMessage(ssnFieldLabel(field, clubT));
+      return;
+    }
     setErrorMessage(error instanceof Error ? error.message : t("saveError"));
   };
 

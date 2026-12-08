@@ -63,17 +63,27 @@ def _check_new_member_ssn(value, *, club, user, country: str = "LU") -> None:
         )
     if not raw:
         return
-    _reject_invalid_ssn(raw, country)
+    _reject_invalid_ssn(raw, country, reveal_taken=True)
 
 
-def _reject_invalid_ssn(raw, country, *, member_id=None) -> None:
+def _reveal_ssn_taken(user, club_id) -> bool:
+    from clubmgmt.access import is_club_admin_of, is_ltf_manager
+
+    if user is None or not getattr(user, "is_authenticated", False):
+        return False
+    if is_ltf_manager(user):
+        return True
+    return bool(club_id) and is_club_admin_of(user, club_id)
+
+
+def _reject_invalid_ssn(raw, country, *, member_id=None, reveal_taken: bool = True) -> None:
     """Reject a bad or duplicate number before a row is written."""
     number = str(raw or "").strip()
     if not number:
         return
     from licenses.fields import _get_fernets
 
-    from members.ssn_api import FernetMissing
+    from members.ssn_api import PUBLIC_INVALID, PUBLIC_UNACCEPTED, FernetMissing
     from members.ssn_countries import SsnError, validate_ssn
     from members.ssn_identity import SsnTaken, assert_member_ssn_free
 
@@ -81,11 +91,12 @@ def _reject_invalid_ssn(raw, country, *, member_id=None) -> None:
     try:
         compact = validate_ssn(chosen, number)
     except SsnError as exc:
-        raise serializers.ValidationError({"social_security_number": list(exc.messages)}) from exc
+        raise serializers.ValidationError({"social_security_number": [PUBLIC_INVALID]}) from exc
     try:
         assert_member_ssn_free(chosen, compact, except_member_id=member_id)
     except SsnTaken as exc:
-        raise serializers.ValidationError({"social_security_number": ["ssn_taken"]}) from exc
+        code = "ssn_taken" if reveal_taken else PUBLIC_UNACCEPTED
+        raise serializers.ValidationError({"social_security_number": [code]}) from exc
     if not _get_fernets():
         raise FernetMissing()
 
@@ -134,12 +145,13 @@ def _store_member_identity(
     nationality_2: str | None = None,
     write_ssn: bool = False,
     write_nationality: bool = False,
+    reveal_taken: bool = True,
 ) -> None:
     if not write_ssn and not write_nationality:
         return
     from members.ssn_api import guard_ssn_write
 
-    with guard_ssn_write():
+    with guard_ssn_write(reveal_taken=reveal_taken):
         _write_member_identity(
             member,
             ssn=ssn,
@@ -389,10 +401,12 @@ class MemberSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(exc.message_dict) from exc
             if "social_security_number" in attrs:
                 stored = _identity_record(self.instance)
+                request = self.context.get("request")
                 _reject_invalid_ssn(
                     attrs.get("social_security_number"),
                     attrs.get("social_security_country") or getattr(stored, "social_security_country", "") or "LU",
                     member_id=self.instance.pk,
+                    reveal_taken=_reveal_ssn_taken(getattr(request, "user", None), self.instance.club_id),
                 )
         if self.instance is not None and "club" in attrs and attrs.get("club") is None:
             raise serializers.ValidationError(
@@ -454,6 +468,7 @@ class MemberSerializer(serializers.ModelSerializer):
             nationality_2=nationality_2,
             write_ssn=write_ssn,
             write_nationality=write_nationality,
+            reveal_taken=_reveal_ssn_taken(user, member.club_id),
         )
         return member
 
@@ -493,6 +508,7 @@ class MemberSerializer(serializers.ModelSerializer):
             nationality_2=nationality_2,
             write_ssn=write_ssn,
             write_nationality=write_nationality,
+            reveal_taken=_reveal_ssn_taken(user, updated_member.club_id),
         )
         return updated_member
 

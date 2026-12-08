@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** An invalid social security number shows one message, with no hint about which part failed. On the public join form, a number that cannot be accepted asks the person to contact the club. Club and federation admins still see when a number is already on file.
 - **Members:** An invalid social security number on a member save is a field error. The member is not changed. A duplicate number is still refused.
 - **Members:** Approving children bills the guardian as the payer, with one membership line per child. A guardian who did not join is not a member on that invoice. A guardian who did join gets their own line.
 - **Members:** Approving a child application shows the family name first. The club admin can edit that name or choose an existing family in the same club. The confirmation names the family that was created or used.
