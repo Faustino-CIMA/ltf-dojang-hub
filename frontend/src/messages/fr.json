@@ -5947,6 +5947,7 @@
   "Member": {
     "title": "Mon historique",
     "subtitle": "Vos licences, vos grades et les dates que votre club partage.",
+    "ssn": "Numéro de sécurité sociale",
     "myDataButton": "Télécharger mes données",
     "myDataAdminButton": "Télécharger les données du membre",
     "myDataTitle": "Télécharger mes données",
