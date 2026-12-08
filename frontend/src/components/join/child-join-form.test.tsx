@@ -33,7 +33,7 @@ describe("ChildJoinForm", () => {
       addListener: () => undefined,
       removeListener: () => undefined,
       dispatchEvent: () => false,
-    })) as typeof window.matchMedia;
+    })) as unknown as typeof window.matchMedia;
   });
 
   it("keeps at least one child, and shows adult fields when the guardian also joins", () => {
