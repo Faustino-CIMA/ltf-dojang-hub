@@ -170,6 +170,7 @@ def _create_member(club, details: dict, applicant: OnboardingApplicant, email: s
         social_security_number=applicant.social_security_number,
         nationality_1=str(details.get("nationality") or ""),
         joined_at=timezone.localdate(),
+        invoice_delivery=MemberRecord.InvoiceDelivery.HAND,
         **{field: bool(ticks.get(field)) for field in _TICKS},
     )
     try:
