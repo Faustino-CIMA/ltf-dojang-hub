@@ -14,12 +14,14 @@ from clubs.models import Club
 from members.models import Member
 
 from members.ssn_countries import SsnError, validate_ssn
+from members.ssn_mask import is_masked_social_security_number
 from members.verification import is_verified
 
 from .models import CoachQualification, ExtraordinarySubsidy, MemberRecord, SubsidySeason
 from .subsidies import (
     _licensed_ids,
     build_dossier,
+    screen_dossier,
     fill_extraordinary_pdf,
     get_or_create_season,
     is_adult,
@@ -37,6 +39,10 @@ UPLOAD_SUFFIXES = {".pdf", ".jpg", ".jpeg", ".png", ".webp"}
 
 def _club(request) -> Club:
     return Club.objects.get(pk=_require_club(request))
+
+
+def _screen(club, year: int) -> dict:
+    return screen_dossier(build_dossier(club, year))
 
 
 def _year(request) -> int:
@@ -66,7 +72,7 @@ class SubsidyDossierView(APIView):
         year = _year(request)
         season = get_or_create_season(club, year)
         sync_subsidy_income(season, request.user, update_existing=False)
-        return Response(build_dossier(club, year))
+        return Response(_screen(club, year))
 
     def patch(self, request):
         club = _club(request)
@@ -113,7 +119,7 @@ class SubsidyDossierView(APIView):
             season.paid_on = today
         season.save()
         sync_subsidy_income(season, request.user, update_existing=True)
-        return Response(build_dossier(club, season.year))
+        return Response(_screen(club, season.year))
 
 
 class SubsidyRibView(APIView):
@@ -127,7 +133,7 @@ class SubsidyRibView(APIView):
         season.rib_file.save(Path(upload.name).name, upload, save=False)
         season.rib_attached = True
         season.save(update_fields=["rib_file", "rib_attached", "updated_at"])
-        return Response(build_dossier(club, season.year))
+        return Response(_screen(club, season.year))
 
     def get(self, request):
         club = _club(request)
@@ -143,7 +149,7 @@ class SubsidyRibView(APIView):
             season.rib_file.delete(save=False)
         season.rib_attached = False
         season.save(update_fields=["rib_file", "rib_attached", "updated_at"])
-        return Response(build_dossier(club, season.year))
+        return Response(_screen(club, season.year))
 
 
 class SubsidyCoachView(APIView):
@@ -169,7 +175,7 @@ class SubsidyCoachView(APIView):
                 "diploma_status": diploma,
             },
         )
-        return Response(build_dossier(club, _year(request)))
+        return Response(_screen(club, _year(request)))
 
 
 class SubsidyDiplomaView(APIView):
@@ -189,7 +195,7 @@ class SubsidyDiplomaView(APIView):
         qualification.diploma_file.save(Path(upload.name).name, upload, save=False)
         qualification.diploma_status = CoachQualification.Diploma.ATTACHED
         qualification.save(update_fields=["diploma_file", "diploma_status", "updated_at"])
-        return Response(build_dossier(qualification.club, _year(request)))
+        return Response(_screen(qualification.club, _year(request)))
 
     def get(self, request, user_id: int):
         qualification = self._qualification(request, user_id)
@@ -208,7 +214,7 @@ class SubsidyDiplomaView(APIView):
         if qualification.diploma_status == CoachQualification.Diploma.ATTACHED:
             qualification.diploma_status = CoachQualification.Diploma.MISSING
         qualification.save(update_fields=["diploma_file", "diploma_status", "updated_at"])
-        return Response(build_dossier(qualification.club, _year(request)))
+        return Response(_screen(qualification.club, _year(request)))
 
 
 class SubsidyYouthIdView(APIView):
@@ -220,6 +226,8 @@ class SubsidyYouthIdView(APIView):
         if member is None:
             raise ValidationError({"member_id": "Member not found."})
         raw = str(request.data.get("national_id") or "").strip()
+        if is_masked_social_security_number(raw):
+            return Response(_screen(club, _year(request)))
         record, _created = MemberRecord.objects.get_or_create(member=member)
         if is_verified(member) and raw != (record.social_security_number or ""):
             raise ValidationError(
@@ -233,7 +241,7 @@ class SubsidyYouthIdView(APIView):
             record.social_security_country = "LU"
         record.social_security_number = raw
         record.save(update_fields=["social_security_number", "social_security_country", "updated_at"])
-        return Response(build_dossier(club, _year(request)))
+        return Response(_screen(club, _year(request)))
 
 
 class SubsidyYouthCsvView(APIView):
@@ -296,7 +304,7 @@ class ExtraordinarySubsidyView(APIView):
         case = ExtraordinarySubsidy(club=club, year=year)
         _apply_case(case, request.data)
         case.save()
-        return Response({"id": case.id, **build_dossier(club, year)})
+        return Response({"id": case.id, **_screen(club, year)})
 
 
 class ExtraordinarySubsidyDetailView(APIView):
@@ -307,14 +315,14 @@ class ExtraordinarySubsidyDetailView(APIView):
         case = _case_or_404(club, case_id)
         _apply_case(case, request.data, partial=True)
         case.save()
-        return Response(build_dossier(club, case.year))
+        return Response(_screen(club, case.year))
 
     def delete(self, request, case_id: int):
         club = _club(request)
         case = _case_or_404(club, case_id)
         year = case.year
         case.delete()
-        return Response(build_dossier(club, year))
+        return Response(_screen(club, year))
 
 
 class ExtraordinarySubsidyPdfView(APIView):

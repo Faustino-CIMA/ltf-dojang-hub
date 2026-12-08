@@ -236,20 +236,33 @@ class MemberOwnDataView(APIView):
         file_format = str(request.query_params.get("file_format") or "json")
         if file_format not in {"json", "pdf", "csv", "xlsx"}:
             return Response({"detail": "Choose a file format."}, status=400)
-        payload, content_type, extension = build_own_file(member, file_format, request.query_params.get("locale"))
+        include_number = str(request.query_params.get("include_number") or "").lower() in {"1", "true", "yes"}
+        if own:
+            payload, content_type, extension = build_own_file(member, file_format, request.query_params.get("locale"))
+        else:
+            payload, content_type, extension = build_own_file(
+                member,
+                file_format,
+                request.query_params.get("locale"),
+                reveal_number=include_number,
+            )
         if not payload:
             return Response({"detail": "The file could not be prepared."}, status=503)
         if admin:
             write_ops_audit(
                 request,
                 action="data.export",
-                message="A club admin downloaded one member's data.",
+                message=(
+                    "A club admin downloaded one member's data, including the social security number."
+                    if include_number
+                    else "A club admin downloaded one member's data."
+                ),
                 target_type="member",
                 target_id=member.id,
                 metadata={
                     "format": file_format,
                     "member_rows": 1,
-                    "numbers_included": file_format != "pdf",
+                    "numbers_included": include_number,
                     "own_file": True,
                 },
             )

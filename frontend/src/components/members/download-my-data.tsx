@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Download, FileSpreadsheet, FileText } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { SidePanel } from "@/components/ui/side-panel";
 import { API_URL } from "@/lib/api";
 import { readActiveDeskHeader } from "@/lib/active-desk";
@@ -32,6 +33,7 @@ export function DownloadMyData({
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = openProp ?? uncontrolledOpen;
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [includeNumber, setIncludeNumber] = useState(false);
 
   function setOpen(next: boolean) {
     if (openProp === undefined) {
@@ -44,8 +46,9 @@ export function DownloadMyData({
     setErrorMessage(null);
     const token = getToken();
     const desk = readActiveDeskHeader();
+    const fullNumber = admin && includeNumber ? "&include_number=1" : "";
     const response = await fetch(
-      `${API_URL}/api/members/${memberId}/my-data/?file_format=${fileFormat}&locale=${encodeURIComponent(locale)}`,
+      `${API_URL}/api/members/${memberId}/my-data/?file_format=${fileFormat}&locale=${encodeURIComponent(locale)}${fullNumber}`,
       {
         headers: {
           ...(token ? { Authorization: `Token ${token}` } : {}),
@@ -85,6 +88,16 @@ export function DownloadMyData({
       >
         <div className="space-y-3">
           <p className="text-sm text-muted">{t("myDataHint")}</p>
+          {admin ? (
+            <label className="flex items-start gap-2 text-sm text-foreground">
+              <Checkbox
+                checked={includeNumber}
+                onCheckedChange={(checked) => setIncludeNumber(checked === true)}
+                aria-label={t("myDataIncludeNumber")}
+              />
+              <span>{t("myDataIncludeNumber")}</span>
+            </label>
+          ) : null}
           {minor ? <p className="text-sm text-foreground">{t("myDataMinor")}</p> : null}
           {errorMessage ? <p className="text-sm text-destructive">{errorMessage}</p> : null}
           <div className="flex flex-col gap-2">
