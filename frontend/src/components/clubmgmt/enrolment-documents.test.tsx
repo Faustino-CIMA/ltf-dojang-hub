@@ -13,7 +13,8 @@ const withdrawEnrolment = jest.fn();
 const downloadEnrolmentPdf = jest.fn();
 
 jest.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string, values?: Record<string, unknown>) =>
+    values ? `${key} ${Object.values(values).join(" ")}` : key,
 }));
 
 jest.mock("@/lib/clubmgmt-api", () => ({
@@ -74,6 +75,14 @@ describe("enrolment document labels", () => {
     expect(fr.ClubAdmin.documentsGuardian).toBe("Responsable légal");
     expect(de.ClubAdmin.documentsGuardian).toBe("Sorgeberechtigte Person");
     expect(lb.ClubAdmin.documentsGuardian).toBe("Gesetzleche Vertrieder");
+    expect(en.ClubAdmin.documentsFamilyWillCreate).toBe("A new family named {name} will be created.");
+    expect(fr.ClubAdmin.documentsFamilyWillCreate).toBe("Une nouvelle famille nommée {name} sera créée.");
+    expect(de.ClubAdmin.documentsFamilyWillCreate).toBe("Eine neue Familie mit dem Namen {name} wird angelegt.");
+    expect(lb.ClubAdmin.documentsFamilyWillCreate).toBe("Eng nei Famill mam Numm {name} gëtt ugeluecht.");
+    expect(en.ClubAdmin.documentsApprovedFamily).toContain("{name}");
+    expect(fr.ClubAdmin.documentsApprovedFamilyUsed).toContain("{name}");
+    expect(de.ClubAdmin.documentsApprovedFamily).toContain("{name}");
+    expect(lb.ClubAdmin.documentsApprovedFamilyUsed).toContain("{name}");
   });
 });
 
@@ -153,6 +162,8 @@ describe("EnrolmentDocuments", () => {
           first_name: "Lea",
           enrolled: "2026-12-07",
           also_joining: true,
+          proposed_family_name: "KELLER",
+          suggested_family_id: 3,
           children: [
             {
               last_name: "Keller",
@@ -167,10 +178,18 @@ describe("EnrolmentDocuments", () => {
       ],
       enrolments: [],
     });
-    approveEnrolment.mockResolvedValue({ id: 11, status: "approved" });
+    approveEnrolment.mockResolvedValue({
+      id: 11,
+      status: "approved",
+      family_name: "Costa household",
+      family_created: true,
+    });
     render(<EnrolmentDocuments clubId={4} />);
     fireEvent.click(await screen.findByRole("button", { name: "documentsApprove" }));
     expect(await screen.findByRole("heading", { name: "documentsChildTitle" })).toBeInTheDocument();
+    expect(screen.getByLabelText("documentsFamilyName")).toHaveValue("KELLER");
+    expect(screen.getByText("documentsFamilyWillCreate KELLER")).toBeInTheDocument();
+    expect(screen.getByText("documentsFamilySuggested KELLER")).toBeInTheDocument();
     expect(screen.getAllByText("KELLER Ada").length).toBeGreaterThan(0);
     expect(screen.getByText(/01\.06\.2015/)).toBeInTheDocument();
     expect(screen.getByText(/•••••••••••••/)).toBeInTheDocument();
@@ -180,9 +199,13 @@ describe("EnrolmentDocuments", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "documentsApprove" })[1]);
     expect(screen.getByText("documentsFeeRequired")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("documentsFee"), { target: { value: "9" } });
-    fireEvent.click(screen.getByRole("radio", { name: "KELLER" }));
+    fireEvent.change(screen.getByLabelText("documentsFamilyName"), { target: { value: "  Costa household  " } });
+    expect(screen.getByText("documentsFamilyWillCreate Costa household")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "documentsApprove" })[1]);
-    await waitFor(() => expect(approveEnrolment).toHaveBeenCalledWith(4, 11, { fee_id: 9, family_id: 3 }));
+    await waitFor(() =>
+      expect(approveEnrolment).toHaveBeenCalledWith(4, 11, { fee_id: 9, family_name: "Costa household" }),
+    );
+    expect(await screen.findByText("documentsApprovedFamily Costa household")).toBeInTheDocument();
   });
 
   it("lists the children as the new members and keeps a guardian who is not joining off that list", async () => {
@@ -220,5 +243,44 @@ describe("EnrolmentDocuments", () => {
     expect(screen.queryByText(/documentsAlsoJoining/)).not.toBeInTheDocument();
     expect(screen.getAllByText(/documentsGuardian: KELLER Lea/).length).toBeGreaterThan(0);
     expect(approveEnrolment).not.toHaveBeenCalled();
+  });
+
+  it("can add the children to an existing family in this club", async () => {
+    listEnrolmentDocuments.mockResolvedValue({
+      can_approve: true,
+      pending: [
+        {
+          id: 11,
+          kind: "child",
+          last_name: "Keller",
+          first_name: "Lea",
+          enrolled: "2026-12-07",
+          also_joining: false,
+          proposed_family_name: "KELLER",
+          children: [
+            { last_name: "Keller", first_name: "Ada", date_of_birth: "2015-06-01", social_security_number: "" },
+          ],
+          families: [
+            { id: 3, name: "KELLER" },
+            { id: 8, name: "Costa" },
+          ],
+          fees: [{ id: 9, name: "Youth", amount: "120.00" }],
+        },
+      ],
+      enrolments: [],
+    });
+    approveEnrolment.mockResolvedValue({ id: 11, status: "approved", family_name: "Costa", family_created: false });
+    render(<EnrolmentDocuments clubId={4} />);
+    fireEvent.click(await screen.findByRole("button", { name: "documentsApprove" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "documentsFamilyExisting" }));
+    fireEvent.click(screen.getByRole("button", { name: "documentsFamilyChoose" }));
+    fireEvent.change(screen.getByLabelText("documentsFamilySearch"), { target: { value: "cos" } });
+    expect(screen.queryByRole("option", { name: "KELLER" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("option", { name: "Costa" }));
+    expect(screen.getByText("documentsFamilyWillUse Costa")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("documentsFee"), { target: { value: "9" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "documentsApprove" })[1]);
+    await waitFor(() => expect(approveEnrolment).toHaveBeenCalledWith(4, 11, { fee_id: 9, family_id: 8 }));
+    expect(await screen.findByText("documentsApprovedFamilyUsed Costa")).toBeInTheDocument();
   });
 });

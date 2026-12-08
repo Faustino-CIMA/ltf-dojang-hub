@@ -45,6 +45,13 @@ def is_child_submission(submission: OnboardingSubmission) -> bool:
     return application.get("kind") == "child"
 
 
+def proposed_family_name(guardian: dict) -> str:
+    name = str(guardian.get("last_name") or "").strip()
+    if not name:
+        name = "Family"
+    return name[:150]
+
+
 def child_pending_row(submission: OnboardingSubmission) -> dict:
     application = submission.application if isinstance(submission.application, dict) else {}
     guardian = application.get("guardian") if isinstance(application.get("guardian"), dict) else {}
@@ -52,6 +59,7 @@ def child_pending_row(submission: OnboardingSubmission) -> dict:
     email = str(application.get("email") or guardian.get("email") or "").strip()
     filed = submission.filed_at
     enrolled = timezone.localtime(filed).date().isoformat() if filed else ""
+    suggested = _families_for_email(submission.club, email).values_list("id", flat=True).first()
     return {
         "id": submission.id,
         "kind": "child",
@@ -69,9 +77,11 @@ def child_pending_row(submission: OnboardingSubmission) -> dict:
             for child in children
             if isinstance(child, dict)
         ],
+        "proposed_family_name": proposed_family_name(guardian),
+        "suggested_family_id": suggested,
         "families": [
             {"id": family.id, "name": family.name}
-            for family in _families_for_email(submission.club, email)
+            for family in Family.objects.filter(club=submission.club).order_by("name", "id")
         ],
         "fees": [
             {"id": fee.id, "name": fee.name, "amount": f"{fee.amount:.2f}"}
@@ -80,7 +90,29 @@ def child_pending_row(submission: OnboardingSubmission) -> dict:
     }
 
 
-def approve_child_enrolment(submission: OnboardingSubmission, *, fee_id, family_id=None, actor=None) -> OnboardingSubmission:
+def _family_choice(family_id, family_name):
+    if family_id in (None, ""):
+        chosen_id = None
+    else:
+        try:
+            chosen_id = int(family_id)
+        except (TypeError, ValueError) as exc:
+            raise EnrolmentPdfError("family_invalid") from exc
+    if chosen_id is not None and family_name is not None:
+        raise EnrolmentPdfError("family_invalid")
+    if family_name is None:
+        return chosen_id, None
+    name = str(family_name).strip()
+    if not name:
+        raise EnrolmentPdfError("family_name_required")
+    if len(name) > 150:
+        raise EnrolmentPdfError("family_name_invalid")
+    return chosen_id, name
+
+
+def approve_child_enrolment(
+    submission: OnboardingSubmission, *, fee_id, family_id=None, family_name=None, actor=None
+) -> OnboardingSubmission:
     from licenses.fields import MissingFernetKey, _get_fernets
 
     if not _get_fernets():
@@ -89,22 +121,29 @@ def approve_child_enrolment(submission: OnboardingSubmission, *, fee_id, family_
         raise EnrolmentPdfError("not_pending")
     if not is_child_submission(submission):
         raise EnrolmentPdfError("not_adult")
+    chosen_id, chosen_name = _family_choice(family_id, family_name)
     fee = MembershipFee.objects.filter(pk=fee_id, club_id=submission.club_id, is_active=True).first()
     if fee is None:
         raise EnrolmentPdfError("fee_required")
+    family_label = ""
+    family_created = False
     with transaction.atomic():
         locked = OnboardingSubmission.objects.select_for_update().get(pk=submission.pk)
         if locked.status != OnboardingSubmission.Status.PENDING:
             raise EnrolmentPdfError("not_pending")
-        _approve_locked(locked, fee=fee, family_id=family_id, actor=actor)
+        _approve_locked(locked, fee=fee, family_id=chosen_id, family_name=chosen_name, actor=actor)
+        family_label = locked.approved_family_name
+        family_created = locked.approved_family_created
         pdfs = list(getattr(locked, "_enrolment_pdfs", []))
         emailed = str((locked.application or {}).get("email") or "")
     submission.refresh_from_db()
+    submission.approved_family_name = family_label
+    submission.approved_family_created = family_created
     _email_child_pdfs(emailed, pdfs, submission.club)
     return submission
 
 
-def _approve_locked(submission: OnboardingSubmission, *, fee, family_id, actor) -> None:
+def _approve_locked(submission: OnboardingSubmission, *, fee, family_id, family_name, actor) -> None:
     application = submission.application if isinstance(submission.application, dict) else {}
     guardian = application.get("guardian") if isinstance(application.get("guardian"), dict) else {}
     children = [row for row in application.get("children") or [] if isinstance(row, dict)]
@@ -135,7 +174,9 @@ def _approve_locked(submission: OnboardingSubmission, *, fee, family_id, actor) 
                 MemberPhone.objects.create(member=member, number=mobile, label="mobile")
     person = _guardian_person(club, guardian, email, guardian_member)
     emergency = [_emergency_person(club, row) for row in contacts if isinstance(row, dict)]
-    family = _family(club, guardian, person, guardian_member, family_id)
+    family, created = _family(club, guardian, person, guardian_member, family_id, family_name)
+    submission.approved_family_name = family.name
+    submission.approved_family_created = created
     for index, member in enumerate(child_members):
         FamilyMember.objects.create(family=family, member=member, sort_order=index + 1)
         _link_contacts(member, person, str(guardian.get("relation") or "guardian"), emergency, primary_guardian=not emergency)
@@ -328,7 +369,7 @@ def _link_contacts(member, guardian: Person, relation: str, emergency: list[tupl
         )
 
 
-def _family(club, guardian: dict, person: Person, guardian_member: Member | None, family_id) -> Family:
+def _family(club, guardian: dict, person: Person, guardian_member: Member | None, family_id, family_name) -> tuple[Family, bool]:
     if family_id:
         family = Family.objects.filter(pk=family_id, club=club).first()
         if family is None:
@@ -340,14 +381,14 @@ def _family(club, guardian: dict, person: Person, guardian_member: Member | None
         elif guardian_member is not None and family.invoice_member_id is None and family.bill_to_person_id is None:
             family.invoice_member = guardian_member
             family.save(update_fields=["invoice_member"])
-        return family
+        return family, False
     return Family.objects.create(
         club=club,
-        name=str(guardian.get("last_name") or "Family")[:150],
+        name=family_name if family_name is not None else proposed_family_name(guardian),
         bill_to_person=None if guardian_member is not None else person,
         invoice_member=guardian_member,
         bill_to_delivery=MemberRecord.InvoiceDelivery.HAND,
-    )
+    ), True
 
 
 def _families_for_email(club, email: str):

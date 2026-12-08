@@ -126,6 +126,29 @@ class EnrolmentPdfTests(TestCase):
         target = row or self.row
         return self.client.post(f"/api/club-management/onboarding/submissions/{target.id}/approve/?club={club or self.club.id}")
 
+    def test_an_adult_approval_does_not_create_a_family(self):
+        from clubmgmt.models import Family
+
+        from members.test_verification import _open_grace
+
+        adult = self._submission()
+        before = Family.objects.count()
+        _open_grace(self.admin)
+        self._auth(self.admin)
+        with patch("clubmgmt.enrolment_pdf.write_pdf", return_value=b"%PDF-1.4 adult"):
+            response = self.client.post(
+                f"/api/club-management/onboarding/submissions/{adult.id}/approve/?club={self.club.id}",
+                {"family_name": "Should not exist", "family_id": 999},
+                format="json",
+            )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertNotIn("family_name", response.data)
+        self.assertEqual(Family.objects.count(), before)
+        adult.refresh_from_db()
+        self.assertEqual(adult.status, OnboardingSubmission.Status.APPROVED)
+        self.row.refresh_from_db()
+        self.assertEqual(self.row.status, OnboardingSubmission.Status.PENDING)
+
     def test_approval_writes_one_pdf_and_masks_the_number(self):
         from django.core import mail
 
