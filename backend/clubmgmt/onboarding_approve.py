@@ -97,7 +97,10 @@ def approve_child_enrolment(submission: OnboardingSubmission, *, fee_id, family_
         if locked.status != OnboardingSubmission.Status.PENDING:
             raise EnrolmentPdfError("not_pending")
         _approve_locked(locked, fee=fee, family_id=family_id, actor=actor)
+        pdfs = list(getattr(locked, "_enrolment_pdfs", []))
+        emailed = str((locked.application or {}).get("email") or "")
     submission.refresh_from_db()
+    _email_child_pdfs(emailed, pdfs, submission.club)
     return submission
 
 
@@ -140,9 +143,82 @@ def _approve_locked(submission: OnboardingSubmission, *, fee, family_id, actor) 
         FamilyMember.objects.create(family=family, member=guardian_member, sort_order=len(child_members) + 1)
         _link_contacts(guardian_member, person, str(guardian.get("relation") or "guardian"), emergency, primary_guardian=not emergency)
     _invoice(club, fee, family, actor)
+    pdfs = _store_pdfs(
+        submission,
+        [(child, applicant, member) for child, applicant, member in zip(children, child_rows, child_members, strict=True)]
+        + ([(guardian, joining, guardian_member)] if joining is not None and guardian_member is not None else []),
+    )
     submission.status = OnboardingSubmission.Status.APPROVED
     submission.decided_at = timezone.now()
     submission.save(update_fields=["status", "decided_at"])
+    submission._enrolment_pdfs = [item for item in pdfs if item["role"] == OnboardingApplicant.Role.CHILD]
+
+
+def _store_pdfs(submission, people) -> list[dict]:
+    import hashlib
+
+    from licenses.weasyprint_adapter import write_pdf
+
+    from .enrolment_pdf import enrolment_pdf_html
+
+    stored = []
+    for details, applicant, member in people:
+        html = enrolment_pdf_html(
+            submission,
+            details,
+            health_text=applicant.health_answers or "",
+            summary_text=applicant.medical_summary or "",
+        )
+        first = write_pdf(html)
+        if not first:
+            raise EnrolmentPdfError("pdf_unavailable", 503)
+        html = enrolment_pdf_html(
+            submission,
+            details,
+            health_text=applicant.health_answers or "",
+            summary_text=applicant.medical_summary or "",
+            pdf_sha=hashlib.sha256(first).hexdigest(),
+        )
+        pdf = write_pdf(html)
+        if not pdf:
+            raise EnrolmentPdfError("pdf_unavailable", 503)
+        applicant.member = member
+        applicant.pdf_sha256 = hashlib.sha256(pdf).hexdigest()
+        applicant.store_pdf(pdf, "enrolment.pdf")
+        applicant.save()
+        stored.append(
+            {
+                "role": applicant.role,
+                "filename": f"{member.last_name}-{member.first_name}.pdf",
+                "content": pdf,
+            }
+        )
+    return stored
+
+
+def _email_child_pdfs(email: str, pdfs: list[dict], club) -> None:
+    if not str(email or "").strip() or not pdfs:
+        return
+    from accounts.email_utils import send_resend_email
+    from clubs.document_copy import resolve_document_language
+
+    language = resolve_document_language(club=club) or "en"
+    copy = {
+        "en": ("Your enrolment forms", "The signed enrolment forms are attached. The club keeps a copy."),
+        "fr": ("Vos fiches d'adhésion", "Les fiches d'adhésion signées sont jointes. Le club en garde une copie."),
+        "de": ("Ihre Aufnahmeformulare", "Die unterschriebenen Aufnahmeformulare sind beigefügt. Der Verein behält eine Kopie."),
+        "lb": ("Är Opnamformulaire", "Déi ënnerschriwwen Opnamformulaire sinn dobäi. De Veräin behält eng Kopie."),
+    }.get(language, ("Your enrolment forms", "The signed enrolment forms are attached. The club keeps a copy."))
+    send_resend_email(
+        email,
+        copy[0],
+        f"<p>{copy[1]}</p>",
+        copy[1],
+        attachments=[
+            {"filename": item["filename"], "content": item["content"], "mimetype": "application/pdf"}
+            for item in pdfs
+        ],
+    )
 
 
 def _refuse_taken(applicants) -> None:

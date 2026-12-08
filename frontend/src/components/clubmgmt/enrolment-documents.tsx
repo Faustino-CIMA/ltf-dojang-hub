@@ -240,7 +240,7 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
                 </thead>
                 <tbody>
                   {enrolments.map((row) => (
-                    <tr key={row.id} className="h-[var(--table-row-height)] border-b border-border">
+                    <tr key={`${row.id}-${row.applicant ?? "adult"}`} className="h-[var(--table-row-height)] border-b border-border">
                       <td className="px-[var(--control-padding-x)] py-1">
                         <span className="inline-flex items-center gap-2">
                           {personName(row)}
@@ -259,7 +259,13 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
                             variant="outline"
                             disabled={busy}
                             onClick={() =>
-                              void run(() => downloadEnrolmentPdf(clubId, row.id), "")
+                              void run(
+                                () =>
+                                  row.applicant
+                                    ? downloadEnrolmentPdf(clubId, row.id, row.applicant)
+                                    : downloadEnrolmentPdf(clubId, row.id),
+                                "",
+                              )
                             }
                           >
                             <Download aria-hidden />
