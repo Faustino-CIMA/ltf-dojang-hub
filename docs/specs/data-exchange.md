@@ -1,6 +1,6 @@
 # Import and export of member and licence data
 
-Status: spec only. No code until this spec is approved.
+Status: spec. Revised 8 Dec 2026 so the social security rules match develop. Examples use `1893120105732` and invented names.
 
 ## In short
 
@@ -40,7 +40,7 @@ Yes means this tool does it. Own file means the member's download. Bulk means a 
 | National team squads and status | Yes | No | Yes, their own selection and status | LTF admin | Federation data. No club import |
 | Events | Yes | No | No | The owner: LTF admin or the club admin | A calendar, not a result list |
 | Club teams | Yes, name and roster | No | Yes, team names | Club admin and coach, competition on | Import would create teams from a member file |
-| Subsidies | Yes, the season summary, without the attached files | No | No | Club admin | The RIB and diploma files stay on the subsidy page |
+| Subsidies | Yes, the season summary, without the attached files | No | No | Club admin | The RIB and diploma files stay on the subsidy page. The ministry youth CSV and Excel file are not this tool, and they still contain the full number |
 | Shop | Yes, stock and sales summary | No | Yes, their own purchases as item, date, and amount | Club admin | A stock file must not silently rewrite quantities |
 | Club profile and venues | Yes, the public profile | No | No | Club admin and LTF admin. The IBAN only for the club admin and LTF finance | The profile page already edits this. An import must not create a club or change a bank account |
 | Federation profile | Yes | No | No | LTF admin | Letterhead and address. Edited on its own page |
@@ -110,6 +110,10 @@ Import, after the members and the people have been matched:
 - The bill-to person is matched like any other person. If the file names a person who is not also a contact of someone in the household, the preview says that, and the import still stores the link.
 - Rebate rules are a separate sheet, matched by rank. They are club settings. A member file does not change them. Replacing the rule sheet replaces the club's ranks, and the preview lists the ranks that would disappear.
 - A family never moves to another club. A `member_ref` from outside the desk club is an error.
+
+A child is a member. Joining a child creates a `Member` with their own club record and their own number. Export writes that child on `members` and links them on `family_members`. Import matches them with the member rules below. The number stays on that child. It is not copied onto a parent.
+
+A guardian who also joins is a member in the same family. `invoice_member_ref` points at them, and a contact row still links them to each child. A guardian who does not join is a `Person` only. `bill_to_person_ref` points at them. A person has no social security number, and the file does not invent one. Import does not turn that person into a member.
 
 The member's own file names their household, their place in the order, who is billed, and that person's phone and email. It does not include the club's rebate table or the other households.
 
@@ -185,7 +189,7 @@ LTF admin does not gain weight and height rows in this spec. Those rows are stor
 - Grade history (`GradePromotionHistory`): from grade, to grade, promotion date, exam date, notes. Rows are append-only. `delete()` is refused. A new row cannot be dated before the latest one.
 - Weight and height tracking already exists. `BodyMeasurement` stores `measured_on`, `weight_kg` (two decimals, 10.00 to 150.00), `height_cm` (80 to 230), and a short note. Club admins and coaches record them when the competition module is on. The member API already exposes the latest weight and the latest height. No new measurement model is needed. This spec exports and imports the dated rows, not only the latest pair.
 - Nationality and address country are ISO 3166-1 alpha-2 codes after #247. A saved name such as Luxembourg is already mapped to LU.
-- Social security numbers exist on the club record, for LU, DE, FR, and BE. They are not printed on licence cards.
+- Social security numbers exist on the club record, for LU, DE, FR, and BE. One number belongs to one person. They are not printed on licence cards. The rules are in Social security number.
 - A parked-member import already exists for people who cannot be placed in a club. This tool does not replace that path. A row this tool cannot match stays an error in the preview. It is not parked automatically.
 
 ### Club management, already in the app
@@ -242,7 +246,23 @@ CSV is one zip of those same tables, each a UTF-8 file named `emails.csv` and so
 
 CSV is a zip, not a single sheet with `email_1`, `email_2`, `contact_1_phone_1`. A member can have any number of emails, phones, addresses, and contacts, and each contact has the same lists again. Numbered columns either stop at an arbitrary count or make a header the mapping screen cannot show. They also cannot say "this email was removed" without a sentinel, and they copy a shared parent once per child. The zip has the same keys as the workbook. Someone who wants one file they can click opens the xlsx. The page calls the CSV choice **CSV tables (one zip)**.
 
-The PDF is grouped, not a grid. Each member is a heading. Under it, short sections appear only when that section was included and has rows: Licences, Grades, Emails, Phones, Addresses, Contacts, Medical, Family, Clothing, Weight and height. A contact is a paragraph: name, relation, whether they are the emergency contact, whether they are the primary contact, then their phone, email, and address. The social security number stays masked unless the export explicitly included it. Medical notes appear only when that switch was on, or in the member's own file.
+The PDF is grouped, not a grid. Each member is a heading. Under it, short sections appear only when that section was included and has rows: Licences, Grades, Emails, Phones, Addresses, Contacts, Medical, Family, Clothing, Weight and height. A family heading lists the people in order and who is billed, then each member's own sections. A contact is a paragraph: name, relation, whether they are the emergency contact, whether they are the primary contact, then their phone, email, and address. A club PDF prints the social security number as 13 bullets. Medical notes appear only when that switch was on, or in the member's own file.
+
+## Social security number
+
+One number belongs to one person. That rule is set in stone. `ssn_hmac` in `backend/members/ssn_identity.py` is HMAC-SHA256 of the country, a newline, and the compact number, keyed with `DJANGO_SECRET_KEY`. `member_ssn_taken`, `submission_ssn_taken`, and `check_duplicate_ssn` use it. The check command prints a count and record ids. It does not print the number.
+
+An import cell is checked with `validate_ssn`, the same check as the join form, for Luxembourg, Germany, France, and Belgium. A bad checksum or a bad shape is the error `bad_number`. The row is not saved. If the number already belongs to another person, the error is `ssn_taken`. That row is not saved, and it does not overwrite the other person. Updating the member who already holds the number is allowed. Two member rows in one file with the same country and compact number are `duplicate_in_file`. Neither is saved.
+
+The preview shows 13 bullets, `•••••••••••••`. Tests use `1893120105732`.
+
+A club or federation file leaves the number out of CSV, XLSX, and JSON. The PDF prints the 13 bullets. There is no switch that adds every member's number to that file.
+
+A member's own CSV, XLSX, and JSON include the full number. Their PDF stays masked. A club admin downloading that one member gets the mask in every format unless they tick **Include the full number** (`include_number=1`). The file is built by `build_own_file(reveal_number=)`. The audit stores `numbers_included` and does not store the number.
+
+The ministry youth CSV and Excel file are the exception. They are not this page, and they still contain the full number.
+
+Import sets the number on `MemberRecord` and calls `save()`. It does not write the column with raw SQL. `docs/specs/ssn-encryption.md` will encrypt that save. Matching then uses the HMAC, not a search of the stored text. Undo restores the previous number by saving through the model as well.
 
 ## Export
 
@@ -254,15 +274,15 @@ The PDF is grouped, not a grid. Each member is a heading. Under it, short sectio
    - Club management on: Emails, phones, and addresses; Contacts (guardians and emergency contacts); Families; Clothing sizes.
    - Competition on: Weight and height; Gear.
    - A club with neither module sees the first group only. An LTF admin does not see the club-management group or the competition group, including when one club is selected.
-3. Format: CSV, XLSX, JSON, or PDF. The PDF choice hides the "include social security numbers" control and the medical-notes control, except on the member's own file. A paper report for a committee stays masked and leaves medical notes out.
-4. Social security numbers are off. A club admin or an LTF admin can turn them on. The control says the file will contain the full numbers and that the download is written to the audit log. A coach never sees this control. Medical notes and checkups are a second switch, off by default, shown only to a club admin when club management is on. Turning it on says the file will contain health notes and that the download is written to the audit log. Contacts include emergency contacts. There is no second list that strips the emergency flag while leaving the person in the file.
+3. Format: CSV, XLSX, JSON, or PDF. A paper report for a committee leaves medical notes out.
+4. The club file does not offer a switch for social security numbers. CSV, XLSX, and JSON leave the number out. The PDF prints 13 bullets. See Social security number. Medical notes and checkups are a switch, off by default, shown only to a club admin when club management is on. Turning it on says the file will contain health notes and that the download is written to the audit log. Contacts include emergency contacts. There is no second list that strips the emergency flag while leaving the person in the file.
 5. The button is **Download**, icon plus label. The file is built on the server. For more than about 500 rows the button becomes **Prepare file**, and the page shows a progress line until the file is ready, using the same waiting pattern as a print job. The file is not built in the browser.
 
 The download name includes the club and the date, for example `example-club-members-2026-11-21.xlsx`. The examples in tests use fake clubs and fake people only.
 
 ### Member's own file
 
-On the member overview, a button **Download my data**, icon plus label, opens a small panel. One Close button sits in the header. The panel offers JSON (the portability file) and PDF (a readable copy). CSV and XLSX are also offered, for the same facts. There is no column picker. The file contains the member's own row, their licences, their grade history, and their weight and height history when any exists. When the club uses club management, it also contains that member's emails, phones, addresses, contacts (with each person's own emails, phones, and addresses), their household (the name, their place in the order, and who is billed), clothing sizes, medical notes, checkups, and the guardian notice email if the account is a minor. The social security number is included, because it is their data. Medical notes are included for the same reason, with no extra switch. The card photograph is not in the file. Profile photos are not copied into the file either. The file names the photo only as "a profile photo is stored" or "no profile photo", never the image bytes. Card pictures are never stored, so there is nothing to export. Attendance dates, team names, office titles, and their own invoice references are added when those later steps are built. They are not in the first download.
+On the member overview, a button **Download my data**, icon plus label, opens a small panel. One Close button sits in the header. The panel offers JSON (the portability file) and PDF (a readable copy). CSV and XLSX are also offered, for the same facts. There is no column picker. The file contains the member's own row, their licences, their grade history, and their weight and height history when any exists. When the club uses club management, it also contains that member's emails, phones, addresses, contacts (with each person's own emails, phones, and addresses), their household (the name, their place in the order, and who is billed), clothing sizes, medical notes, checkups, and the guardian notice email if the account is a minor. Their own CSV, XLSX, and JSON include the full number. Their own PDF stays masked. A club admin producing this one-person file gets the mask in every format unless they tick **Include the full number**. That tick is recorded. See Social security number. Medical notes are included, with no extra switch, on the member's own download. The card photograph is not in the file. Profile photos are not copied into the file either. The file names the photo only as "a profile photo is stored" or "no profile photo", never the image bytes. Card pictures are never stored, so there is nothing to export. Attendance dates, team names, office titles, and their own invoice references are added when those later steps are built. They are not in the first download.
 
 A minor account uses the same button. The page says, in the four languages, that this file is the child's data and that the parent who holds the account can download it here. There is no separate parent login today. A club admin can also produce this one-person file from the member page, for a parent who asks, and that action is audit-logged. The admin does not get a special parent role.
 
@@ -299,12 +319,10 @@ Nationality and country columns accept an ISO code or a name in en, fr, de, or l
 Match order, inside the club in scope:
 
 1. `ltf_licenseid`, when the cell is filled.
-2. Social security number plus its country, only when the importer is allowed to send numbers. The comparison uses the same country check the club record already uses. The audit log stores that a number was used to match, not the number itself.
+2. Social security number plus its country, when the cell is filled. This matches only the person who already holds that number. See Social security number.
 3. Last name, first name, and date of birth, together.
 
-A match suggests **Update**. No match suggests **Create**. The person can set the row to **Skip**. The choice is per row, with **Apply to all** for the suggested action. Two rows in the same file that match each other are errors until one is skipped.
-
-When social security numbers are later encrypted with Fernet, matching uses the blind index, not a decrypted value written into the job log. This spec does not build that encryption. The match function is the only place that compares numbers, so the later change stays inside it.
+A match suggests **Update**. No match suggests **Create**. The person can set the row to **Skip**. The choice is per row, with **Apply to all** for the suggested action. Two rows in the same file that match each other, including two rows with the same number, are errors until one is skipped. A number that belongs to someone else is not a match and cannot be forced into an update.
 
 ### 5. Dry run
 
@@ -363,7 +381,7 @@ Validation on these sheets:
 - Parsing uses the Python standard library for CSV, JSON, and zip, and openpyxl for xlsx. No third-party conversion service. A zip is accepted only when every entry is one of the known table names. A path that leaves that list, a nested zip, or a compressed size that blows past the row limit is refused before any row is read.
 - Files sit on this server's private media and expire after 72 hours.
 - Emergency contacts, guardian details, medical notes, and checkup notes are club care data. A club admin of that club can export and import them. The member can export their own. An LTF admin, a coach, a finance desk, and any other club cannot. The server drops those sheets even if the file contains them.
-- The audit log records who exported or imported, the club, the format, the row counts, whether social security numbers were included, whether contacts were included, whether medical notes were included, and the batch id. It does not store the file body, a social security number, a phone number, or the text of a medical note.
+- The audit log records who exported or imported, the club, the format, the row counts, whether contacts were included, whether medical notes were included, and the batch id. A club file records `social_security_numbers: false`. A club admin's one-person download records `numbers_included` as true or false, the same as `build_own_file(reveal_number=)`. The log does not store the file body, a social security number, a phone number, or the text of a medical note.
 - A member export contains only that member. A shared contact person is included, with that person's emails, phones, and addresses, because those are the details the club uses for this member. The other member who also links that person is not included. A parent does not gain a federation export.
 
 ## Performance
@@ -403,7 +421,7 @@ The order is **What to build first**. The wizard, the templates, the preview, th
 
 Title **Data**. A line under it names the club, or "All clubs" for an LTF admin who chose that. Two tabs, **Export** and **Import**, text labels. Import is absent for a member and for a coach.
 
-Export: the checkboxes in their groups, the format select, the social security switch when allowed, the medical-notes switch when the club admin's club has club management, then **Download**. A club without club management does not show the contact group. A club without competition does not show weight, height, or gear.
+Export: the checkboxes in their groups, the format select, the medical-notes switch when the club admin's club has club management, then **Download**. The club file has no social security switch. A club without club management does not show the contact group. A club without competition does not show weight, height, or gear.
 
 Import: the six steps as a list. The current step is text, not colour alone. **Back** and the step's main button sit at the bottom. On a phone they stack full width.
 
