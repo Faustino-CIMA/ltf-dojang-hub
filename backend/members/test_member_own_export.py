@@ -85,6 +85,12 @@ class MemberOwnExportTests(TestCase):
         self.assertIn("1 Road", text)
         self.assertIn(MASKED_SOCIAL_SECURITY_NUMBER, text)
         self.assertNotIn(self.number, text)
+        forced = self.client.get(
+            f"/api/members/{self.member.id}/my-data/?file_format=pdf&locale=en&include_number=1"
+        )
+        forced_payload = forced.content
+        forced_text = "\n".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(forced_payload)).pages)
+        self.assertNotIn(self.number, forced_text)
         self.assertEqual(OpsAuditLog.objects.filter(action="data.export").count(), 0)
 
     def test_a_club_admin_download_is_audited_and_a_coach_is_refused(self):
@@ -106,14 +112,38 @@ class MemberOwnExportTests(TestCase):
         book = load_workbook(io.BytesIO(exported.content))
         rows = list(book["members"].iter_rows(values_only=True))
         flat = [cell for row in rows for cell in row]
-        self.assertIn(self.number, flat)
+        self.assertNotIn(self.number, flat)
+        self.assertIn(MASKED_SOCIAL_SECURITY_NUMBER, flat)
         self.assertIn("9th Kup", [cell for row in book["grades"].iter_rows(values_only=True) for cell in row])
         audit = OpsAuditLog.objects.get(action="data.export", target_id=str(self.member.id))
-        dumped = json.dumps(audit.metadata)
+        dumped = json.dumps({"message": audit.message, "metadata": audit.metadata})
         self.assertNotIn(self.number, dumped)
-        self.assertNotIn(self.number, audit.message)
-        self.assertTrue(audit.metadata["numbers_included"])
+        self.assertFalse(audit.metadata["numbers_included"])
+        self.assertEqual(audit.actor_id, self.admin.id)
+        self.assertIsNotNone(audit.created_at)
         self.assertTrue(audit.metadata["own_file"])
+        finance = User.objects.create_user(username="own-finance", password="pass12345", role=User.Roles.LTF_FINANCE)
+        _open_grace(finance)
+        self.client.force_authenticate(user=finance)
+        finance_file = self.client.get(
+            f"/api/members/{self.member.id}/my-data/?file_format=json&include_number=1",
+        )
+        self.assertEqual(finance_file.status_code, 403)
+        self.assertNotIn(self.number, finance_file.content.decode())
+        self.client.force_authenticate(user=self.admin)
+        full = self.client.get(
+            f"/api/members/{self.member.id}/my-data/?file_format=xlsx&locale=en&include_number=1",
+            **self.header,
+        )
+        full_rows = list(load_workbook(io.BytesIO(full.content))["members"].iter_rows(values_only=True))
+        self.assertIn(self.number, [cell for row in full_rows for cell in row])
+        chosen = OpsAuditLog.objects.filter(action="data.export", target_id=str(self.member.id)).latest("created_at")
+        chosen_dump = json.dumps({"message": chosen.message, "metadata": chosen.metadata})
+        self.assertNotIn(self.number, chosen_dump)
+        self.assertTrue(chosen.metadata["numbers_included"])
+        self.assertEqual(chosen.actor_id, self.admin.id)
         zipped = self.client.get(f"/api/members/{self.member.id}/my-data/?file_format=csv", **self.header)
         archive = zipfile.ZipFile(io.BytesIO(zipped.content))
-        self.assertIn(self.number, archive.read("members.csv").decode())
+        csv_text = archive.read("members.csv").decode()
+        self.assertNotIn(self.number, csv_text)
+        self.assertIn(MASKED_SOCIAL_SECURITY_NUMBER, csv_text)

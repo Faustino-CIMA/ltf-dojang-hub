@@ -5955,6 +5955,7 @@
     "myDataCsv": "CSV-Tabellen (eine Zip-Datei)",
     "myDataXlsx": "Excel-Arbeitsmappe",
     "myDataHint": "Ihre Zeile, Ihre Lizenzen und Ihre Graduierung.",
+    "myDataIncludeNumber": "Die vollständige Sozialversicherungsnummer einschließen. Diese Wahl wird gespeichert.",
     "myDataMinor": "Diese Datei enthält die Daten des Kindes. Der Elternteil, der das Konto hat, kann sie hier herunterladen.",
     "myDataFailed": "Die Datei konnte nicht heruntergeladen werden.",
     "navOverview": "Verlauf",

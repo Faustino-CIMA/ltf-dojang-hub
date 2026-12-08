@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** Download member data masks the social security number unless the club admin chooses to include it. That choice is recorded, without the number. A member's own download is unchanged.
 - **Members:** The Django admin member record shows the social security number as 13 bullets. The list and the change history do not print it. Saving a new number still checks the digits and that the number is unique.
 - **Members:** The subsidies page and its dossier show a youth social security number as 13 bullets. A club admin reveals it with the eye control. The ministry CSV and Excel file still contain the full number.
 - **Members:** A club admin can mark a member verified without a card scan, when the stored social security number is valid and matches the date of birth. The reason is recorded. No card photo is stored. Unlock still clears it.
