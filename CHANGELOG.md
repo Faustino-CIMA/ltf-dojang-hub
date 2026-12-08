@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Documentation:** Spec for cancelling an invoice, recording a refund, and removing a member who still has financial records or family contacts (`docs/specs/invoice-cancellation-and-member-removal.md`). Faustino decided the open points on 8 Dec 2026. No app change.
 - **Members:** An invalid social security number shows one message, with no hint about which part failed. On the public join form, a number that cannot be accepted asks the person to contact the club. Club and federation admins still see when a number is already on file.
 - **Members:** An invalid social security number on a member save is a field error. The member is not changed. A duplicate number is still refused.
 - **Members:** Approving children bills the guardian as the payer, with one membership line per child. A guardian who did not join is not a member on that invoice. A guardian who did join gets their own line.
