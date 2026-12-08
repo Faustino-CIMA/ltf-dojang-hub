@@ -5,6 +5,34 @@ import { useEffect, useRef } from "react";
 const PAD_CLASS =
   "h-64 w-full cursor-crosshair touch-none rounded-[var(--radius-form)] border border-border bg-surface text-foreground md:h-80";
 
+/** On-screen ink follows the theme foreground, so Light, Dark, and System stay readable. */
+export function screenInk(canvas: HTMLCanvasElement): string {
+  const style = getComputedStyle(canvas);
+  const token = style.getPropertyValue("--foreground").trim();
+  if (token) return token;
+  const color = style.color.trim();
+  return color || "canvastext";
+}
+
+/**
+ * The stored file is black ink on white paper.
+ * A dark-theme stroke is light on the pad and would vanish on the enrolment PDF.
+ */
+export function signatureFilePixels(pixels: ImageData): ImageData {
+  const next = new ImageData(pixels.width, pixels.height);
+  const src = pixels.data;
+  const dst = next.data;
+  for (let index = 0; index < src.length; index += 4) {
+    const ink = src[index + 3] / 255;
+    const paper = Math.round(255 * (1 - ink));
+    dst[index] = paper;
+    dst[index + 1] = paper;
+    dst[index + 2] = paper;
+    dst[index + 3] = 255;
+  }
+  return next;
+}
+
 function paintContext(canvas: HTMLCanvasElement) {
   const rect = canvas.getBoundingClientRect();
   const width = Math.round(rect.width);
@@ -20,11 +48,31 @@ function paintContext(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 3;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  ctx.strokeStyle = getComputedStyle(canvas).color || "#111";
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.strokeStyle = screenInk(canvas);
   return ctx;
+}
+
+function fileCanvas(source: HTMLCanvasElement): HTMLCanvasElement {
+  const ctx = source.getContext("2d");
+  if (!ctx || typeof ctx.getImageData !== "function" || source.width < 1 || source.height < 1) return source;
+  let pixels: ImageData;
+  try {
+    pixels = ctx.getImageData(0, 0, source.width, source.height);
+  } catch {
+    return source;
+  }
+  const copy = document.createElement("canvas");
+  copy.width = source.width;
+  copy.height = source.height;
+  const ink = copy.getContext("2d");
+  if (!ink) return source;
+  ink.putImageData(signatureFilePixels(pixels), 0, 0);
+  return copy;
 }
 
 export function SignaturePad({
@@ -93,7 +141,7 @@ export function SignaturePad({
       onChange(null);
       return;
     }
-    canvas.toBlob((blob) => onChange(blob), "image/png");
+    fileCanvas(canvas).toBlob((blob) => onChange(blob), "image/png");
   }
 
   function finish(canvas: HTMLCanvasElement | null) {
@@ -110,7 +158,7 @@ export function SignaturePad({
     <canvas
       ref={canvasRef}
       className={className}
-      style={{ touchAction: "none" }}
+      style={{ touchAction: "none", color: "var(--foreground)" }}
       role={preview ? "img" : undefined}
       aria-label={preview ? ariaLabel || undefined : undefined}
       onPointerDown={(event) => {
@@ -143,6 +191,10 @@ export function SignaturePad({
         if (!canvas || !ctx) return;
         event.preventDefault();
         moved.current = true;
+        ctx.strokeStyle = screenInk(canvas);
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
         const next = point(event);
         ctx.lineTo(next.x, next.y);
         ctx.stroke();

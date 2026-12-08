@@ -58,18 +58,13 @@ const CHANNELS = [
   ["publish_print", "publishPrint"],
 ] as const;
 
-const RELATIONS = [
-  "father",
+const CHILD_RELATIONS = [
   "mother",
-  "grandfather",
-  "grandmother",
-  "uncle",
-  "aunt",
-  "brother",
-  "sister",
-  "guardian",
-  "partner",
-  "spouse",
+  "father",
+  "grandparent",
+  "aunt_uncle",
+  "sibling",
+  "family_friend",
   "other",
 ] as const;
 
@@ -182,7 +177,6 @@ export function ChildJoinForm({
   const [children, setChildren] = useState<Child[]>([emptyChild()]);
   const [address, setAddress] = useState<AddressValue>(emptyAddress);
   const [contacts, setContacts] = useState<Contact[]>([]);
-  const [rulesAccepted, setRulesAccepted] = useState(false);
   const [signerName, setSignerName] = useState("");
   const [signature, setSignature] = useState<Blob | null>(null);
   const [signatureFrom, setSignatureFrom] = useState<"" | "pad" | "phone">("");
@@ -272,7 +266,6 @@ export function ChildJoinForm({
   function rulesError() {
     if (medicoRequirement === "required" && alsoJoining && !guardianMedico) return t("medico_required");
     if (medicoRequirement === "required" && children.some((child) => !child.medico)) return t("medico_required");
-    if (!rulesAccepted) return t("rules_required");
     if (!signerName.trim()) return t("signer_required");
     if (!signature) return t("signature_missing");
     return "";
@@ -384,7 +377,6 @@ export function ChildJoinForm({
           })),
       ),
     );
-    body.set("rules_accepted", "true");
     body.set("signer_name", signerName);
     if (signature) body.set("signature", signature, "signature.png");
     setBusy(true);
@@ -440,11 +432,11 @@ export function ChildJoinForm({
               <Input id="guardian-mobile" type="tel" value={guardianMobile} onChange={(event) => setGuardianMobile(event.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="guardian-relation">{t("contactRelation")}</Label>
+              <Label htmlFor="guardian-relation">{t("childRelation")}</Label>
               <select id="guardian-relation" className={fieldClass} value={relation} onChange={(event) => setRelation(event.target.value)}>
                 <option value="">{t("relationChoose")}</option>
-                {RELATIONS.map((item) => (
-                  <option key={item} value={item}>{t(`relation_${item}`)}</option>
+                {CHILD_RELATIONS.map((item) => (
+                  <option key={item} value={item}>{t(`childRelation_${item}`)}</option>
                 ))}
               </select>
             </div>
@@ -557,17 +549,19 @@ export function ChildJoinForm({
             <LuAddressFields idPrefix="child-address" value={address} onChange={setAddress} lookupAddress={lookupAddress} />
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-foreground">{t("emergencyTitle")}</h3>
+              <p className="text-sm text-muted">{t("emergencyOther")}</p>
+              <p className="text-sm text-muted">{t("childRelationHint")}</p>
               {contacts.map((contact, index) => (
                 <div key={index} className="space-y-2 rounded-[var(--radius-card)] border border-border p-3">
                   <Label htmlFor={`child-contact-last-${index}`}>{t("contactLast")}</Label>
                   <Input id={`child-contact-last-${index}`} value={contact.lastName} onChange={(event) => setContacts((current) => current.map((row, rowIndex) => (rowIndex === index ? { ...row, lastName: event.target.value } : row)))} />
                   <Label htmlFor={`child-contact-first-${index}`}>{t("contactFirst")}</Label>
                   <Input id={`child-contact-first-${index}`} value={contact.firstName} onChange={(event) => setContacts((current) => current.map((row, rowIndex) => (rowIndex === index ? { ...row, firstName: event.target.value } : row)))} />
-                  <Label htmlFor={`child-contact-relation-${index}`}>{t("contactRelation")}</Label>
+                  <Label htmlFor={`child-contact-relation-${index}`}>{t("childRelation")}</Label>
                   <select id={`child-contact-relation-${index}`} className={fieldClass} value={contact.relation} onChange={(event) => setContacts((current) => current.map((row, rowIndex) => (rowIndex === index ? { ...row, relation: event.target.value } : row)))}>
                     <option value="">{t("relationChoose")}</option>
-                    {RELATIONS.map((item) => (
-                      <option key={item} value={item}>{t(`relation_${item}`)}</option>
+                    {CHILD_RELATIONS.map((item) => (
+                      <option key={item} value={item}>{t(`childRelation_${item}`)}</option>
                     ))}
                   </select>
                   <Label htmlFor={`child-contact-phone-${index}`}>{t("contactPhone")}</Label>
@@ -582,19 +576,23 @@ export function ChildJoinForm({
             </div>
           </div>
         ) : null}
-        {step === "rules" ? (
-          <label className="flex items-start gap-2 text-sm text-foreground">
-            <input type="checkbox" className="mt-1" checked={rulesAccepted} onChange={(event) => setRulesAccepted(event.target.checked)} />
-            <span>{t("rulesAccept", { club: clubName })}</span>
-          </label>
-        ) : null}
         {step === "review" ? (
           <div className="space-y-3 text-sm text-foreground">
             <h2 className="text-lg font-semibold">{t("wizardReview")}</h2>
             <p>
               <span className="text-muted">{t("guardianTitle")}: </span>
               {guardianLast} {guardianFirst}
+              {relation ? `, ${t(`childRelation_${relation}`)}` : ""}
             </p>
+            {contacts
+              .filter((contact) => contact.lastName || contact.firstName || contact.relation)
+              .map((contact, index) => (
+                <p key={index}>
+                  <span className="text-muted">{t("emergencyTitle")}: </span>
+                  {contact.lastName} {contact.firstName}
+                  {contact.relation ? `, ${t(`childRelation_${contact.relation}`)}` : ""}
+                </p>
+              ))}
             {children.map((child, index) => (
               <p key={index}>
                 <span className="text-muted">{t("childHeading", { count: index + 1 })}: </span>

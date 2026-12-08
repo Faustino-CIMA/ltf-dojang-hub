@@ -221,7 +221,7 @@ describe("adult join form", () => {
     fireEvent.change(screen.getByLabelText("lastName"), { target: { value: "Keller" } });
     fireEvent.change(screen.getByLabelText("firstName"), { target: { value: "Lea" } });
     fireEvent.change(screen.getByLabelText("guardianMobile"), { target: { value: "621000000" } });
-    fireEvent.change(screen.getByLabelText("contactRelation"), { target: { value: "mother" } });
+    fireEvent.change(screen.getByLabelText("childRelation"), { target: { value: "mother" } });
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.getByRole("heading", { name: "childHeading 1" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "removeChild" })).not.toBeInTheDocument();

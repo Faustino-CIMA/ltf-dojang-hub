@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 
 from django.db import transaction
 from django.utils import timezone
@@ -11,19 +12,19 @@ from members.models import Member
 from members.ssn_identity import member_ssn_taken
 from members.ssn_mask import MASKED_SOCIAL_SECURITY_NUMBER
 
-from .billing import create_membership_invoice, describe_bill_to
+from .billing import _line_payload, _pdf_name, create_membership_invoice, describe_bill_to, rebate_rule_for_rank
 from .enrolment_pdf import EnrolmentPdfError
 from .guardians import ordered_memberships
 from .models import (
     Family,
     FamilyMember,
+    FamilyRebateRule,
     MemberAddress,
     MemberContact,
     MemberHealthNote,
     MemberPhone,
     MemberRecord,
     MembershipFee,
-    MembershipFeePrice,
     Person,
     PersonEmail,
     PersonPhone,
@@ -45,6 +46,13 @@ def is_child_submission(submission: OnboardingSubmission) -> bool:
     return application.get("kind") == "child"
 
 
+def proposed_family_name(guardian: dict) -> str:
+    name = str(guardian.get("last_name") or "").strip()
+    if not name:
+        name = "Family"
+    return name[:150]
+
+
 def child_pending_row(submission: OnboardingSubmission) -> dict:
     application = submission.application if isinstance(submission.application, dict) else {}
     guardian = application.get("guardian") if isinstance(application.get("guardian"), dict) else {}
@@ -52,6 +60,7 @@ def child_pending_row(submission: OnboardingSubmission) -> dict:
     email = str(application.get("email") or guardian.get("email") or "").strip()
     filed = submission.filed_at
     enrolled = timezone.localtime(filed).date().isoformat() if filed else ""
+    suggested = _families_for_email(submission.club, email).values_list("id", flat=True).first()
     return {
         "id": submission.id,
         "kind": "child",
@@ -69,9 +78,11 @@ def child_pending_row(submission: OnboardingSubmission) -> dict:
             for child in children
             if isinstance(child, dict)
         ],
+        "proposed_family_name": proposed_family_name(guardian),
+        "suggested_family_id": suggested,
         "families": [
             {"id": family.id, "name": family.name}
-            for family in _families_for_email(submission.club, email)
+            for family in Family.objects.filter(club=submission.club).order_by("name", "id")
         ],
         "fees": [
             {"id": fee.id, "name": fee.name, "amount": f"{fee.amount:.2f}"}
@@ -80,7 +91,29 @@ def child_pending_row(submission: OnboardingSubmission) -> dict:
     }
 
 
-def approve_child_enrolment(submission: OnboardingSubmission, *, fee_id, family_id=None, actor=None) -> OnboardingSubmission:
+def _family_choice(family_id, family_name):
+    if family_id in (None, ""):
+        chosen_id = None
+    else:
+        try:
+            chosen_id = int(family_id)
+        except (TypeError, ValueError) as exc:
+            raise EnrolmentPdfError("family_invalid") from exc
+    if chosen_id is not None and family_name is not None:
+        raise EnrolmentPdfError("family_invalid")
+    if family_name is None:
+        return chosen_id, None
+    name = str(family_name).strip()
+    if not name:
+        raise EnrolmentPdfError("family_name_required")
+    if len(name) > 150:
+        raise EnrolmentPdfError("family_name_invalid")
+    return chosen_id, name
+
+
+def approve_child_enrolment(
+    submission: OnboardingSubmission, *, fee_id, family_id=None, family_name=None, actor=None
+) -> OnboardingSubmission:
     from licenses.fields import MissingFernetKey, _get_fernets
 
     if not _get_fernets():
@@ -89,22 +122,29 @@ def approve_child_enrolment(submission: OnboardingSubmission, *, fee_id, family_
         raise EnrolmentPdfError("not_pending")
     if not is_child_submission(submission):
         raise EnrolmentPdfError("not_adult")
+    chosen_id, chosen_name = _family_choice(family_id, family_name)
     fee = MembershipFee.objects.filter(pk=fee_id, club_id=submission.club_id, is_active=True).first()
     if fee is None:
         raise EnrolmentPdfError("fee_required")
+    family_label = ""
+    family_created = False
     with transaction.atomic():
         locked = OnboardingSubmission.objects.select_for_update().get(pk=submission.pk)
         if locked.status != OnboardingSubmission.Status.PENDING:
             raise EnrolmentPdfError("not_pending")
-        _approve_locked(locked, fee=fee, family_id=family_id, actor=actor)
+        _approve_locked(locked, fee=fee, family_id=chosen_id, family_name=chosen_name, actor=actor)
+        family_label = locked.approved_family_name
+        family_created = locked.approved_family_created
         pdfs = list(getattr(locked, "_enrolment_pdfs", []))
         emailed = str((locked.application or {}).get("email") or "")
     submission.refresh_from_db()
+    submission.approved_family_name = family_label
+    submission.approved_family_created = family_created
     _email_child_pdfs(emailed, pdfs, submission.club)
     return submission
 
 
-def _approve_locked(submission: OnboardingSubmission, *, fee, family_id, actor) -> None:
+def _approve_locked(submission: OnboardingSubmission, *, fee, family_id, family_name, actor) -> None:
     application = submission.application if isinstance(submission.application, dict) else {}
     guardian = application.get("guardian") if isinstance(application.get("guardian"), dict) else {}
     children = [row for row in application.get("children") or [] if isinstance(row, dict)]
@@ -135,14 +175,19 @@ def _approve_locked(submission: OnboardingSubmission, *, fee, family_id, actor) 
                 MemberPhone.objects.create(member=member, number=mobile, label="mobile")
     person = _guardian_person(club, guardian, email, guardian_member)
     emergency = [_emergency_person(club, row) for row in contacts if isinstance(row, dict)]
-    family = _family(club, guardian, person, guardian_member, family_id)
+    family, created = _family(club, guardian, person, guardian_member, family_id, family_name)
+    submission.approved_family_name = family.name
+    submission.approved_family_created = created
     for index, member in enumerate(child_members):
         FamilyMember.objects.create(family=family, member=member, sort_order=index + 1)
         _link_contacts(member, person, str(guardian.get("relation") or "guardian"), emergency, primary_guardian=not emergency)
     if guardian_member is not None:
         FamilyMember.objects.create(family=family, member=guardian_member, sort_order=len(child_members) + 1)
         _link_contacts(guardian_member, person, str(guardian.get("relation") or "guardian"), emergency, primary_guardian=not emergency)
-    _invoice(club, fee, family, actor)
+    billed = list(child_members)
+    if guardian_member is not None:
+        billed.append(guardian_member)
+    _invoice(club, fee, family, actor, billed)
     pdfs = _store_pdfs(
         submission,
         [(child, applicant, member) for child, applicant, member in zip(children, child_rows, child_members, strict=True)]
@@ -328,7 +373,7 @@ def _link_contacts(member, guardian: Person, relation: str, emergency: list[tupl
         )
 
 
-def _family(club, guardian: dict, person: Person, guardian_member: Member | None, family_id) -> Family:
+def _family(club, guardian: dict, person: Person, guardian_member: Member | None, family_id, family_name) -> tuple[Family, bool]:
     if family_id:
         family = Family.objects.filter(pk=family_id, club=club).first()
         if family is None:
@@ -340,14 +385,14 @@ def _family(club, guardian: dict, person: Person, guardian_member: Member | None
         elif guardian_member is not None and family.invoice_member_id is None and family.bill_to_person_id is None:
             family.invoice_member = guardian_member
             family.save(update_fields=["invoice_member"])
-        return family
+        return family, False
     return Family.objects.create(
         club=club,
-        name=str(guardian.get("last_name") or "Family")[:150],
+        name=family_name if family_name is not None else proposed_family_name(guardian),
         bill_to_person=None if guardian_member is not None else person,
         invoice_member=guardian_member,
         bill_to_delivery=MemberRecord.InvoiceDelivery.HAND,
-    )
+    ), True
 
 
 def _families_for_email(club, email: str):
@@ -361,19 +406,45 @@ def _families_for_email(club, email: str):
     )
 
 
-def _invoice(club, fee: MembershipFee, family: Family, actor) -> None:
+def _fee_on_the_line(club, member: Member, selected: MembershipFee) -> MembershipFee:
+    record = getattr(member, "club_record", None)
+    assigned = getattr(record, "membership_fee", None) if record is not None else None
+    if assigned is not None and assigned.is_active and assigned.club_id == club.id:
+        return assigned
+    return selected
+
+
+def _invoice(club, fee: MembershipFee, family: Family, actor, billed_members: list[Member]) -> None:
+    """One membership line per person who joined. The guardian is the addressee when they did not."""
+    if not billed_members:
+        return
     year = timezone.localdate().year
     memberships = ordered_memberships(family)
     if not memberships:
         raise EnrolmentPdfError("child_invalid")
     recipient = describe_bill_to(family, memberships)
-    amount = MembershipFeePrice.amount_for_year(fee, year)
+    rules = {row.member_rank: row for row in FamilyRebateRule.objects.filter(club=club)}
+    rank_of = {link.member_id: index for index, link in enumerate(memberships, start=1)}
+    lines = []
+    total = Decimal("0.00")
+    for member in billed_members:
+        rank = rank_of.get(member.id) or (len(rank_of) + 1)
+        line = _line_payload(
+            member=member,
+            fee=_fee_on_the_line(club, member, fee),
+            year=year,
+            rank=rank,
+            rule=rebate_rule_for_rank(rules, rank),
+        )
+        line["member_name"] = _pdf_name(member.first_name, member.last_name)
+        lines.append(line)
+        total += Decimal(line["amount"])
     create_membership_invoice(
         club=club,
         year=year,
         payer=recipient["ledger_member"],
-        lines=[{"fee_name": fee.name, "member_name": recipient["name"] or family.name, "amount": amount}],
-        total=amount,
+        lines=lines,
+        total=total,
         actor=actor,
         recipient=recipient,
     )

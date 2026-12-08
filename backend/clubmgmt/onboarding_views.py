@@ -508,7 +508,8 @@ class EnrolmentApproveView(APIView):
                 saved = approve_child_enrolment(
                     row,
                     fee_id=request.data.get("fee_id"),
-                    family_id=request.data.get("family_id") or None,
+                    family_id=request.data.get("family_id"),
+                    family_name=request.data.get("family_name", None),
                     actor=request.user,
                 )
             else:
@@ -517,7 +518,12 @@ class EnrolmentApproveView(APIView):
             return Response({"detail": "fernet_missing"}, status=503)
         except EnrolmentPdfError as exc:
             return Response({"detail": exc.code}, status=exc.status)
-        return Response({"id": saved.id, "status": saved.status, "pdf_sha256": saved.pdf_sha256})
+        payload = {"id": saved.id, "status": saved.status, "pdf_sha256": saved.pdf_sha256}
+        family_name = getattr(saved, "approved_family_name", "")
+        if family_name:
+            payload["family_name"] = family_name
+            payload["family_created"] = bool(getattr(saved, "approved_family_created", False))
+        return Response(payload)
 
 
 class EnrolmentWithdrawView(APIView):
