@@ -63,7 +63,9 @@ class MemberIdentityPanelTests(TestCase):
         self.assertEqual(response.status_code, 400, response.data)
         self.assertIn("ssn_taken", json.dumps(response.data))
         self.assertNotIn(self.number, response.content.decode())
-        self.assertFalse(MemberRecord.objects.filter(member=other, social_security_number=self.number).exists())
+        from members.ssn_identity import ssn_hmac
+
+        self.assertFalse(MemberRecord.objects.filter(member=other, ssn_key=ssn_hmac("LU", self.number)).exists())
 
     def test_detail_shows_identity_to_the_club_admin_and_hides_it_from_other_roles(self):
         self.client.force_authenticate(user=self.club_admin)

@@ -165,7 +165,7 @@ class MemberRecord(models.Model):
         related_name="member_records",
     )
     pays_license_fee = models.BooleanField(default=True)
-    social_security_number = models.CharField(max_length=20, blank=True)
+    social_security_number = EncryptedTextField(blank=True)
     # HMAC of the country and the compact number. Empty when there is no number.
     ssn_key = models.CharField(max_length=64, blank=True)
     # LU, DE, FR, or BE. Empty until a number is stored. Existing numbers are LU.
@@ -193,6 +193,10 @@ class MemberRecord(models.Model):
             from members.ssn_countries import SsnError
 
             if str(self.social_security_number or "").strip():
+                from licenses.fields import MissingFernetKey, _get_fernets
+
+                if not _get_fernets():
+                    raise MissingFernetKey()
                 try:
                     country, compact = normalized_ssn(self.social_security_country, self.social_security_number)
                 except SsnError as exc:
