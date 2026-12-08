@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** A member's social security number keeps a check value, `ssn_key`, so one number can belong to only one person. The number itself stays stored as it is today. Saving a member, approving a child application, or importing a row sets that check value.
 - **Documentation:** Spec for encrypting a member's social security number at rest (`docs/specs/ssn-encryption.md`). No code change.
 - **Documentation:** The encryption spec now covers the import undo snapshot, the date-of-birth check, and the Coolify key order. No code change.
 - **Members:** Approving a child application writes one enrolment PDF per child, with the guardian's signature, and one adult PDF when the guardian also joins. The Documents list shows those rows. The guardian is emailed the children's PDFs after approval.

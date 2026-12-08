@@ -166,6 +166,8 @@ class MemberRecord(models.Model):
     )
     pays_license_fee = models.BooleanField(default=True)
     social_security_number = models.CharField(max_length=20, blank=True)
+    # HMAC of the country and the compact number. Empty when there is no number.
+    ssn_key = models.CharField(max_length=64, blank=True)
     # LU, DE, FR, or BE. Empty until a number is stored. Existing numbers are LU.
     social_security_country = models.CharField(max_length=2, blank=True)
     nationality_1 = models.CharField(max_length=64, blank=True)
@@ -186,7 +188,7 @@ class MemberRecord(models.Model):
     def save(self, *args, **kwargs):
         updating = kwargs.get("update_fields")
         if updating is None or "social_security_number" in updating:
-            from members.ssn_identity import SsnTaken, normalized_ssn
+            from members.ssn_identity import SsnTaken, normalized_ssn, ssn_hmac
 
             from members.ssn_countries import SsnError
 
@@ -197,16 +199,20 @@ class MemberRecord(models.Model):
                     raise ValidationError({"social_security_number": exc.ssn_code}) from exc
                 self.social_security_country = country
                 self.social_security_number = compact
-                if updating is not None and "social_security_country" not in updating:
-                    kwargs["update_fields"] = [*updating, "social_security_country"]
-                clash = MemberRecord.objects.filter(
-                    social_security_country=country,
-                    social_security_number=compact,
-                )
+                self.ssn_key = ssn_hmac(country, compact)
+                clash = MemberRecord.objects.filter(ssn_key=self.ssn_key)
                 if self.pk:
                     clash = clash.exclude(pk=self.pk)
                 if clash.exists():
                     raise SsnTaken()
+            else:
+                self.ssn_key = ""
+            if updating is not None:
+                fields = list(updating)
+                for name in ("social_security_country", "ssn_key"):
+                    if name not in fields:
+                        fields.append(name)
+                kwargs["update_fields"] = fields
         try:
             super().save(*args, **kwargs)
         except IntegrityError as exc:
@@ -219,9 +225,9 @@ class MemberRecord(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["social_security_country", "social_security_number"],
-                condition=~Q(social_security_number=""),
-                name="clubmgmt_memberrecord_one_ssn",
+                fields=["ssn_key"],
+                condition=~Q(ssn_key=""),
+                name="clubmgmt_memberrecord_one_ssn_key",
             )
         ]
 

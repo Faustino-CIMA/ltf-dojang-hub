@@ -287,6 +287,12 @@ class ChildJoinTests(TestCase):
         self.assertEqual(bea.belt_rank, "10th Kup")
         self.assertEqual(guardian.belt_rank, "10th Kup")
         self.assertEqual(ada.club_record.social_security_number, self.child_number)
+        from members.ssn_identity import ssn_hmac
+
+        self.assertEqual(ada.club_record.ssn_key, ssn_hmac("LU", self.child_number))
+        self.assertEqual(bea.club_record.ssn_key, ssn_hmac("LU", second))
+        self.assertEqual(guardian.club_record.ssn_key, ssn_hmac("LU", GUARDIAN_SSN))
+        self.assertNotIn(self.child_number, ada.club_record.ssn_key)
         self.assertTrue(bea.club_record.publish_webpage)
         self.assertTrue(guardian.club_record.publish_print)
         self.assertEqual(ada.club_record.medical_notes, "")

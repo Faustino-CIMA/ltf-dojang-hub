@@ -1,8 +1,17 @@
 from django.core.management.base import BaseCommand, CommandError
 
+from collections import defaultdict
+
 from clubmgmt.models import MemberRecord
 from clubmgmt.onboarding_models import OnboardingSubmission
-from members.ssn_identity import duplicate_groups
+
+
+def _groups(rows):
+    grouped = defaultdict(list)
+    for pk, key in rows:
+        if key:
+            grouped[key].append(pk)
+    return [sorted(ids) for ids in grouped.values() if len(ids) > 1]
 
 
 class Command(BaseCommand):
@@ -10,9 +19,13 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         try:
-            member_groups = duplicate_groups(MemberRecord.objects.exclude(social_security_number=""))
-            enrolment_groups = duplicate_groups(
-                OnboardingSubmission.objects.filter(status__in=["pending", "approved"]).exclude(social_security_number="")
+            member_groups = _groups(
+                MemberRecord.objects.exclude(ssn_key="").values_list("pk", "ssn_key")
+            )
+            enrolment_groups = _groups(
+                OnboardingSubmission.objects.filter(status__in=["pending", "approved"])
+                .exclude(ssn_key="")
+                .values_list("pk", "ssn_key")
             )
         except RuntimeError as exc:
             raise CommandError(str(exc)) from exc
