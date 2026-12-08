@@ -4752,6 +4752,7 @@
   "Member": {
     "title": "Mäi Verlaf",
     "subtitle": "Är Lizenzen, Graden an d'Datumer, déi Äre Club deelt.",
+    "ssn": "Sozialversécherungsnummer",
     "myDataButton": "Meng Donnéeën eroflueden",
     "myDataAdminButton": "Member-Donnéeën eroflueden",
     "myDataTitle": "Meng Donnéeën eroflueden",
@@ -4760,6 +4761,7 @@
     "myDataCsv": "CSV-Tabellen (een Zip)",
     "myDataXlsx": "Excel-Classeur",
     "myDataHint": "Är Zeil, Är Lizenzen an Äre Grad-Historique.",
+    "myDataIncludeNumber": "Déi ganz Sozialversécherungsnummer mat abannen. Dës Wiel gëtt gespäichert.",
     "myDataMinor": "Dës Datei ass d'Donnéeë vum Kand. De Elterendeel, deen de Kont huet, kann se hei eroflueden.",
     "myDataFailed": "D'Datei konnt net erofgeluede ginn.",
     "navOverview": "Verlaf",

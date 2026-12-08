@@ -90,6 +90,7 @@ export type Member = {
   is_ltf_staff?: boolean;
   ltf_staff?: LtfStaffRecord | null;
   linked_user?: LinkedLtfUser | null;
+  social_security_number?: string;
 };
 
 export type CurrentLicense = {

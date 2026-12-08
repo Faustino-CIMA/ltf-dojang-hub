@@ -4752,6 +4752,7 @@
   "Member": {
     "title": "My history",
     "subtitle": "Your licenses, grades, and the dates your club shares.",
+    "ssn": "Social security number",
     "myDataButton": "Download my data",
     "myDataAdminButton": "Download member data",
     "myDataTitle": "Download my data",
@@ -4760,6 +4761,7 @@
     "myDataCsv": "CSV tables (one zip)",
     "myDataXlsx": "Excel workbook",
     "myDataHint": "Your row, your licenses, and your grade history.",
+    "myDataIncludeNumber": "Include the full social security number. This choice is recorded.",
     "myDataMinor": "This file is the child's data. The parent who holds the account can download it here.",
     "myDataFailed": "The file could not be downloaded.",
     "navOverview": "History",

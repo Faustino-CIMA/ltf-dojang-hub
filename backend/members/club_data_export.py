@@ -993,15 +993,23 @@ def tables_for_member(member) -> tuple[dict[str, list[dict]], str, str]:
     return {"members": [dict(match)], "licences": licences, "grades": grades}, number, country
 
 
-def build_own_file(member, file_format: str, locale: str) -> tuple[bytes | None, str, str]:
-    from members.ssn_mask import MASKED_SOCIAL_SECURITY_NUMBER, mask_social_security_number
+def build_own_file(member, file_format: str, locale: str, *, reveal_number: bool | None = None) -> tuple[bytes | None, str, str]:
+    """A member's own file keeps the full number except on the PDF.
+
+    reveal_number False masks every format. True prints the stored number,
+    including on the PDF. None is the member's own download.
+    """
+    from members.ssn_mask import MASKED_SOCIAL_SECURITY_NUMBER
 
     tables, number, country = tables_for_member(member)
     ref = tables["members"][0]["member_ref"]
     locale = normalize_locale(locale)
+    show_full = file_format != "pdf" if reveal_number is None else bool(reveal_number)
     if file_format == "pdf":
         names = {ref: f"{member.first_name} {member.last_name}".strip()}
-        masked = {ref: MASKED_SOCIAL_SECURITY_NUMBER} if mask_social_security_number(number) else {}
+        masked = {}
+        if number:
+            masked = {ref: number if show_full else MASKED_SOCIAL_SECURITY_NUMBER}
         payload = build_pdf(
             tables,
             member.club.name if member.club_id else "",
@@ -1013,7 +1021,7 @@ def build_own_file(member, file_format: str, locale: str) -> tuple[bytes | None,
         return payload, "application/pdf", "pdf"
     row = tables["members"][0]
     if number:
-        row["social_security_number"] = number
+        row["social_security_number"] = number if show_full else MASKED_SOCIAL_SECURITY_NUMBER
         row["social_security_country"] = country
     keys = MEMBER_KEYS + (_OWN_NUMBER_KEYS if number else ())
     if file_format == "json":

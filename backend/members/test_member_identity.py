@@ -176,6 +176,13 @@ class MemberIdentityPanelTests(TestCase):
         revealed = self.client.post(f"/api/members/{self.member.id}/social-security-number/reveal/")
         self.assertEqual(revealed.status_code, 200, revealed.data)
         self.assertEqual(revealed.data["social_security_number"], self.number)
+        self.assertEqual(OpsAuditLog.objects.filter(action="member.social_security_shown").count(), 0)
+        other_number = _lu("19900101120")
+        stolen = self.client.post(f"/api/members/{other.id}/social-security-number/reveal/")
+        self.assertEqual(stolen.status_code, 404)
+        self.assertNotIn(other_number, stolen.content.decode())
+        self.assertNotIn(self.number, stolen.content.decode())
+        self.assertEqual(OpsAuditLog.objects.filter(action="member.social_security_shown").count(), 0)
         hidden = self.client.get(f"/api/members/{other.id}/")
         if hidden.status_code == 200:
             self.assertNotIn("social_security_number", hidden.data)

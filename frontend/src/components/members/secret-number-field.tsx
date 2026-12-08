@@ -26,6 +26,8 @@ export function SecretNumberField({
   memberId,
   maxLength,
   required,
+  onBlur,
+  onUserInput,
 }: {
   id: string;
   label: string;
@@ -40,6 +42,8 @@ export function SecretNumberField({
   memberId?: number;
   maxLength?: number;
   required?: boolean;
+  onBlur?: () => void;
+  onUserInput?: () => void;
 }) {
   const [revealed, setRevealed] = useState(false);
   const [stored, setStored] = useState(() => value.trim().length > 0);
@@ -117,10 +121,12 @@ export function SecretNumberField({
         readOnly={!editable}
         maxLength={maxLength}
         value={shown}
+        onBlur={onBlur}
         onChange={(event) => {
           if (!editable) {
             return;
           }
+          onUserInput?.();
           onChange(event.target.value);
         }}
       />

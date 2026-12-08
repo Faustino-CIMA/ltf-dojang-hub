@@ -13,11 +13,12 @@ from accounts.models import User
 from clubs.models import Club
 from licenses.models import Income, License, LicenseType, Order
 from members.models import Member
+from members.ssn_mask import MASKED_SOCIAL_SECURITY_NUMBER
 from modules.codes import build_payload, sign_payload
 from modules.entitlements import install_id_str, redeem_product_code
 from modules.registry import CLUB_MANAGEMENT_MODULE_ID
 
-from .models import CoachQualification, Committee, CommitteeMandate
+from .models import CoachQualification, Committee, CommitteeMandate, MemberRecord
 
 
 @override_settings(DEBUG=True, MODULE_CODE_PUBLIC_KEY="", MODULE_CODE_PRIVATE_KEY="")
@@ -519,3 +520,36 @@ class SubsidyTests(TestCase):
         self.assertFalse(
             self.club.extraordinary_subsidies.filter(year=2026, title="Closed").exists()
         )
+
+    def test_the_dossier_masks_the_number_and_the_ministry_file_keeps_it(self):
+        number = "1893120105732"
+        MemberRecord.objects.create(
+            member=self.youth,
+            social_security_number=number,
+            social_security_country="LU",
+        )
+        dossier = self.client.get(f"/api/club-management/subsidies/?club={self.club.id}&year=2026")
+        self.assertEqual(dossier.status_code, 200, dossier.data)
+        youth = next(row for row in dossier.data["youth"] if row["id"] == self.youth.id)
+        self.assertEqual(youth["national_id"], MASKED_SOCIAL_SECURITY_NUMBER)
+        self.assertNotIn(number, str(dossier.data))
+        kept = self.client.post(
+            f"/api/club-management/subsidies/youth-id/?club={self.club.id}&year=2026",
+            {"member_id": self.youth.id, "national_id": MASKED_SOCIAL_SECURITY_NUMBER},
+            format="json",
+        )
+        self.assertEqual(kept.status_code, 200, kept.data)
+        self.assertEqual(self.youth.club_record.social_security_number, number)
+        self.assertNotIn(number, str(kept.data))
+        csv_file = self.client.get(f"/api/club-management/subsidies/youth.csv?club={self.club.id}&year=2026")
+        self.assertEqual(csv_file.status_code, 200)
+        self.assertIn(number, csv_file.content.decode())
+        workbook = self.client.get(f"/api/club-management/subsidies/youth.xlsx?club={self.club.id}&year=2026")
+        sheet = load_workbook(BytesIO(workbook.content))["Jeunes moins de 16"]
+        cells = [sheet.cell(row, 6).value for row in range(2, sheet.max_row + 1)]
+        self.assertIn(number, cells)
+        coach = self.client
+        coach.force_authenticate(user=self.coach)
+        refused = coach.get(f"/api/club-management/subsidies/?club={self.club.id}&year=2026")
+        self.assertEqual(refused.status_code, 403)
+        self.assertNotIn(number, refused.content.decode())
