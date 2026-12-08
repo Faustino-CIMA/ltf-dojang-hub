@@ -66,6 +66,14 @@ describe("enrolment document labels", () => {
     expect(fr.ClubAdmin.documentsHint).toContain("n'envoie pas");
     expect(de.ClubAdmin.documentsHint).toContain("nicht per E-Mail");
     expect(lb.ClubAdmin.documentsHint).toContain("net per E-Mail");
+    expect(en.ClubAdmin.documentsApplicants).toBe("New members");
+    expect(fr.ClubAdmin.documentsApplicants).toBe("Nouveaux membres");
+    expect(de.ClubAdmin.documentsApplicants).toBe("Neue Mitglieder");
+    expect(lb.ClubAdmin.documentsApplicants).toBe("Nei Memberen");
+    expect(en.ClubAdmin.documentsGuardian).toBe("Legal guardian");
+    expect(fr.ClubAdmin.documentsGuardian).toBe("Responsable légal");
+    expect(de.ClubAdmin.documentsGuardian).toBe("Sorgeberechtigte Person");
+    expect(lb.ClubAdmin.documentsGuardian).toBe("Gesetzleche Vertrieder");
   });
 });
 
@@ -81,6 +89,8 @@ describe("EnrolmentDocuments", () => {
     listEnrolmentDocuments.mockResolvedValue(waiting);
     render(<EnrolmentDocuments clubId={4} />);
     expect(await screen.findByText("KELLER Lea")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "documentsApplicants" })).toBeInTheDocument();
+    expect(screen.queryByText(/documentsGuardian/)).not.toBeInTheDocument();
     expect(screen.getByText("03.12.2026")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "documentsApprove" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "documentsEnrolmentsTab" })).toBeInTheDocument();
@@ -161,9 +171,11 @@ describe("EnrolmentDocuments", () => {
     render(<EnrolmentDocuments clubId={4} />);
     fireEvent.click(await screen.findByRole("button", { name: "documentsApprove" }));
     expect(await screen.findByRole("heading", { name: "documentsChildTitle" })).toBeInTheDocument();
-    expect(screen.getByText(/KELLER Ada/)).toBeInTheDocument();
+    expect(screen.getAllByText("KELLER Ada").length).toBeGreaterThan(0);
     expect(screen.getByText(/01\.06\.2015/)).toBeInTheDocument();
     expect(screen.getByText(/•••••••••••••/)).toBeInTheDocument();
+    expect(screen.getAllByText(/documentsGuardian: KELLER Lea/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/documentsAlsoJoining/).length).toBeGreaterThan(0);
     expect(approveEnrolment).not.toHaveBeenCalled();
     fireEvent.click(screen.getAllByRole("button", { name: "documentsApprove" })[1]);
     expect(screen.getByText("documentsFeeRequired")).toBeInTheDocument();
@@ -171,5 +183,42 @@ describe("EnrolmentDocuments", () => {
     fireEvent.click(screen.getByRole("radio", { name: "KELLER" }));
     fireEvent.click(screen.getAllByRole("button", { name: "documentsApprove" })[1]);
     await waitFor(() => expect(approveEnrolment).toHaveBeenCalledWith(4, 11, { fee_id: 9, family_id: 3 }));
+  });
+
+  it("lists the children as the new members and keeps a guardian who is not joining off that list", async () => {
+    listEnrolmentDocuments.mockResolvedValue({
+      can_approve: true,
+      pending: [
+        {
+          id: 12,
+          kind: "child",
+          last_name: "Keller",
+          first_name: "Lea",
+          enrolled: "2026-12-07",
+          also_joining: false,
+          children: [
+            { last_name: "Keller", first_name: "Ada", date_of_birth: "2015-06-01", social_security_number: "" },
+            { last_name: "Keller", first_name: "Bea", date_of_birth: "2017-03-04", social_security_number: "" },
+          ],
+          families: [],
+          fees: [{ id: 9, name: "Youth", amount: "120.00" }],
+        },
+      ],
+      enrolments: [],
+    });
+    render(<EnrolmentDocuments clubId={4} />);
+    expect(await screen.findByText("KELLER Ada")).toBeInTheDocument();
+    expect(screen.getByText("KELLER Bea")).toBeInTheDocument();
+    expect(screen.getByText("documentsGuardian: KELLER Lea")).toBeInTheDocument();
+    expect(screen.queryByText("KELLER Lea")).not.toBeInTheDocument();
+    expect(screen.queryByText(/documentsAlsoJoining/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "documentsApprove" }));
+    expect(await screen.findByRole("heading", { name: "documentsChildTitle" })).toBeInTheDocument();
+    expect(screen.getAllByText("documentsApplicants").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("KELLER Ada").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/documentsAlsoJoining/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/documentsGuardian: KELLER Lea/).length).toBeGreaterThan(0);
+    expect(approveEnrolment).not.toHaveBeenCalled();
   });
 });

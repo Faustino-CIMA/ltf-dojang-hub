@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** The join signature is drawn in the theme colour and stored as black ink on white, so it stays readable on the form and on the enrolment PDF. On Documents, a waiting child application lists the children who are joining and labels the legal guardian separately.
 - **Members:** The child join form no longer asks the guardian to tick the club rules. An emergency contact is someone other than the person filling in the form, and the relation is to the child.
 - **Members:** A member's social security number is encrypted at rest. `encrypt_member_ssn` rewrites existing rows and import undo snapshots. The number is not printed. Uniqueness stays on the check value.
 - **Members:** A member's social security number keeps a check value, `ssn_key`, so one number can belong to only one person. The number itself stays stored as it is today. Saving a member, approving a child application, or importing a row sets that check value.

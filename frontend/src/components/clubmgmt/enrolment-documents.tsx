@@ -69,8 +69,19 @@ function errorCodeOf(error: unknown, fallback: string) {
   return KNOWN_ERRORS.has(code) ? code : fallback;
 }
 
-function personName(row: EnrolmentPersonRow) {
+function personName(row: { last_name: string; first_name: string }) {
   return formatFullName({ last_name: row.last_name, first_name: row.first_name });
+}
+
+function isChildApplication(row: EnrolmentPersonRow) {
+  return row.kind === "child";
+}
+
+function newMemberNames(row: EnrolmentPersonRow): string[] {
+  if (!isChildApplication(row)) return [personName(row)];
+  const names = (row.children ?? []).map((child) => personName(child)).filter(Boolean);
+  if (row.also_joining) names.push(personName(row));
+  return names;
 }
 
 export function EnrolmentDocuments({ clubId }: { clubId: number }) {
@@ -164,7 +175,7 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
               <thead className="border-b border-border text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th className="px-[var(--control-padding-x)] py-1 font-medium" scope="col">
-                    {t("documentsMember")}
+                    {t("documentsApplicants")}
                   </th>
                   <th className="px-[var(--control-padding-x)] py-1 font-medium" scope="col">
                     {t("documentsEnrolled")}
@@ -177,7 +188,19 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
               <tbody>
                 {pending.map((row) => (
                   <tr key={row.id} className="h-[var(--table-row-height)] border-b border-border">
-                    <td className="px-[var(--control-padding-x)] py-1">{personName(row)}</td>
+                    <td className="px-[var(--control-padding-x)] py-1">
+                      <div className="space-y-0.5">
+                        {newMemberNames(row).map((name, index) => (
+                          <p key={`${row.id}-${index}`}>{name}</p>
+                        ))}
+                        {isChildApplication(row) ? (
+                          <p className="text-muted">
+                            {t("documentsGuardian")}: {personName(row)}
+                            {row.also_joining ? ` (${t("documentsAlsoJoining")})` : ""}
+                          </p>
+                        ) : null}
+                      </div>
+                    </td>
                     <td className="px-[var(--control-padding-x)] py-1">{formatDisplayDate(row.enrolled)}</td>
                     <td className="px-[var(--control-padding-x)] py-1 text-right">
                       <Button
@@ -324,18 +347,25 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
         {review ? (
           <div className="space-y-3 text-sm text-foreground">
             {panelError ? <PageNotice tone="danger">{panelError}</PageNotice> : null}
+            <div className="space-y-1">
+              <p className="font-medium">{t("documentsApplicants")}</p>
+              {(review.children ?? []).map((child) => (
+                <p key={`${child.last_name}-${child.first_name}-${child.date_of_birth}`}>
+                  {formatFullName(child)}
+                  {child.date_of_birth ? `, ${formatDisplayDate(child.date_of_birth)}` : ""}
+                  {child.social_security_number ? `, ${child.social_security_number}` : ""}
+                </p>
+              ))}
+              {review.also_joining ? (
+                <p>
+                  {personName(review)} ({t("documentsAlsoJoining")})
+                </p>
+              ) : null}
+            </div>
             <p>
               <span className="text-muted">{t("documentsGuardian")}: </span>
               {personName(review)}
-              {review.also_joining ? ` (${t("documentsAlsoJoining")})` : ""}
             </p>
-            {(review.children ?? []).map((child) => (
-              <p key={`${child.last_name}-${child.first_name}-${child.date_of_birth}`}>
-                {formatFullName(child)}
-                {child.date_of_birth ? `, ${formatDisplayDate(child.date_of_birth)}` : ""}
-                {child.social_security_number ? `, ${child.social_security_number}` : ""}
-              </p>
-            ))}
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium">{t("documentsNewFamily")}</legend>
               <label className="flex items-center gap-2">
