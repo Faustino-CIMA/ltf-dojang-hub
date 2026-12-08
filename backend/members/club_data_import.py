@@ -629,7 +629,7 @@ def _member_indexes(club_id: int):
     from members.ssn_countries import SsnError, validate_ssn
 
     records = (
-        MemberRecord.objects.exclude(social_security_number="")
+        MemberRecord.objects.exclude(ssn_key="")
         .select_related("member")
         .only("member_id", "social_security_number", "social_security_country", "member__id", "member__club_id")
     )

@@ -6,6 +6,7 @@ from django.utils import timezone
 from typing import TYPE_CHECKING, cast
 
 from clubs.models import Club
+from licenses.fields import EncryptedTextField
 
 
 class MemberQuerySet(models.QuerySet):
@@ -695,7 +696,26 @@ class ClubDataImportBatch(models.Model):
     rows_total = models.PositiveIntegerField(default=0)
     counts = models.JSONField(default=dict)
     late_errors = models.JSONField(default=list)
-    snapshot = models.JSONField(default=list)
+    snapshot = EncryptedTextField(blank=True)
+
+    def read_snapshot(self) -> list:
+        import json
+
+        raw = self.snapshot
+        if not raw:
+            return []
+        if isinstance(raw, list):
+            return raw
+        try:
+            loaded = json.loads(raw)
+        except (TypeError, ValueError):
+            return []
+        return loaded if isinstance(loaded, list) else []
+
+    def store_snapshot(self, rows: list) -> None:
+        import json
+
+        self.snapshot = json.dumps(rows, default=str) if rows else ""
     mapping = models.JSONField(default=dict)
     actions = models.JSONField(default=dict)
     grades_included = models.BooleanField(default=False)

@@ -32,6 +32,7 @@ class MemberRecordAdminForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["social_security_number"].widget = forms.TextInput()
         number = str(getattr(self.instance, "social_security_number", "") or "")
         if number and not self.is_bound:
             self.initial["social_security_number"] = MASKED_SOCIAL_SECURITY_NUMBER

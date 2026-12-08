@@ -128,7 +128,7 @@ def apply_decisions(club_id: int, decisions: list, batch) -> None:
             ClubDataImportBatch.objects.filter(pk=batch.pk).update(rows_done=batch.rows_done)
     batch.counts = counts
     batch.late_errors = late
-    batch.snapshot = snapshot
+    batch.store_snapshot(snapshot)
     batch.status = batch.Status.SUCCEEDED
     batch.finished_at = timezone.now()
     batch.save(update_fields=["counts", "late_errors", "snapshot", "status", "finished_at", "rows_done"])
@@ -144,7 +144,7 @@ def undo_batch(batch) -> dict:
     kept_grades = 0
     kept_members = 0
     with transaction.atomic():
-        for entry in reversed(batch.snapshot or []):
+        for entry in reversed(batch.read_snapshot()):
             op = entry.get("op")
             if op == "create_grade":
                 kept_grades += 1
