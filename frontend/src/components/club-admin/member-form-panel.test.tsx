@@ -121,4 +121,18 @@ describe("MemberFormPanel nationality", () => {
       }),
     );
   });
+
+  it("shows a rejected social security number under the field", async () => {
+    renderEdit();
+    updateMember.mockRejectedValue(
+      Object.assign(new Error("The social security number check digit is not valid."), {
+        body: { social_security_number: ["The social security number check digit is not valid."] },
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "updateMember" }));
+    const message = await screen.findByText("ssnChecksum");
+    expect(message).toHaveClass("text-destructive");
+    expect(screen.getByLabelText("ssn")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText("The social security number check digit is not valid.")).not.toBeInTheDocument();
+  });
 });

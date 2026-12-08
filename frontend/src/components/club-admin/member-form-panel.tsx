@@ -19,6 +19,8 @@ import { PopoverSelect } from "@/components/ui/popover-select";
 import { SidePanel } from "@/components/ui/side-panel";
 import { NationalityField } from "@/components/clubmgmt/member-club-record-panel";
 import { Club, Member, createMember, getClubs, updateMember } from "@/lib/club-admin-api";
+import { apiErrorField } from "@/lib/api";
+import { ssnFieldLabel } from "@/lib/ssn-field-error";
 import { sanitizeStoredNumber } from "@/lib/card-read";
 import { nationalityCodeFromStored } from "@/lib/nationalities";
 import { parseDisplayDateToIso, formatDateInputValue } from "@/lib/date-display";
@@ -304,6 +306,11 @@ export function MemberFormPanel({
       });
       await onSaved();
     } catch (error) {
+      const field = apiErrorField(error, "social_security_number");
+      if (field) {
+        createForm.setError("social_security_number", { type: "server", message: ssnFieldLabel(field, clubT) });
+        return;
+      }
       setErrorMessage(memberSaveError(error, "Failed to create member."));
     }
   });
@@ -343,6 +350,11 @@ export function MemberFormPanel({
       });
       await onSaved();
     } catch (error) {
+      const field = apiErrorField(error, "social_security_number");
+      if (field) {
+        editForm.setError("social_security_number", { type: "server", message: ssnFieldLabel(field, clubT) });
+        return;
+      }
       setErrorMessage(memberSaveError(error, "Failed to update member."));
     }
   });
@@ -619,12 +631,19 @@ export function MemberFormPanel({
             memberId={editing ? member?.id : undefined}
             maxLength={activeSsnCountry === "FR" ? 15 : activeSsnCountry === "DE" ? 12 : activeSsnCountry === "BE" ? 11 : 13}
             value={editing ? editSsnNumber : createSsnNumber}
+            error={
+              (editing
+                ? editForm.formState.errors.social_security_number?.message
+                : createForm.formState.errors.social_security_number?.message) || ""
+            }
             onChange={(nextValue) => {
               const country = (editing ? editForm.getValues("social_security_country") : createForm.getValues("social_security_country")) || "LU";
               const next = sanitizeStoredNumber(country, nextValue);
               if (editing) {
+                editForm.clearErrors("social_security_number");
                 editForm.setValue("social_security_number", next);
               } else {
+                createForm.clearErrors("social_security_number");
                 createForm.setValue("social_security_number", next);
               }
             }}

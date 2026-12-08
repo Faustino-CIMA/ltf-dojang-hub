@@ -63,13 +63,31 @@ def _check_new_member_ssn(value, *, club, user, country: str = "LU") -> None:
         )
     if not raw:
         return
-    from members.ssn_countries import SsnError, validate_ssn
+    _reject_invalid_ssn(raw, country)
 
-    country = str(country or "LU").strip().upper() or "LU"
+
+def _reject_invalid_ssn(raw, country, *, member_id=None) -> None:
+    """Reject a bad or duplicate number before a row is written."""
+    number = str(raw or "").strip()
+    if not number:
+        return
+    from licenses.fields import _get_fernets
+
+    from members.ssn_api import FernetMissing
+    from members.ssn_countries import SsnError, validate_ssn
+    from members.ssn_identity import SsnTaken, assert_member_ssn_free
+
+    chosen = str(country or "LU").strip().upper() or "LU"
     try:
-        validate_ssn(country, raw)
+        compact = validate_ssn(chosen, number)
     except SsnError as exc:
-        raise serializers.ValidationError({"social_security_number": exc.messages}) from exc
+        raise serializers.ValidationError({"social_security_number": list(exc.messages)}) from exc
+    try:
+        assert_member_ssn_free(chosen, compact, except_member_id=member_id)
+    except SsnTaken as exc:
+        raise serializers.ValidationError({"social_security_number": ["ssn_taken"]}) from exc
+    if not _get_fernets():
+        raise FernetMissing()
 
 
 def _identity_writes(user, member, ssn, country, nationality_1, nationality_2):
@@ -119,6 +137,30 @@ def _store_member_identity(
 ) -> None:
     if not write_ssn and not write_nationality:
         return
+    from members.ssn_api import guard_ssn_write
+
+    with guard_ssn_write():
+        _write_member_identity(
+            member,
+            ssn=ssn,
+            country=country,
+            nationality_1=nationality_1,
+            nationality_2=nationality_2,
+            write_ssn=write_ssn,
+            write_nationality=write_nationality,
+        )
+
+
+def _write_member_identity(
+    member,
+    *,
+    ssn: str | None = "",
+    country: str = "LU",
+    nationality_1: str | None = None,
+    nationality_2: str | None = None,
+    write_ssn: bool = False,
+    write_nationality: bool = False,
+) -> None:
     from clubmgmt.models import MemberRecord
 
     from members.ssn_countries import validate_ssn
@@ -138,28 +180,20 @@ def _store_member_identity(
             record.social_security_country = country if raw else (record.social_security_country or "")
             fields.extend(["social_security_number", "social_security_country"])
             if record.social_security_number:
-                from members.ssn_identity import SsnTaken, assert_member_ssn_free
+                from members.ssn_identity import assert_member_ssn_free
 
-                try:
-                    assert_member_ssn_free(
-                        record.social_security_country,
-                        record.social_security_number,
-                        except_member_id=member.pk,
-                    )
-                except SsnTaken as exc:
-                    raise serializers.ValidationError(exc.message_dict) from exc
+                assert_member_ssn_free(
+                    record.social_security_country,
+                    record.social_security_number,
+                    except_member_id=member.pk,
+                )
     if write_nationality:
         from clubs.iso3166 import normalize_country_code
 
         record.nationality_1 = normalize_country_code(nationality_1)[:64]
         record.nationality_2 = normalize_country_code(nationality_2)[:64]
         fields.extend(["nationality_1", "nationality_2"])
-    from django.core.exceptions import ValidationError
-
-    try:
-        record.save(update_fields=fields)
-    except ValidationError as exc:
-        raise serializers.ValidationError(getattr(exc, "message_dict", None) or exc.messages) from exc
+    record.save(update_fields=fields)
 
 
 class MemberSerializer(serializers.ModelSerializer):
@@ -353,6 +387,13 @@ class MemberSerializer(serializers.ModelSerializer):
                 ensure_member_update_unlocked(self.instance, attrs)
             except DjangoValidationError as exc:
                 raise serializers.ValidationError(exc.message_dict) from exc
+            if "social_security_number" in attrs:
+                stored = _identity_record(self.instance)
+                _reject_invalid_ssn(
+                    attrs.get("social_security_number"),
+                    attrs.get("social_security_country") or getattr(stored, "social_security_country", "") or "LU",
+                    member_id=self.instance.pk,
+                )
         if self.instance is not None and "club" in attrs and attrs.get("club") is None:
             raise serializers.ValidationError(
                 {"club": "Use LTF staff to record someone with no club."}

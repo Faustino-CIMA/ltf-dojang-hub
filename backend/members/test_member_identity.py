@@ -211,3 +211,61 @@ class MemberIdentityPanelTests(TestCase):
         self.assertEqual(quiet.status_code, 200, quiet.data)
         self.assertEqual(quiet.data["social_security_number"], self.number)
         self.assertEqual(OpsAuditLog.objects.filter(action="member.social_security_shown").count(), 1)
+
+    def _unlock_club_mgmt(self):
+        from modules.codes import build_payload, sign_payload
+        from modules.entitlements import install_id_str, redeem_product_code, set_club_assignment
+        from modules.registry import CLUB_MANAGEMENT_MODULE_ID
+
+        token = sign_payload(build_payload(module_ids=[CLUB_MANAGEMENT_MODULE_ID], install_id=install_id_str()))
+        redeem_product_code(token)
+        set_club_assignment(club=self.club, module_id=CLUB_MANAGEMENT_MODULE_ID, enabled=True, user=self.ltf_admin)
+
+    def test_a_bad_check_digit_is_a_field_error_and_a_valid_number_saves(self):
+        self.client.force_authenticate(user=self.club_admin)
+        refused = self.client.patch(
+            f"/api/members/{self.member.id}/",
+            {
+                "first_name": "Changed",
+                "social_security_number": "1893120105733",
+                "social_security_country": "LU",
+            },
+            format="json",
+        )
+        self.assertEqual(refused.status_code, 400, refused.data)
+        self.assertIn("check digit", str(refused.data["social_security_number"]))
+        self.member.refresh_from_db()
+        self.member.club_record.refresh_from_db()
+        self.assertEqual(self.member.first_name, "Ada")
+        self.assertEqual(self.member.club_record.social_security_number, self.number)
+
+        fresh = Member.objects.create(club=self.club, first_name="Noa", last_name="KELLER", sex=Member.Sex.FEMALE)
+        saved = self.client.patch(
+            f"/api/members/{fresh.id}/",
+            {"social_security_number": "1893120105732", "social_security_country": "LU"},
+            format="json",
+        )
+        self.assertEqual(saved.status_code, 200, saved.data)
+        fresh.refresh_from_db()
+        self.assertEqual(fresh.club_record.social_security_number, "1893120105732")
+
+        self._unlock_club_mgmt()
+        record = self.client.put(
+            f"/api/club-management/records/for-member/{self.member.id}/?club={self.club.id}",
+            {"social_security_number": "1893120105733", "social_security_country": "LU"},
+            format="json",
+        )
+        self.assertEqual(record.status_code, 400, record.data)
+        self.assertIn("check digit", str(record.data["social_security_number"]))
+        self.member.club_record.refresh_from_db()
+        self.assertEqual(self.member.club_record.social_security_number, self.number)
+
+        taken = self.client.patch(
+            f"/api/members/{fresh.id}/",
+            {"social_security_number": self.number, "social_security_country": "LU"},
+            format="json",
+        )
+        self.assertEqual(taken.status_code, 400, taken.data)
+        self.assertIn("ssn_taken", json.dumps(taken.data))
+        fresh.club_record.refresh_from_db()
+        self.assertEqual(fresh.club_record.social_security_number, "1893120105732")

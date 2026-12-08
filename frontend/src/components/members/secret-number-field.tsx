@@ -26,6 +26,7 @@ export function SecretNumberField({
   memberId,
   maxLength,
   required,
+  error,
   onBlur,
   onUserInput,
 }: {
@@ -42,6 +43,7 @@ export function SecretNumberField({
   memberId?: number;
   maxLength?: number;
   required?: boolean;
+  error?: string;
   onBlur?: () => void;
   onUserInput?: () => void;
 }) {
@@ -121,6 +123,7 @@ export function SecretNumberField({
         readOnly={!editable}
         maxLength={maxLength}
         value={shown}
+        aria-invalid={error ? true : undefined}
         onBlur={onBlur}
         onChange={(event) => {
           if (!editable) {
@@ -130,6 +133,7 @@ export function SecretNumberField({
           onChange(event.target.value);
         }}
       />
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </div>
   );
 }

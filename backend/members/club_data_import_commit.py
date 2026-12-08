@@ -85,6 +85,7 @@ def result_json(batch) -> bytes:
 
 def apply_decisions(club_id: int, decisions: list, batch) -> None:
     from clubmgmt.models import MemberRecord
+    from licenses.fields import MissingFernetKey
     from members.ssn_countries import SsnError, validate_ssn
 
     counts = {"created": 0, "updated": 0, "skipped": 0, "errors": 0}
@@ -120,7 +121,7 @@ def apply_decisions(club_id: int, decisions: list, batch) -> None:
                             counts["created"] += 1
                         else:
                             counts["updated"] += 1
-            except (ValidationError, IntegrityError, SsnError):
+            except (ValidationError, IntegrityError, SsnError, MissingFernetKey):
                 late.append({"sheet": item["sheet"], "line": item["line"], "code": "not_saved"})
                 counts["errors"] += 1
             batch.rows_done += 1
