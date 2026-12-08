@@ -1053,7 +1053,8 @@ class FinanceModelTests(TestCase):
             total=Decimal("30.00"),
         )
         self.assertEqual(invoice.currency, "EUR")
-        self.assertTrue(invoice.invoice_number.startswith("INV-"))
+        self.assertEqual(invoice.invoice_number, "")
+        self.assertEqual(invoice.status, Invoice.Status.DRAFT)
 
     def test_order_number_is_unique(self):
         order_one = Order.objects.create(club=self.club, member=self.member)
