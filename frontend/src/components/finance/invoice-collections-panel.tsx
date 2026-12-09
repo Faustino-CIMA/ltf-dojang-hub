@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { EntityTable } from "@/components/club-admin/entity-table";
+import { CancelInvoiceForm, canCancelInvoice } from "@/components/finance/cancel-invoice-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormPanel, ActionNotices } from "@/components/ui/list-page-chrome";
@@ -33,13 +34,11 @@ export function InvoiceCollectionsPanel({
   const t = useTranslations("LtfFinance");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
-  const [cancelReason, setCancelReason] = useState("");
   const [refundAmount, setRefundAmount] = useState("");
   const [refundMethod, setRefundMethod] = useState("bank_transfer");
   const [refundDate, setRefundDate] = useState("");
   const [refundReference, setRefundReference] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-  const [isCancelling, setIsCancelling] = useState(false);
   const [isRefunding, setIsRefunding] = useState(false);
   const [isReminding, setIsReminding] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -50,39 +49,8 @@ export function InvoiceCollectionsPanel({
   const room = Number(invoice.total) - credited;
   const refundDue = Number(invoice.refund_due ?? "0");
   const canCredit = canMutate && invoice.status !== "void" && room > 0;
-  const canCancel = Boolean(onCancel) && canMutate && (invoice.status === "issued" || invoice.status === "paid");
+  const canCancel = canCancelInvoice(invoice, Boolean(onCancel) && canMutate);
   const canRefund = Boolean(onRefund) && canMutate && refundDue > 0;
-
-  const cancelErrorText = (error: unknown) => {
-    const detail = error instanceof Error ? error.message : "";
-    if (detail === "invoice_already_void") return t("invoiceAlreadyVoid");
-    if (detail === "invoice_has_payments") return t("invoiceHasPayments");
-    if (detail === "invoice_not_issued") return t("invoiceNotIssued");
-    if (detail === "reason_required") return t("cancelInvoiceReasonRequired");
-    return t("cancelInvoiceSaveError");
-  };
-
-  const handleCancel = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!onCancel) return;
-    if (!cancelReason.trim()) {
-      setErrorMessage(t("cancelInvoiceReasonRequired"));
-      return;
-    }
-    setIsCancelling(true);
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    try {
-      const updated = await onCancel({ reason: cancelReason.trim() });
-      onUpdated(updated);
-      setCancelReason("");
-      setSuccessMessage(t("cancelInvoiceDone"));
-    } catch (error) {
-      setErrorMessage(cancelErrorText(error));
-    } finally {
-      setIsCancelling(false);
-    }
-  };
 
   const handleCredit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -251,26 +219,9 @@ export function InvoiceCollectionsPanel({
           </form>
         </FormPanel>
       ) : null}
-      {canCancel ? (
+      {canCancel && onCancel ? (
         <FormPanel>
-          <form className="grid gap-4" onSubmit={(event) => void handleCancel(event)}>
-            <p className="text-sm text-foreground">{t("cancelInvoiceConfirm")}</p>
-            <div className="space-y-2">
-              <label className="text-sm font-medium" htmlFor="cancel-reason">
-                {t("cancelInvoiceReason")}
-              </label>
-              <Input
-                id="cancel-reason"
-                value={cancelReason}
-                onChange={(event) => setCancelReason(event.target.value)}
-              />
-            </div>
-            <div>
-              <Button type="submit" variant="outline" disabled={isCancelling}>
-                {isCancelling ? t("savingAction") : t("cancelInvoice")}
-              </Button>
-            </div>
-          </form>
+          <CancelInvoiceForm onSubmit={onCancel} onDone={onUpdated} />
         </FormPanel>
       ) : null}
       {refundDue > 0 ? (

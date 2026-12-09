@@ -16,6 +16,7 @@ from modules.registry import CLUB_MANAGEMENT_MODULE_ID
 
 from .enrolment_pdf import enrolment_pdf_html
 from .onboarding_models import HealthQuestion, OnboardingSubmission
+from .publication import LEGACY_SOCIAL_KEYS, publication_social_allowed
 
 SSN = "1893120105732"
 
@@ -107,10 +108,7 @@ class EnrolmentPdfTests(TestCase):
                 },
             ],
             "publication": {
-                "publish_facebook": True,
-                "publish_instagram": True,
-                "publish_x": True,
-                "publish_tiktok": True,
+                **{key: True for key in LEGACY_SOCIAL_KEYS},
                 "publish_webpage": False,
                 "publish_print": True,
             },

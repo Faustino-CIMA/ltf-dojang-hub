@@ -4,7 +4,7 @@ import { useStaleWhileLoading } from "@/components/ui/use-stale-list";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { X, Banknote, Wallet, FileText } from "lucide-react";
+import { X, Banknote, Wallet, FileText, Ban } from "lucide-react";
 
 import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
 import { ClubFinanceTabs, type ClubLedgerFilterValue } from "@/components/club-admin/club-finance-tabs";
@@ -15,14 +15,17 @@ import { useClubSelection } from "@/components/club-selection-provider";
 import { Button } from "@/components/ui/button";
 import { RowActionMenu } from "@/components/ui/row-action-menu";
 import { Input } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
 import { ActionNotices, PageSizeSelect } from "@/components/ui/list-page-chrome";
 import { useListPage } from "@/components/ui/use-list-page";
+import { CancelInvoiceForm, canCancelInvoice } from "@/components/finance/cancel-invoice-form";
 import { FinanceListFilters } from "@/components/finance/finance-list-filters";
 import { FilterPills } from "@/components/ui/filter-pills";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { displayPageSize, readListPage } from "@/lib/list-page";
 import {
   FinanceInvoice,
+  cancelClubInvoice,
   createClubCheckoutSession,
   getClubInvoicesPage,
 } from "@/lib/club-finance-api";
@@ -39,6 +42,7 @@ type InvoiceStatusFilter = "all" | "draft" | "issued" | "paid" | "void";
 export default function ClubAdminInvoicesPage() {
   const t = useTranslations("ClubAdmin");
   const common = useTranslations("Common");
+  const finance = useTranslations("LtfFinance");
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
@@ -55,6 +59,7 @@ export default function ClubAdminInvoicesPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<FinanceInvoice | null>(null);
   const [activeOrderId, setActiveOrderId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const keptList = useStaleWhileLoading("club-invoices", invoices, isLoading);
@@ -307,6 +312,7 @@ export default function ClubAdminInvoicesPage() {
         const clubInternal = isClubLedger(row);
         const canPayFederation = isOpen && !clubInternal;
         const canRecord = canRecordPayments && isOpen && clubInternal;
+        const canCancel = canCancelInvoice(row, canRecordPayments && clubInternal);
         const paying = activeOrderId === row.order;
         return (
           <RowActionMenu
@@ -332,6 +338,16 @@ export default function ClubAdminInvoicesPage() {
                         icon: <Wallet aria-hidden />,
                       label: t("recordPaymentButton"),
                       onSelect: () => router.push(`/${locale}/dashboard/club/payments/${row.id}/record`),
+                    },
+                  ]
+                : []),
+              ...(canCancel
+                ? [
+                    {
+                      key: "cancel",
+                      icon: <Ban aria-hidden />,
+                      label: finance("cancelInvoice"),
+                      onSelect: () => setCancelTarget(row),
                     },
                   ]
                 : []),
@@ -458,6 +474,18 @@ export default function ClubAdminInvoicesPage() {
             onRowClick={(row) => router.push(`/${locale}/dashboard/club/invoices/${row.id}`)}
           />
         )}
+        <Modal title={finance("cancelInvoice")} isOpen={cancelTarget !== null} onClose={() => setCancelTarget(null)}>
+          {cancelTarget ? (
+            <CancelInvoiceForm
+              reasonFieldId={`cancel-invoice-${cancelTarget.id}`}
+              onSubmit={(input) => cancelClubInvoice(cancelTarget.id, input)}
+              onDone={(updated) => {
+                setInvoices((current) => current.map((row) => (row.id === updated.id ? updated : row)));
+                void loadData({ silent: true });
+              }}
+            />
+          ) : null}
+        </Modal>
       </div>
     </ClubAdminLayout>
   );

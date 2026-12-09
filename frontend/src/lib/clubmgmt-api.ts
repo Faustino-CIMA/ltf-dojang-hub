@@ -15,10 +15,7 @@ export type MemberRecord = {
   nationality_2: string;
   joined_at: string | null;
   medical_notes: string;
-  publish_facebook: boolean;
-  publish_instagram: boolean;
-  publish_x: boolean;
-  publish_tiktok: boolean;
+  publish_social: boolean;
   publish_webpage: boolean;
   publish_print: boolean;
   invoice_delivery: "email" | "post" | "hand";

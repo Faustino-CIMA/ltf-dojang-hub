@@ -90,7 +90,7 @@ class ClubManagementTests(TestCase):
                 "social_security_number": "1971100213046",
                 "nationality_1": "Luxembourg",
                 "joined_at": "2020-09-01",
-                "publish_facebook": True,
+                "publish_social": True,
                 "emails": [{"email": "ada@example.com", "use_for_invoice": True}],
                 "phones": [{"number": "+352 123", "label": "mobile"}],
                 "addresses": [
@@ -243,10 +243,7 @@ class ClubManagementTests(TestCase):
         self.assertTrue(saved.data["publish_print"])
         self.assertFalse(saved.data["publish_webpage"])
         adult_record = MemberRecord.objects.get(member=self.adult)
-        self.assertTrue(adult_record.publish_facebook)
-        self.assertTrue(adult_record.publish_instagram)
-        self.assertTrue(adult_record.publish_x)
-        self.assertTrue(adult_record.publish_tiktok)
+        self.assertTrue(adult_record.publish_social)
         self.assertFalse(adult_record.publish_webpage)
         refused = self.client.post(
             f"/api/club-management/publication-consent/?club={self.club.id}",
@@ -261,14 +258,17 @@ class ClubManagementTests(TestCase):
         )
         self.assertEqual(printed.status_code, 200, printed.data)
         adult_record.refresh_from_db()
-        self.assertTrue(adult_record.publish_tiktok)
+        self.assertTrue(adult_record.publish_social)
         self.assertFalse(adult_record.publish_print)
         shown = self.client.get(f"/api/members/{self.adult.id}/")
         self.assertEqual(shown.status_code, 200, shown.data)
         self.assertTrue(shown.data["media_social"])
         self.assertFalse(shown.data["media_web"])
         self.assertFalse(shown.data["media_print"])
-        self.assertNotIn("publish_facebook", shown.data)
+        from .publication import LEGACY_SOCIAL_KEYS
+
+        for key in LEGACY_SOCIAL_KEYS:
+            self.assertNotIn(key, shown.data)
         exported = self.client.get(f"/api/club-management/publication-consent/export.csv?club={self.club.id}")
         self.assertEqual(exported.status_code, 200)
         text = exported.content.decode("utf-8-sig")
@@ -305,10 +305,7 @@ class ClubManagementTests(TestCase):
         MemberRecord.objects.create(
             member=self.adult,
             pays_license_fee=False,
-            publish_facebook=True,
-            publish_instagram=True,
-            publish_x=True,
-            publish_tiktok=False,
+            publish_social=False,
         )
         column = self.client.post(
             f"/api/club-management/publication-consent/column/?club={self.club.id}",
@@ -321,11 +318,11 @@ class ClubManagementTests(TestCase):
         self.assertTrue(by_name["ADULT"]["publish_social"])
         self.assertTrue(by_name["MEMBER"]["publish_social"])
         adult_record = MemberRecord.objects.get(member=self.adult)
-        self.assertTrue(adult_record.publish_tiktok)
+        self.assertTrue(adult_record.publish_social)
         self.assertFalse(adult_record.pays_license_fee)
         member_record = MemberRecord.objects.get(member=self.member)
         self.assertTrue(member_record.pays_license_fee)
-        self.assertTrue(member_record.publish_facebook)
+        self.assertTrue(member_record.publish_social)
         self.assertFalse(MemberRecord.objects.filter(member=inactive).exists())
         cleared = self.client.post(
             f"/api/club-management/publication-consent/column/?club={self.club.id}",
@@ -334,14 +331,14 @@ class ClubManagementTests(TestCase):
         )
         self.assertEqual(cleared.status_code, 200, cleared.data)
         self.assertTrue(all(not row["publish_social"] for row in cleared.data["members"]))
-        self.assertFalse(MemberRecord.objects.get(member=self.adult).publish_tiktok)
+        self.assertFalse(MemberRecord.objects.get(member=self.adult).publish_social)
         printed = self.client.post(
             f"/api/club-management/publication-consent/?club={self.club.id}",
             {"member": self.adult.id, "publish_print": True},
             format="json",
         )
         self.assertEqual(printed.status_code, 200, printed.data)
-        self.assertFalse(MemberRecord.objects.get(member=self.adult).publish_tiktok)
+        self.assertFalse(MemberRecord.objects.get(member=self.adult).publish_social)
         refused_field = self.client.post(
             f"/api/club-management/publication-consent/column/?club={self.club.id}",
             {"field": "pays_license_fee", "value": False},
@@ -361,7 +358,7 @@ class ClubManagementTests(TestCase):
             {"member": self.adult.id, "publish_social": True},
             format="json",
         )
-        MemberRecord.objects.create(member=mixed, publish_facebook=True, publish_instagram=False)
+        MemberRecord.objects.create(member=mixed, publish_social=False)
         mixed_view = self.client.get(f"/api/members/{mixed.id}/")
         self.assertEqual(mixed_view.status_code, 200, mixed_view.data)
         self.assertFalse(mixed_view.data["media_social"])
@@ -2542,4 +2539,18 @@ class OneInvoiceAddressTests(TestCase):
             )
         self.assertEqual(luxembourgish.status_code, 400)
         self.assertIn("Nëmmen eng Adress däerf fir Rechnungen benotzt ginn.", str(luxembourgish.data))
+
+
+class PublicationSocialJsonTests(TestCase):
+    def test_old_join_json_allows_social_only_when_every_network_was_allowed(self):
+        from .publication import LEGACY_SOCIAL_KEYS, publication_social_allowed
+
+        full = {key: True for key in LEGACY_SOCIAL_KEYS}
+        self.assertTrue(publication_social_allowed(full))
+        partial = dict(full)
+        partial[LEGACY_SOCIAL_KEYS[-1]] = False
+        self.assertFalse(publication_social_allowed(partial))
+        self.assertTrue(publication_social_allowed({"publish_social": True, LEGACY_SOCIAL_KEYS[0]: False}))
+        self.assertFalse(publication_social_allowed({"publish_social": False}))
+        self.assertFalse(publication_social_allowed({}))
 

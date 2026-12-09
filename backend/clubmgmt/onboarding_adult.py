@@ -25,18 +25,11 @@ from .onboarding_models import (
     JoinInvite,
     OnboardingSubmission,
 )
+from .publication import publication_social_allowed
 
 FILE_LIMIT = 8 * 1024 * 1024
 SIGNATURE_LIMIT = 2 * 1024 * 1024
 SUMMARY_LIMIT = 1000
-CHANNELS = (
-    "publish_facebook",
-    "publish_instagram",
-    "publish_x",
-    "publish_tiktok",
-    "publish_webpage",
-    "publish_print",
-)
 _PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
 _MEDICO_TYPES = _PHOTO_TYPES | {"application/pdf"}
 _PHOTO_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
@@ -228,9 +221,6 @@ def _contacts(raw) -> list[dict]:
     return contacts
 
 
-_SOCIAL = ("publish_facebook", "publish_instagram", "publish_x", "publish_tiktok")
-
-
 def _publication(raw) -> dict:
     try:
         loaded = raw if isinstance(raw, dict) else _load(raw, {}, "address_required")
@@ -238,13 +228,11 @@ def _publication(raw) -> dict:
         loaded = {}
     if not isinstance(loaded, dict):
         loaded = {}
-    if "publish_social" in loaded:
-        social = _flag(loaded.get("publish_social"))
-        stored = {field: social for field in _SOCIAL}
-        stored["publish_webpage"] = _flag(loaded.get("publish_webpage"))
-        stored["publish_print"] = _flag(loaded.get("publish_print"))
-        return stored
-    return {field: _flag(loaded.get(field)) for field in CHANNELS}
+    return {
+        "publish_social": publication_social_allowed(loaded),
+        "publish_webpage": _flag(loaded.get("publish_webpage")),
+        "publish_print": _flag(loaded.get("publish_print")),
+    }
 
 
 def _health(data) -> tuple[bool, list[str], str]:
