@@ -24,6 +24,7 @@ import { ssnFieldLabel } from "@/lib/ssn-field-error";
 import { sanitizeStoredNumber } from "@/lib/card-read";
 import { nationalityCodeFromStored } from "@/lib/nationalities";
 import { parseDisplayDateToIso, formatDateInputValue } from "@/lib/date-display";
+import { dobCode, emailCode, nameCode } from "@/lib/person-data";
 import { LICENSE_ROLE_VALUES, canonicalizeLicenseRole, type LicenseRoleValue } from "@/lib/license-roles";
 
 const createSchema = z
@@ -65,6 +66,7 @@ const createSchema = z
         message: "Secondary role must differ from primary role.",
       });
     }
+    addPersonIssues(values, context, ["first_name", "last_name", "date_of_birth"]);
   });
 
 const editSchema = z.object({
@@ -86,10 +88,46 @@ const editSchema = z.object({
   social_security_country: z.enum(["LU", "DE", "FR", "BE"]),
   nationality_1: z.string().optional(),
   nationality_2: z.string().optional(),
+}).superRefine((values, context) => {
+  addPersonIssues(values, context, ["first_name", "last_name", "usual_name", "email", "date_of_birth"]);
 });
 
 type CreateValues = z.infer<typeof createSchema>;
 type EditValues = z.infer<typeof editSchema>;
+
+const PERSON_FIELD_CODES = [
+  "name_invalid",
+  "name_looks_like_email",
+  "email_invalid",
+  "dob_invalid",
+  "phone_invalid",
+  "postal_code_invalid",
+];
+
+function addPersonIssues(
+  values: { first_name?: string; last_name?: string; usual_name?: string; email?: string; date_of_birth?: string },
+  context: z.RefinementCtx,
+  fields: Array<"first_name" | "last_name" | "usual_name" | "email" | "date_of_birth">,
+) {
+  for (const field of fields) {
+    const value = String(values[field] ?? "");
+    if (field === "date_of_birth") {
+      const iso = parseDisplayDateToIso(value);
+      const code = iso ? dobCode(iso) : null;
+      if (code) {
+        context.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: code });
+      }
+      continue;
+    }
+    if (!value.trim()) {
+      continue;
+    }
+    const code = field === "email" ? emailCode(value) : nameCode(value, field !== "usual_name");
+    if (code) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: code });
+    }
+  }
+}
 
 const CREATE_ID = "member-create-form";
 const EDIT_ID = "member-edit-form";
@@ -136,6 +174,23 @@ export function MemberFormPanel({
   const errorMessage = errorState?.key === panelKey ? errorState.message : null;
   const setErrorMessage = (message: string | null) =>
     setErrorState(message ? { key: panelKey, message } : null);
+  const shown = (message?: string) =>
+    message && PERSON_FIELD_CODES.includes(message) ? t(message) : message || "";
+  const applyServerFields = <Name extends string>(
+    error: unknown,
+    setError: (name: Name, error: { type: string; message: string }) => void,
+    fields: readonly Name[],
+  ) => {
+    let applied = false;
+    for (const field of fields) {
+      const code = apiErrorField(error, field);
+      if (code) {
+        setError(field, { type: "server", message: code });
+        applied = true;
+      }
+    }
+    return applied;
+  };
 
   useEffect(() => {
     if (!open || !focusSsn) {
@@ -311,6 +366,9 @@ export function MemberFormPanel({
         createForm.setError("social_security_number", { type: "server", message: ssnFieldLabel(field, clubT) });
         return;
       }
+      if (applyServerFields(error, createForm.setError, ["first_name", "last_name", "date_of_birth"])) {
+        return;
+      }
       setErrorMessage(memberSaveError(error, "Failed to create member."));
     }
   });
@@ -353,6 +411,9 @@ export function MemberFormPanel({
       const field = apiErrorField(error, "social_security_number");
       if (field) {
         editForm.setError("social_security_number", { type: "server", message: ssnFieldLabel(field, clubT) });
+        return;
+      }
+      if (applyServerFields(error, editForm.setError, ["first_name", "last_name", "email", "date_of_birth", "usual_name"])) {
         return;
       }
       setErrorMessage(memberSaveError(error, "Failed to update member."));
@@ -445,7 +506,7 @@ export function MemberFormPanel({
           />
           {(editing ? editForm.formState.errors.last_name : createForm.formState.errors.last_name) ? (
             <p className="text-sm text-destructive">
-              {(editing ? editForm.formState.errors.last_name : createForm.formState.errors.last_name)?.message}
+              {shown((editing ? editForm.formState.errors.last_name : createForm.formState.errors.last_name)?.message)}
             </p>
           ) : null}
         </div>
@@ -467,7 +528,7 @@ export function MemberFormPanel({
           />
           {(editing ? editForm.formState.errors.first_name : createForm.formState.errors.first_name) ? (
             <p className="text-sm text-destructive">
-              {(editing ? editForm.formState.errors.first_name : createForm.formState.errors.first_name)?.message}
+              {shown((editing ? editForm.formState.errors.first_name : createForm.formState.errors.first_name)?.message)}
             </p>
           ) : null}
         </div>
@@ -507,7 +568,7 @@ export function MemberFormPanel({
             </div>
             <Input id="member-panel-email" className="w-full" type="email" {...editForm.register("email")} />
             {editForm.formState.errors.email ? (
-              <p className="text-sm text-destructive">{editForm.formState.errors.email.message}</p>
+              <p className="text-sm text-destructive">{shown(editForm.formState.errors.email.message)}</p>
             ) : null}
           </div>
         ) : (
@@ -574,7 +635,10 @@ export function MemberFormPanel({
             {...(editing ? editForm.register("date_of_birth") : createForm.register("date_of_birth"))}
           />
           {(editing ? editForm.formState.errors.date_of_birth : createForm.formState.errors.date_of_birth) ? (
-            <p className="text-sm text-destructive">{t("dobFormatError")}</p>
+            <p className="text-sm text-destructive">
+              {shown((editing ? editForm.formState.errors.date_of_birth : createForm.formState.errors.date_of_birth)?.message) ||
+                t("dobFormatError")}
+            </p>
           ) : null}
         </div>
         <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">

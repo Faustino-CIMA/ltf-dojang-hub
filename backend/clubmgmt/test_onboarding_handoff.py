@@ -29,7 +29,7 @@ from .onboarding_models import (
 from .onboarding_purge import purge_expired_onboarding_submissions
 
 EMAIL = "lea.keller@example.test"
-SSN = "1893120105732"
+SSN = "1971100213046"
 
 
 def _png(ink: bool) -> bytes:
@@ -284,7 +284,7 @@ class SignatureHandoffTests(TestCase):
                 "proof": self.proof,
                 "last_name": "Keller",
                 "first_name": "Lea",
-                "date_of_birth": "1893-12-01",
+                "date_of_birth": "1971-10-02",
                 "sex": "F",
                 "nationality": "LU",
                 "ssn_country": "LU",

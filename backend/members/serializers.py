@@ -412,6 +412,34 @@ class MemberSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"club": "Use LTF staff to record someone with no club."}
             )
+        from members.person_data import dob_code, email_code, name_code
+
+        identity_errors = {}
+        if self.instance is None or "first_name" in attrs:
+            code = name_code(attrs.get("first_name", ""))
+            if code:
+                identity_errors["first_name"] = [code]
+        if self.instance is None or "last_name" in attrs:
+            code = name_code(attrs.get("last_name", ""))
+            if code:
+                identity_errors["last_name"] = [code]
+        if "usual_name" in attrs:
+            code = name_code(attrs.get("usual_name", ""), required=False)
+            if code:
+                identity_errors["usual_name"] = [code]
+        if self.instance is None or "email" in attrs:
+            raw_email = attrs.get("email", "")
+            code = email_code(raw_email)
+            if code:
+                identity_errors["email"] = [code]
+            else:
+                attrs["email"] = str(raw_email or "").strip().lower()
+        if self.instance is None or "date_of_birth" in attrs:
+            code = dob_code(attrs.get("date_of_birth"))
+            if code:
+                identity_errors["date_of_birth"] = [code]
+        if identity_errors:
+            raise serializers.ValidationError(identity_errors)
         return attrs
 
     def validate_wt_licenseid(self, value):

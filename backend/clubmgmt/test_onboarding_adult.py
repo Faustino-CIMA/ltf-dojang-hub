@@ -24,7 +24,7 @@ from .onboarding_models import (
     OnboardingSubmission,
 )
 
-SSN = "1893120105732"
+SSN = "1971100213046"
 SUMMARY = "Inhaler in the kit bag."
 SIGNER = "KELLER Lea"
 EMAIL = "lea.keller@example.test"
@@ -72,7 +72,7 @@ class AdultJoinTests(TestCase):
             "proof": self.proof,
             "last_name": "Keller",
             "first_name": "Lea",
-            "date_of_birth": "1893-12-01",
+            "date_of_birth": "1971-10-02",
             "sex": "F",
             "nationality": "LU",
             "ssn_country": "LU",
@@ -182,13 +182,13 @@ class AdultJoinTests(TestCase):
         person = Member.objects.create(club=self.club, first_name="Ada", last_name="EXAMPLE", sex=Member.Sex.FEMALE)
         ClubMemberRecord.objects.create(
             member=person,
-            social_security_number="1893 1201 057 32",
+            social_security_number="1971 1002 130 46",
             social_security_country="lu",
         )
         stored = person.club_record
         self.assertEqual(stored.social_security_number, SSN)
         self.assertEqual(stored.social_security_country, "LU")
-        response = self._post(social_security_number="1893.1201.057-32")
+        response = self._post(social_security_number="1971.1002.130-46")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.data["detail"], "ssn_unaccepted")
         self.assertNotIn("ssn_taken", response.content.decode())
@@ -241,13 +241,13 @@ class AdultJoinTests(TestCase):
         self.assertFalse(OnboardingSubmission.objects.exists())
 
     def test_a_bad_luxembourg_check_digit_is_refused(self):
-        response = self._post(social_security_number="1893120105733")
+        response = self._post(social_security_number="1971100213047")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.data["detail"], "ssn_invalid")
         self.assertFalse(OnboardingSubmission.objects.exists())
 
     def test_a_number_that_disagrees_with_the_birth_date_is_refused(self):
-        response = self._post(date_of_birth="1893-12-02")
+        response = self._post(date_of_birth="1971-10-03")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.data["detail"], "ssn_invalid")
         self.assertNotIn("birth", response.data["detail"])

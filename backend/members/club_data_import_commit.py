@@ -176,6 +176,7 @@ def undo_batch(batch) -> dict:
 
 def _status_ok(item: dict) -> bool:
     from members.club_data_import_household import HOUSEHOLD_ERRORS
+    from members.person_data import PERSON_DATA_ERRORS
 
     errors = {
         "missing_last_name",
@@ -190,6 +191,7 @@ def _status_ok(item: dict) -> bool:
         "bad_status",
         "bad_sex",
         *HOUSEHOLD_ERRORS,
+        *PERSON_DATA_ERRORS,
     }
     return not any(code in errors for code in item.get("codes") or [])
 

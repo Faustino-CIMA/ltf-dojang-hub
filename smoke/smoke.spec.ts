@@ -502,11 +502,11 @@ test("the public join page no longer shows club rules, and the form still asks f
   await join.getByRole("button", { name: "Myself, 18 or over" }).click();
   await join.getByLabel("Last name", { exact: true }).fill("Keller");
   await join.getByLabel("First name", { exact: true }).fill("Lea");
-  await join.getByLabel("Date of birth").fill("1893-12-01");
+  await join.getByLabel("Date of birth").fill("1971-10-02");
   await join.getByLabel("Sex").selectOption("F");
   await join.getByLabel("Nationality").selectOption("LU");
   await join.getByLabel("Social security country").selectOption("LU");
-  await join.getByLabel("Social security number").fill("1893120105732");
+  await join.getByLabel("Social security number").fill("1971100213046");
   await join.getByLabel("Mobile").fill("621000000");
   await join.getByRole("button", { name: "Next", exact: true }).click();
   await join.getByLabel("Postal code").fill("1234");
@@ -556,11 +556,11 @@ test("an adult join in English and French stops when the signature is missing", 
   await page.getByRole("button", { name: "Myself, 18 or over" }).click();
   await page.getByLabel("Last name", { exact: true }).fill("Keller");
   await page.getByLabel("First name", { exact: true }).fill("Lea");
-  await page.getByLabel("Date of birth").fill("1893-12-01");
+  await page.getByLabel("Date of birth").fill("1971-10-02");
   await page.getByLabel("Sex").selectOption("F");
   await page.getByLabel("Nationality").selectOption("LU");
   await page.getByLabel("Social security country").selectOption("LU");
-  await page.getByLabel("Social security number").fill("1893120105732");
+  await page.getByLabel("Social security number").fill("1971100213046");
   await page.getByLabel("Mobile").fill("621000000");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByLabel("Postal code").fill("1234");

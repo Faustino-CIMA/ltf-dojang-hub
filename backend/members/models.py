@@ -223,10 +223,25 @@ class Member(models.Model):
                 formatted_words.append(word.upper())
         return " ".join(formatted_words)
 
+    def clean(self):
+        from members.person_data import member_identity_errors, raise_if
+
+        raise_if(member_identity_errors(self))
+
     def save(self, *args, **kwargs):
+        from members.person_data import member_contact_errors, raise_if, should_check
+
         # Normalize names for consistent display/searching.
         self.first_name = self.normalize_first_name(self.first_name)
         self.last_name = self.normalize_last_name(self.last_name)
+        identity = ("first_name", "last_name", "usual_name", "email")
+        if should_check(self, identity, kwargs.get("update_fields")):
+            raise_if(member_contact_errors(self))
+            if self.email:
+                self.email = str(self.email).strip().lower()
+                update_fields = kwargs.get("update_fields")
+                if update_fields is not None and "email" not in update_fields:
+                    kwargs["update_fields"] = [*update_fields, "email"]
         primary_role = self.canonicalize_license_role(self.primary_license_role)
         if primary_role:
             self.primary_license_role = primary_role

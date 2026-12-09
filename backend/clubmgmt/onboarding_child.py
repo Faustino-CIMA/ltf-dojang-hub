@@ -148,6 +148,15 @@ def _guardian(data) -> dict:
     relation = _clip(data.get("guardian_relation"), 20)
     if not last_name or not first_name or not mobile or not relation:
         raise JoinCodeError("name_required", 400)
+    from members.person_data import name_code, phone_code
+
+    for field_name, value in (("guardian_last_name", last_name), ("guardian_first_name", first_name)):
+        code = name_code(value)
+        if code:
+            raise JoinCodeError(code, 400, field_name)
+    mobile_problem = phone_code(mobile)
+    if mobile_problem:
+        raise JoinCodeError(mobile_problem, 400, "guardian_mobile")
     from .models import MemberContact
 
     if relation not in {choice for choice, _label in MemberContact.Relation.choices}:
@@ -190,6 +199,12 @@ def _children(raw) -> list[dict]:
         first_name = Member.normalize_first_name(row.get("first_name"))
         if not last_name or not first_name:
             raise JoinCodeError("name_required", 400)
+        from members.person_data import name_code
+
+        for field_name, value in (("last_name", last_name), ("first_name", first_name)):
+            code = name_code(value)
+            if code:
+                raise JoinCodeError(code, 400, field_name)
         born = _born(row.get("date_of_birth"), adult=False)
         identity = _identity(
             row.get("sex"),
@@ -228,9 +243,11 @@ def _born(value, *, adult: bool):
         born = datetime.strptime(_clip(value, 10), "%Y-%m-%d").date()
     except ValueError as exc:
         raise JoinCodeError("dob_invalid", 400) from exc
+    from members.person_data import dob_code
+
+    if dob_code(born):
+        raise JoinCodeError("dob_invalid", 400, "date_of_birth")
     today = timezone.localdate()
-    if born > today:
-        raise JoinCodeError("dob_invalid", 400)
     years = _years(born, today)
     if adult and years < 18:
         raise JoinCodeError("age_child", 400)

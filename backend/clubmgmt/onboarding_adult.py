@@ -182,6 +182,11 @@ def _address(raw) -> dict:
     house = _clip(loaded.get("house_number"), 20)
     if not postal or not locality or not street or not house:
         raise JoinCodeError("address_required", 400)
+    from members.person_data import postal_code_problem
+
+    postal_problem = postal_code_problem(postal, country)
+    if postal_problem:
+        raise JoinCodeError(postal_problem, 400, "postal_code")
     return {
         "postal_code": postal,
         "locality": locality,
@@ -209,6 +214,15 @@ def _contacts(raw) -> list[dict]:
             continue
         if not last_name or not first_name or relation not in _RELATIONS or not phone:
             raise JoinCodeError("contact_invalid", 400)
+        from members.person_data import name_code, phone_code
+
+        for field_name, value in (("contact_last_name", last_name), ("contact_first_name", first_name)):
+            code = name_code(value)
+            if code:
+                raise JoinCodeError(code, 400, field_name)
+        phone_problem = phone_code(phone)
+        if phone_problem:
+            raise JoinCodeError(phone_problem, 400, "contact_phone")
         contacts.append(
             {
                 "last_name": last_name,
@@ -277,13 +291,19 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
     first_name = Member.normalize_first_name(data.get("first_name"))
     if not last_name or not first_name:
         raise JoinCodeError("name_required", 400)
+    from members.person_data import dob_code, name_code, phone_code
+
+    for field_name, value in (("last_name", last_name), ("first_name", first_name)):
+        code = name_code(value)
+        if code:
+            raise JoinCodeError(code, 400, field_name)
     try:
         born = datetime.strptime(_clip(data.get("date_of_birth"), 10), "%Y-%m-%d").date()
     except ValueError as exc:
-        raise JoinCodeError("dob_invalid", 400) from exc
+        raise JoinCodeError("dob_invalid", 400, "date_of_birth") from exc
+    if dob_code(born):
+        raise JoinCodeError("dob_invalid", 400, "date_of_birth")
     today = timezone.localdate()
-    if born > today:
-        raise JoinCodeError("dob_invalid", 400)
     if _years(born, today) < 18:
         raise JoinCodeError("age_child", 400)
     sex = _clip(data.get("sex"), 1).upper()
@@ -314,6 +334,10 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
     mobile = _clip(data.get("phone_mobile"), 40)
     if not home and not mobile:
         raise JoinCodeError("phone_required", 400)
+    for field_name, phone_number in (("phone_home", home), ("phone_mobile", mobile)):
+        problem = phone_code(phone_number)
+        if problem:
+            raise JoinCodeError(problem, 400, field_name)
     phones = []
     if home:
         phones.append({"label": "home", "number": home})
