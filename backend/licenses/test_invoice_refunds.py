@@ -161,7 +161,7 @@ class PaidInvoiceRefundTests(TestCase):
             format="json",
         )
         self.assertEqual(card.status_code, 400)
-        self.assertEqual(card.data["detail"], "refund_method_manual")
+        self.assertEqual(card.data["detail"], "refund_not_card")
 
     def test_federation_finance_records_the_refund_and_a_club_officer_cannot(self):
         invoice, _licence = self._paid_invoice(Order.Ledger.FEDERATION)

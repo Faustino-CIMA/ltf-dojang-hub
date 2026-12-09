@@ -114,6 +114,11 @@ def execute_print_job_task(print_job_id: int, actor_id: int | None = None) -> No
 @shared_task
 def process_stripe_webhook_event(event_payload: dict) -> None:
     event_type = event_payload.get("event_type")
+    if event_type in {"charge.refunded", "refund.updated"}:
+        from .collections import apply_stripe_refund_event
+
+        apply_stripe_refund_event(event_payload)
+        return
     if event_type not in {"checkout.session.completed", "payment_intent.succeeded"}:
         return
     metadata = event_payload.get("metadata", {}) or {}

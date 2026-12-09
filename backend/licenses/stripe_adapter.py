@@ -33,6 +33,19 @@ def retrieve_payment_intent(payment_intent_id: str, **kwargs):
     return stripe.PaymentIntent.retrieve(payment_intent_id, **kwargs)
 
 
+def create_refund(*, payment_intent_id: str, amount_cents: int, idempotency_key: str, metadata: dict | None = None):
+    """Ask Stripe to refund a card payment. The idempotency key makes a retry the same refund."""
+    _configure()
+    params = {
+        "payment_intent": payment_intent_id,
+        "amount": amount_cents,
+        "idempotency_key": idempotency_key,
+    }
+    if metadata:
+        params["metadata"] = metadata
+    return stripe.Refund.create(**params)
+
+
 def construct_webhook_event(*, payload, sig_header: str, secret: str):
     """Return the event, or raise SignatureVerificationError when the signature is wrong."""
     _configure()

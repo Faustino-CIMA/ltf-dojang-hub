@@ -103,6 +103,7 @@ describe("InvoiceCollectionsPanel cancel", () => {
     );
     expect(screen.getByText("refundDueLabel: 120.00 EUR")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "refundRecord" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "paymentMethodCard" })).toBeInTheDocument();
     const partial = invoice("paid");
     partial.refund_due = "40.00";
     partial.outstanding = "0.00";
