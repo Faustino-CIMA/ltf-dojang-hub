@@ -129,12 +129,15 @@ export function InvoiceCollectionsPanel({
       onUpdated(updated);
       setRefundAmount("");
       setRefundReference("");
-      setSuccessMessage(t("refundDone"));
+      const latest = updated.refunds?.[0];
+      setSuccessMessage(t(latest?.status === "pending" ? "refundPending" : "refundDone"));
     } catch (error) {
       const detail = error instanceof Error ? error.message : "";
       if (detail === "refund_exceeds_paid") setErrorMessage(t("refundExceedsPaid"));
       else if (detail === "refund_method_manual") setErrorMessage(t("refundMethodManual"));
       else if (detail === "refund_date_invalid") setErrorMessage(t("refundDateInvalid"));
+      else if (detail === "refund_not_card") setErrorMessage(t("refundNotCard"));
+      else if (detail === "refund_stripe_failed") setErrorMessage(t("refundStripeFailed"));
       else setErrorMessage(t("refundSaveError"));
     } finally {
       setIsRefunding(false);
@@ -280,7 +283,16 @@ export function InvoiceCollectionsPanel({
             {
               key: "method",
               header: t("refundMethod"),
-              render: (row: { method: string }) => t(`paymentMethod${row.method === "bank_transfer" ? "BankTransfer" : row.method === "cash" ? "Cash" : row.method === "offline" ? "Offline" : "Other"}`),
+              render: (row: { method: string }) =>
+                row.method === "bank_transfer"
+                  ? t("paymentMethodBankTransfer")
+                  : row.method === "cash"
+                    ? t("paymentMethodCash")
+                    : row.method === "offline"
+                      ? t("paymentMethodOffline")
+                      : row.method === "card"
+                        ? t("paymentMethodCard")
+                        : t("paymentMethodOther"),
             },
             {
               key: "refunded_on",
@@ -317,6 +329,7 @@ export function InvoiceCollectionsPanel({
                 value={refundMethod}
                 onChange={(event) => setRefundMethod(event.target.value)}
               >
+                <option value="card">{t("paymentMethodCard")}</option>
                 <option value="bank_transfer">{t("paymentMethodBankTransfer")}</option>
                 <option value="cash">{t("paymentMethodCash")}</option>
                 <option value="offline">{t("paymentMethodOffline")}</option>

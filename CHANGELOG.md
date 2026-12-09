@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Finance:** A card payment that was credited can be refunded through Stripe. The refund stays pending until Stripe says the money moved, and the order becomes refunded only when nothing is left to return. A retry uses the same request, so it cannot refund twice. The webhook signature check is unchanged.
 - **Finance:** A credit note stores its PDF when it is issued. Later downloads return that file. The page shows the credit-note number, the invoice number, and the date as DD.MM.YYYY. The same people who can open the invoice can download it.
 - **Finance:** A paid or partly paid invoice can take a credit note, up to the amount not yet credited. Cancelling it voids the invoice and marks the order cancelled. The order becomes refunded only when the refunds cover the amount still to return. A partial refund leaves the order cancelled. Money already received is recorded as a refund (bank transfer, cash, or another manual method), with the date and the amount. Finance totals subtract those credits and completed refunds. A licence is not activated. Card refunds are not in this step.
 - **Finance:** An unpaid issued invoice can be cancelled. That writes a credit note for the amount still due, marks the invoice void, and cancels the order. It does not activate a licence. A paid invoice is refused. Club committee officers cancel their club's invoices. LTF finance cancels federation invoices.

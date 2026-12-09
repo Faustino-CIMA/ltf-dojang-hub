@@ -916,7 +916,7 @@ def _record_refund(view, request, invoice: Invoice):
     from datetime import date
     from decimal import Decimal, InvalidOperation
 
-    from .collections import record_manual_refund, reload_invoice
+    from .collections import record_card_refund, record_manual_refund, reload_invoice
     from .serializers import InvoiceSerializer
 
     try:
@@ -928,14 +928,25 @@ def _record_refund(view, request, invoice: Invoice):
         refunded_on = date.fromisoformat(raw_date[:10])
     except ValueError:
         return Response({"detail": "refund_date_invalid"}, status=HTTP_400_BAD_REQUEST)
-    invoice = record_manual_refund(
-        invoice,
-        amount=amount,
-        method=str(request.data.get("method") or ""),
-        refunded_on=refunded_on,
-        reference=str(request.data.get("reference") or ""),
-        actor=request.user,
-    )
+    method = str(request.data.get("method") or "")
+    reference = str(request.data.get("reference") or "")
+    if method == "card":
+        invoice = record_card_refund(
+            invoice,
+            amount=amount,
+            refunded_on=refunded_on,
+            reference=reference,
+            actor=request.user,
+        )
+    else:
+        invoice = record_manual_refund(
+            invoice,
+            amount=amount,
+            method=method,
+            refunded_on=refunded_on,
+            reference=reference,
+            actor=request.user,
+        )
     invoice = reload_invoice(invoice)
     return Response(InvoiceSerializer(invoice, context=view.get_serializer_context()).data)
 
@@ -3227,6 +3238,10 @@ class StripeWebhookView(APIView):
             "id": data_object.get("id"),
             "payment_intent": data_object.get("payment_intent"),
             "customer": data_object.get("customer"),
+            "object": data_object.get("object"),
+            "status": data_object.get("status"),
+            "amount": data_object.get("amount"),
+            "refunds": data_object.get("refunds") or {},
             **card_details,
         }
         process_stripe_webhook_event.delay(event_payload)
