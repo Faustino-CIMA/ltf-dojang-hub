@@ -1,6 +1,7 @@
 from datetime import timedelta
 from decimal import Decimal
 
+from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
@@ -40,6 +41,56 @@ def create_credit_note(invoice: Invoice, *, amount: Decimal, reason: str, actor=
     )
     settle_invoice_if_cleared(invoice, actor=actor)
     return note
+
+
+def cancel_unpaid_invoice(invoice: Invoice, *, reason: str, actor=None) -> Invoice:
+    """Void an issued invoice that has not been paid. Does not activate licences."""
+    cleaned = str(reason or "").strip()
+    if not cleaned:
+        raise ValidationError({"detail": "reason_required"})
+    if len(cleaned) > 255:
+        cleaned = cleaned[:255]
+    with transaction.atomic():
+        locked = Invoice.objects.select_for_update().get(pk=invoice.pk)
+        order = Order.objects.select_for_update().get(pk=locked.order_id)
+        if locked.status == Invoice.Status.VOID:
+            raise ValidationError({"detail": "invoice_already_void"})
+        if locked.status == Invoice.Status.PAID or locked.paid_total() > 0:
+            raise ValidationError({"detail": "invoice_has_payments"})
+        if locked.status != Invoice.Status.ISSUED:
+            raise ValidationError({"detail": "invoice_not_issued"})
+        outstanding = locked.outstanding()
+        if outstanding < Decimal("0.01"):
+            raise ValidationError({"detail": "invoice_not_issued"})
+        note = CreditNote.objects.create(
+            invoice=locked,
+            amount=outstanding,
+            reason=cleaned,
+            created_by=actor if actor and getattr(actor, "is_authenticated", False) else None,
+        )
+        locked.status = Invoice.Status.VOID
+        locked.save(update_fields=["status", "updated_at"])
+        order.status = Order.Status.CANCELLED
+        order.save(update_fields=["status", "updated_at"])
+        from .services import cancel_pending_payments_for_invoice
+
+        cancel_pending_payments_for_invoice(locked)
+        FinanceAuditLog.objects.create(
+            action="invoice.cancelled",
+            message=f"Credit note {note.credit_number} cancelled {locked.invoice_number}.",
+            actor=note.created_by,
+            club=locked.club,
+            member=locked.member,
+            order=order,
+            invoice=locked,
+            metadata={
+                "credit_note_id": note.id,
+                "credit_number": note.credit_number,
+                "amount": str(note.amount),
+                "reason": note.reason,
+            },
+        )
+    return reload_invoice(locked)
 
 
 def settle_invoice_if_cleared(invoice: Invoice, *, actor=None) -> Invoice:

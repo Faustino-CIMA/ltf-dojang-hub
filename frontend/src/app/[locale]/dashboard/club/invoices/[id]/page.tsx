@@ -23,6 +23,7 @@ import {
   FinanceOrder,
   PayconiqPayment,
   createClubCheckoutSession,
+  cancelClubInvoice,
   createClubCreditNote,
   createPayconiqPayment,
   getClubInvoice,
@@ -392,6 +393,7 @@ export default function ClubInvoiceDetailPage() {
           canMutate={clubInternal && canRecordPayments}
           onUpdated={setInvoice}
           onCredit={(input) => createClubCreditNote(invoice.id, input)}
+          onCancel={(input) => cancelClubInvoice(invoice.id, input)}
           onRemind={() => sendClubInvoiceReminder(invoice.id)}
         />
       ) : null}

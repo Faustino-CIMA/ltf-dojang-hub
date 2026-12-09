@@ -156,6 +156,13 @@ export function createClubCreditNote(invoiceId: number, input: { amount: string;
   });
 }
 
+export function cancelClubInvoice(invoiceId: number, input: { reason: string }) {
+  return apiRequest<FinanceInvoice>(`/api/club-invoices/${invoiceId}/cancel/`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
 export function sendClubInvoiceReminder(invoiceId: number) {
   return apiRequest<FinanceInvoice>(`/api/club-invoices/${invoiceId}/send-reminder/`, {
     method: "POST",

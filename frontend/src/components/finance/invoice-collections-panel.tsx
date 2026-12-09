@@ -17,24 +17,61 @@ export function InvoiceCollectionsPanel({
   canMutate,
   onUpdated,
   onCredit,
+  onCancel,
   onRemind,
 }: {
   invoice: FinanceInvoice;
   canMutate: boolean;
   onUpdated: (invoice: FinanceInvoice) => void;
   onCredit: (input: { amount: string; reason: string }) => Promise<FinanceInvoice>;
+  onCancel?: (input: { reason: string }) => Promise<FinanceInvoice>;
   onRemind: () => Promise<FinanceInvoice>;
 }) {
   const t = useTranslations("LtfFinance");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
+  const [cancelReason, setCancelReason] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
   const [isReminding, setIsReminding] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const notes = invoice.credit_notes ?? [];
   const outstanding = Number(invoice.outstanding ?? invoice.total);
+  const paid = Number(invoice.paid_total ?? "0");
   const canCredit = canMutate && invoice.status !== "paid" && invoice.status !== "void" && outstanding > 0;
+  const canCancel = Boolean(onCancel) && canMutate && invoice.status === "issued" && outstanding > 0 && paid === 0;
+
+  const cancelErrorText = (error: unknown) => {
+    const detail = error instanceof Error ? error.message : "";
+    if (detail === "invoice_already_void") return t("invoiceAlreadyVoid");
+    if (detail === "invoice_has_payments") return t("invoiceHasPayments");
+    if (detail === "invoice_not_issued") return t("invoiceNotIssued");
+    if (detail === "reason_required") return t("cancelInvoiceReasonRequired");
+    return t("cancelInvoiceSaveError");
+  };
+
+  const handleCancel = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!onCancel) return;
+    if (!cancelReason.trim()) {
+      setErrorMessage(t("cancelInvoiceReasonRequired"));
+      return;
+    }
+    setIsCancelling(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    try {
+      const updated = await onCancel({ reason: cancelReason.trim() });
+      onUpdated(updated);
+      setCancelReason("");
+      setSuccessMessage(t("cancelInvoiceDone"));
+    } catch (error) {
+      setErrorMessage(cancelErrorText(error));
+    } finally {
+      setIsCancelling(false);
+    }
+  };
 
   const handleCredit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -138,6 +175,28 @@ export function InvoiceCollectionsPanel({
             <div className="md:col-span-2">
               <Button type="submit" variant="primary" disabled={isSaving}>
                 {isSaving ? t("savingAction") : t("addCreditNoteAction")}
+              </Button>
+            </div>
+          </form>
+        </FormPanel>
+      ) : null}
+      {canCancel ? (
+        <FormPanel>
+          <form className="grid gap-4" onSubmit={(event) => void handleCancel(event)}>
+            <p className="text-sm text-foreground">{t("cancelInvoiceConfirm")}</p>
+            <div className="space-y-2">
+              <label className="text-sm font-medium" htmlFor="cancel-reason">
+                {t("cancelInvoiceReason")}
+              </label>
+              <Input
+                id="cancel-reason"
+                value={cancelReason}
+                onChange={(event) => setCancelReason(event.target.value)}
+              />
+            </div>
+            <div>
+              <Button type="submit" variant="outline" disabled={isCancelling}>
+                {isCancelling ? t("savingAction") : t("cancelInvoice")}
               </Button>
             </div>
           </form>

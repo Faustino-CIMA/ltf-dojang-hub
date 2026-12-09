@@ -20,6 +20,7 @@ import {
   FinanceInvoice,
   FinanceOrder,
   Member,
+  cancelFinanceInvoice,
   createFinanceCreditNote,
   getFinanceInvoice,
   getFinanceMembers,
@@ -276,6 +277,7 @@ export default function LtfFinanceInvoiceDetailPage() {
         canMutate
         onUpdated={setInvoice}
         onCredit={(input) => createFinanceCreditNote(invoice.id, input)}
+        onCancel={(input) => cancelFinanceInvoice(invoice.id, input)}
         onRemind={() => sendFinanceInvoiceReminder(invoice.id)}
       />
     </LtfFinanceLayout>
