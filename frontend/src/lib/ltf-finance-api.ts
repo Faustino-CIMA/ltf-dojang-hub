@@ -605,6 +605,13 @@ export function createFinanceCreditNote(invoiceId: number, input: { amount: stri
   });
 }
 
+export function cancelFinanceInvoice(invoiceId: number, input: { reason: string }) {
+  return apiRequest<FinanceInvoice>(`/api/invoices/${invoiceId}/cancel/`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
 export function sendFinanceInvoiceReminder(invoiceId: number) {
   return apiRequest<FinanceInvoice>(`/api/invoices/${invoiceId}/send-reminder/`, {
     method: "POST",

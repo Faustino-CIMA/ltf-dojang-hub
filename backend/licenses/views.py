@@ -1046,6 +1046,20 @@ class InvoiceViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSet)
         invoice = reload_invoice(invoice)
         return Response(InvoiceSerializer(invoice, context=self.get_serializer_context()).data)
 
+    @action(detail=True, methods=["post"], url_path="cancel")
+    def cancel(self, request, *args, **kwargs):
+        from .collections import assert_ledger_for_actor, cancel_unpaid_invoice, reload_invoice
+
+        invoice = self.get_object()
+        assert_ledger_for_actor(invoice, club_side=False)
+        invoice = cancel_unpaid_invoice(
+            invoice,
+            reason=str(request.data.get("reason") or ""),
+            actor=request.user,
+        )
+        invoice = reload_invoice(invoice)
+        return Response(InvoiceSerializer(invoice, context=self.get_serializer_context()).data)
+
     @action(detail=True, methods=["post"], url_path="send-reminder")
     def send_reminder(self, request, *args, **kwargs):
         from .collections import assert_ledger_for_actor, can_send_reminder, mark_invoice_reminded
@@ -2614,6 +2628,26 @@ class ClubInvoiceViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelView
             invoice,
             amount=serializer.validated_data["amount"],
             reason=serializer.validated_data["reason"],
+            actor=request.user,
+        )
+        invoice = reload_invoice(invoice)
+        return Response(InvoiceSerializer(invoice, context=self.get_serializer_context()).data)
+
+    @action(detail=True, methods=["post"], url_path="cancel")
+    def cancel(self, request, *args, **kwargs):
+        from clubmgmt.access import can_mutate_club_books
+        from .collections import assert_ledger_for_actor, cancel_unpaid_invoice, reload_invoice
+
+        invoice = self.get_object()
+        assert_ledger_for_actor(invoice, club_side=True)
+        if not can_mutate_club_books(request.user, invoice.club_id):
+            return Response(
+                {"detail": "Only committee officers with bank access can cancel an invoice."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        invoice = cancel_unpaid_invoice(
+            invoice,
+            reason=str(request.data.get("reason") or ""),
             actor=request.user,
         )
         invoice = reload_invoice(invoice)
