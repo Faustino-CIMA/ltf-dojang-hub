@@ -183,6 +183,13 @@ class ClubRulesVersionView(APIView):
         return Response(rules_payload(version), status=201)
 
 
+def _join_error(exc: JoinCodeError):
+    body = {"detail": exc.code}
+    if getattr(exc, "field", ""):
+        body["field"] = exc.field
+    return Response(body, status=exc.status)
+
+
 def _join_club(token: str):
     kind, club = invite_state(token)
     if kind != "open":
@@ -292,7 +299,7 @@ class PublicAdultJoinView(APIView):
             guard_join_submit(request)
             row = submit_adult(request, token)
         except JoinCodeError as exc:
-            return Response({"detail": exc.code}, status=exc.status)
+            return _join_error(exc)
         except MissingFernetKey:
             return Response({"detail": "fernet_missing"}, status=503)
         response = Response({"detail": "application_stored", "id": row.id}, status=201)
@@ -309,7 +316,7 @@ class PublicChildJoinView(APIView):
             guard_join_submit(request)
             row = submit_child(request, token)
         except JoinCodeError as exc:
-            return Response({"detail": exc.code}, status=exc.status)
+            return _join_error(exc)
         except MissingFernetKey:
             return Response({"detail": "fernet_missing"}, status=503)
         response = Response({"detail": "application_stored", "id": row.id}, status=201)

@@ -32,7 +32,7 @@ from .onboarding_models import (
     OnboardingSubmission,
 )
 
-GUARDIAN_SSN = "1893120105732"
+GUARDIAN_SSN = "1971100213046"
 EMAIL = "ada.guardian@example.test"
 
 
@@ -168,7 +168,7 @@ class ChildJoinTests(TestCase):
         second = _child_ssn("002")
         response = self._post(
             also_joining="true",
-            guardian_date_of_birth="1893-12-01",
+            guardian_date_of_birth="1971-10-02",
             guardian_sex="F",
             guardian_nationality="LU",
             guardian_ssn_country="LU",
@@ -187,7 +187,7 @@ class ChildJoinTests(TestCase):
         self.assertNotIn(GUARDIAN_SSN, json.dumps(row.application))
         self.assertEqual(Member.objects.count(), 0)
         JoinEmailProof.objects.filter(club=self.club).update(used_at=None)
-        adult_child = self._post(children=json.dumps([self._child(date_of_birth="1893-12-01", social_security_number=GUARDIAN_SSN)]))
+        adult_child = self._post(children=json.dumps([self._child(date_of_birth="1971-10-02", social_security_number=GUARDIAN_SSN)]))
         self.assertEqual(adult_child.status_code, 400)
         self.assertEqual(adult_child.data["detail"], "age_adult")
         self.assertNotIn(GUARDIAN_SSN, adult_child.content.decode())
@@ -260,7 +260,7 @@ class ChildJoinTests(TestCase):
         second = _child_ssn("002")
         response = self._post(
             also_joining="true",
-            guardian_date_of_birth="1893-12-01",
+            guardian_date_of_birth="1971-10-02",
             guardian_sex="F",
             guardian_nationality="LU",
             guardian_ssn_country="LU",
@@ -412,7 +412,7 @@ class ChildJoinTests(TestCase):
 
         response = self._post(
             also_joining="true",
-            guardian_date_of_birth="1893-12-01",
+            guardian_date_of_birth="1971-10-02",
             guardian_sex="F",
             guardian_nationality="LU",
             guardian_ssn_country="LU",
@@ -557,7 +557,7 @@ class ChildJoinTests(TestCase):
         second = _child_ssn("005")
         response = self._post(
             also_joining="true",
-            guardian_date_of_birth="1893-12-01",
+            guardian_date_of_birth="1971-10-02",
             guardian_sex="F",
             guardian_nationality="LU",
             guardian_ssn_country="LU",

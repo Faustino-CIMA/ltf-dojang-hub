@@ -429,7 +429,10 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
         return super().partial_update(request, *args, **kwargs)
 
     def _staff_response(self, error: LtfStaffError):
-        return Response({"detail": error.detail}, status=error.status_code)
+        body = {"detail": error.detail}
+        if error.fields:
+            body["fields"] = error.fields
+        return Response(body, status=error.status_code)
 
     def _staff_payload(self, data) -> dict:
         payload = {

@@ -17,6 +17,7 @@ import { cancelSignatureHandoff, lookupJoinAddress, submitChildJoin, type JoinHe
 import { formatDisplayDate } from "@/lib/date-display";
 import { nationalityOptions } from "@/lib/nationalities";
 import { joinSsnError, ssnInputMode } from "@/lib/ssn-check";
+import { dobCode, nameCode, phoneCode, postalProblem } from "@/lib/person-data";
 
 const CHILD_ERRORS = [
   "age_child",
@@ -30,6 +31,10 @@ const CHILD_ERRORS = [
   "ssn_taken",
   "ssn_unaccepted",
   "name_required",
+  "name_invalid",
+  "name_looks_like_email",
+  "phone_invalid",
+  "postal_code_invalid",
   "nationality_invalid",
   "address_required",
   "contact_invalid",
@@ -210,7 +215,7 @@ export function ChildJoinForm({
   }
 
   function personError(birthDate: string, sex: string, nationality: string, ssnCountry: string, ssn: string, adult: boolean) {
-    if (!birthDate) return t("dob_invalid");
+    if (!birthDate || dobCode(birthDate)) return t("dob_invalid");
     const age = yearsOld(birthDate);
     if (adult && age < 18) return t("age_child");
     if (!adult && age >= 18) return t("age_adult");
@@ -229,6 +234,8 @@ export function ChildJoinForm({
 
   function guardianError() {
     if (!guardianLast.trim() || !guardianFirst.trim() || !guardianMobile.trim() || !relation) return t("name_required");
+    if (nameCode(guardianLast) || nameCode(guardianFirst)) return t((nameCode(guardianLast) || nameCode(guardianFirst)) as "name_invalid");
+    if (phoneCode(guardianMobile)) return t("phone_invalid");
     if (!alsoJoining) return "";
     return (
       personError(guardianBirth, guardianSex, guardianNationality, guardianSsnCountry, guardianSsn, true) ||
@@ -242,6 +249,7 @@ export function ChildJoinForm({
     if (alsoJoining && guardianSsn.trim()) seen.add(`${guardianSsnCountry}:${guardianSsn.replace(/[\s.-]/g, "").toUpperCase()}`);
     for (const child of children) {
       if (!child.lastName.trim() || !child.firstName.trim()) return t("name_required");
+      if (nameCode(child.lastName) || nameCode(child.firstName)) return t((nameCode(child.lastName) || nameCode(child.firstName)) as "name_invalid");
       const problem = personError(child.birthDate, child.sex, child.nationality, child.ssnCountry, child.ssn, false);
       if (problem) return problem;
       const health = healthError(child.healthNone, child.healthCodes, child.summary, child.healthConsent);
@@ -255,10 +263,14 @@ export function ChildJoinForm({
 
   function addressError() {
     if (!address.postal_code || !address.locality || !address.street || !address.house_number) return t("address_required");
+    if (postalProblem(address.postal_code, address.country || "LU")) return t("postal_code_invalid");
     for (const contact of contacts) {
       const started = contact.lastName || contact.firstName || contact.relation || contact.phone;
       if (started && (!contact.lastName.trim() || !contact.firstName.trim() || !contact.relation || !contact.phone.trim())) {
         return t("contact_invalid");
+      }
+      if (started && (nameCode(contact.lastName) || nameCode(contact.firstName) || phoneCode(contact.phone))) {
+        return t(nameCode(contact.lastName) || nameCode(contact.firstName) || "phone_invalid");
       }
     }
     return "";
@@ -419,10 +431,12 @@ export function ChildJoinForm({
             <div className="space-y-2">
               <Label htmlFor="guardian-last-name">{t("lastName")}</Label>
               <Input id="guardian-last-name" autoComplete="family-name" value={guardianLast} onChange={(event) => setGuardianLast(event.target.value)} />
+              {guardianLast.trim() && nameCode(guardianLast) ? <p className="text-sm text-destructive">{t(nameCode(guardianLast) as "name_invalid")}</p> : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="guardian-first-name">{t("firstName")}</Label>
               <Input id="guardian-first-name" autoComplete="given-name" value={guardianFirst} onChange={(event) => setGuardianFirst(event.target.value)} />
+              {guardianFirst.trim() && nameCode(guardianFirst) ? <p className="text-sm text-destructive">{t(nameCode(guardianFirst) as "name_invalid")}</p> : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="guardian-email">{t("emailLabel")}</Label>
@@ -431,6 +445,7 @@ export function ChildJoinForm({
             <div className="space-y-2">
               <Label htmlFor="guardian-mobile">{t("guardianMobile")}</Label>
               <Input id="guardian-mobile" type="tel" value={guardianMobile} onChange={(event) => setGuardianMobile(event.target.value)} />
+              {guardianMobile.trim() && phoneCode(guardianMobile) ? <p className="text-sm text-destructive">{t("phone_invalid")}</p> : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="guardian-relation">{t("childRelation")}</Label>
@@ -498,10 +513,12 @@ export function ChildJoinForm({
                   <div className="space-y-2">
                     <Label htmlFor={`child-${index}-last-name`}>{t("lastName")}</Label>
                     <Input id={`child-${index}-last-name`} value={child.lastName} onChange={(event) => patchChild(index, { lastName: event.target.value })} />
+                    {child.lastName.trim() && nameCode(child.lastName) ? <p className="text-sm text-destructive">{t(nameCode(child.lastName) as "name_invalid")}</p> : null}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor={`child-${index}-first-name`}>{t("firstName")}</Label>
                     <Input id={`child-${index}-first-name`} value={child.firstName} onChange={(event) => patchChild(index, { firstName: event.target.value })} />
+                    {child.firstName.trim() && nameCode(child.firstName) ? <p className="text-sm text-destructive">{t(nameCode(child.firstName) as "name_invalid")}</p> : null}
                   </div>
                   <PersonFields
                     idPrefix={`child-${index}`}
@@ -547,7 +564,13 @@ export function ChildJoinForm({
         {step === "address" ? (
           <div className="space-y-4">
             <h2 className="text-lg font-semibold text-foreground">{t("wizardAddress")}</h2>
-            <LuAddressFields idPrefix="child-address" value={address} onChange={setAddress} lookupAddress={lookupAddress} />
+            <LuAddressFields
+              idPrefix="child-address"
+              value={address}
+              onChange={setAddress}
+              lookupAddress={lookupAddress}
+              postalError={postalProblem(address.postal_code, address.country || "LU") ? t("postal_code_invalid") : ""}
+            />
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-foreground">{t("emergencyTitle")}</h3>
               <p className="text-sm text-muted">{t("emergencyOther")}</p>
@@ -725,6 +748,7 @@ function PersonFields({
       <div className="space-y-2">
         <Label htmlFor={`${idPrefix}-birth-date`}>{t("birthDate")}</Label>
         <Input id={`${idPrefix}-birth-date`} type="date" value={birthDate} onChange={(event) => onBirthDate(event.target.value)} />
+        {birthDate && dobCode(birthDate) ? <p className="text-sm text-destructive">{t("dob_invalid")}</p> : null}
       </div>
       <div className="space-y-2">
         <Label htmlFor={`${idPrefix}-sex`}>{t("sex")}</Label>

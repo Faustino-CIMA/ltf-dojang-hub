@@ -17,6 +17,7 @@ import { cancelSignatureHandoff, lookupJoinAddress, submitAdultJoin, type JoinHe
 import { formatDisplayDate } from "@/lib/date-display";
 import { nationalityOptions } from "@/lib/nationalities";
 import { joinSsnError, ssnInputMode } from "@/lib/ssn-check";
+import { dobCode, nameCode, phoneCode, postalProblem } from "@/lib/person-data";
 
 const ADULT_ERRORS = [
   "age_child",
@@ -29,6 +30,10 @@ const ADULT_ERRORS = [
   "ssn_taken",
   "ssn_unaccepted",
   "name_required",
+  "name_invalid",
+  "name_looks_like_email",
+  "phone_invalid",
+  "postal_code_invalid",
   "nationality_invalid",
   "address_required",
   "phone_required",
@@ -226,17 +231,24 @@ export function AdultJoinForm({
 
   function aboutError() {
     if (!lastName.trim() || !firstName.trim()) return t("name_required");
+    if (nameCode(lastName)) return t(nameCode(lastName) as "name_invalid");
+    if (nameCode(firstName)) return t(nameCode(firstName) as "name_invalid");
     if (!birthDate) return t("dob_invalid");
+    if (dobCode(birthDate)) return t("dob_invalid");
     if (sex !== "M" && sex !== "F") return t("sex_invalid");
     if (!nationality) return t("nationality_invalid");
     if (!ssnCountry) return t("ssn_country");
     const numberError = joinSsnError(ssnCountry, ssn, birthDate);
     if (numberError) return t(numberError);
     if (!phoneHome.trim() && !phoneMobile.trim()) return t("phone_required");
+    if (phoneCode(phoneHome) || phoneCode(phoneMobile)) return t("phone_invalid");
     for (const contact of contacts) {
       const started = contact.lastName || contact.firstName || contact.relation || contact.phone;
       if (started && (!contact.lastName.trim() || !contact.firstName.trim() || !contact.relation || !contact.phone.trim())) {
         return t("contact_invalid");
+      }
+      if (started && (nameCode(contact.lastName) || nameCode(contact.firstName) || phoneCode(contact.phone))) {
+        return t(nameCode(contact.lastName) || nameCode(contact.firstName) || "phone_invalid");
       }
     }
     return "";
@@ -244,6 +256,7 @@ export function AdultJoinForm({
 
   function addressError() {
     if (!address.postal_code || !address.locality || !address.street || !address.house_number) return t("address_required");
+    if (postalProblem(address.postal_code, address.country || "LU")) return t("postal_code_invalid");
     return "";
   }
 
@@ -378,14 +391,17 @@ export function AdultJoinForm({
             <div className="space-y-2">
               <Label htmlFor="join-last-name">{t("lastName")}</Label>
               <Input id="join-last-name" autoComplete="family-name" value={lastName} onChange={(event) => setLastName(event.target.value)} />
+              {lastName.trim() && nameCode(lastName) ? <p className="text-sm text-destructive">{t(nameCode(lastName) as "name_invalid")}</p> : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="join-first-name">{t("firstName")}</Label>
               <Input id="join-first-name" autoComplete="given-name" value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+              {firstName.trim() && nameCode(firstName) ? <p className="text-sm text-destructive">{t(nameCode(firstName) as "name_invalid")}</p> : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="join-birth-date">{t("birthDate")}</Label>
               <Input id="join-birth-date" type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} />
+              {birthDate && dobCode(birthDate) ? <p className="text-sm text-destructive">{t("dob_invalid")}</p> : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="join-sex">{t("sex")}</Label>
@@ -434,10 +450,12 @@ export function AdultJoinForm({
             <div className="space-y-2">
               <Label htmlFor="join-phone-home">{t("phoneHome")}</Label>
               <Input id="join-phone-home" type="tel" autoComplete="tel" value={phoneHome} onChange={(event) => setPhoneHome(event.target.value)} />
+              {phoneHome.trim() && phoneCode(phoneHome) ? <p className="text-sm text-destructive">{t("phone_invalid")}</p> : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="join-phone-mobile">{t("phoneMobile")}</Label>
               <Input id="join-phone-mobile" type="tel" autoComplete="tel" value={phoneMobile} onChange={(event) => setPhoneMobile(event.target.value)} />
+              {phoneMobile.trim() && phoneCode(phoneMobile) ? <p className="text-sm text-destructive">{t("phone_invalid")}</p> : null}
             </div>
             <div className="space-y-3 md:col-span-2">
               <h3 className="text-sm font-semibold text-foreground">{t("emergencyTitle")}</h3>
@@ -446,8 +464,10 @@ export function AdultJoinForm({
                 <div key={index} className="space-y-2 rounded-[var(--radius-card)] border border-border p-3">
                   <Label htmlFor={`join-contact-last-${index}`}>{t("contactLast")}</Label>
                   <Input id={`join-contact-last-${index}`} value={contact.lastName} onChange={(event) => updateContact(index, { lastName: event.target.value })} />
+                  {contact.lastName.trim() && nameCode(contact.lastName) ? <p className="text-sm text-destructive">{t(nameCode(contact.lastName) as "name_invalid")}</p> : null}
                   <Label htmlFor={`join-contact-first-${index}`}>{t("contactFirst")}</Label>
                   <Input id={`join-contact-first-${index}`} value={contact.firstName} onChange={(event) => updateContact(index, { firstName: event.target.value })} />
+                  {contact.firstName.trim() && nameCode(contact.firstName) ? <p className="text-sm text-destructive">{t(nameCode(contact.firstName) as "name_invalid")}</p> : null}
                   <Label htmlFor={`join-contact-relation-${index}`}>{t("contactRelation")}</Label>
                   <select
                     id={`join-contact-relation-${index}`}
@@ -464,6 +484,7 @@ export function AdultJoinForm({
                   </select>
                   <Label htmlFor={`join-contact-phone-${index}`}>{t("contactPhone")}</Label>
                   <Input id={`join-contact-phone-${index}`} type="tel" value={contact.phone} onChange={(event) => updateContact(index, { phone: event.target.value })} />
+                  {contact.phone.trim() && phoneCode(contact.phone) ? <p className="text-sm text-destructive">{t("phone_invalid")}</p> : null}
                   <Button type="button" variant="outline" onClick={() => setContacts((currentContacts) => currentContacts.filter((_, rowIndex) => rowIndex !== index))}>
                     {t("removeContact")}
                   </Button>
@@ -481,7 +502,13 @@ export function AdultJoinForm({
         {step === "address" ? (
           <div className="space-y-3">
             <h2 className="text-lg font-semibold text-foreground">{t("wizardAddress")}</h2>
-            <LuAddressFields idPrefix="join-address" value={address} onChange={setAddress} lookupAddress={lookupAddress} />
+            <LuAddressFields
+              idPrefix="join-address"
+              value={address}
+              onChange={setAddress}
+              lookupAddress={lookupAddress}
+              postalError={postalProblem(address.postal_code, address.country || "LU") ? t("postal_code_invalid") : ""}
+            />
           </div>
         ) : null}
 

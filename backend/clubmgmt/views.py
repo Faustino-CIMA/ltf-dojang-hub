@@ -196,7 +196,25 @@ def _joined_from_transfer(user, member):
     return None
 
 
+def _person_data_or_500(exc):
+    from rest_framework.exceptions import ValidationError as ApiValidationError
+
+    if hasattr(exc, "error_dict"):
+        payload = {field: [error.message for error in errors] for field, errors in exc.error_dict.items()}
+        raise ApiValidationError(payload) from exc
+    raise ApiValidationError(exc.messages) from exc
+
+
 def _sync_member_contacts_lists(member, data):
+    from django.core.exceptions import ValidationError as DjangoValidationError
+
+    try:
+        _write_member_contacts(member, data)
+    except DjangoValidationError as exc:
+        _person_data_or_500(exc)
+
+
+def _write_member_contacts(member, data):
     if "emails" in data:
         MemberEmail.objects.filter(member=member).delete()
         for row in data.get("emails") or []:
@@ -329,6 +347,15 @@ class PersonViewSet(viewsets.ModelViewSet):
 
 
 def _sync_person_lists(person, data):
+    from django.core.exceptions import ValidationError as DjangoValidationError
+
+    try:
+        _write_person_contacts(person, data)
+    except DjangoValidationError as exc:
+        _person_data_or_500(exc)
+
+
+def _write_person_contacts(person, data):
     if "emails" in data:
         PersonEmail.objects.filter(person=person).delete()
         for row in data.get("emails") or []:

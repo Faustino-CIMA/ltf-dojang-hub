@@ -41,6 +41,7 @@ class LtfStaffError(Exception):
         super().__init__(detail)
         self.detail = detail
         self.status_code = status_code
+        self.fields: dict[str, str] = {}
 
 
 def current_staff_q(day: date | None = None) -> Q:
@@ -173,6 +174,26 @@ def _maybe_send_reset(user, locale: str | None) -> None:
         return
 
 
+def _reject_staff_identity(*, first_name: str, last_name: str, email: str, born) -> None:
+    from members.person_data import dob_code, email_code, name_code
+
+    fields = {}
+    for field, value in (("first_name", first_name), ("last_name", last_name)):
+        code = name_code(value)
+        if code:
+            fields[field] = code
+    email_problem = email_code(email)
+    if email_problem:
+        fields["email"] = email_problem
+    born_problem = dob_code(born)
+    if born_problem:
+        fields["date_of_birth"] = born_problem
+    if fields:
+        error = LtfStaffError(next(iter(fields.values())))
+        error.fields = fields
+        raise error
+
+
 def create_staff_member(payload: dict, *, actor, locale: str | None = None) -> tuple[Member, dict]:
     member_id = payload.get("member_id")
     if member_id:
@@ -184,6 +205,12 @@ def create_staff_member(payload: dict, *, actor, locale: str | None = None) -> t
         last_name = str(payload.get("last_name") or "").strip()
         if not first_name or not last_name:
             raise LtfStaffError("name_required")
+        _reject_staff_identity(
+            first_name=first_name,
+            last_name=last_name,
+            email=str(payload.get("email") or ""),
+            born=_parse_date(payload.get("date_of_birth"), "date_of_birth"),
+        )
         club = payload.get("club")
         member = Member(
             club=club,
@@ -241,6 +268,12 @@ def update_staff_member(member: Member, payload: dict, *, actor, locale: str | N
             setattr(member, field, str(payload[field]).strip())
     if "date_of_birth" in payload:
         member.date_of_birth = _parse_date(payload.get("date_of_birth"), "date_of_birth")
+    _reject_staff_identity(
+        first_name=member.first_name,
+        last_name=member.last_name,
+        email=member.email,
+        born=member.date_of_birth,
+    )
     member.save()
     if payload.get("function"):
         _apply_function(

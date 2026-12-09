@@ -61,7 +61,14 @@ class Person(models.Model):
     class Meta:
         ordering = ["last_name", "first_name"]
 
+    def clean(self):
+        from members.person_data import person_name_errors, raise_if
+
+        raise_if(person_name_errors(self))
+
     def save(self, *args, **kwargs):
+        from members.person_data import person_name_errors, raise_if, should_check
+
         first_name_value = str(self.first_name or "")
         if first_name_value:
             words = first_name_value.split()
@@ -82,6 +89,8 @@ class Person(models.Model):
                 else:
                     formatted_words.append(word.upper())
             self.last_name = " ".join(formatted_words)
+        if should_check(self, ("first_name", "last_name"), kwargs.get("update_fields")):
+            raise_if(person_name_errors(self))
         super().save(*args, **kwargs)
 
     @classmethod
@@ -101,6 +110,20 @@ class PersonEmail(models.Model):
     email = models.EmailField()
     use_for_invoice = models.BooleanField(default=False)
 
+    def clean(self):
+        from members.person_data import email_code, raise_if
+
+        code = email_code(self.email)
+        if code:
+            raise_if({"email": code})
+
+    def save(self, *args, **kwargs):
+        from members.person_data import cleaned_email, should_check
+
+        if should_check(self, ("email",), kwargs.get("update_fields")):
+            self.email = cleaned_email(self.email)
+        super().save(*args, **kwargs)
+
     class Meta:
         ordering = ["id"]
 
@@ -109,6 +132,23 @@ class PersonPhone(models.Model):
     person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="phones")
     number = models.CharField(max_length=40)
     label = models.CharField(max_length=40, blank=True)
+
+    def clean(self):
+        from members.person_data import phone_code, raise_if
+
+        code = phone_code(self.number)
+        if code:
+            raise_if({"number": code})
+
+    def save(self, *args, **kwargs):
+        from members.person_data import phone_code, raise_if, should_check
+
+        self.number = str(self.number or "").strip()
+        if should_check(self, ("number",), kwargs.get("update_fields")):
+            code = phone_code(self.number)
+            if code:
+                raise_if({"number": code})
+        super().save(*args, **kwargs)
 
     class Meta:
         ordering = ["id"]
@@ -124,10 +164,23 @@ class PersonAddress(models.Model):
     country = models.CharField(max_length=64, default="LU")
     use_for_invoice = models.BooleanField(default=False)
 
+    def clean(self):
+        from members.person_data import postal_code_problem, raise_if
+
+        code = postal_code_problem(self.postal_code, self.country)
+        if code:
+            raise_if({"postal_code": code})
+
     def save(self, *args, **kwargs):
         from clubs.iso3166 import normalize_country_code
+        from members.person_data import postal_code_problem, raise_if, should_check
 
         self.country = normalize_country_code(self.country) or "LU"
+        self.postal_code = str(self.postal_code or "").strip()
+        if should_check(self, ("postal_code", "country"), kwargs.get("update_fields")):
+            code = postal_code_problem(self.postal_code, self.country)
+            if code:
+                raise_if({"postal_code": code})
         super().save(*args, **kwargs)
 
     class Meta:
@@ -238,6 +291,20 @@ class MemberEmail(models.Model):
     email = models.EmailField()
     use_for_invoice = models.BooleanField(default=False)
 
+    def clean(self):
+        from members.person_data import email_code, raise_if
+
+        code = email_code(self.email)
+        if code:
+            raise_if({"email": code})
+
+    def save(self, *args, **kwargs):
+        from members.person_data import cleaned_email, should_check
+
+        if should_check(self, ("email",), kwargs.get("update_fields")):
+            self.email = cleaned_email(self.email)
+        super().save(*args, **kwargs)
+
     class Meta:
         ordering = ["id"]
 
@@ -246,6 +313,23 @@ class MemberPhone(models.Model):
     member = models.ForeignKey("members.Member", on_delete=models.CASCADE, related_name="club_phones")
     number = models.CharField(max_length=40)
     label = models.CharField(max_length=40, blank=True)
+
+    def clean(self):
+        from members.person_data import phone_code, raise_if
+
+        code = phone_code(self.number)
+        if code:
+            raise_if({"number": code})
+
+    def save(self, *args, **kwargs):
+        from members.person_data import phone_code, raise_if, should_check
+
+        self.number = str(self.number or "").strip()
+        if should_check(self, ("number",), kwargs.get("update_fields")):
+            code = phone_code(self.number)
+            if code:
+                raise_if({"number": code})
+        super().save(*args, **kwargs)
 
     class Meta:
         ordering = ["id"]
@@ -261,10 +345,23 @@ class MemberAddress(models.Model):
     country = models.CharField(max_length=64, default="LU")
     use_for_invoice = models.BooleanField(default=False)
 
+    def clean(self):
+        from members.person_data import postal_code_problem, raise_if
+
+        code = postal_code_problem(self.postal_code, self.country)
+        if code:
+            raise_if({"postal_code": code})
+
     def save(self, *args, **kwargs):
         from clubs.iso3166 import normalize_country_code
+        from members.person_data import postal_code_problem, raise_if, should_check
 
         self.country = normalize_country_code(self.country) or "LU"
+        self.postal_code = str(self.postal_code or "").strip()
+        if should_check(self, ("postal_code", "country"), kwargs.get("update_fields")):
+            code = postal_code_problem(self.postal_code, self.country)
+            if code:
+                raise_if({"postal_code": code})
         super().save(*args, **kwargs)
 
     class Meta:

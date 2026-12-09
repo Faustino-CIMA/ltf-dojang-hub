@@ -43,6 +43,7 @@ type Props = {
   allowBlankCountry?: boolean;
   /** Logged-in forms keep the club lookup. The public join form passes its own. */
   lookupAddress?: AddressLookupFn;
+  postalError?: string;
 };
 
 type HouseSuggestion = AddressLookup["houses"][number];
@@ -55,6 +56,7 @@ export function LuAddressFields({
   lookupAddress = lookupLuAddress,
   showCountry = true,
   allowBlankCountry = false,
+  postalError = "",
 }: Props) {
   const t = useTranslations("ClubMgmt");
   const locale = useLocale();
@@ -247,6 +249,7 @@ export function LuAddressFields({
             }
           }}
         />
+        {postalError ? <p className="mt-1 text-sm text-destructive">{postalError}</p> : null}
       </div>
       <div>
         <Label htmlFor={`${idPrefix}-locality`}>{t("locality")}</Label>

@@ -44,10 +44,11 @@ _MAIL = {
 
 
 class JoinCodeError(Exception):
-    def __init__(self, code: str, status: int):
+    def __init__(self, code: str, status: int, field: str = ""):
         super().__init__(code)
         self.code = code
         self.status = status
+        self.field = field
 
 
 def normalize_email(value: str) -> str:

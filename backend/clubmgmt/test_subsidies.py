@@ -401,18 +401,19 @@ class SubsidyTests(TestCase):
         self.assertEqual(saved.data["training_place"], "Salle B")
 
     def test_seventh_trainer_starts_the_next_page_with_the_president(self):
-        for index in range(6):
+        names = ["Adele", "Bruno", "Carla", "Denis", "Elena", "Felix"]
+        for index, name in enumerate(names):
             account = User.objects.create_user(
                 username=f"subsidy-extra-coach-{index}",
                 password="pass12345",
-                first_name=f"Coach{index}",
-                last_name=f"Extra{index}",
+                first_name="Nora",
+                last_name=name,
             )
             Member.objects.create(
                 club=self.club,
                 user=account,
-                first_name=f"Coach{index}",
-                last_name=f"Extra{index}",
+                first_name="Nora",
+                last_name=name,
                 sex=Member.Sex.MALE,
             )
             self.club.trainers.add(account)
@@ -421,8 +422,8 @@ class SubsidyTests(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content[:180])
         text = "\n".join((page.extract_text() or "") for page in PdfReader(BytesIO(response.content)).pages)
-        self.assertIn("EXTRA0", text)
-        self.assertIn("EXTRA5", text)
+        self.assertIn("ADELE", text)
+        self.assertIn("FELIX", text)
         self.assertIn("président", text)
         self.assertIn("Certifié exact", text)
         self.assertIn("Liste d'entraîneurs contresignée", text)

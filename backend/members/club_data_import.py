@@ -764,6 +764,7 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
                     "status": status,
                     "action": decision["action"],
                     "codes": [code for code in decision["codes"] if code != "ambiguous_date" or True],
+                    "field_errors": decision.get("field_errors") or [],
                     "stored_date": decision["stored_date"],
                     "preview": decision["preview"],
                 }
@@ -840,6 +841,8 @@ def _stamp_member_names(decisions: list, by_license: dict) -> None:
 
 
 def _status(codes: list[str]) -> str:
+    from members.person_data import PERSON_DATA_ERRORS
+
     errors = {
         "missing_last_name",
         "unknown_grade",
@@ -853,6 +856,7 @@ def _status(codes: list[str]) -> str:
         "bad_status",
         "bad_sex",
         *HOUSEHOLD_ERRORS,
+        *PERSON_DATA_ERRORS,
     }
     warnings = {"ambiguous_date", "nationality_named", "empty_email", "possible_duplicate", "unknown_label", "would_remove"}
     if any(code in errors for code in codes):
@@ -862,8 +866,18 @@ def _status(codes: list[str]) -> str:
     return "ok"
 
 
+def _field_problem(codes: list[str], field_errors: list[dict], field: str, code: str | None) -> None:
+    if not code:
+        return
+    codes.append(code)
+    field_errors.append({"field": field, "code": code})
+
+
 def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, latest, numbers_all) -> dict:
+    from members.person_data import dob_code, email_code, name_code
+
     codes = []
+    field_errors: list[dict] = []
     stored_date = ""
     preview = {}
     signature = ""
@@ -874,12 +888,23 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
         first_name = row["first_name"].strip()
         if not last_name:
             codes.append("missing_last_name")
+        else:
+            _field_problem(codes, field_errors, "last_name", name_code(last_name))
+        if first_name:
+            _field_problem(codes, field_errors, "first_name", name_code(first_name))
         email = row["email"].strip()
         if not email:
             codes.append("empty_email")
+        else:
+            email_problem = email_code(email)
+            _field_problem(codes, field_errors, "email", email_problem)
+            if email_problem is None:
+                row["email"] = email.strip().lower()
         stored_date, date_code = _parse_date(row["date_of_birth"])
         if date_code:
             codes.append(date_code)
+        elif stored_date:
+            _field_problem(codes, field_errors, "date_of_birth", dob_code(date.fromisoformat(stored_date)))
         sex = row["sex"].strip().upper()
         if sex and sex not in {"M", "F"}:
             codes.append("bad_sex")
@@ -1003,6 +1028,7 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
         "sheet": sheet,
         "line": row["_line"],
         "codes": codes,
+        "field_errors": field_errors,
         "action": action,
         "signature": signature,
         "stored_date": stored_date,
