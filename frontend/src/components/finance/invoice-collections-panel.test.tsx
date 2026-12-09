@@ -71,6 +71,22 @@ describe("InvoiceCollectionsPanel cancel", () => {
     );
     expect(screen.getByText("refundDueLabel: 120.00 EUR")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "refundRecord" })).toBeInTheDocument();
+    const partial = invoice("paid");
+    partial.refund_due = "40.00";
+    partial.outstanding = "0.00";
+    rerender(
+      <InvoiceCollectionsPanel
+        invoice={partial}
+        canMutate
+        onUpdated={jest.fn()}
+        onCredit={jest.fn()}
+        onCancel={jest.fn()}
+        onRefund={jest.fn()}
+        onRemind={jest.fn()}
+      />,
+    );
+    expect(screen.getByText("refundDueLabel: 40.00 EUR")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "refundRecord" })).toBeInTheDocument();
     rerender(
       <InvoiceCollectionsPanel
         invoice={invoice("issued")}

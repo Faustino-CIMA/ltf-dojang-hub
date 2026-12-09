@@ -74,7 +74,7 @@ def _apply_credit_effect(invoice: Invoice, *, actor=None) -> Invoice:
 
 
 def cancel_unpaid_invoice(invoice: Invoice, *, reason: str, actor=None) -> Invoice:
-    """Void an issued invoice that has not been paid. Does not activate licences."""
+    """Void an issued or paid invoice. The order stays cancelled until the refunds cover it."""
     cleaned = str(reason or "").strip()
     if not cleaned:
         raise ValidationError({"detail": "reason_required"})
@@ -98,8 +98,8 @@ def cancel_unpaid_invoice(invoice: Invoice, *, reason: str, actor=None) -> Invoi
             )
         locked.status = Invoice.Status.VOID
         locked.save(update_fields=["status", "updated_at"])
-        any_paid = locked.payments.filter(status="paid").exists()
-        order.status = Order.Status.REFUNDED if any_paid else Order.Status.CANCELLED
+        # The money has not gone back yet. refunded is set when the refunds cover it.
+        order.status = Order.Status.CANCELLED
         order.save(update_fields=["status", "updated_at"])
         from .services import cancel_pending_payments_for_invoice
 
@@ -158,13 +158,17 @@ def record_manual_refund(
             provider=Payment.Provider.MANUAL,
             created_by=actor if actor and getattr(actor, "is_authenticated", False) else None,
         )
+        order = Order.objects.select_for_update().get(pk=locked.order_id)
+        if locked.money_to_return() == 0 and locked.refunded_total() > 0:
+            order.status = Order.Status.REFUNDED
+            order.save(update_fields=["status", "updated_at"])
         FinanceAuditLog.objects.create(
             action="invoice.refund_recorded",
             message=f"Refund {refund.amount} {refund.currency} recorded for {locked.invoice_number}.",
             actor=refund.created_by,
             club=locked.club,
             member=locked.member,
-            order_id=locked.order_id,
+            order=order,
             invoice=locked,
             metadata={
                 "refund_id": refund.id,

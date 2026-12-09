@@ -141,6 +141,8 @@ class PaidInvoiceRefundTests(TestCase):
         self.assertEqual(refunded.data["refund_due"], "0.00")
         self.assertEqual(refunded.data["refunds"][0]["status"], Refund.Status.COMPLETED)
         self.assertEqual(refunded.data["refunds"][0]["refunded_on"], "2026-12-08")
+        invoice.order.refresh_from_db()
+        self.assertEqual(invoice.order.status, Order.Status.REFUNDED)
         licence.refresh_from_db()
         self.assertEqual(licence.status, License.Status.PENDING)
         self.assertTrue(FinanceAuditLog.objects.filter(action="invoice.refund_recorded", invoice=invoice).exists())
@@ -187,3 +189,38 @@ class PaidInvoiceRefundTests(TestCase):
         )
         self.assertEqual(recorded.status_code, 200, getattr(recorded, "data", None))
         self.assertEqual(recorded.data["refund_due"], "0.00")
+        invoice.order.refresh_from_db()
+        self.assertEqual(invoice.order.status, Order.Status.REFUNDED)
+
+    def test_a_partial_refund_leaves_the_cancelled_order_and_the_rest_due(self):
+        invoice, licence = self._paid_invoice()
+        cancelled = self.client.post(
+            f"/api/club-invoices/{invoice.id}/cancel/",
+            {"reason": "The family left"},
+            format="json",
+        )
+        self.assertEqual(cancelled.status_code, 200, getattr(cancelled, "data", None))
+        self.assertEqual(cancelled.data["status"], Invoice.Status.VOID)
+        self.assertEqual(cancelled.data["refund_due"], "120.00")
+        invoice.order.refresh_from_db()
+        self.assertEqual(invoice.order.status, Order.Status.CANCELLED)
+        partial = self.client.post(
+            f"/api/club-invoices/{invoice.id}/refunds/",
+            {"amount": "40.00", "method": "cash", "refunded_on": "2026-12-08"},
+            format="json",
+        )
+        self.assertEqual(partial.status_code, 200, getattr(partial, "data", None))
+        self.assertEqual(partial.data["refund_due"], "80.00")
+        invoice.order.refresh_from_db()
+        self.assertEqual(invoice.order.status, Order.Status.CANCELLED)
+        licence.refresh_from_db()
+        self.assertEqual(licence.status, License.Status.PENDING)
+        rest = self.client.post(
+            f"/api/club-invoices/{invoice.id}/refunds/",
+            {"amount": "80.00", "method": "bank_transfer", "refunded_on": "2026-12-08"},
+            format="json",
+        )
+        self.assertEqual(rest.status_code, 200, getattr(rest, "data", None))
+        self.assertEqual(rest.data["refund_due"], "0.00")
+        invoice.order.refresh_from_db()
+        self.assertEqual(invoice.order.status, Order.Status.REFUNDED)

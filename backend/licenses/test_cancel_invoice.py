@@ -189,8 +189,9 @@ class CancelUnpaidInvoiceTests(TestCase):
         self.assertEqual(partly.status_code, 200, getattr(partly, "data", None))
         self.assertEqual(partly.data["status"], Invoice.Status.VOID)
         paid.order.refresh_from_db()
-        self.assertEqual(paid.order.status, Order.Status.REFUNDED)
+        self.assertEqual(paid.order.status, Order.Status.CANCELLED)
         self.assertEqual(paid.refunds.count(), 0)
+        self.assertEqual(partly.data["refund_due"], "40.00")
 
         settled = _invoice(self.club, Order.Ledger.CLUB, status=Invoice.Status.PAID)
         settled_response = self.client.post(
