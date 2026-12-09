@@ -15,6 +15,7 @@ from modules.entitlements import install_id_str, redeem_product_code, set_club_a
 from modules.registry import CLUB_MANAGEMENT_MODULE_ID
 
 from .onboarding_models import HealthQuestion, OnboardingSubmission
+from .publication import LEGACY_SOCIAL_KEYS, publication_social_allowed
 
 SSN = "1893120105732"
 
@@ -88,10 +89,7 @@ class EnrolmentPdfTests(TestCase):
             },
             "phones": [{"label": "mobile", "number": "621000000"}],
             "publication": {
-                "publish_facebook": True,
-                "publish_instagram": True,
-                "publish_x": True,
-                "publish_tiktok": True,
+                **{key: True for key in LEGACY_SOCIAL_KEYS},
                 "publish_webpage": False,
                 "publish_print": True,
             },

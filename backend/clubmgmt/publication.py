@@ -24,7 +24,7 @@ from licenses.weasyprint_adapter import load_html, write_pdf
 from .models import MemberRecord
 from .views import ClubMgmtPermission, _require_club
 
-SOCIAL_FIELDS = ("publish_facebook", "publish_instagram", "publish_x", "publish_tiktok")
+LEGACY_SOCIAL_KEYS = ("publish_facebook", "publish_instagram", "publish_x", "publish_tiktok")
 TYPES = (
     ("publish_social", "Social media"),
     ("publish_webpage", "Web page"),
@@ -35,8 +35,23 @@ EXPORT_HEADERS = ["Last name", "First name", "Date of birth", "Age", *[label for
 PDF_RULES = ("all", "allowed", "denied", "denied_any")
 
 
+def _truthy(value) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def publication_social_allowed(raw) -> bool:
+    """Stored join JSON may still name the four networks. Social is on only when every one is on, or when publish_social is on."""
+    if not isinstance(raw, dict):
+        return False
+    if _truthy(raw.get("publish_social")):
+        return True
+    return all(key in raw and _truthy(raw.get(key)) for key in LEGACY_SOCIAL_KEYS)
+
+
 def social_allowed(record: MemberRecord | None) -> bool:
-    return record is not None and all(bool(getattr(record, field, False)) for field in SOCIAL_FIELDS)
+    return record is not None and bool(record.publish_social)
 
 
 def _flags(record: MemberRecord | None) -> dict:
@@ -77,14 +92,9 @@ def publication_rows(club) -> list[dict]:
 
 
 def _apply_type(updates: dict, field: str, value: bool) -> None:
-    if field == "publish_social":
-        for social in SOCIAL_FIELDS:
-            updates[social] = value
-        return
-    if field in {"publish_webpage", "publish_print"}:
-        updates[field] = value
-        return
-    raise ValueError("Choose a publication channel.")
+    if field not in TYPE_FIELDS:
+        raise ValueError("Choose a publication channel.")
+    updates[field] = value
 
 
 def update_publication(member: Member, payload) -> dict:
@@ -111,7 +121,7 @@ def update_publication_column(club, field, value) -> list[dict]:
         raise ValueError("Choose a publication channel.")
     if not isinstance(value, bool):
         raise ValueError("Choose yes or no for each publication consent.")
-    columns = list(SOCIAL_FIELDS) if field == "publish_social" else [field]
+    columns = [field]
     member_ids = list(Member.objects.filter(club=club, is_active=True).values_list("id", flat=True))
     now = timezone.now()
     with transaction.atomic():
