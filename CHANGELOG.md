@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Finance:** The club invoice list can cancel an issued or paid club invoice from the row menu, with a required reason. The invoice is cancelled with a credit note and stays on file.
 - **Members:** Social media consent is one choice. A member who had allowed every former network keeps it. Web page and print are unchanged.
 - **Members:** Deleting a member also removes contacts linked only to them, and an empty family with that household's year confirmations. Profile pictures, the médico file, and the join photo are removed from storage after the delete is saved. The signed enrolment form and the social security check value stay. A contact still used by someone else stays.
 - **Members:** Deleting a member is refused while an invoice is still open, a licence is active, a transfer is still pending, or a print job is still in progress. A completed, rejected, or cancelled transfer stays, and so does a printed, failed, or cancelled print job. The screen lists the open counts. A paid, cancelled, or fully credited invoice stays, with the name already printed on it, after the member link is cleared. A grade record no longer turns that delete into a server error.
