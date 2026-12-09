@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Finance:** A credit note stores its PDF when it is issued. Later downloads return that file. The page shows the credit-note number, the invoice number, and the date as DD.MM.YYYY. The same people who can open the invoice can download it.
 - **Finance:** A paid or partly paid invoice can take a credit note, up to the amount not yet credited. Cancelling it voids the invoice and marks the order cancelled. The order becomes refunded only when the refunds cover the amount still to return. A partial refund leaves the order cancelled. Money already received is recorded as a refund (bank transfer, cash, or another manual method), with the date and the amount. Finance totals subtract those credits and completed refunds. A licence is not activated. Card refunds are not in this step.
 - **Finance:** An unpaid issued invoice can be cancelled. That writes a credit note for the amount still due, marks the invoice void, and cancels the order. It does not activate a licence. A paid invoice is refused. Club committee officers cancel their club's invoices. LTF finance cancels federation invoices.
 - **Finance:** A new invoice or credit note takes the next number for that year, `INV-2026-0001` or `CN-2026-0001`, one sequence for the federation and one for each club. A draft has no number. Numbers already on file stay. An order keeps its current number. A draft can be deleted by the committee officers who can already issue a credit note, or by LTF finance for a federation draft.

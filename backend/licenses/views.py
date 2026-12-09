@@ -2795,6 +2795,24 @@ class ClubPaymentViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelView
         return [IsClubAdmin()]
 
 
+def _may_read_invoice_pdf(request, invoice) -> bool:
+    """Same people who can open the invoice PDF."""
+    from accounts.desks import active_club_id, current_desk
+
+    user = request.user
+    desk = current_desk()
+    on_finance = desk == "ltf_finance" or (desk is None and getattr(user, "role", None) == "ltf_finance")
+    on_club = desk == "club_admin" or (desk is None and getattr(user, "role", None) == "club_admin")
+    if on_finance:
+        return invoice.order.ledger == Order.Ledger.FEDERATION
+    if on_club:
+        if not invoice.club.admins.filter(id=user.id).exists():
+            return False
+        active = active_club_id(request)
+        return active is None or invoice.club_id == active
+    return False
+
+
 class InvoicePdfView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -2807,24 +2825,7 @@ class InvoicePdfView(APIView):
         )
         if not invoice:
             return Response({"detail": "Invoice not found."}, status=status.HTTP_404_NOT_FOUND)
-        user = request.user
-        from accounts.desks import active_club_id, current_desk
-
-        desk = current_desk()
-        # The open desk wins. A finance role on the club desk stays on that club,
-        # and a club admin on the finance desk can open any federation invoice.
-        on_finance = desk == "ltf_finance" or (desk is None and getattr(user, "role", None) == "ltf_finance")
-        on_club = desk == "club_admin" or (desk is None and getattr(user, "role", None) == "club_admin")
-        if on_finance:
-            if invoice.order.ledger != Order.Ledger.FEDERATION:
-                return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
-        elif on_club:
-            if not invoice.club.admins.filter(id=user.id).exists():
-                return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
-            active = active_club_id(request)
-            if active is not None and invoice.club_id != active:
-                return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
-        else:
+        if not _may_read_invoice_pdf(request, invoice):
             return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
         pdf_file = render_invoice_pdf(invoice, base_url=request.build_absolute_uri("/"))
         if not pdf_file:
@@ -2834,6 +2835,29 @@ class InvoicePdfView(APIView):
             )
         filename = f"invoice_{invoice.invoice_number}.pdf"
         response = HttpResponse(pdf_file, content_type="application/pdf")
+        response["Content-Disposition"] = f'inline; filename="{filename}"'
+        return response
+
+
+class CreditNotePdfView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, invoice_id, note_id):
+        note = (
+            CreditNote.objects.select_related("invoice", "invoice__order", "invoice__club")
+            .filter(pk=note_id, invoice_id=invoice_id)
+            .first()
+        )
+        if note is None:
+            return Response({"detail": "credit_note_pdf_missing"}, status=status.HTTP_404_NOT_FOUND)
+        if not _may_read_invoice_pdf(request, note.invoice):
+            return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
+        if not note.pdf_sha256 or not note.pdf_file:
+            return Response({"detail": "credit_note_pdf_missing"}, status=status.HTTP_404_NOT_FOUND)
+        with note.pdf_file.open("rb") as handle:
+            payload = handle.read()
+        filename = f"credit-note_{note.credit_number}.pdf"
+        response = HttpResponse(payload, content_type="application/pdf")
         response["Content-Disposition"] = f'inline; filename="{filename}"'
         return response
 

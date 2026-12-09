@@ -652,6 +652,34 @@ def render_statement_pdf(context: dict, *, base_url: str) -> bytes | None:
     return write_pdf(html, base_url=base_url)
 
 
+def render_credit_note_pdf(note, *, base_url: str) -> bytes | None:
+    """One page for a credit note. The caller stores the bytes; this does not write a file."""
+    if load_html() is None:
+        return None
+    invoice = note.invoice
+    from clubs.document_copy import credit_note_labels, resolve_document_language
+
+    language = resolve_document_language(club=invoice.club)
+    ledger = invoice.order.ledger if invoice.order_id else Order.Ledger.FEDERATION
+    issuer = _club_issuer(invoice.club) if ledger == Order.Ledger.CLUB else _issuer()
+    address = str(getattr(invoice, "bill_to_address", "") or "")
+    html = render_to_string(
+        "finance/credit_note_pdf.html",
+        {
+            "note": note,
+            "invoice": invoice,
+            "issuer": issuer,
+            "labels": credit_note_labels(language),
+            "issued_on": _short_date(note.created_at),
+            "bill_to_name": str(getattr(invoice, "bill_to_name", "") or "").strip(),
+            "bill_to_email": str(getattr(invoice, "bill_to_email", "") or "").strip(),
+            "bill_to_lines": [line.strip() for line in address.splitlines() if line.strip()],
+            "amount": euro_amount(note.amount),
+        },
+    )
+    return write_pdf(html, base_url=base_url)
+
+
 def render_invoice_pdf(invoice: Invoice, *, base_url: str) -> bytes | None:
     if load_html() is None:
         return None

@@ -144,10 +144,15 @@ class RefundSerializer(serializers.ModelSerializer):
 
 
 class CreditNoteSerializer(serializers.ModelSerializer):
+    has_pdf = serializers.SerializerMethodField()
+
     class Meta:
         model = CreditNote
-        fields = ["id", "credit_number", "invoice", "amount", "reason", "created_by", "created_at"]
-        read_only_fields = ["credit_number", "invoice", "created_by", "created_at"]
+        fields = ["id", "credit_number", "invoice", "amount", "reason", "created_by", "created_at", "has_pdf"]
+        read_only_fields = ["credit_number", "invoice", "created_by", "created_at", "has_pdf"]
+
+    def get_has_pdf(self, obj: CreditNote) -> bool:
+        return bool(obj.pdf_sha256)
 
 
 class InvoiceSerializer(serializers.ModelSerializer):

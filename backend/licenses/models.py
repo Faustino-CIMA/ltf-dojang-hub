@@ -953,6 +953,8 @@ class Invoice(models.Model):
 class CreditNote(models.Model):
     credit_number = models.CharField(max_length=20, blank=True, default="", editable=False)
     number_scope = models.CharField(max_length=40, blank=True, default="")
+    pdf_file = models.FileField(upload_to="finance/credit-notes/", blank=True)
+    pdf_sha256 = models.CharField(max_length=64, blank=True)
     invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="credit_notes")
     amount = models.DecimalField(
         max_digits=10,
@@ -989,13 +991,18 @@ class CreditNote(models.Model):
                 self.number_scope = issuer_scope(self.invoice.order.ledger, self.invoice.club_id)
                 if update_fields is not None:
                     kwargs["update_fields"] = list({*update_fields, "credit_number", "number_scope"})
-                return super().save(*args, **kwargs)
-        scope = issuer_scope(self.invoice.order.ledger, self.invoice.club_id)
-        if self.number_scope != scope:
-            self.number_scope = scope
-            if update_fields is not None:
-                kwargs["update_fields"] = list({*update_fields, "number_scope"})
-        return super().save(*args, **kwargs)
+                super().save(*args, **kwargs)
+        else:
+            scope = issuer_scope(self.invoice.order.ledger, self.invoice.club_id)
+            if self.number_scope != scope:
+                self.number_scope = scope
+                if update_fields is not None:
+                    kwargs["update_fields"] = list({*update_fields, "number_scope"})
+            super().save(*args, **kwargs)
+        if self.pk and self.credit_number and not self.pdf_sha256:
+            from .credit_note_pdf import store_credit_note_pdf
+
+            store_credit_note_pdf(self)
 
     def __str__(self) -> str:
         return str(self.credit_number)
