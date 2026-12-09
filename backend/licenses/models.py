@@ -7,7 +7,7 @@ from uuid import uuid4
 from django.conf import settings
 from django.core.validators import FileExtensionValidator, MinValueValidator
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -499,6 +499,42 @@ def generate_credit_note_number() -> str:
     return f"CN-{uuid4().hex[:12].upper()}"
 
 
+class DocumentNumberSequence(models.Model):
+    """One locked counter per issuer, year, and document kind.
+
+    The federation is the row with no club. Each club has its own rows.
+    """
+
+    class Kind(models.TextChoices):
+        INVOICE = "invoice", "Invoice"
+        CREDIT_NOTE = "credit_note", "Credit note"
+
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    year = models.PositiveIntegerField()
+    club = models.ForeignKey(
+        Club,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="document_number_sequences",
+    )
+    last_value = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["kind", "year", "club"],
+                condition=Q(club__isnull=False),
+                name="docnum_club_year_uniq",
+            ),
+            models.UniqueConstraint(
+                fields=["kind", "year"],
+                condition=Q(club__isnull=True),
+                name="docnum_fed_year_uniq",
+            ),
+        ]
+
+
 class License(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
@@ -812,12 +848,9 @@ class Invoice(models.Model):
         PAID = "paid", "Paid"
         VOID = "void", "Void"
 
-    invoice_number = models.CharField(
-        max_length=20,
-        unique=True,
-        default=generate_invoice_number,
-        editable=False,
-    )
+    invoice_number = models.CharField(max_length=20, blank=True, default="", editable=False)
+    # federation, or club-<id>. Empty on a draft that has no number yet.
+    number_scope = models.CharField(max_length=40, blank=True, default="")
     order = models.OneToOneField(
         Order, on_delete=models.PROTECT, related_name="invoice"
     )
@@ -862,6 +895,31 @@ class Invoice(models.Model):
             ),
             models.Index(fields=["-paid_at"], name="inv_paid_at_idx"),
         ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["number_scope", "invoice_number"],
+                condition=~Q(invoice_number=""),
+                name="inv_scope_number_uniq",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        from .document_numbers import allocate_invoice_number, invoice_needs_number, issuer_scope
+
+        update_fields = kwargs.get("update_fields")
+        if invoice_needs_number(self):
+            with transaction.atomic():
+                self.invoice_number = allocate_invoice_number(self)
+                self.number_scope = issuer_scope(self.order.ledger, self.club_id)
+                if update_fields is not None:
+                    kwargs["update_fields"] = list({*update_fields, "invoice_number", "number_scope"})
+                return super().save(*args, **kwargs)
+        scope = issuer_scope(self.order.ledger, self.club_id) if str(self.invoice_number or "").strip() else ""
+        if self.number_scope != scope:
+            self.number_scope = scope
+            if update_fields is not None:
+                kwargs["update_fields"] = list({*update_fields, "number_scope"})
+        return super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return str(self.invoice_number)
@@ -882,12 +940,8 @@ class Invoice(models.Model):
 
 
 class CreditNote(models.Model):
-    credit_number = models.CharField(
-        max_length=20,
-        unique=True,
-        default=generate_credit_note_number,
-        editable=False,
-    )
+    credit_number = models.CharField(max_length=20, blank=True, default="", editable=False)
+    number_scope = models.CharField(max_length=40, blank=True, default="")
     invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="credit_notes")
     amount = models.DecimalField(
         max_digits=10,
@@ -906,6 +960,31 @@ class CreditNote(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["number_scope", "credit_number"],
+                condition=~Q(credit_number=""),
+                name="cn_scope_number_uniq",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        from .document_numbers import allocate_credit_note_number, issuer_scope
+
+        update_fields = kwargs.get("update_fields")
+        if not str(self.credit_number or "").strip():
+            with transaction.atomic():
+                self.credit_number = allocate_credit_note_number(self)
+                self.number_scope = issuer_scope(self.invoice.order.ledger, self.invoice.club_id)
+                if update_fields is not None:
+                    kwargs["update_fields"] = list({*update_fields, "credit_number", "number_scope"})
+                return super().save(*args, **kwargs)
+        scope = issuer_scope(self.invoice.order.ledger, self.invoice.club_id)
+        if self.number_scope != scope:
+            self.number_scope = scope
+            if update_fields is not None:
+                kwargs["update_fields"] = list({*update_fields, "number_scope"})
+        return super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return str(self.credit_number)

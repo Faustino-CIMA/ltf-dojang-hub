@@ -911,6 +911,20 @@ class OrderViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
         )
 
 
+def _delete_unissued_draft(invoice: Invoice):
+    from .document_numbers import is_unissued_draft
+
+    if not is_unissued_draft(invoice):
+        return Response({"detail": "invoice_not_draft"}, status=HTTP_400_BAD_REQUEST)
+    if invoice.credit_notes.exists() or invoice.payments.exists():
+        return Response({"detail": "invoice_not_draft"}, status=HTTP_400_BAD_REQUEST)
+    try:
+        invoice.delete()
+    except ProtectedError:
+        return Response({"detail": "invoice_not_draft"}, status=status.HTTP_409_CONFLICT)
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class InvoiceViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSet):
     serializer_class = InvoiceSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -979,6 +993,13 @@ class InvoiceViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSet)
         if self.action == "list":
             return InvoiceListSerializer
         return InvoiceSerializer
+
+    def destroy(self, request, *args, **kwargs):
+        from .collections import assert_ledger_for_actor
+
+        invoice = self.get_object()
+        assert_ledger_for_actor(invoice, club_side=False)
+        return _delete_unissued_draft(invoice)
 
     @action(detail=False, methods=["get"], url_path="totals")
     def totals(self, request):
@@ -2560,6 +2581,19 @@ class ClubInvoiceViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelView
         if self.action == "list":
             return InvoiceListSerializer
         return InvoiceSerializer
+
+    def destroy(self, request, *args, **kwargs):
+        from clubmgmt.access import can_mutate_club_books
+        from .collections import assert_ledger_for_actor
+
+        invoice = self.get_object()
+        assert_ledger_for_actor(invoice, club_side=True)
+        if not can_mutate_club_books(request.user, invoice.club_id):
+            return Response(
+                {"detail": "Only committee officers with bank access can delete a draft invoice."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return _delete_unissued_draft(invoice)
 
     @action(detail=True, methods=["post"], url_path="credit-note")
     def credit_note(self, request, *args, **kwargs):
