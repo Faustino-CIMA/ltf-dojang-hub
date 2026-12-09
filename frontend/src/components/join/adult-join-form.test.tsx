@@ -66,10 +66,10 @@ async function openAdultForm() {
 function fillAbout() {
   fireEvent.change(screen.getByLabelText("lastName"), { target: { value: "Keller" } });
   fireEvent.change(screen.getByLabelText("firstName"), { target: { value: "Lea" } });
-  fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1893-12-01" } });
+  fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1971-10-02" } });
   fireEvent.change(screen.getByLabelText("sex"), { target: { value: "F" } });
   fireEvent.change(screen.getByLabelText("nationality"), { target: { value: "LU" } });
-  fireEvent.change(screen.getByLabelText("ssnNumber"), { target: { value: "1893120105732" } });
+  fireEvent.change(screen.getByLabelText("ssnNumber"), { target: { value: "1971100213046" } });
   fireEvent.change(screen.getByLabelText("phoneMobile"), { target: { value: "621000000" } });
 }
 
@@ -150,7 +150,7 @@ describe("adult join form", () => {
     fillAbout();
     await waitFor(() => expect(listeners.mock.calls.some((call) => call[0] === "beforeunload")).toBe(true));
     listeners.mockRestore();
-    expect(screen.getAllByText("01.12.1893")).toHaveLength(1);
+    expect(screen.getAllByText("02.10.1971")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.getByLabelText("postalCode")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
@@ -162,7 +162,7 @@ describe("adult join form", () => {
     await openAdultForm();
     fireEvent.change(screen.getByLabelText("lastName"), { target: { value: "Keller" } });
     fireEvent.change(screen.getByLabelText("firstName"), { target: { value: "Lea" } });
-    fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1893-12-01" } });
+    fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1971-10-02" } });
     fireEvent.change(screen.getByLabelText("sex"), { target: { value: "F" } });
     fireEvent.change(screen.getByLabelText("nationality"), { target: { value: "LU" } });
     fireEvent.change(screen.getByLabelText("phoneMobile"), { target: { value: "621000000" } });
@@ -173,12 +173,12 @@ describe("adult join form", () => {
     expect(screen.getByText("ssn_invalid")).toBeInTheDocument();
     expect(screen.getByLabelText("lastName")).toBeInTheDocument();
 
-    fireEvent.change(number, { target: { value: "1893120105733" } });
+    fireEvent.change(number, { target: { value: "1971100213047" } });
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.getByText("ssn_invalid")).toBeInTheDocument();
 
-    fireEvent.change(number, { target: { value: "1893120105732" } });
-    fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1893-12-02" } });
+    fireEvent.change(number, { target: { value: "1971100213046" } });
+    fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1971-10-03" } });
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.getByText("ssn_invalid")).toBeInTheDocument();
     expect(screen.queryByLabelText("postalCode")).not.toBeInTheDocument();
@@ -232,7 +232,7 @@ describe("adult join form", () => {
     fireEvent.change(screen.getByLabelText("lastName"), { target: { value: "Keller" } });
     fireEvent.change(screen.getByLabelText("firstName"), { target: { value: "Ada" } });
     const birth = screen.getByLabelText("birthDate");
-    fireEvent.change(birth, { target: { value: "1893-12-01" } });
+    fireEvent.change(birth, { target: { value: "1971-10-02" } });
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.getByText("age_adult")).toBeInTheDocument();
     expect(setItem.mock.calls.length).toBe(writes);
@@ -267,7 +267,7 @@ describe("adult join form", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Other" }));
     fireEvent.change(screen.getByLabelText("healthSummary"), { target: { value: "Inhaler in the kit bag." } });
     expect(setItem.mock.calls.length).toBe(writes);
-    expect(setItem.mock.calls.some((call) => call.some((part) => String(part).includes("1893120105732")))).toBe(false);
+    expect(setItem.mock.calls.some((call) => call.some((part) => String(part).includes("1971100213046")))).toBe(false);
     setItem.mockRestore();
   });
 
@@ -312,7 +312,7 @@ describe("adult join form", () => {
     drawSignature();
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.getByText("•".repeat(13))).toBeInTheDocument();
-    expect(screen.queryByText("1893120105732")).not.toBeInTheDocument();
+    expect(screen.queryByText("1971100213046")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "submitApplication" }));
     await waitFor(() => expect(submitAdultJoin).toHaveBeenCalled());
     const sent = submitAdultJoin.mock.calls[0][1] as FormData;
