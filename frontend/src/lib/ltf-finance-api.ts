@@ -179,6 +179,7 @@ export type FinanceInvoice = {
     amount: string;
     reason: string;
     created_at: string;
+    has_pdf?: boolean;
   }>;
   last_reminded_at?: string | null;
   stripe_invoice_id?: string | null;

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="{{ labels.doc_lang|default:'en' }}">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{ labels.title }} {{ note.credit_number }}</title>
+    <style>
+      @page { size: A4; margin: 16mm; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        color: #000;
+        font-family: Arial, sans-serif;
+        font-size: 11pt;
+      }
+      .issuer { margin-bottom: 18mm; }
+      .logo { height: 18mm; width: auto; }
+      h1 { margin: 0 0 2mm; font-size: 16pt; }
+      .issuer p, .block p { margin: 0; }
+      .meta { width: 100%; border-collapse: collapse; margin: 8mm 0; }
+      .meta th {
+        text-align: left;
+        font-weight: 700;
+        padding: 1.5mm 4mm 1.5mm 0;
+        vertical-align: top;
+        width: 40mm;
+      }
+      .amount { margin-top: 10mm; font-size: 14pt; font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <div class="issuer">
+      {% if issuer.logo_uri %}
+        <img class="logo" src="{{ issuer.logo_uri }}" alt="" />
+      {% endif %}
+      <h1>{{ issuer.name }}</h1>
+      {% for line in issuer.lines %}
+        <p>{{ line }}</p>
+      {% endfor %}
+      {% if issuer.email %}<p>{{ issuer.email }}</p>{% endif %}
+    </div>
+    <h2>{{ labels.title }}</h2>
+    <table class="meta">
+      <tr><th>{{ labels.number }}</th><td>{{ note.credit_number }}</td></tr>
+      <tr><th>{{ labels.invoice }}</th><td>{{ invoice.invoice_number }}</td></tr>
+      <tr><th>{{ labels.date }}</th><td>{{ issued_on }}</td></tr>
+      <tr>
+        <th>{{ labels.bill_to }}</th>
+        <td>
+          {% if bill_to_name %}<p>{{ bill_to_name }}</p>{% endif %}
+          {% for line in bill_to_lines %}<p>{{ line }}</p>{% endfor %}
+          {% if bill_to_email %}<p>{{ bill_to_email }}</p>{% endif %}
+        </td>
+      </tr>
+      <tr><th>{{ labels.reason }}</th><td>{{ note.reason }}</td></tr>
+    </table>
+    <p class="amount">{{ labels.amount }} {{ amount }}</p>
+  </body>
+</html>

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormPanel, ActionNotices } from "@/components/ui/list-page-chrome";
 import { formatDisplayDate, formatDisplayDateTime } from "@/lib/date-display";
+import { openCreditNotePdf } from "@/lib/invoice-pdf";
 import { formatMoneyInput } from "@/lib/money-input";
 import { FinanceInvoice } from "@/lib/ltf-finance-api";
 
@@ -188,7 +189,28 @@ export function InvoiceCollectionsPanel({
             {
               key: "created_at",
               header: t("issuedAtLabel"),
-              render: (row: { created_at: string }) => formatDisplayDateTime(row.created_at),
+              render: (row: { created_at: string }) => formatDisplayDate(row.created_at),
+            },
+            {
+              key: "pdf",
+              header: t("downloadCreditNote"),
+              render: (row: { id: number; has_pdf?: boolean }) =>
+                row.has_pdf === false ? null : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      void openCreditNotePdf(invoice.id, Number(row.id)).catch((error: unknown) => {
+                        const detail = error instanceof Error ? error.message : "";
+                        setErrorMessage(
+                          detail === "credit_note_pdf_missing" ? t("creditNotePdfMissing") : t("creditNotePdfError"),
+                        );
+                      });
+                    }}
+                  >
+                    {t("downloadCreditNote")}
+                  </Button>
+                ),
             },
           ]}
           rows={notes}

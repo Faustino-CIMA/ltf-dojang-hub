@@ -727,6 +727,52 @@ def invoice_labels(language: str | None) -> dict[str, str]:
     return labels
 
 
+_CREDIT_NOTE = {
+    "en": {
+        "title": "Credit note",
+        "number": "Credit note",
+        "invoice": "Invoice",
+        "date": "Date",
+        "bill_to": "Bill to",
+        "reason": "Reason",
+        "amount": "Amount",
+    },
+    "fr": {
+        "title": "Avoir",
+        "number": "Avoir",
+        "invoice": "Facture",
+        "date": "Date",
+        "bill_to": "Destinataire",
+        "reason": "Motif",
+        "amount": "Montant",
+    },
+    "de": {
+        "title": "Gutschrift",
+        "number": "Gutschrift",
+        "invoice": "Rechnung",
+        "date": "Datum",
+        "bill_to": "Rechnungsempfänger",
+        "reason": "Grund",
+        "amount": "Betrag",
+    },
+    "lb": {
+        "title": "Gutschrëft",
+        "number": "Gutschrëft",
+        "invoice": "Rechnung",
+        "date": "Datum",
+        "bill_to": "Rechnungsempfänger",
+        "reason": "Grond",
+        "amount": "Betrag",
+    },
+}
+
+
+def credit_note_labels(language: str | None) -> dict[str, str]:
+    labels = _pick(_CREDIT_NOTE, language)
+    labels["doc_lang"] = normalize_document_language(language) or "en"
+    return labels
+
+
 def statement_labels(language: str | None) -> dict[str, str]:
     labels = _pick(_STATEMENT, language)
     labels["doc_lang"] = normalize_document_language(language) or "en"

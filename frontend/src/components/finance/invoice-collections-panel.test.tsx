@@ -2,6 +2,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { InvoiceCollectionsPanel } from "@/components/finance/invoice-collections-panel";
 import { FinanceInvoice } from "@/lib/ltf-finance-api";
+import { openCreditNotePdf } from "@/lib/invoice-pdf";
+
+jest.mock("@/lib/invoice-pdf", () => ({
+  openCreditNotePdf: jest.fn().mockResolvedValue(undefined),
+}));
 
 jest.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
@@ -52,6 +57,33 @@ describe("InvoiceCollectionsPanel cancel", () => {
     fireEvent.click(screen.getByRole("button", { name: "cancelInvoice" }));
     await waitFor(() => expect(onCancel).toHaveBeenCalledWith({ reason: "The family left" }));
     expect(await screen.findByText("cancelInvoiceDone")).toBeInTheDocument();
+  });
+
+  it("downloads the stored credit note", () => {
+    const row = invoice("issued");
+    row.credit_notes = [
+      {
+        id: 9,
+        credit_number: "CN-2026-0001",
+        amount: "120.00",
+        reason: "The family left",
+        created_at: "2026-12-08T11:00:00Z",
+        has_pdf: true,
+      },
+    ];
+    render(
+      <InvoiceCollectionsPanel
+        invoice={row}
+        canMutate
+        onUpdated={jest.fn()}
+        onCredit={jest.fn()}
+        onCancel={jest.fn()}
+        onRemind={jest.fn()}
+      />,
+    );
+    expect(screen.getByText("08.12.2026")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "downloadCreditNote" }));
+    expect(openCreditNotePdf).toHaveBeenCalledWith(4, 9);
   });
 
   it("shows a refund when money is still to return and hides the actions otherwise", () => {
