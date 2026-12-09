@@ -1,10 +1,133 @@
-# LTF Dojang Hub
+<p align="center">
+  <img src="docs/assets/readme/ltf-logo.png" alt="Luxembourg Taekwondo Federation" width="280">
+</p>
 
-The Luxembourg Taekwondo Federation desk for clubs: members, licenses, billing, and more.
+<h1 align="center">LTF Dojang Hub</h1>
+
+<p align="center">
+  The Luxembourg Taekwondo Federation desk for clubs: members, licenses, billing, and more.
+</p>
+
+<p align="center">
+  <a href="https://app.ltkdf.org">Live app</a>
+  &nbsp;·&nbsp;
+  <a href="docs/user-manual/README.md">User manuals</a>
+  &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">Changelog</a>
+  &nbsp;·&nbsp;
+  <a href="docs/demo-environment.md">Demo environment</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Faustino-CIMA/ltf-dojang-hub/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Faustino-CIMA/ltf-dojang-hub/ci.yml?branch=develop&label=CI" alt="CI status"></a>
+  <img src="https://img.shields.io/badge/version-0.13.1-C8102E" alt="Version 0.13.1">
+  <img src="https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white" alt="Python 3.13">
+  <img src="https://img.shields.io/badge/Django-6.1-092E20?logo=django&logoColor=white" alt="Django 6.1">
+  <img src="https://img.shields.io/badge/Next.js-16.4-333333?logo=nextdotjs&logoColor=white" alt="Next.js 16.4">
+  <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 18">
+  <img src="https://img.shields.io/badge/Redis-8-DC382D?logo=redis&logoColor=white" alt="Redis 8">
+  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose">
+</p>
+
+<p align="center">
+  <img src="docs/assets/readme/members.webp" alt="Members list in the demo environment. The clubs and people are fictional." width="860">
+</p>
+
+<p align="center"><sub>Demo environment. Fictional clubs and members, from the user manual.</sub></p>
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/assets/readme/calendar.webp" alt="Event calendar in the demo environment. Fictional data.">
+      <br><sub>Event calendar</sub>
+    </td>
+    <td width="50%">
+      <img src="docs/assets/readme/designer.webp" alt="Licence card designer in the demo environment. Fictional data.">
+      <br><sub>Licence card designer</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/assets/readme/invoices.webp" alt="Club invoices in the demo environment. Fictional data.">
+      <br><sub>Invoices</sub>
+    </td>
+    <td width="50%">
+      <img src="docs/assets/readme/committee.webp" alt="Club committee in the demo environment. Fictional data.">
+      <br><sub>Committee</sub>
+    </td>
+  </tr>
+</table>
+
+## Features
+
+| | | |
+| --- | --- | --- |
+| 👥 **Members and onboarding** Club rosters, adult and child join, and the signed enrolment form. | 🪪 **Licences and the card designer** Licence types, print jobs, and a two-sided card designer. | 💳 **Billing** Orders, invoices, credit notes, and Stripe checkout. |
+| 🏛️ **Club management** Committees, families, fees, and the club profile. | 📅 **Event calendar** Dates, venues, and who can see each event. | 🌐 **Four languages** English, French, German, and Luxembourgish. |
+| 📄 **PDFs** Invoices, credit notes, enrolment forms, and licence cards. | | |
+
+## Tech stack
+
+| Layer | What it is |
+| --- | --- |
+| Frontend | Next.js 16 on Node 26 |
+| API | Django 6.1 and Django REST framework, Python 3.13 |
+| Database | PostgreSQL 18 |
+| Jobs and cache | Celery, Redis 8 |
+| Packaging | Docker Compose |
+| Hosting | Coolify, live at [app.ltkdf.org](https://app.ltkdf.org) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  browser[Browser]
+  web[Next.js frontend]
+  api[Django API]
+  jobs[Celery worker and beat]
+  db[(PostgreSQL)]
+  cache[(Redis)]
+  host[Coolify]
+
+  browser --> web
+  web --> api
+  api --> db
+  api --> cache
+  jobs --> cache
+  jobs --> db
+  host --> web
+  host --> api
+  host --> jobs
+```
+
+## Contents
+
+- [Branches](#branches)
+- [Release notes](#release-notes)
+- [CI](#ci-github-actions)
+- [Prerequisites](#prerequisites)
+- [Quick start](#quick-start-docker-first)
+- [Demo accounts](#demo-accounts)
+- [Verify install](#verify-install)
+- [Docker notes](#docker-notes-beginner-friendly)
+- [Deploy](#deploy-dokploy)
+- [Screenshots](#screenshots)
+- [Project structure](#project-structure)
+- [Environment variables](#environment-variables)
+- [Finance module](#finance-module-setup-stripe--webhooks--celery)
+- [Licence card runbook](#license-card-operations-runbook)
+- [Migrations](#migrations-and-role-rename-notes)
+- [Local development](#local-development-optional)
+- [Tests](#tests)
+- [History tracking](#history-tracking-api-license--grade)
+- [Profile pictures](#profile-picture-upload--editing)
+- [MVP features](#mvp-features-current)
+- [Contributing](#contributing)
+- [Troubleshooting](#troubleshooting)
 
 ## Branches
 
-Day-to-day work happens on `develop`. `main` receives a release when that release is merged there. The live app deploys `develop`. GitHub Actions runs on push and pull requests to `main` (`.github/workflows/ci.yml`).
+Day-to-day work happens on `develop`. `main` receives a release when that release is merged there. The live app deploys `develop`. GitHub Actions runs on push and pull requests to `develop`, `main`, and `next-major` (`.github/workflows/ci.yml`).
 
 ## Release Notes
 
@@ -18,12 +141,15 @@ The displayed version is **0.13.1** (2026-11-03): the user manual for 0.13.0, wi
 
 ## CI (GitHub Actions)
 
-Automated CI runs on push and pull requests to `main`:
+Automated CI runs on push and pull requests to `develop`, `main`, and `next-major`:
 - Backend: migrations, Django checks, and test suite
 - Frontend: lint and production build
 - Workflow file: `.github/workflows/ci.yml`
 
 ## Prerequisites
+
+<details>
+<summary>Prerequisites</summary>
 
 Required:
 - Git
@@ -49,7 +175,12 @@ Quick install scripts (optional):
 - macOS: `scripts/install-prereqs-macos.sh`
 - Linux: `scripts/install-prereqs-linux.sh`
 
+</details>
+
 ## Quick Start (Docker-first)
+
+<details>
+<summary>Quick Start (Docker-first)</summary>
 
 1. Clone the repo and enter the folder:
 
@@ -100,7 +231,12 @@ docker compose exec backend python manage.py mint_module_code --modules club_man
 
 Set `MODULE_CODE_PUBLIC_KEY` alone only when someone else signs codes for this server. Do not call a product code a license.
 
+</details>
+
 ## Demo accounts
+
+<details>
+<summary>Demo accounts</summary>
 
 The live server holds real clubs and members, including minors. Do not run the demo seed on it, and do not point a demo login at the production database.
 
@@ -110,7 +246,12 @@ The demo is a second app with its own empty Postgres database and only fictional
 
 The fictional logins are `demo_ltf_admin`, `demo_ltf_finance`, `demo_club_admin`, `demo_club_finance`, `demo_coach`, and `demo_member`. Each other demo club also gets `demo_club_admin_<slug>` (`moselle`, `red_lion`, `three_acorns`, `valley`). Club finance is a club admin: the app has no separate club-finance role. Passwords come from `DEMO_LTF_ADMIN_PASSWORD`, `DEMO_LTF_FINANCE_PASSWORD`, `DEMO_CLUB_ADMIN_PASSWORD`, `DEMO_CLUB_FINANCE_PASSWORD`, `DEMO_COACH_PASSWORD`, `DEMO_MEMBER_PASSWORD`, and `DEMO_CLUB_ADMIN_<SLUG>_PASSWORD` for the extra club admins, or are printed once when an account is created. Do not commit the values.
 
+</details>
+
 ## Verify Install
+
+<details>
+<summary>Verify Install</summary>
 
 Check services:
 ```
@@ -123,7 +264,12 @@ curl http://localhost:8000/api/schema/
 curl http://localhost:3000/
 ```
 
+</details>
+
 ## Docker Notes (beginner-friendly)
+
+<details>
+<summary>Docker Notes (beginner-friendly)</summary>
 
 Docker runs each part of the app in its own isolated container, so you do not have to install Python, Node, Postgres, or Redis on your machine. The `docker-compose.yml` file is the recipe that tells Docker which containers to start, how they talk to each other, and which ports are exposed on your laptop.
 
@@ -178,7 +324,12 @@ If Docker fails to start:
 - Reboot Docker Desktop (Windows/macOS) or restart the Docker daemon (Linux).
 - Check port conflicts (see Troubleshooting below).
 
+</details>
+
 ## Deploy (Dokploy)
+
+<details>
+<summary>Deploy (Dokploy)</summary>
 
 Use this short runbook to reduce cold-boot false negatives and proxy/routing surprises on Dokploy.
 
@@ -226,7 +377,12 @@ docker compose up -d --build --force-recreate backend frontend worker beat
 
 6. After a production deploy, run `python manage.py refresh_lu_addresses` once on the backend. The monthly job on the morning of the 6th does the same refresh. Card-checkout return URLs follow the production rules in Environment Variables (`FRONTEND_BASE_URL`, `STRIPE_CHECKOUT_SUCCESS_URL`, `STRIPE_CHECKOUT_CANCEL_URL`).
 
+</details>
+
 ## Screenshots
+
+<details>
+<summary>Screenshots</summary>
 
 Docker services (containers running):
 ![Docker services showing ltf-license-manager containers running](docs/screenshots/docker-desktop-containers.png)
@@ -235,6 +391,8 @@ _Caption: `docker compose ps` output with all core services running (backend, fr
 Terminal (Compose start + status):
 ![Terminal output showing docker compose up and docker compose ps](docs/screenshots/docker-compose-terminal.png)
 _Caption: Example terminal output for building and checking running containers._
+
+</details>
 
 ## Project Structure
 
@@ -246,6 +404,9 @@ _Caption: Example terminal output for building and checking running containers._
 ```
 
 ## Environment Variables
+
+<details>
+<summary>Environment Variables</summary>
 
 See `.env.example` for required settings.
 Note: `.env.example` is tracked in git, `.env` is ignored.
@@ -344,7 +505,12 @@ Product codes (not member licenses):
 - Set `MODULE_CODE_PUBLIC_KEY` alone when another party signs codes for this server. Minting stays off.
 - Set both only to bring an existing keypair from another server. Those values override the database key.
 
+</details>
+
 ## Finance Module Setup (Stripe + Webhooks + Celery)
+
+<details>
+<summary>Finance Module Setup (Stripe + Webhooks + Celery)</summary>
 
 Stripe configuration:
 - Set `STRIPE_SECRET_KEY` and `STRIPE_API_VERSION` in `.env`.
@@ -417,7 +583,12 @@ Print artifact lifecycle:
   - Dry run: `docker compose exec backend python manage.py prune_print_job_artifacts --days 30 --dry-run`
   - Apply: `docker compose exec backend python manage.py prune_print_job_artifacts --days 30`
 
+</details>
+
 ## License Card Operations Runbook
+
+<details>
+<summary>License Card Operations Runbook</summary>
 
 Role split:
 - LTF Admin: manages templates/versions, dual-side designer payloads, simulation previews, and can execute/retry/cancel any print job.
@@ -492,7 +663,12 @@ Operational checks:
 Rollout and rollback checklists:
 - See `docs/license-card-rollout-rollback-checklists.md`
 
+</details>
+
 ## Migrations and Role Rename Notes
+
+<details>
+<summary>Migrations and Role Rename Notes</summary>
 
 If you have existing users from earlier versions:
 - A legacy role value `nma_admin` is automatically normalized to `ltf_admin` by a migration.
@@ -514,7 +690,12 @@ Ports used:
 - `5432` (PostgreSQL)
 - `6379` (Redis)
 
+</details>
+
 ## Local Development (optional)
+
+<details>
+<summary>Local Development (optional)</summary>
 
 Backend:
 
@@ -537,7 +718,12 @@ npm run dev
 
 Note: Local dev uses the Next.js dev server and Django dev server. Docker compose uses production-style `gunicorn` and `next start`.
 
+</details>
+
 ## Tests
+
+<details>
+<summary>Tests</summary>
 
 Backend:
 
@@ -571,7 +757,12 @@ or in Docker:
 docker compose run --rm frontend npm test -- --runInBand
 ```
 
+</details>
+
 ## History Tracking API (License + Grade)
+
+<details>
+<summary>History Tracking API (License + Grade)</summary>
 
 Member history endpoints:
 - `GET /api/members/{id}/history/` (combined license + grade history)
@@ -596,7 +787,12 @@ Audit + immutability:
 - `LicenseHistoryEvent` is an append-only business timeline
 - `GradePromotionHistory` is managed from the Grades section (add, edit, delete). Direct model `delete()` stays blocked; the API delete path removes a mistaken entry and syncs the member’s current belt rank from the latest remaining promotion. Official grades are the standard Kup / Poom / Dan list only.
 
+</details>
+
 ## Profile Picture Upload + Editing
+
+<details>
+<summary>Profile Picture Upload + Editing</summary>
 
 Backend endpoints:
 - `GET /api/members/{id}/profile-picture/` (current image metadata + URLs)
@@ -627,7 +823,12 @@ GDPR:
 - `GET /api/auth/data-export/` now includes `profile_photo` metadata and download reference
 - `DELETE /api/auth/data-delete/` clears stored profile picture files and metadata before user deletion
 
+</details>
+
 ## MVP Features (current)
+
+<details>
+<summary>MVP Features (current)</summary>
 
 - Role-based authentication (LTF admin, LTF finance, club admin, coach, member)
 - Core models: Club, Member, License, LicenseType
@@ -642,11 +843,16 @@ GDPR:
 - GDPR endpoints: consent, data export, data delete
 - i18n scaffolding (English + Luxembourgish)
 
+</details>
+
 ## Contributing
 
 - Use conventional commits: `feat:`, `fix:`, `docs:`, `chore:`
 
 ## Troubleshooting
+
+<details>
+<summary>Troubleshooting</summary>
 
 - **Missing `.env`**: Create it from `.env.example` and ensure values are set.
 - **Port conflicts**: Stop services using ports 3000/8000/5432/6379 or change ports in `docker-compose.yml`.
@@ -657,3 +863,5 @@ GDPR:
 - **Celery Beat schedule file**: `backend/celerybeat-schedule` is generated locally; keep it out of git.
 - **makemigrations permission denied in Docker**: run `python backend/manage.py makemigrations` locally or add the migration file in the repo, then run `docker compose exec backend python manage.py migrate`.
 - **`traefik-public` network not found**: either create it manually (`docker network create traefik-public`) or deploy with base compose only (without `docker-compose.traefik.yml`) and use Dokploy domain routing UI.
+
+</details>
