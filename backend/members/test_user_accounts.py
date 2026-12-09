@@ -327,7 +327,7 @@ class MemberUserAccountTests(TestCase):
         none_id = next(row_id for row_id, state in states.items() if state == "none" and row_id not in {pending.id, active.id, disabled.id})
         self.assertEqual(states[none_id], "none")
         for index in range(6):
-            self._member("Extra", f"Row{index}")
+            self._member("Extra", f"Row{chr(65 + index)}")
         _second, second_queries = listed()
         self.assertEqual(first_queries, second_queries)
         filtered = self.client.get("/api/members/?page=1&page_size=50&account=pending&is_active=true")

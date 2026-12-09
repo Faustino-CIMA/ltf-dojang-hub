@@ -37,12 +37,15 @@ class ClubDataExportTests(TestCase):
         self.person = Member.objects.create(
             club=self.club,
             first_name="Ada",
-            last_name="=SILVA",
+            last_name="SILVA",
             sex=Member.Sex.FEMALE,
             email="ada@example.test",
             ltf_licenseid="LTF000001",
             date_of_birth=date(1990, 1, 2),
         )
+        # A name already on file can start with =. New entry cannot. The export still has to neutralise it.
+        Member.all_objects.filter(pk=self.person.pk).update(last_name="=SILVA")
+        self.person.refresh_from_db()
         MemberRecord.objects.create(
             member=self.person,
             social_security_number=_lu("19711002130"),
