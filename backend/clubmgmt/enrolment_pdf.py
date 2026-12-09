@@ -179,33 +179,243 @@ def enrolment_pdf_html(submission: OnboardingSubmission, person: dict | None = N
     signature_uri = ""
     if signature:
         signature_uri = "data:image/png;base64," + base64.b64encode(signature).decode("ascii")
-    signer = str(audit.get("signer_name") or f"{last_name} {first_name}").strip()
+    signer = str(audit.get("signer_name") or "").strip() or _display_name(last_name, first_name)
+    filed = submission.filed_at
+    filed_day = timezone.localtime(filed).date() if isinstance(filed, datetime) else None
+    age = _age(born, filed_day or timezone.localdate())
+    born_label = format_display_date(born)
+    if born_label and age is not None:
+        born_label = f"{born_label} ({age} {labels['years']})"
+    rules_id = _rules_id(submission)
+    rules_sha = _rules_sha(submission)
+    rules_version = _rules_version(submission)
+    accepted_online = _flag(application.get("rules_accepted")) or _flag(audit.get("rules_accepted"))
+    rules_value = labels["rules_online"] if accepted_online else labels["rules"]
+    if rules_version:
+        rules_value = f"{rules_value} · {labels['version']} {rules_version}"
+    consents = [{"label": labels["club_rules"], "value": rules_value}]
+    health_consent = _stored_flag(subject, application, audit, "health_consent")
+    if health_consent is not None:
+        consents.append(
+            {"label": labels["health_consent"], "value": labels["yes"] if health_consent else labels["no"]}
+        )
+    consents.extend(_publication_rows(subject.get("publication"), labels))
+    place = str(getattr(submission.club, "locality", "") or "").strip()
+    signed = _signed_at(audit)
+    place_date = " · ".join(part for part in (place, format_display_date(signed)) if part)
+    signer_relation = str(audit.get("signer_relation") or "").strip()
+    if not signer_relation and _is_child_application(application):
+        guardian = application.get("guardian") if isinstance(application.get("guardian"), dict) else {}
+        signer_relation = str(guardian.get("relation") or "").strip()
     return render_to_string(
         "clubmgmt/enrolment_pdf.html",
         {
             "labels": labels,
             "header_html": club_pdf_header_html(submission.club),
-            "person_name": " ".join(part for part in (last_name.upper(), first_name) if part),
-            "born": format_display_date(born),
-            "sex": labels["sex_f"] if str(subject.get("sex") or "").upper() == "F" else labels["sex_m"],
-            "nationality": country_name(subject.get("nationality"), language),
-            "email": str(audit.get("email") or application.get("email") or ""),
-            "address": _address(application.get("address")),
-            "phones": _phones(application.get("phones")) or str((application.get("guardian") or {}).get("mobile") or ""),
-            "ssn_mask": SSN_MASK,
-            "publication": _publication_rows(subject.get("publication"), labels),
-            "health_none": bool(health.get("none")),
+            "club_name": submission.club.name if submission.club_id else "",
+            "season": str(filed_day.year) if filed_day else "",
+            "reference": str(submission.pk or ""),
+            "submitted": format_display_date(filed_day) if filed_day else "",
+            "approved": format_display_date(submission.decided_at),
+            "member_name": _display_name(last_name, first_name),
+            "member_rows": _member_rows(labels, language, subject, application, person is None, born_label, submission),
+            "guardians": _guardian_rows(application, labels, language),
+            "emergency": _emergency_rows(application, labels),
+            "health_none": bool(health.get("none")) or not health_lines,
             "health_lines": health_lines,
             "summary": summary,
+            "medico": labels["yes"] if _medico_handed(submission, subject, person is not None) else labels["no"],
+            "consents": consents,
             "signer_name": signer,
+            "signer_relation": _relation(signer_relation, labels),
             "signature_uri": signature_uri,
-            "signed_at": format_display_datetime(_signed_at(audit)),
-            "audit_email": str(audit.get("email") or application.get("email") or ""),
-            "rules_id": _rules_id(submission),
-            "rules_sha": _rules_sha(submission),
+            "place_date": place_date,
+            "signed_at": format_display_datetime(signed),
+            "audit_email": str(audit.get("email") or ""),
+            "rules_id": rules_id,
+            "rules_version": rules_version,
+            "rules_sha": rules_sha,
             "pdf_sha": pdf_sha,
         },
     )
+
+
+def _display_name(last_name: str, first_name: str) -> str:
+    last = str(last_name or "").strip().upper()
+    first = str(first_name or "").strip()
+    return " ".join(part for part in (last, first) if part)
+
+
+def _age(born: date | None, on: date | None) -> int | None:
+    if born is None or on is None:
+        return None
+    return on.year - born.year - ((on.month, on.day) < (born.month, born.day))
+
+
+def _flag(value) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _stored_flag(subject: dict, application: dict, audit: dict, key: str) -> bool | None:
+    for source in (subject, application, audit):
+        if isinstance(source, dict) and key in source:
+            return _flag(source.get(key))
+    return None
+
+
+def _is_child_application(application: dict) -> bool:
+    return application.get("kind") == "child" or bool(application.get("children"))
+
+
+def _relation(code: str, labels: dict) -> str:
+    cleaned = str(code or "").strip()
+    if not cleaned:
+        return ""
+    return labels.get(f"relation_{cleaned.lower()}") or cleaned
+
+
+def _pair(label: str, value: str) -> dict | None:
+    text = str(value or "").strip()
+    if not text:
+        return None
+    return {"label": label, "value": text}
+
+
+def _member_rows(labels, language, subject, application, is_adult_form, born_label, submission) -> list[dict]:
+    nationalities = []
+    for key in ("nationality", "nationality_1", "nationality_2"):
+        raw = str(subject.get(key) or "").strip()
+        if not raw:
+            continue
+        named = country_name(raw, language) or raw
+        if named not in nationalities:
+            nationalities.append(named)
+    if is_adult_form:
+        emails = _listed(subject.get("email"), application.get("email"))
+        phones = _phones(subject.get("phones") if subject.get("phones") else application.get("phones"))
+        address = _address(subject.get("address") if isinstance(subject.get("address"), dict) else application.get("address"))
+    else:
+        emails = _listed(subject.get("email"))
+        phones = _phones(subject.get("phones"))
+        address = _address(subject.get("address") if isinstance(subject.get("address"), dict) else application.get("address"))
+    sex = str(subject.get("sex") or "").strip().upper()
+    if sex == "F":
+        sex_label = labels["sex_f"]
+    elif sex == "M":
+        sex_label = labels["sex_m"]
+    else:
+        sex_label = sex
+    rows = [
+        _pair(labels["last_name"], str(subject.get("last_name") or "").strip().upper()),
+        _pair(labels["first_name"], str(subject.get("first_name") or "").strip()),
+        _pair(labels["born"], born_label),
+        _pair(labels["sex"], sex_label),
+        _pair(labels["nationality"], ", ".join(nationalities)),
+        _pair(labels["ssn"], SSN_MASK if _has_ssn(submission, subject, is_adult_form) else ""),
+        _pair(labels["address"], address),
+        _pair(labels["emails"], ", ".join(emails)),
+        _pair(labels["phones"], phones),
+    ]
+    return [row for row in rows if row is not None]
+
+
+def _listed(*values) -> list[str]:
+    found = []
+    for value in values:
+        text = str(value or "").strip()
+        if text and text not in found:
+            found.append(text)
+    return found
+
+
+def _has_ssn(submission: OnboardingSubmission, subject: dict, is_adult_form: bool) -> bool:
+    if is_adult_form and str(submission.social_security_number or "").strip():
+        return True
+    if str(subject.get("social_security_number") or "").strip():
+        return True
+    applicant = _matching_applicant(submission, subject)
+    return bool(applicant and str(applicant.social_security_number or "").strip())
+
+
+def _matching_applicant(submission: OnboardingSubmission, subject: dict):
+    last_name = str(subject.get("last_name") or "").strip().casefold()
+    first_name = str(subject.get("first_name") or "").strip().casefold()
+    if not last_name and not first_name:
+        return None
+    for applicant in submission.applicants.all():
+        application = submission.application if isinstance(submission.application, dict) else {}
+        stored_last, stored_first = _applicant_names(application, applicant)
+        if stored_last.strip().casefold() == last_name and stored_first.strip().casefold() == first_name:
+            return applicant
+    return None
+
+
+def _medico_handed(submission: OnboardingSubmission, subject: dict, for_person: bool) -> bool:
+    if not for_person and getattr(submission.medico_file, "name", ""):
+        return True
+    applicant = _matching_applicant(submission, subject)
+    return bool(applicant and getattr(applicant.medico_file, "name", ""))
+
+
+def _guardian_rows(application: dict, labels: dict, language: str) -> list[dict]:
+    if not _is_child_application(application):
+        return []
+    people = application.get("guardians")
+    if not isinstance(people, list) or not people:
+        one = application.get("guardian")
+        people = [one] if isinstance(one, dict) else []
+    rows = []
+    seen = set()
+    for person in people:
+        if not isinstance(person, dict):
+            continue
+        name = _display_name(person.get("last_name"), person.get("first_name"))
+        if not name or name.casefold() in seen:
+            continue
+        seen.add(name.casefold())
+        bits = [part for part in (
+            _relation(str(person.get("relation") or ""), labels),
+            str(person.get("mobile") or person.get("phone") or "").strip(),
+            str(person.get("email") or "").strip(),
+            _address(person.get("address")),
+        ) if part]
+        if person.get("also_joining"):
+            bits.append(labels["also_joining"])
+        rows.append({"name": name, "detail": " · ".join(bits)})
+    return rows
+
+
+def _emergency_rows(application: dict, labels: dict) -> list[dict]:
+    raw = application.get("emergency_contacts")
+    if not isinstance(raw, list):
+        return []
+    rows = []
+    for person in raw:
+        if not isinstance(person, dict):
+            continue
+        name = _display_name(person.get("last_name"), person.get("first_name"))
+        if person.get("is_primary") and name:
+            name = f"{name} ({labels['primary']})"
+        if not any((name, person.get("relation"), person.get("phone"), person.get("email"))):
+            continue
+        rows.append(
+            {
+                "name": name,
+                "relation": _relation(str(person.get("relation") or ""), labels),
+                "phone": str(person.get("phone") or person.get("mobile") or "").strip(),
+                "email": str(person.get("email") or "").strip(),
+            }
+        )
+    return rows
+
+
+def _rules_version(submission: OnboardingSubmission) -> str:
+    from .onboarding_models import ClubRulesVersion
+
+    row = ClubRulesVersion.objects.filter(club_id=submission.club_id, is_current=True).order_by("-id").first()
+    return str(row.version) if row is not None and row.version is not None else ""
 
 
 def _applicant_names(application: dict, applicant) -> tuple[str, str]:
