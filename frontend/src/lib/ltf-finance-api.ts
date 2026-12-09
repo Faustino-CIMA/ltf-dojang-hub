@@ -162,6 +162,17 @@ export type FinanceInvoice = {
   credited_total?: string;
   paid_total?: string;
   outstanding?: string;
+  refunded_total?: string;
+  refund_due?: string;
+  refunds?: Array<{
+    id: number;
+    amount: string;
+    currency: string;
+    method: string;
+    refunded_on: string;
+    reference: string;
+    status: string;
+  }>;
   credit_notes?: Array<{
     id: number;
     credit_number: string;
@@ -607,6 +618,16 @@ export function createFinanceCreditNote(invoiceId: number, input: { amount: stri
 
 export function cancelFinanceInvoice(invoiceId: number, input: { reason: string }) {
   return apiRequest<FinanceInvoice>(`/api/invoices/${invoiceId}/cancel/`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function recordFinanceRefund(
+  invoiceId: number,
+  input: { amount: string; method: string; refunded_on: string; reference?: string }
+) {
+  return apiRequest<FinanceInvoice>(`/api/invoices/${invoiceId}/refunds/`, {
     method: "POST",
     body: JSON.stringify(input),
   });

@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Finance:** A paid or partly paid invoice can take a credit note, up to the amount not yet credited. Money already received and now credited is recorded as a refund (bank transfer, cash, or another manual method), with the date and the amount. Finance totals subtract those credits and completed refunds. A licence is not activated by that credit. Card refunds are not in this step.
 - **Finance:** An unpaid issued invoice can be cancelled. That writes a credit note for the amount still due, marks the invoice void, and cancels the order. It does not activate a licence. A paid invoice is refused. Club committee officers cancel their club's invoices. LTF finance cancels federation invoices.
 - **Finance:** A new invoice or credit note takes the next number for that year, `INV-2026-0001` or `CN-2026-0001`, one sequence for the federation and one for each club. A draft has no number. Numbers already on file stay. An order keeps its current number. A draft can be deleted by the committee officers who can already issue a credit note, or by LTF finance for a federation draft.
 - **Documentation:** Spec for cancelling an invoice, recording a refund, and removing a member who still has financial records or family contacts (`docs/specs/invoice-cancellation-and-member-removal.md`). Faustino decided the open points on 8 Dec 2026. No app change.

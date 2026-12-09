@@ -29,6 +29,7 @@ import {
   getClubInvoice,
   getClubOrder,
   getPayconiqPaymentStatus,
+  recordClubRefund,
   sendClubInvoiceReminder,
 } from "@/lib/club-finance-api";
 import { rememberCheckoutReturn } from "@/lib/checkout-return";
@@ -394,6 +395,7 @@ export default function ClubInvoiceDetailPage() {
           onUpdated={setInvoice}
           onCredit={(input) => createClubCreditNote(invoice.id, input)}
           onCancel={(input) => cancelClubInvoice(invoice.id, input)}
+          onRefund={(input) => recordClubRefund(invoice.id, input)}
           onRemind={() => sendClubInvoiceReminder(invoice.id)}
         />
       ) : null}

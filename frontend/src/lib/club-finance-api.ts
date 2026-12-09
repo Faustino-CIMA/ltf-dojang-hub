@@ -163,6 +163,16 @@ export function cancelClubInvoice(invoiceId: number, input: { reason: string }) 
   });
 }
 
+export function recordClubRefund(
+  invoiceId: number,
+  input: { amount: string; method: string; refunded_on: string; reference?: string }
+) {
+  return apiRequest<FinanceInvoice>(`/api/club-invoices/${invoiceId}/refunds/`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
 export function sendClubInvoiceReminder(invoiceId: number) {
   return apiRequest<FinanceInvoice>(`/api/club-invoices/${invoiceId}/send-reminder/`, {
     method: "POST",

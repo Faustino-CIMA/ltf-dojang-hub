@@ -40,6 +40,7 @@ from .models import (
     ClubFeePrice,
     ClubFeeType,
     CreditNote,
+    Refund,
     Expense,
     ExpenseCategory,
     FinanceAuditLog,
@@ -911,6 +912,34 @@ class OrderViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
         )
 
 
+def _record_refund(view, request, invoice: Invoice):
+    from datetime import date
+    from decimal import Decimal, InvalidOperation
+
+    from .collections import record_manual_refund, reload_invoice
+    from .serializers import InvoiceSerializer
+
+    try:
+        amount = Decimal(str(request.data.get("amount") or "").strip())
+    except (InvalidOperation, ValueError):
+        return Response({"detail": "refund_exceeds_paid"}, status=HTTP_400_BAD_REQUEST)
+    raw_date = str(request.data.get("refunded_on") or "").strip()
+    try:
+        refunded_on = date.fromisoformat(raw_date[:10])
+    except ValueError:
+        return Response({"detail": "refund_date_invalid"}, status=HTTP_400_BAD_REQUEST)
+    invoice = record_manual_refund(
+        invoice,
+        amount=amount,
+        method=str(request.data.get("method") or ""),
+        refunded_on=refunded_on,
+        reference=str(request.data.get("reference") or ""),
+        actor=request.user,
+    )
+    invoice = reload_invoice(invoice)
+    return Response(InvoiceSerializer(invoice, context=view.get_serializer_context()).data)
+
+
 def _delete_unissued_draft(invoice: Invoice):
     from .document_numbers import is_unissued_draft
 
@@ -1059,6 +1088,14 @@ class InvoiceViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSet)
         )
         invoice = reload_invoice(invoice)
         return Response(InvoiceSerializer(invoice, context=self.get_serializer_context()).data)
+
+    @action(detail=True, methods=["post"], url_path="refunds")
+    def refunds(self, request, *args, **kwargs):
+        from .collections import assert_ledger_for_actor
+
+        invoice = self.get_object()
+        assert_ledger_for_actor(invoice, club_side=False)
+        return _record_refund(self, request, invoice)
 
     @action(detail=True, methods=["post"], url_path="send-reminder")
     def send_reminder(self, request, *args, **kwargs):
@@ -1389,7 +1426,7 @@ class LtfFinanceOverviewView(APIView):
     permission_classes = [IsLtfFinance]
 
     def get(self, request):
-        cache_key = "dashboard:overview:ltf_finance:v6"
+        cache_key = "dashboard:overview:ltf_finance:v7"
         cached_payload = cache.get(cache_key)
         if cached_payload is not None:
             return Response(cached_payload, status=status.HTTP_200_OK)
@@ -1451,14 +1488,27 @@ class LtfFinanceOverviewView(APIView):
         with_active_price = len(active_priced_type_ids)
         missing_active_price = max(total_license_types - with_active_price, 0)
 
-        outstanding_amount = federation_invoices.filter(status=Invoice.Status.ISSUED).aggregate(
-            total=Sum("total")
-        )["total"]
-        collected_this_month_amount = federation_payments.filter(
+        outstanding_amount = sum(
+            (
+                invoice.outstanding()
+                for invoice in federation_invoices.filter(status=Invoice.Status.ISSUED).prefetch_related(
+                    "credit_notes", "payments"
+                )
+            ),
+            Decimal("0.00"),
+        )
+        collected_payments = federation_payments.filter(
             status=Payment.Status.PAID,
             paid_at__gte=month_start_dt,
             paid_at__lt=next_month_start_dt,
-        ).aggregate(total=Sum("amount"))["total"]
+        ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        collected_refunds = Refund.objects.filter(
+            status=Refund.Status.COMPLETED,
+            invoice__order__ledger=Order.Ledger.FEDERATION,
+            refunded_on__gte=month_start,
+            refunded_on__lt=month_end + timedelta(days=1),
+        ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        collected_this_month_amount = collected_payments - collected_refunds
         other_income_this_year = Income.objects.filter(
             federation_q(),
             status=Income.Status.RECEIVED,
@@ -2652,6 +2702,20 @@ class ClubInvoiceViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelView
         )
         invoice = reload_invoice(invoice)
         return Response(InvoiceSerializer(invoice, context=self.get_serializer_context()).data)
+
+    @action(detail=True, methods=["post"], url_path="refunds")
+    def refunds(self, request, *args, **kwargs):
+        from clubmgmt.access import can_mutate_club_books
+        from .collections import assert_ledger_for_actor
+
+        invoice = self.get_object()
+        assert_ledger_for_actor(invoice, club_side=True)
+        if not can_mutate_club_books(request.user, invoice.club_id):
+            return Response(
+                {"detail": "Only committee officers with bank access can record a refund."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return _record_refund(self, request, invoice)
 
     @action(detail=True, methods=["post"], url_path="send-reminder")
     def send_reminder(self, request, *args, **kwargs):

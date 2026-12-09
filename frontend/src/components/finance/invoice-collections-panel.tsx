@@ -8,7 +8,7 @@ import { EntityTable } from "@/components/club-admin/entity-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormPanel, ActionNotices } from "@/components/ui/list-page-chrome";
-import { formatDisplayDateTime } from "@/lib/date-display";
+import { formatDisplayDate, formatDisplayDateTime } from "@/lib/date-display";
 import { formatMoneyInput } from "@/lib/money-input";
 import { FinanceInvoice } from "@/lib/ltf-finance-api";
 
@@ -18,6 +18,7 @@ export function InvoiceCollectionsPanel({
   onUpdated,
   onCredit,
   onCancel,
+  onRefund,
   onRemind,
 }: {
   invoice: FinanceInvoice;
@@ -25,22 +26,31 @@ export function InvoiceCollectionsPanel({
   onUpdated: (invoice: FinanceInvoice) => void;
   onCredit: (input: { amount: string; reason: string }) => Promise<FinanceInvoice>;
   onCancel?: (input: { reason: string }) => Promise<FinanceInvoice>;
+  onRefund?: (input: { amount: string; method: string; refunded_on: string; reference?: string }) => Promise<FinanceInvoice>;
   onRemind: () => Promise<FinanceInvoice>;
 }) {
   const t = useTranslations("LtfFinance");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [cancelReason, setCancelReason] = useState("");
+  const [refundAmount, setRefundAmount] = useState("");
+  const [refundMethod, setRefundMethod] = useState("bank_transfer");
+  const [refundDate, setRefundDate] = useState("");
+  const [refundReference, setRefundReference] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [isRefunding, setIsRefunding] = useState(false);
   const [isReminding, setIsReminding] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const notes = invoice.credit_notes ?? [];
   const outstanding = Number(invoice.outstanding ?? invoice.total);
-  const paid = Number(invoice.paid_total ?? "0");
-  const canCredit = canMutate && invoice.status !== "paid" && invoice.status !== "void" && outstanding > 0;
-  const canCancel = Boolean(onCancel) && canMutate && invoice.status === "issued" && outstanding > 0 && paid === 0;
+  const credited = Number(invoice.credited_total ?? "0");
+  const room = Number(invoice.total) - credited;
+  const refundDue = Number(invoice.refund_due ?? "0");
+  const canCredit = canMutate && invoice.status !== "void" && room > 0;
+  const canCancel = Boolean(onCancel) && canMutate && (invoice.status === "issued" || invoice.status === "paid");
+  const canRefund = Boolean(onRefund) && canMutate && refundDue > 0;
 
   const cancelErrorText = (error: unknown) => {
     const detail = error instanceof Error ? error.message : "";
@@ -90,9 +100,43 @@ export function InvoiceCollectionsPanel({
       setReason("");
       setSuccessMessage(t("creditNoteSavedMessage"));
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : t("creditNoteSaveError"));
+      const detail = error instanceof Error ? error.message : "";
+      setErrorMessage(detail === "credit_exceeds_invoice" ? t("creditExceedsInvoice") : t("creditNoteSaveError"));
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleRefund = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!onRefund) return;
+    const formatted = formatMoneyInput(refundAmount.trim());
+    if (!formatted || !refundDate) {
+      setErrorMessage(t("refundExceedsPaid"));
+      return;
+    }
+    setIsRefunding(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    try {
+      const updated = await onRefund({
+        amount: formatted,
+        method: refundMethod,
+        refunded_on: refundDate,
+        reference: refundReference.trim(),
+      });
+      onUpdated(updated);
+      setRefundAmount("");
+      setRefundReference("");
+      setSuccessMessage(t("refundDone"));
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "";
+      if (detail === "refund_exceeds_paid") setErrorMessage(t("refundExceedsPaid"));
+      else if (detail === "refund_method_manual") setErrorMessage(t("refundMethodManual"));
+      else if (detail === "refund_date_invalid") setErrorMessage(t("refundDateInvalid"));
+      else setErrorMessage(t("refundSaveError"));
+    } finally {
+      setIsRefunding(false);
     }
   };
 
@@ -197,6 +241,81 @@ export function InvoiceCollectionsPanel({
             <div>
               <Button type="submit" variant="outline" disabled={isCancelling}>
                 {isCancelling ? t("savingAction") : t("cancelInvoice")}
+              </Button>
+            </div>
+          </form>
+        </FormPanel>
+      ) : null}
+      {refundDue > 0 ? (
+        <p className="text-sm text-foreground">
+          {t("refundDueLabel")}: {refundDue.toFixed(2)} {invoice.currency}
+        </p>
+      ) : null}
+      {(invoice.refunds ?? []).length > 0 ? (
+        <EntityTable
+          columns={[
+            { key: "amount", header: t("refundAmount") },
+            {
+              key: "method",
+              header: t("refundMethod"),
+              render: (row: { method: string }) => t(`paymentMethod${row.method === "bank_transfer" ? "BankTransfer" : row.method === "cash" ? "Cash" : row.method === "offline" ? "Offline" : "Other"}`),
+            },
+            {
+              key: "refunded_on",
+              header: t("refundDate"),
+              render: (row: { refunded_on: string }) => formatDisplayDate(row.refunded_on),
+            },
+            { key: "reference", header: t("refundReference") },
+          ]}
+          rows={invoice.refunds ?? []}
+        />
+      ) : null}
+      {canRefund ? (
+        <FormPanel>
+          <form className="grid gap-4 md:grid-cols-4" onSubmit={(event) => void handleRefund(event)}>
+            <div className="space-y-2">
+              <label className="text-sm font-medium" htmlFor="refund-amount">
+                {t("refundAmount")}
+              </label>
+              <Input
+                id="refund-amount"
+                value={refundAmount}
+                onChange={(event) => setRefundAmount(event.target.value)}
+                onBlur={() => setRefundAmount((current) => formatMoneyInput(current))}
+                inputMode="decimal"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium" htmlFor="refund-method">
+                {t("refundMethod")}
+              </label>
+              <select
+                id="refund-method"
+                className="h-[var(--control-height)] w-full rounded-md border border-border bg-background px-3 text-sm text-foreground"
+                value={refundMethod}
+                onChange={(event) => setRefundMethod(event.target.value)}
+              >
+                <option value="bank_transfer">{t("paymentMethodBankTransfer")}</option>
+                <option value="cash">{t("paymentMethodCash")}</option>
+                <option value="offline">{t("paymentMethodOffline")}</option>
+                <option value="other">{t("paymentMethodOther")}</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium" htmlFor="refund-date">
+                {t("refundDate")}
+              </label>
+              <Input id="refund-date" type="date" value={refundDate} onChange={(event) => setRefundDate(event.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium" htmlFor="refund-reference">
+                {t("refundReference")}
+              </label>
+              <Input id="refund-reference" value={refundReference} onChange={(event) => setRefundReference(event.target.value)} />
+            </div>
+            <div className="md:col-span-4">
+              <Button type="submit" variant="outline" disabled={isRefunding}>
+                {isRefunding ? t("savingAction") : t("refundRecord")}
               </Button>
             </div>
           </form>

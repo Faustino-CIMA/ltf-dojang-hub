@@ -18,6 +18,7 @@ from .models import (
     ClubFeeType,
     ClubFinanceYearOpening,
     CreditNote,
+    Refund,
     Expense,
     ExpenseCategory,
     FinanceAuditLog,
@@ -125,6 +126,23 @@ class OrderItemSerializer(serializers.ModelSerializer):
         return obj.id in cached
 
 
+class RefundSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Refund
+        fields = [
+            "id",
+            "amount",
+            "currency",
+            "method",
+            "refunded_on",
+            "reference",
+            "status",
+            "provider",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+
 class CreditNoteSerializer(serializers.ModelSerializer):
     class Meta:
         model = CreditNote
@@ -137,8 +155,11 @@ class InvoiceSerializer(serializers.ModelSerializer):
     ledger = serializers.CharField(source="order.ledger", read_only=True)
     credited_total = serializers.SerializerMethodField()
     paid_total = serializers.SerializerMethodField()
+    refunded_total = serializers.SerializerMethodField()
+    refund_due = serializers.SerializerMethodField()
     outstanding = serializers.SerializerMethodField()
     credit_notes = CreditNoteSerializer(many=True, read_only=True)
+    refunds = RefundSerializer(many=True, read_only=True)
 
     class Meta:
         model = Invoice
@@ -156,8 +177,11 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "total",
             "credited_total",
             "paid_total",
+            "refunded_total",
+            "refund_due",
             "outstanding",
             "credit_notes",
+            "refunds",
             "stripe_invoice_id",
             "stripe_customer_id",
             "issued_at",
@@ -176,6 +200,12 @@ class InvoiceSerializer(serializers.ModelSerializer):
 
     def get_paid_total(self, obj: Invoice) -> str:
         return f"{obj.paid_total():.2f}"
+
+    def get_refunded_total(self, obj: Invoice) -> str:
+        return f"{obj.refunded_total():.2f}"
+
+    def get_refund_due(self, obj: Invoice) -> str:
+        return f"{obj.money_to_return():.2f}"
 
     def get_outstanding(self, obj: Invoice) -> str:
         return f"{obj.outstanding():.2f}"
