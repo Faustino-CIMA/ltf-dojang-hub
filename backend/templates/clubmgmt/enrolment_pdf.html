@@ -102,7 +102,7 @@
   </p>
 
   <table class="sheet">
-    <thead><tr><th colspan="2">{{ labels.member }}</th></tr></thead>
+    <thead><tr><th colspan="2">{{ labels.member }}{% if member_name %} · {{ member_name }}{% endif %}</th></tr></thead>
     <tbody>
       {% for row in member_rows %}
         <tr><td class="lab">{{ row.label }}</td><td class="val">{{ row.value }}</td></tr>

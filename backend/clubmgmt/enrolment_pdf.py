@@ -217,6 +217,7 @@ def enrolment_pdf_html(submission: OnboardingSubmission, person: dict | None = N
             "reference": str(submission.pk or ""),
             "submitted": format_display_date(filed_day) if filed_day else "",
             "approved": format_display_date(submission.decided_at),
+            "member_name": _display_name(last_name, first_name),
             "member_rows": _member_rows(labels, language, subject, application, person is None, born_label, submission),
             "guardians": _guardian_rows(application, labels, language),
             "emergency": _emergency_rows(application, labels),
