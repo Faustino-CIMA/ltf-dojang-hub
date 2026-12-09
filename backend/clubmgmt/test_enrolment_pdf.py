@@ -14,6 +14,7 @@ from modules.codes import build_payload, sign_payload
 from modules.entitlements import install_id_str, redeem_product_code, set_club_assignment
 from modules.registry import CLUB_MANAGEMENT_MODULE_ID
 
+from .enrolment_pdf import enrolment_pdf_html
 from .onboarding_models import HealthQuestion, OnboardingSubmission
 
 SSN = "1893120105732"
@@ -87,6 +88,24 @@ class EnrolmentPdfTests(TestCase):
                 "locality": "Exampleville",
             },
             "phones": [{"label": "mobile", "number": "621000000"}],
+            "emergency_contacts": [
+                {
+                    "last_name": "Weber",
+                    "first_name": "Anna",
+                    "relation": "aunt",
+                    "phone": "621222222",
+                    "email": "anna.weber@example.test",
+                    "is_primary": True,
+                },
+                {
+                    "last_name": "Schmit",
+                    "first_name": "Marc",
+                    "relation": "uncle",
+                    "phone": "621333333",
+                    "email": "",
+                    "is_primary": False,
+                },
+            ],
             "publication": {
                 "publish_facebook": True,
                 "publish_instagram": True,
@@ -184,9 +203,67 @@ class EnrolmentPdfTests(TestCase):
         self.assertIn("Inhaler in the kit bag.", html)
         self.assertIn("Social media", html)
         self.assertIn("Example Dojang", html)
+        self.assertIn("WEBER Anna", html)
+        self.assertIn("SCHMIT Marc", html)
+        self.assertIn("Primary", html)
+        self.assertIn("Membership application", html)
         self.assertEqual(mail.outbox, [])
         audit = json.loads(self.row.audit_payload)
         self.assertEqual(audit["pdf_sha256"], self.row.pdf_sha256)
+
+    def test_a_child_form_lists_both_guardians_and_every_emergency_contact(self):
+        child = {
+            "last_name": "Keller",
+            "first_name": "Max",
+            "date_of_birth": "2016-03-02",
+            "sex": "M",
+            "nationality": "LU",
+        }
+        row = self._submission(
+            kind="child",
+            last_name="Keller",
+            first_name="Max",
+            date_of_birth="2016-03-02",
+            guardian={
+                "last_name": "Keller",
+                "first_name": "Lea",
+                "relation": "mother",
+                "mobile": "621111111",
+                "email": "lea.keller@example.test",
+                "also_joining": True,
+            },
+            guardians=[
+                {
+                    "last_name": "Keller",
+                    "first_name": "Lea",
+                    "relation": "mother",
+                    "mobile": "621111111",
+                    "email": "lea.keller@example.test",
+                    "also_joining": True,
+                },
+                {
+                    "last_name": "Keller",
+                    "first_name": "Paul",
+                    "relation": "father",
+                    "mobile": "621444444",
+                    "email": "paul.keller@example.test",
+                },
+            ],
+            children=[child],
+        )
+        html = enrolment_pdf_html(
+            row,
+            child,
+            health_text=json.dumps({"none": False, "codes": ["asthma"]}),
+            summary_text="Inhaler in the kit bag.",
+        )
+        self.assertIn("KELLER Lea", html)
+        self.assertIn("KELLER Paul", html)
+        self.assertIn("WEBER Anna", html)
+        self.assertIn("SCHMIT Marc", html)
+        self.assertNotIn(SSN, html)
+        empty = enrolment_pdf_html(self._submission(emergency_contacts=[]))
+        self.assertIn("None given", empty)
 
     def test_missing_key_refuses_approval(self):
         with override_settings(FERNET_KEYS=[]):

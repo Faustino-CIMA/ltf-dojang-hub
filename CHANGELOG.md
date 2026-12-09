@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** The signed enrolment form is a membership application with the member, guardians, every emergency contact, health, consents, and the signature. A form already stored is not replaced.
 - **Members:** Deleting a member also removes contacts linked only to them, and an empty family with that household's year confirmations. Profile pictures, the médico file, and the join photo are removed from storage after the delete is saved. The signed enrolment form and the social security check value stay. A contact still used by someone else stays.
 - **Members:** Deleting a member is refused while an invoice is still open, a licence is active, a transfer is still pending, or a print job is still in progress. A completed, rejected, or cancelled transfer stays, and so does a printed, failed, or cancelled print job. The screen lists the open counts. A paid, cancelled, or fully credited invoice stays, with the name already printed on it, after the member link is cleared. A grade record no longer turns that delete into a server error.
 - **Finance:** If Stripe does not confirm a card refund, the refund stays pending and a retry uses the same request, so the customer is not refunded twice. A card refund already sent to Stripe blocks another until Stripe reports the result.

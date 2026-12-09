@@ -4,71 +4,193 @@
   <meta charset="utf-8" />
   <title>{{ labels.title }}</title>
   <style>
+    @page {
+      size: A4 portrait;
+      margin: 14mm 14mm 24mm 14mm;
+      @bottom-left {
+        content: element(enrol-audit);
+        width: 78%;
+      }
+      @bottom-right {
+        content: "{{ labels.page }} " counter(page) " {{ labels.of }} " counter(pages);
+        font-family: "Liberation Sans", sans-serif;
+        font-size: 8pt;
+        color: #475467;
+      }
+    }
     body {
-      margin: 12mm;
+      margin: 0;
       color: #1c2430;
       font-family: "Liberation Sans", sans-serif;
       font-size: 10pt;
       line-height: 1.35;
     }
     h1 {
+      margin: 1mm 0 1mm;
+      font-size: 18pt;
+      line-height: 1.15;
+    }
+    .intro {
       margin: 0 0 4mm;
-      font-size: 14pt;
+      color: #3d4a57;
+      font-size: 9pt;
     }
-    h2 {
-      margin: 5mm 0 2mm;
-      font-size: 11pt;
+    .intro span { margin-right: 4mm; }
+    table.sheet {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0 0 4mm;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
-    p { margin: 0 0 1.5mm; }
-    .muted { color: #475467; }
-    .rules { margin-top: 6mm; }
-    .signature {
+    table.sheet th {
+      background: #e7edf2;
+      color: #1c2430;
+      text-align: left;
+      font-size: 10pt;
+      font-weight: 700;
+      padding: 1.6mm 2.2mm;
+      border: 0.4pt solid #c5ced6;
+    }
+    table.sheet td {
+      border: 0.4pt solid #d5dde3;
+      padding: 1.4mm 2.2mm;
+      vertical-align: top;
+    }
+    td.lab {
+      width: 36%;
+      background: #f7f9fb;
+      color: #3d4a57;
+    }
+    td.val { width: 64%; }
+    .empty { color: #3d4a57; }
+    .sigbox {
+      border: 0.6pt solid #9aa6b2;
+      min-height: 26mm;
+      margin-top: 2mm;
+      padding: 2mm;
+    }
+    .sigbox img {
       max-width: 70mm;
-      max-height: 28mm;
+      max-height: 22mm;
+    }
+    .audit {
+      position: running(enrol-audit);
+      color: #475467;
+      font-size: 7.5pt;
+      line-height: 1.35;
     }
   </style>
 </head>
 <body>
+  <div class="audit">
+    {% if signed_at %}<div>{{ labels.signed_at }}: {{ signed_at }}</div>{% endif %}
+    {% if audit_email %}<div>{{ labels.verified_email }}: {{ audit_email }}</div>{% endif %}
+    {% if rules_version %}<div>{{ labels.rules_id }}: {{ rules_version }}</div>{% elif rules_id %}<div>{{ labels.rules_id }}: {{ rules_id }}</div>{% endif %}
+    {% if rules_sha %}<div>{{ labels.rules_sha }}: {{ rules_sha }}</div>{% endif %}
+    {% if pdf_sha %}<div>{{ labels.pdf_sha }}: {{ pdf_sha }}</div>{% endif %}
+  </div>
+
   {{ header_html|safe }}
   <h1>{{ labels.title }}</h1>
-  <p><span class="muted">{{ labels.name }}: </span>{{ person_name }}</p>
-  <p><span class="muted">{{ labels.born }}: </span>{{ born }}</p>
-  <p><span class="muted">{{ labels.sex }}: </span>{{ sex }}</p>
-  <p><span class="muted">{{ labels.nationality }}: </span>{{ nationality }}</p>
-  <p><span class="muted">{{ labels.email }}: </span>{{ email }}</p>
-  <p><span class="muted">{{ labels.address }}: </span>{{ address }}</p>
-  <p><span class="muted">{{ labels.phones }}: </span>{{ phones }}</p>
-  <p><span class="muted">{{ labels.ssn }}: </span>{{ ssn_mask }}</p>
+  <p class="intro">
+    {% if club_name %}<span>{{ club_name }}</span>{% endif %}
+    {% if season %}<span>{{ labels.season }} {{ season }}</span>{% endif %}
+    {% if reference %}<span>{{ labels.reference }} {{ reference }}</span>{% endif %}
+    {% if submitted %}<span>{{ labels.submitted }} {{ submitted }}</span>{% endif %}
+    {% if approved %}<span>{{ labels.approved }} {{ approved }}</span>{% endif %}
+  </p>
 
-  <h2>{{ labels.publication }}</h2>
-  {% for row in publication %}
-    <p>{{ row.label }}: {{ row.value }}</p>
-  {% endfor %}
+  <table class="sheet">
+    <thead><tr><th colspan="2">{{ labels.member }}</th></tr></thead>
+    <tbody>
+      {% for row in member_rows %}
+        <tr><td class="lab">{{ row.label }}</td><td class="val">{{ row.value }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
 
-  <h2>{{ labels.health }}</h2>
-  {% if health_none %}
-    <p>{{ labels.health_none }}</p>
-  {% else %}
-    {% for line in health_lines %}
-      <p>{{ line }}</p>
-    {% empty %}
-      <p>{{ labels.health_none }}</p>
-    {% endfor %}
-  {% endif %}
-  {% if summary %}
-    <p><span class="muted">{{ labels.summary }}: </span>{{ summary }}</p>
+  {% if guardians %}
+    <table class="sheet">
+      <thead><tr><th colspan="2">{{ labels.guardians }}</th></tr></thead>
+      <tbody>
+        {% for row in guardians %}
+          <tr><td class="lab">{{ row.name }}</td><td class="val">{{ row.detail }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
   {% endif %}
 
-  <h2>{{ labels.signature }}</h2>
-  <p>{{ signer_name }}</p>
-  {% if signature_uri %}
-    <img class="signature" src="{{ signature_uri }}" alt="" />
-  {% endif %}
-  <p><span class="muted">{{ labels.signed_at }}: </span>{{ signed_at }}</p>
-  {% if audit_email %}<p><span class="muted">{{ labels.email }}: </span>{{ audit_email }}</p>{% endif %}
-  {% if rules_id %}<p><span class="muted">{{ labels.rules_id }}: </span>{{ rules_id }}</p>{% endif %}
-  {% if rules_sha %}<p><span class="muted">{{ labels.rules_sha }}: </span>{{ rules_sha }}</p>{% endif %}
-  {% if pdf_sha %}<p><span class="muted">{{ labels.pdf_sha }}: </span>{{ pdf_sha }}</p>{% endif %}
-  <p class="rules">{{ labels.rules }}</p>
+  <table class="sheet">
+    <thead>
+      <tr>
+        <th>{{ labels.emergency }}</th>
+        <th>{{ labels.relation }}</th>
+        <th>{{ labels.phone }}</th>
+        <th>{{ labels.email }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in emergency %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td>{{ row.relation }}</td>
+          <td>{{ row.phone }}</td>
+          <td>{{ row.email }}</td>
+        </tr>
+      {% empty %}
+        <tr><td class="empty" colspan="4">{{ labels.none_given }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="sheet">
+    <thead><tr><th colspan="2">{{ labels.health }}</th></tr></thead>
+    <tbody>
+      {% if health_lines %}
+        {% for line in health_lines %}
+          <tr><td class="lab">{{ labels.condition }}</td><td class="val">{{ line }}</td></tr>
+        {% endfor %}
+      {% else %}
+        <tr><td class="lab">{{ labels.condition }}</td><td class="val">{{ labels.health_none }}</td></tr>
+      {% endif %}
+      {% if summary %}
+        <tr><td class="lab">{{ labels.summary }}</td><td class="val">{{ summary }}</td></tr>
+      {% endif %}
+      <tr><td class="lab">{{ labels.medico }}</td><td class="val">{{ medico }}</td></tr>
+    </tbody>
+  </table>
+
+  <table class="sheet">
+    <thead><tr><th colspan="2">{{ labels.consents }}</th></tr></thead>
+    <tbody>
+      {% for row in consents %}
+        <tr><td class="lab">{{ row.label }}</td><td class="val">{{ row.value }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="sheet">
+    <thead><tr><th colspan="2">{{ labels.signature }}</th></tr></thead>
+    <tbody>
+      {% if signer_name %}
+        <tr><td class="lab">{{ labels.signer }}</td><td class="val">{{ signer_name }}</td></tr>
+      {% endif %}
+      {% if signer_relation %}
+        <tr><td class="lab">{{ labels.relation }}</td><td class="val">{{ signer_relation }}</td></tr>
+      {% endif %}
+      <tr>
+        <td class="lab">{{ labels.signature }}</td>
+        <td class="val">
+          <div class="sigbox">
+            {% if signature_uri %}<img src="{{ signature_uri }}" alt="" />{% endif %}
+          </div>
+        </td>
+      </tr>
+      {% if place_date %}
+        <tr><td class="lab">{{ labels.place_date }}</td><td class="val">{{ place_date }}</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
 </body>
 </html>
