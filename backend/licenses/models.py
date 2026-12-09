@@ -702,7 +702,7 @@ class Order(models.Model):
     )
     club = models.ForeignKey(Club, on_delete=models.PROTECT, related_name="orders")
     member = models.ForeignKey(
-        Member, on_delete=models.PROTECT, related_name="orders", null=True, blank=True
+        Member, on_delete=models.SET_NULL, related_name="orders", null=True, blank=True
     )
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
     currency = models.CharField(max_length=3, default="EUR")
@@ -856,7 +856,7 @@ class Invoice(models.Model):
     )
     club = models.ForeignKey(Club, on_delete=models.PROTECT, related_name="invoices")
     member = models.ForeignKey(
-        Member, on_delete=models.PROTECT, related_name="invoices", null=True, blank=True
+        Member, on_delete=models.SET_NULL, related_name="invoices", null=True, blank=True
     )
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
     currency = models.CharField(max_length=3, default="EUR")
