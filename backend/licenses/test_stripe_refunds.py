@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+import stripe
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -116,6 +117,14 @@ class StripeCardRefundTests(TestCase):
 
     def test_a_card_refund_is_pending_until_stripe_and_a_retry_does_not_send_a_second_one(self):
         invoice, licence = self._paid_by_card()
+        too_much = self.client.post(
+            f"/api/club-invoices/{invoice.id}/refunds/",
+            {"amount": "200.00", "method": "card", "refunded_on": "2026-12-08"},
+            format="json",
+        )
+        self.assertEqual(too_much.status_code, 400)
+        self.assertEqual(too_much.data["detail"], "refund_exceeds_paid")
+
         stripe_refund = {"id": "re_test_refund", "status": "pending"}
         with patch("licenses.stripe_adapter.stripe.Refund.create", return_value=stripe_refund) as create:
             first = self.client.post(
@@ -125,11 +134,12 @@ class StripeCardRefundTests(TestCase):
             )
             second = self.client.post(
                 f"/api/club-invoices/{invoice.id}/refunds/",
-                {"amount": "120.00", "method": "card", "refunded_on": "2026-12-08"},
+                {"amount": "50.00", "method": "card", "refunded_on": "2026-12-08"},
                 format="json",
             )
         self.assertEqual(first.status_code, 200, getattr(first, "data", None))
-        self.assertEqual(second.status_code, 200, getattr(second, "data", None))
+        self.assertEqual(second.status_code, 400)
+        self.assertEqual(second.data["detail"], "refund_pending")
         self.assertEqual(Refund.objects.filter(invoice=invoice).count(), 1)
         refund = Refund.objects.get(invoice=invoice)
         self.assertEqual(refund.status, Refund.Status.PENDING)
@@ -147,19 +157,13 @@ class StripeCardRefundTests(TestCase):
         self.assertEqual(kwargs["metadata"], {"refund_id": str(refund.id)})
         self.assertTrue(FinanceAuditLog.objects.filter(action="invoice.refund_recorded", invoice=invoice).exists())
 
-        too_much = self.client.post(
-            f"/api/club-invoices/{invoice.id}/refunds/",
-            {"amount": "200.00", "method": "card", "refunded_on": "2026-12-08"},
-            format="json",
-        )
-        self.assertEqual(too_much.status_code, 400)
-        self.assertEqual(too_much.data["detail"], "refund_exceeds_paid")
-
     def test_a_stripe_error_marks_the_refund_failed_and_a_signed_event_completes_another(self):
         invoice, _licence = self._paid_by_card(amount="80.00", order_status=Order.Status.CANCELLED)
-        from licenses.stripe_adapter import StripeError
 
-        with patch("licenses.stripe_adapter.stripe.Refund.create", side_effect=StripeError("no")):
+        with patch(
+            "licenses.stripe_adapter.stripe.Refund.create",
+            side_effect=stripe.CardError("no", "amount", "card_declined"),
+        ):
             failed = self.client.post(
                 f"/api/club-invoices/{invoice.id}/refunds/",
                 {"amount": "80.00", "method": "card", "refunded_on": "2026-12-08"},
@@ -272,3 +276,74 @@ class StripeCardRefundTests(TestCase):
         self.assertEqual(queued.call_args.args[0]["status"], "succeeded")
         refund.refresh_from_db()
         self.assertEqual(refund.status, Refund.Status.PENDING)
+
+    def test_an_uncertain_stripe_error_keeps_the_pending_row_and_the_retry_reuses_its_key(self):
+        invoice, _licence = self._paid_by_card(amount="40.00")
+        uncertain = [
+            stripe.APIConnectionError("timeout"),
+            stripe.APIError("upstream", http_status=500),
+            stripe.RateLimitError("slow down", http_status=429),
+            stripe.StripeError("unknown"),
+        ]
+        with patch("licenses.stripe_adapter.stripe.Refund.create", side_effect=uncertain):
+            for _exc in uncertain:
+                response = self.client.post(
+                    f"/api/club-invoices/{invoice.id}/refunds/",
+                    {"amount": "40.00", "method": "card", "refunded_on": "2026-12-08"},
+                    format="json",
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.data["detail"], "refund_stripe_unknown")
+        self.assertEqual(Refund.objects.filter(invoice=invoice).count(), 1)
+        refund = Refund.objects.get(invoice=invoice)
+        self.assertEqual(refund.status, Refund.Status.PENDING)
+        self.assertEqual(refund.stripe_refund_id, "")
+        other_amount = self.client.post(
+            f"/api/club-invoices/{invoice.id}/refunds/",
+            {"amount": "10.00", "method": "card", "refunded_on": "2026-12-08"},
+            format="json",
+        )
+        self.assertEqual(other_amount.status_code, 400)
+        self.assertEqual(other_amount.data["detail"], "refund_stripe_unknown")
+        self.assertEqual(Refund.objects.filter(invoice=invoice).count(), 1)
+
+        with patch(
+            "licenses.stripe_adapter.stripe.Refund.create",
+            return_value={"id": "re_after_timeout", "status": "pending"},
+        ) as retried:
+            again = self.client.post(
+                f"/api/club-invoices/{invoice.id}/refunds/",
+                {"amount": "40.00", "method": "card", "refunded_on": "2026-12-08"},
+                format="json",
+            )
+        self.assertEqual(again.status_code, 200, getattr(again, "data", None))
+        self.assertEqual(Refund.objects.filter(invoice=invoice).count(), 1)
+        refund.refresh_from_db()
+        self.assertEqual(refund.stripe_refund_id, "re_after_timeout")
+        self.assertEqual(retried.call_args.kwargs["idempotency_key"], f"invoice-refund-{refund.id}")
+        self.assertEqual(retried.call_args.kwargs["amount"], 4000)
+
+        process_stripe_webhook_event(
+            {
+                "event_type": "refund.updated",
+                "id": "re_after_timeout",
+                "object": "refund",
+                "status": "succeeded",
+                "metadata": {"refund_id": str(refund.id)},
+            }
+        )
+        refund.refresh_from_db()
+        self.assertEqual(refund.status, Refund.Status.COMPLETED)
+
+    def test_only_a_definite_stripe_refusal_counts_as_failed(self):
+        from licenses.collections import _card_refund_was_refused
+
+        self.assertTrue(_card_refund_was_refused(stripe.CardError("no", "amount", "card_declined")))
+        self.assertTrue(_card_refund_was_refused(stripe.InvalidRequestError("bad", "amount")))
+        self.assertTrue(_card_refund_was_refused(stripe.AuthenticationError("key")))
+        self.assertTrue(_card_refund_was_refused(stripe.PermissionError("no")))
+        self.assertFalse(_card_refund_was_refused(stripe.APIConnectionError("timeout")))
+        self.assertFalse(_card_refund_was_refused(stripe.APIError("upstream", http_status=500)))
+        self.assertFalse(_card_refund_was_refused(stripe.RateLimitError("slow")))
+        self.assertFalse(_card_refund_was_refused(stripe.StripeError("unknown")))
+        self.assertFalse(_card_refund_was_refused(stripe.IdempotencyError("again")))

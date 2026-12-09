@@ -3115,6 +3115,8 @@
     "refundPending": "The refund is waiting for the card provider.",
     "refundNotCard": "This invoice was not paid by card.",
     "refundStripeFailed": "The card refund could not be started. You can try again or record a manual refund.",
+    "refundStripeUnknown": "The card provider did not confirm the refund. Try the same refund again. It will not be sent twice.",
+    "refundAlreadyPending": "A card refund is already waiting for the card provider. Wait until it finishes before starting another.",
     "refundDateInvalid": "Enter the date as DD.MM.YYYY.",
     "sendReminderAction": "Send reminder",
     "reminderSentMessage": "Payment reminder sent.",

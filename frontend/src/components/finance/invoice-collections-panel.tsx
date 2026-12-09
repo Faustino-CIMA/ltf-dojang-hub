@@ -138,6 +138,8 @@ export function InvoiceCollectionsPanel({
       else if (detail === "refund_date_invalid") setErrorMessage(t("refundDateInvalid"));
       else if (detail === "refund_not_card") setErrorMessage(t("refundNotCard"));
       else if (detail === "refund_stripe_failed") setErrorMessage(t("refundStripeFailed"));
+      else if (detail === "refund_stripe_unknown") setErrorMessage(t("refundStripeUnknown"));
+      else if (detail === "refund_pending") setErrorMessage(t("refundAlreadyPending"));
       else setErrorMessage(t("refundSaveError"));
     } finally {
       setIsRefunding(false);

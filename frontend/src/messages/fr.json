@@ -4654,6 +4654,8 @@
     "refundPending": "Le remboursement attend le prestataire de carte.",
     "refundNotCard": "Cette facture n'a pas été payée par carte.",
     "refundStripeFailed": "Le remboursement par carte n'a pas pu être lancé. Vous pouvez réessayer ou enregistrer un remboursement manuel.",
+    "refundStripeUnknown": "Le prestataire de carte n'a pas confirmé le remboursement. Réessayez le même remboursement. Il ne sera pas envoyé deux fois.",
+    "refundAlreadyPending": "Un remboursement par carte attend déjà le prestataire. Attendez qu'il se termine avant d'en lancer un autre.",
     "refundDateInvalid": "Saisissez la date au format JJ.MM.AAAA.",
     "sendReminderAction": "Envoyer un rappel",
     "reminderSentMessage": "Rappel de paiement envoyé.",

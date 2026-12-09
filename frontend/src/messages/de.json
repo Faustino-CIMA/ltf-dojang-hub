@@ -4654,6 +4654,8 @@
     "refundPending": "Die Erstattung wartet auf den Kartenanbieter.",
     "refundNotCard": "Diese Rechnung wurde nicht mit Karte bezahlt.",
     "refundStripeFailed": "Die Kartenerstattung konnte nicht gestartet werden. Sie können es erneut versuchen oder eine manuelle Erstattung erfassen.",
+    "refundStripeUnknown": "Der Kartenanbieter hat die Erstattung nicht bestätigt. Versuchen Sie dieselbe Erstattung erneut. Sie wird nicht zweimal gesendet.",
+    "refundAlreadyPending": "Eine Kartenerstattung wartet bereits auf den Anbieter. Warten Sie, bis sie abgeschlossen ist, bevor Sie eine weitere starten.",
     "refundDateInvalid": "Geben Sie das Datum als TT.MM.JJJJ ein.",
     "sendReminderAction": "Mahnung senden",
     "reminderSentMessage": "Zahlungserinnerung gesendet.",

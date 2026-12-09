@@ -3115,6 +3115,8 @@
     "refundPending": "D'Réckerstattung waart op de Kaartenubidder.",
     "refundNotCard": "Dës Rechnung gouf net mat der Kaart bezuelt.",
     "refundStripeFailed": "D'Réckerstattung iwwer d'Kaart konnt net gestart ginn. Dir kënnt nach eng Kéier probéieren oder eng manuell Réckerstattung erfaassen.",
+    "refundStripeUnknown": "De Kaartenubidder huet d'Réckerstattung net confirméiert. Probéiert déi selwecht Réckerstattung nach eng Kéier. Si gëtt net zweemol geschéckt.",
+    "refundAlreadyPending": "Eng Réckerstattung iwwer d'Kaart waart schonn op den Ubiddder. Waart bis se fäerdeg ass, ier Dir eng nei start.",
     "refundDateInvalid": "Gitt den Datum als TT.MM.JJJJ un.",
     "sendReminderAction": "Erënnerung schécken",
     "reminderSentMessage": "Bezuelungs-Erënnerung geschéckt.",

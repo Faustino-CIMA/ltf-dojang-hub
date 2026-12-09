@@ -167,6 +167,14 @@ def _card_intent(invoice: Invoice) -> tuple[str, Payment | None]:
     return intent, payment
 
 
+def _card_refund_was_refused(exc: BaseException) -> bool:
+    """True when Stripe refused the refund. A timeout or 5xx is not a refusal."""
+    names = {cls.__name__ for cls in type(exc).mro()}
+    if names & {"APIConnectionError", "APIError", "RateLimitError"}:
+        return False
+    return bool(names & {"CardError", "InvalidRequestError", "AuthenticationError", "PermissionError"})
+
+
 def record_card_refund(
     invoice: Invoice,
     *,
@@ -186,10 +194,15 @@ def record_card_refund(
         locked = Invoice.objects.select_for_update().select_related("order").get(pk=invoice.pk)
         intent, payment = _card_intent(locked)
         pending = list(locked.refunds.filter(status=Refund.Status.PENDING, method=Payment.Method.CARD))
-        refund = next((row for row in pending if row.amount == amount), None)
-        if refund is None:
-            reserved = sum((row.amount for row in pending), Decimal("0.00"))
-            if amount > locked.money_to_return() - reserved:
+        if any(row.stripe_refund_id for row in pending):
+            raise ValidationError({"detail": "refund_pending"})
+        unsent = next((row for row in pending if not row.stripe_refund_id), None)
+        if unsent is not None:
+            if unsent.amount != amount:
+                raise ValidationError({"detail": "refund_stripe_unknown"})
+            refund = unsent
+        else:
+            if amount > locked.money_to_return():
                 raise ValidationError({"detail": "refund_exceeds_paid"})
             cap = payment.amount if payment is not None else locked.paid_total()
             if amount > cap:
@@ -213,10 +226,7 @@ def record_card_refund(
             _audit_refund(refund, locked, locked.order)
         intent_id = intent
         refund_id = refund.pk
-        already_sent = bool(refund.stripe_refund_id)
-    if already_sent:
-        return reload_invoice(invoice)
-    cents = int((amount * Decimal("100")).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    cents = int((refund.amount * Decimal("100")).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
     try:
         result = stripe_adapter.create_refund(
             payment_intent_id=intent_id,
@@ -224,9 +234,11 @@ def record_card_refund(
             idempotency_key=f"invoice-refund-{refund_id}",
             metadata={"refund_id": str(refund_id)},
         )
-    except stripe_adapter.StripeError:
-        Refund.objects.filter(pk=refund_id, status=Refund.Status.PENDING).update(status=Refund.Status.FAILED)
-        raise ValidationError({"detail": "refund_stripe_failed"})
+    except stripe_adapter.StripeError as exc:
+        if _card_refund_was_refused(exc):
+            Refund.objects.filter(pk=refund_id, status=Refund.Status.PENDING).update(status=Refund.Status.FAILED)
+            raise ValidationError({"detail": "refund_stripe_failed"}) from exc
+        raise ValidationError({"detail": "refund_stripe_unknown"}) from exc
     stripe_id = result.get("id") if isinstance(result, dict) else getattr(result, "id", "")
     stored = Refund.objects.select_related("invoice").get(pk=refund_id)
     if stripe_id and not stored.stripe_refund_id:
