@@ -666,10 +666,7 @@ class MemberSerializer(serializers.ModelSerializer):
         record = self._media_record(obj)
         if record is None:
             return False
-        return all(
-            bool(getattr(record, field, False))
-            for field in ("publish_facebook", "publish_instagram", "publish_x", "publish_tiktok")
-        )
+        return bool(record.publish_social)
 
     def get_media_web(self, obj: Member) -> bool:
         record = self._media_record(obj)

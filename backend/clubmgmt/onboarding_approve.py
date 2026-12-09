@@ -31,14 +31,7 @@ from .models import (
 )
 from .onboarding_models import OnboardingApplicant, OnboardingSubmission
 
-_TICKS = (
-    "publish_facebook",
-    "publish_instagram",
-    "publish_x",
-    "publish_tiktok",
-    "publish_webpage",
-    "publish_print",
-)
+from .publication import publication_social_allowed
 
 
 def is_child_submission(submission: OnboardingSubmission) -> bool:
@@ -292,7 +285,9 @@ def _create_member(club, details: dict, applicant: OnboardingApplicant, email: s
         nationality_1=str(details.get("nationality") or ""),
         joined_at=timezone.localdate(),
         invoice_delivery=MemberRecord.InvoiceDelivery.HAND,
-        **{field: bool(ticks.get(field)) for field in _TICKS},
+        publish_social=publication_social_allowed(ticks),
+        publish_webpage=bool(ticks.get("publish_webpage")),
+        publish_print=bool(ticks.get("publish_print")),
     )
     try:
         record.save()

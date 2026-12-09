@@ -8,7 +8,7 @@ Examples are fake. Example Dojang and Lea Keller are not real people.
 
 ## In plain words
 
-Today a member’s club record stores six ticks: Facebook, Instagram, X, TikTok, web page, and print (`publish_facebook`, `publish_instagram`, `publish_x`, `publish_tiktok`, `publish_webpage`, `publish_print` on `clubmgmt.MemberRecord`). The join form and the publication grid ask for all six. All start off.
+Today a member’s club record stores three ticks: social media, web page, and print (`publish_social`, `publish_webpage`, `publish_print` on `clubmgmt.MemberRecord`). The join form and the publication grid ask for those three. All start off.
 
 Faustino wants three types only:
 
@@ -38,27 +38,21 @@ Club admin and a club coach who already see the member see the badge. LTF admin 
 
 When this spec is built, the join form asks the three types instead of the six network names right away. Select all and Clear still apply to those three.
 
-## How the six stored ticks map
+## How the ticks are stored
 
-The six columns stay. There is no migration that drops `publish_facebook`, `publish_instagram`, `publish_x`, or `publish_tiktok`. Old exports and the publication PDF can still read them.
+Social media is one column, `publish_social`. Web page is `publish_webpage`. Print media is `publish_print`. A member who had allowed every former network keeps social media on. A member who had refused any one of them does not.
 
-Derived types:
+The detail on a yellow badge names the type that is off, and only with the three type names. It says Social media (or Réseaux sociaux, Soziale Medien, Sozial Medien). It does not list individual networks.
 
-- Web page is `publish_webpage`.
-- Print media is `publish_print`.
-- Social media is allowed only when Facebook, Instagram, X, and TikTok are all allowed. If any one of those four is off, social media is not allowed.
+Saving Social media writes that one column. Saving Web page or Print writes only that column.
 
-That is the reading. A person who allowed Facebook and refused TikTok is not “allowed on social media”. The detail on a yellow badge names the type that is off, and only with the three type names. For a mixed social row it says Social media (or Réseaux sociaux, Soziale Medien, Sozial Medien). It does not list TikTok, X, Facebook, or Instagram.
-
-Saving the new Social media tick writes all four network columns together: on sets all four true, off sets all four false. Saving Web page or Print writes only that column. A later edit does not silently turn TikTok back on if the person only changed Print.
-
-The publication-consent grid becomes three columns. The export PDF’s channel list becomes these three names. The underlying filter “denied on a channel” uses the derived type, so “social media denied” includes anyone who is missing at least one of the four networks.
+The publication-consent grid is three columns. The export PDF’s channel list uses these three names.
 
 ## Decisions (3 Dec 2026)
 
 1. Three types: Social media, Web page, Print media. Labels in English, French, German, and Luxembourgish as in the table above.
-2. The six database columns stay.
-3. Social media is allowed only when all four previous social columns are allowed.
+2. Social media is one column, `publish_social`. Web page and print stay separate.
+3. Social media is on when that column is on. An older join file that still names each network counts only when every one of them was allowed.
 4. The badge is green when all three types are allowed, yellow when some are allowed and some are not, and an outline with no fill when every type is off. It does not use red, and it does not say “not asked”. The yellow state names the forbidden types, using only the three type names, without requiring a mouse.
 5. The badge is on the club members table, the member’s club record, and the federation (LTF) members table.
 6. For an older member who allowed some social networks and not others, the badge and its popover say only “Social media”, or the French, German, or Luxembourgish equivalent. They do not list the individual network names. Answered 3 Dec 2026, 16:24 Paris time.

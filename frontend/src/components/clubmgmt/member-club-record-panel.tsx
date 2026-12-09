@@ -1209,7 +1209,7 @@ export function MemberClubRecordPanel({
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-section text-foreground">{t("mediaConsent")}</h3>
             <MediaConsentBadge
-              social={Boolean(record.publish_facebook && record.publish_instagram && record.publish_x && record.publish_tiktok)}
+              social={Boolean(record.publish_social)}
               web={Boolean(record.publish_webpage)}
               print={Boolean(record.publish_print)}
             />
@@ -1222,10 +1222,7 @@ export function MemberClubRecordPanel({
               onClick={() =>
                 setRecord({
                   ...record,
-                  publish_facebook: true,
-                  publish_instagram: true,
-                  publish_x: true,
-                  publish_tiktok: true,
+                  publish_social: true,
                   publish_webpage: true,
                   publish_print: true,
                 })
@@ -1240,10 +1237,7 @@ export function MemberClubRecordPanel({
               onClick={() =>
                 setRecord({
                   ...record,
-                  publish_facebook: false,
-                  publish_instagram: false,
-                  publish_x: false,
-                  publish_tiktok: false,
+                  publish_social: false,
                   publish_webpage: false,
                   publish_print: false,
                 })
@@ -1265,7 +1259,7 @@ export function MemberClubRecordPanel({
               <Checkbox
                 checked={
                   kind === "social"
-                    ? Boolean(record.publish_facebook && record.publish_instagram && record.publish_x && record.publish_tiktok)
+                    ? Boolean(record.publish_social)
                     : kind === "web"
                       ? Boolean(record.publish_webpage)
                       : Boolean(record.publish_print)
@@ -1273,13 +1267,7 @@ export function MemberClubRecordPanel({
                 onCheckedChange={(checked) => {
                   const on = Boolean(checked);
                   if (kind === "social") {
-                    setRecord({
-                      ...record,
-                      publish_facebook: on,
-                      publish_instagram: on,
-                      publish_x: on,
-                      publish_tiktok: on,
-                    });
+                    setRecord({ ...record, publish_social: on });
                     return;
                   }
                   if (kind === "web") {

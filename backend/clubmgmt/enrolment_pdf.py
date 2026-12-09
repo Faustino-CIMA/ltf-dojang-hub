@@ -21,9 +21,9 @@ from licenses.pdf_utils import club_pdf_header_html
 from licenses.weasyprint_adapter import write_pdf
 
 from .onboarding_models import HealthQuestion, OnboardingSubmission
+from .publication import publication_social_allowed
 
 SSN_MASK = "•" * 13
-_SOCIAL = ("publish_facebook", "publish_instagram", "publish_x", "publish_tiktok")
 
 
 class EnrolmentPdfError(Exception):
@@ -295,10 +295,7 @@ def _phones(value) -> str:
 
 def _publication_rows(raw, labels: dict) -> list[dict]:
     flags = raw if isinstance(raw, dict) else {}
-    if any(field in flags for field in _SOCIAL):
-        social = all(bool(flags.get(field)) for field in _SOCIAL)
-    else:
-        social = bool(flags.get("publish_social"))
+    social = publication_social_allowed(flags)
     rows = [
         ("social", social),
         ("web", bool(flags.get("publish_webpage"))),
