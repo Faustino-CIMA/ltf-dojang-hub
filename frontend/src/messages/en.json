@@ -2354,7 +2354,7 @@
     "singleDeleteMemberPreviewTitle": "Deletion preview",
     "singleDeleteMemberCascadeTitle": "Licenses to be deleted",
     "singleDeleteMemberCascadeCountLabel": "Licenses linked",
-    "singleDeleteMemberWarning": "This removes the member. Invoices stay, with the name already printed on them.",
+    "singleDeleteMemberWarning": "This removes the member, the photos, the health notes, the médico file, the join photo, and contacts linked only to them. Invoices stay with the name already printed on them. The signed enrolment form stays.",
     "singleDeleteMemberConfirmAction": "Delete member",
     "singleDeleteMemberBackAction": "Back to members",
     "singleDeleteMemberDeletedMessage": "Member deleted successfully.",
