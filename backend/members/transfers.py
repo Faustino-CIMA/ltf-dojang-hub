@@ -102,26 +102,31 @@ def serialize_transfer(transfer: MemberTransfer) -> dict:
                 "created_at": message.created_at.isoformat(),
             }
         )
-    license_rows = [
-        {
-            "id": license.id,
-            "year": license.year,
-            "status": license.status,
-            "license_type_name": license.license_type.name,
-        }
-        for license in member.licenses.filter(
-            status__in=[License.Status.ACTIVE, License.Status.PENDING]
-        ).select_related("license_type")
-    ]
-    return {
-        "id": transfer.id,
-        "status": transfer.status,
-        "member": {
+    if member is None:
+        license_rows = []
+        member_payload = None
+    else:
+        license_rows = [
+            {
+                "id": license.id,
+                "year": license.year,
+                "status": license.status,
+                "license_type_name": license.license_type.name,
+            }
+            for license in member.licenses.filter(
+                status__in=[License.Status.ACTIVE, License.Status.PENDING]
+            ).select_related("license_type")
+        ]
+        member_payload = {
             "id": member.id,
             "first_name": member.first_name,
             "last_name": member.last_name,
             "email": member.email or "",
-        },
+        }
+    return {
+        "id": transfer.id,
+        "status": transfer.status,
+        "member": member_payload,
         "from_club": {"id": transfer.from_club.id, "name": transfer.from_club.name},
         "to_club": {"id": transfer.to_club.id, "name": transfer.to_club.name},
         "initiated_by": {

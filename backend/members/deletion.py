@@ -1,6 +1,6 @@
 """Decide whether a member can be deleted, then delete the row.
 
-An open invoice, an active licence, a transfer, or a print job blocks the delete.
+An open invoice, an active licence, a pending transfer, or a print line still in progress blocks the delete.
 Closed invoices stay, with the member link cleared and the bill-to snapshot kept.
 """
 
@@ -9,7 +9,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 
-from licenses.models import CreditNote, Invoice, License, Payment, PrintJobItem, Refund
+from licenses.models import CreditNote, Invoice, License, Payment, PrintJob, PrintJobItem, Refund
 from members.models import GradePromotionHistory, Member, MemberTransfer
 
 class MemberDeleteBlocked(Exception):
@@ -48,8 +48,18 @@ def member_delete_blocks(member: Member) -> dict[str, int]:
         "payments": payments,
         "credit_notes": credit_notes,
         "refunds": refunds,
-        "transfers": MemberTransfer.objects.filter(member=member).count(),
-        "print_jobs": PrintJobItem.objects.filter(member=member).count(),
+        "transfers": MemberTransfer.objects.filter(
+            member=member, status=MemberTransfer.Status.PENDING
+        ).count(),
+        "print_jobs": PrintJobItem.objects.filter(
+            member=member,
+            status=PrintJobItem.Status.PENDING,
+            print_job__status__in=[
+                PrintJob.Status.DRAFT,
+                PrintJob.Status.QUEUED,
+                PrintJob.Status.RUNNING,
+            ],
+        ).count(),
         "grade_history": GradePromotionHistory.objects.filter(member=member).count(),
     }
 

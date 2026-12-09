@@ -2190,14 +2190,14 @@ class PrintJobItem(models.Model):
     )
     member = models.ForeignKey(
         Member,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
         related_name="print_job_items",
         null=True,
         blank=True,
     )
     license = models.ForeignKey(
         License,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
         related_name="print_job_items",
         null=True,
         blank=True,

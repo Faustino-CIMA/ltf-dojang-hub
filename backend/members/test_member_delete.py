@@ -165,7 +165,22 @@ class MemberDeleteTests(TestCase):
         refused = self._delete()
         self.assertEqual(refused.status_code, 409)
         self.assertEqual(refused.data["blocks"]["transfers"], 1)
-        transfer.delete()
+        transfer.status = MemberTransfer.Status.COMPLETED
+        transfer.save(update_fields=["status", "updated_at"])
+        rejected = MemberTransfer.objects.create(
+            member=self.child,
+            from_club=self.other,
+            to_club=self.club,
+            initiated_by=self.club_admin,
+            status=MemberTransfer.Status.REJECTED,
+        )
+        cancelled = MemberTransfer.objects.create(
+            member=self.child,
+            from_club=self.club,
+            to_club=self.other,
+            initiated_by=self.owner,
+            status=MemberTransfer.Status.CANCELLED,
+        )
 
         card_format = CardFormatPreset.objects.create(
             code="member-delete-card",
@@ -184,13 +199,55 @@ class MemberDeleteTests(TestCase):
             published_by=self.owner,
             published_at=timezone.now(),
         )
-        job = PrintJob.objects.create(club=self.club, template_version=version, total_items=1, requested_by=self.owner)
-        PrintJobItem.objects.create(print_job=job, member=self.child)
+        licence = License.objects.create(
+            member=self.child,
+            club=self.club,
+            license_type=self.license_type,
+            year=2025,
+            status=License.Status.EXPIRED,
+        )
+        job = PrintJob.objects.create(
+            club=self.club,
+            template_version=version,
+            status=PrintJob.Status.QUEUED,
+            total_items=1,
+            requested_by=self.owner,
+        )
+        line = PrintJobItem.objects.create(print_job=job, member=self.child, license=licence)
         printed = self._delete()
         self.assertEqual(printed.status_code, 409)
         self.assertEqual(printed.data["blocks"]["print_jobs"], 1)
+        self.assertEqual(printed.data["blocks"]["transfers"], 0)
         self.assertTrue(Member.objects.filter(id=self.child.id).exists())
-        PrintJobItem.objects.filter(member=self.child).delete()
+
+        line.status = PrintJobItem.Status.PRINTED
+        line.save(update_fields=["status", "updated_at"])
+        job.status = PrintJob.Status.SUCCEEDED
+        job.save(update_fields=["status", "updated_at"])
+        failed_job = PrintJob.objects.create(
+            club=self.club,
+            template_version=version,
+            status=PrintJob.Status.FAILED,
+            total_items=1,
+            requested_by=self.owner,
+        )
+        failed_line = PrintJobItem.objects.create(
+            print_job=failed_job,
+            member=self.child,
+            status=PrintJobItem.Status.FAILED,
+        )
+        cancelled_job = PrintJob.objects.create(
+            club=self.club,
+            template_version=version,
+            status=PrintJob.Status.CANCELLED,
+            total_items=1,
+            requested_by=self.owner,
+        )
+        cancelled_line = PrintJobItem.objects.create(
+            print_job=cancelled_job,
+            member=self.child,
+            status=PrintJobItem.Status.PENDING,
+        )
 
         history = add_grade_promotion(
             self.child,
@@ -205,3 +262,13 @@ class MemberDeleteTests(TestCase):
         self.assertEqual(deleted.status_code, 204, getattr(deleted, "data", None))
         self.assertFalse(Member.objects.filter(id=self.child.id).exists())
         self.assertFalse(GradePromotionHistory.objects.filter(id=history.id).exists())
+        for row in (transfer, rejected, cancelled):
+            row.refresh_from_db()
+            self.assertIsNone(row.member_id)
+        for row in (line, failed_line, cancelled_line):
+            row.refresh_from_db()
+            self.assertIsNone(row.member_id)
+        line.refresh_from_db()
+        self.assertIsNone(line.license_id)
+        self.assertTrue(PrintJob.objects.filter(id=job.id).exists())
+        self.assertEqual(job.job_number, PrintJob.objects.get(id=job.id).job_number)

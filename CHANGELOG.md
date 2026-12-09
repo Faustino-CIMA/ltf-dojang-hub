@@ -3,7 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
-- **Members:** Deleting a member is refused while an invoice is still open, a licence is active, a transfer is on file, or a print job still names them. The screen lists those counts. A paid, cancelled, or fully credited invoice stays, with the name already printed on it, after the member link is cleared. A grade record no longer turns that delete into a server error.
+- **Members:** Deleting a member is refused while an invoice is still open, a licence is active, a transfer is still pending, or a print job is still in progress. A completed, rejected, or cancelled transfer stays, and so does a printed, failed, or cancelled print job. The screen lists the open counts. A paid, cancelled, or fully credited invoice stays, with the name already printed on it, after the member link is cleared. A grade record no longer turns that delete into a server error.
 - **Finance:** If Stripe does not confirm a card refund, the refund stays pending and a retry uses the same request, so the customer is not refunded twice. A card refund already sent to Stripe blocks another until Stripe reports the result.
 - **Finance:** A card payment that was credited can be refunded through Stripe. The refund stays pending until Stripe says the money moved, and the order becomes refunded only when nothing is left to return. A retry uses the same request, so it cannot refund twice. The webhook signature check is unchanged.
 - **Finance:** A credit note stores its PDF when it is issued. Later downloads return that file. The page shows the credit-note number, the invoice number, and the date as DD.MM.YYYY. The same people who can open the invoice can download it.

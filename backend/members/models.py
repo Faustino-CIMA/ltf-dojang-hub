@@ -378,7 +378,9 @@ class MemberTransfer(models.Model):
         REJECTED = "rejected", "Rejected"
         CANCELLED = "cancelled", "Cancelled"
 
-    member = models.ForeignKey(Member, on_delete=models.PROTECT, related_name="transfers")
+    member = models.ForeignKey(
+        Member, on_delete=models.SET_NULL, related_name="transfers", null=True, blank=True
+    )
     from_club = models.ForeignKey(
         Club, on_delete=models.PROTECT, related_name="outgoing_member_transfers"
     )
