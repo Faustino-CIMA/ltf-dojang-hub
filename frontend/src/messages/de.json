@@ -2437,7 +2437,7 @@
     "singleDeleteMemberPreviewTitle": "Vorschau der Löschung",
     "singleDeleteMemberCascadeTitle": "Lizenzen, die gelöscht werden",
     "singleDeleteMemberCascadeCountLabel": "Verknüpfte Lizenzen",
-    "singleDeleteMemberWarning": "Das Mitglied wird entfernt. Rechnungen bleiben mit dem bereits gedruckten Namen.",
+    "singleDeleteMemberWarning": "Dabei werden das Mitglied, die Fotos, die Gesundheitsnotizen, die ärztliche Bescheinigung, das Beitrittsfoto und Kontakte, die nur mit dieser Person verbunden sind, entfernt. Rechnungen bleiben mit dem bereits gedruckten Namen. Das unterschriebene Anmeldeformular bleibt.",
     "singleDeleteMemberConfirmAction": "Mitglied löschen",
     "singleDeleteMemberBackAction": "Zurück zu den Mitgliedern",
     "singleDeleteMemberDeletedMessage": "Mitglied gelöscht.",

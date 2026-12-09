@@ -2437,7 +2437,7 @@
     "singleDeleteMemberPreviewTitle": "Aperçu de la suppression",
     "singleDeleteMemberCascadeTitle": "Licences qui seront supprimées",
     "singleDeleteMemberCascadeCountLabel": "Licences liées",
-    "singleDeleteMemberWarning": "Cela retire le membre. Les factures restent, avec le nom déjà imprimé.",
+    "singleDeleteMemberWarning": "Cela retire le membre, les photos, les notes de santé, le fichier médico, la photo d'inscription et les contacts liés seulement à cette personne. Les factures restent avec le nom déjà imprimé. Le formulaire d'inscription signé reste.",
     "singleDeleteMemberConfirmAction": "Supprimer le membre",
     "singleDeleteMemberBackAction": "Retour aux membres",
     "singleDeleteMemberDeletedMessage": "Membre supprimé.",

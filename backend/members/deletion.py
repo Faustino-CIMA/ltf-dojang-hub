@@ -84,8 +84,117 @@ def delete_member_if_allowed(member: Member) -> None:
         raise MemberDeleteBlocked(member_delete_blocks(member)) from exc
 
 
+_PROFILE_FILES = (
+    "profile_picture_original",
+    "profile_picture_processed",
+    "profile_picture_thumbnail",
+    "profile_picture_pending_processed",
+    "profile_picture_pending_thumbnail",
+)
+
+
+def _file_name(field) -> str:
+    name = getattr(field, "name", "") if field else ""
+    return str(name or "")
+
+
+def _remember(names: list[str], field) -> None:
+    name = _file_name(field)
+    if name:
+        names.append(name)
+
+
+def _delete_storage_names(names: tuple[str, ...]) -> None:
+    from django.core.files.storage import default_storage
+
+    for name in names:
+        if name:
+            default_storage.delete(name)
+
+
+def _collect_member_files(member: Member) -> list[str]:
+    """Names to drop from storage after commit. The signed PDF and ssn_key stay."""
+    from clubmgmt.onboarding_models import OnboardingApplicant, OnboardingSubmission
+
+    names: list[str] = []
+    for field_name in _PROFILE_FILES:
+        _remember(names, getattr(member, field_name, None))
+
+    applicants = list(OnboardingApplicant.objects.filter(member=member).select_related("submission"))
+    submission_ids = {row.submission_id for row in applicants}
+    shared_submissions = set(
+        OnboardingApplicant.objects.filter(submission_id__in=submission_ids, member__isnull=False)
+        .exclude(member=member)
+        .values_list("submission_id", flat=True)
+    )
+    for applicant in applicants:
+        _remember(names, applicant.medico_file)
+    if applicants:
+        OnboardingApplicant.objects.filter(pk__in=[row.pk for row in applicants]).update(medico_file="")
+    solo_ids = [submission_id for submission_id in submission_ids if submission_id not in shared_submissions]
+    for submission in OnboardingSubmission.objects.filter(pk__in=solo_ids):
+        _remember(names, submission.medico_file)
+        _remember(names, submission.photo_file)
+    if solo_ids:
+        OnboardingSubmission.objects.filter(pk__in=solo_ids).update(medico_file="", photo_file="")
+    return names
+
+
+def _remove_empty_households(club_id: int | None, member_id: int, family_ids: list[int]) -> None:
+    from clubmgmt.models import Family, MembershipYearConfirmation
+
+    if not family_ids:
+        if club_id:
+            MembershipYearConfirmation.objects.filter(
+                club_id=club_id, household_key=f"member-{member_id}"
+            ).delete()
+        return
+    for family in Family.objects.filter(pk__in=family_ids):
+        if family.memberships.exists():
+            continue
+        MembershipYearConfirmation.objects.filter(
+            club_id=family.club_id, household_key=f"family-{family.pk}"
+        ).delete()
+        family.delete()
+
+
+def _person_still_needed(person) -> bool:
+    from clubmgmt.models import Family
+
+    if person.member_links.exists():
+        return True
+    if Family.objects.filter(bill_to_person=person, memberships__isnull=False).exists():
+        return True
+    if person.committee_mandates.exists():
+        return True
+    if person.user_id or person.converted_member_id:
+        return True
+    return False
+
+
+def _remove_orphan_contacts(person_ids: list[int]) -> None:
+    from clubmgmt.models import Person
+
+    for person in Person.objects.filter(pk__in=person_ids):
+        if _person_still_needed(person):
+            continue
+        person.delete()
+
+
 def _delete_member_row(member: Member) -> None:
+    from clubmgmt.models import FamilyMember, MemberContact
+
     with transaction.atomic():
+        person_ids = list(
+            MemberContact.objects.filter(member=member).values_list("person_id", flat=True).distinct()
+        )
+        family_ids = list(FamilyMember.objects.filter(member=member).values_list("family_id", flat=True).distinct())
+        member_id = member.pk
+        club_id = member.club_id
+        storage_names = _collect_member_files(member)
         # QuerySet.delete bypasses the append-only GradePromotionHistory.delete guard.
         GradePromotionHistory.objects.filter(member=member).delete()
         member.delete()
+        _remove_empty_households(club_id, member_id, family_ids)
+        _remove_orphan_contacts(person_ids)
+        transaction.on_commit(lambda names=tuple(storage_names): _delete_storage_names(names))

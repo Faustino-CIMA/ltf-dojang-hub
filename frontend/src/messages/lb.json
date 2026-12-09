@@ -2354,7 +2354,7 @@
     "singleDeleteMemberPreviewTitle": "Läsch-Virschau",
     "singleDeleteMemberCascadeTitle": "Lizenzen déi geläscht ginn",
     "singleDeleteMemberCascadeCountLabel": "Verbonnen Lizenzen",
-    "singleDeleteMemberWarning": "De Member gëtt ewechgeholl. Rechnunge bleiwen mam Numm, deen scho gedréckt ass.",
+    "singleDeleteMemberWarning": "Dobäi ginn de Member, d'Fotoen, d'Gesondheetsnotizen, de Medico-Fichier, d'Bäitrittsfoto an d'Kontakter, déi nëmme mat dëser Persoun verbonne sinn, ewechgeholl. Rechnunge bleiwen mam Numm, deen scho gedréckt ass. De signéierte Umeldungsformulaire bleift.",
     "singleDeleteMemberConfirmAction": "Member läschen",
     "singleDeleteMemberBackAction": "Zréck op Memberen",
     "singleDeleteMemberDeletedMessage": "Member gouf erfollegräich geläscht.",
