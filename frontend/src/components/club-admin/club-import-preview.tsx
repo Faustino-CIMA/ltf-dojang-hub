@@ -158,7 +158,13 @@ export function ClubImportPreview({
                   </td>
                   <td className="px-2 py-2 align-top text-xs">{data}</td>
                   <td className={row.status === "error" ? "px-2 py-2 align-top text-xs text-destructive" : "px-2 py-2 align-top text-xs text-muted"}>
-                    {row.codes.map((code) => t(`dataImportCode_${code}`, { date: row.stored_date || "" })).join(" ")}
+                    {(row.field_errors ?? []).length > 0
+                      ? (row.field_errors ?? []).map((item) => (
+                          <p key={`${item.field}-${item.code}`}>
+                            {t(`dataImportField_${item.field}`)}: {t(`dataImportCode_${item.code}`)}
+                          </p>
+                        ))
+                      : row.codes.map((code) => t(`dataImportCode_${code}`, { date: row.stored_date || "" })).join(" ")}
                   </td>
                   <td className="px-2 py-2 align-top">
                     {duplicatesOnly && onAction && isListedDuplicate(row) ? (

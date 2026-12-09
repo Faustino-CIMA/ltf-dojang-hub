@@ -63,10 +63,10 @@ function renderForm() {
 async function reachRules() {
   fireEvent.change(screen.getByLabelText("lastName"), { target: { value: "Keller" } });
   fireEvent.change(screen.getByLabelText("firstName"), { target: { value: "Lea" } });
-  fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1893-12-01" } });
+  fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1971-10-02" } });
   fireEvent.change(screen.getByLabelText("sex"), { target: { value: "F" } });
   fireEvent.change(screen.getByLabelText("nationality"), { target: { value: "LU" } });
-  fireEvent.change(screen.getByLabelText("ssnNumber"), { target: { value: "1893120105732" } });
+  fireEvent.change(screen.getByLabelText("ssnNumber"), { target: { value: "1971100213046" } });
   fireEvent.change(screen.getByLabelText("phoneMobile"), { target: { value: "621000000" } });
   fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
   fireEvent.change(screen.getByLabelText("postalCode"), { target: { value: "1234" } });

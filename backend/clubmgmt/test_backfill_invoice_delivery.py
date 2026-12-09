@@ -22,7 +22,7 @@ class BackfillInvoiceDeliveryTests(TestCase):
         return Member.objects.create(
             club=club,
             first_name="Ada",
-            last_name=f"ZZSECRETNAME{suffix}",
+            last_name="ZZSECRETNAME",
             sex=Member.Sex.FEMALE,
             email=email,
             ltf_licenseid=f"LTF-EX-{suffix}",

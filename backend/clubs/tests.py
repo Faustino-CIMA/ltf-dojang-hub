@@ -783,7 +783,7 @@ class ClubAdminManagementTests(TestCase):
         for index in range(26):
             member = Member.objects.create(
                 club=self.club,
-                first_name=f"Search{index:02d}",
+                first_name=f"Search{chr(65 + index)}",
                 last_name="Cap",
                 email=f"search{index:02d}@example.com",
             )

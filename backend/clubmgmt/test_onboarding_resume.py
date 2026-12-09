@@ -69,11 +69,11 @@ class JoinResumeTests(TestCase):
             "proof": proof,
             "last_name": "Keller",
             "first_name": "Lea",
-            "date_of_birth": "1893-12-01",
+            "date_of_birth": "1971-10-02",
             "sex": "F",
             "nationality": "LU",
             "ssn_country": "LU",
-            "social_security_number": "1893120105732",
+            "social_security_number": "1971100213046",
             "address": json.dumps(
                 {"postal_code": "1234", "locality": "Exampleville", "street": "Rue des Exemples", "house_number": "12", "country": "LU"}
             ),

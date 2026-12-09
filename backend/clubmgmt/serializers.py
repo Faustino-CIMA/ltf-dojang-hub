@@ -84,7 +84,20 @@ class PersonSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, attrs):
+        from members.person_data import name_code
+
         attrs = super().validate(attrs)
+        errors = {}
+        if self.instance is None or "first_name" in attrs:
+            code = name_code(attrs.get("first_name", ""))
+            if code:
+                errors["first_name"] = [code]
+        if self.instance is None or "last_name" in attrs:
+            code = name_code(attrs.get("last_name", ""))
+            if code:
+                errors["last_name"] = [code]
+        if errors:
+            raise serializers.ValidationError(errors)
         assert_single_invoice_address(getattr(self, "initial_data", {}).get("addresses"))
         return attrs
 

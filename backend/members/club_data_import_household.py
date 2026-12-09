@@ -77,6 +77,11 @@ HOUSEHOLD_ERRORS = {
     "ambiguous_person",
     "duplicate_family",
     "bad_postal",
+    "postal_code_invalid",
+    "name_invalid",
+    "name_looks_like_email",
+    "email_invalid",
+    "phone_invalid",
     "missing_name",
     "bad_delivery",
     "bad_rank",
@@ -236,7 +241,10 @@ def decide_household(
     family_names: dict | None = None,
     people_rows: dict | None = None,
 ) -> dict:
+    from members.person_data import email_code, name_code
+
     codes: list[str] = []
+    field_errors: list[dict] = []
     action = "create"
     target_id = None
     member_id = members.get(row.get("member_ref", "").strip().upper())
@@ -246,7 +254,10 @@ def decide_household(
         codes.append("unknown_member")
     if sheet == "emails":
         email = row["email"].strip()
-        if not _one_email(email):
+        if email and email_code(email):
+            codes.append("email_invalid")
+            field_errors.append({"field": "email", "code": "email_invalid"})
+        elif email and not _one_email(email):
             codes.append("bad_email")
         found = MemberEmail.objects.filter(member_id=member_id, email__iexact=email).first() if member_id and email else None
         if found is not None:
@@ -254,9 +265,10 @@ def decide_household(
         signature = f"email:{member_id}|{email.casefold()}"
         preview["last_name"] = email
     elif sheet == "phones":
-        number, phone_code = _phone(row["number"], row.get("country", ""))
-        if phone_code:
-            codes.append(phone_code)
+        number, phone_problem = _phone(row["number"], row.get("country", ""))
+        if phone_problem:
+            codes.append(phone_problem)
+            field_errors.append({"field": "number", "code": phone_problem})
         label, label_code = _label(row["label"])
         if label_code:
             codes.append(label_code)
@@ -268,9 +280,10 @@ def decide_household(
         signature = f"phone:{member_id}|{number}"
         preview["last_name"] = number
     elif sheet == "addresses":
-        postal_code = _postal(row)
-        if postal_code:
-            codes.append(postal_code)
+        postal_problem = _postal(row)
+        if postal_problem:
+            codes.append(postal_problem)
+            field_errors.append({"field": "postal_code", "code": postal_problem})
         if not any(row.get(field, "").strip() for field in ("street", "house_number", "postal_code", "locality", "country")):
             action = "skip"
         else:
@@ -284,6 +297,16 @@ def decide_household(
         first_name = row["first_name"].strip()
         if not last_name:
             codes.append("missing_name")
+        else:
+            last_problem = name_code(last_name)
+            if last_problem:
+                codes.append(last_problem)
+                field_errors.append({"field": "last_name", "code": last_problem})
+        if first_name:
+            first_problem = name_code(first_name)
+            if first_problem:
+                codes.append(first_problem)
+                field_errors.append({"field": "first_name", "code": first_problem})
         sex = row["sex"].strip().upper() or "M"
         if sex not in {"M", "F"}:
             codes.append("bad_sex")
@@ -324,17 +347,24 @@ def decide_household(
         person_ref = row["person_ref"].strip()
         if person_ref not in people:
             codes.append("unknown_person")
-        if sheet == "person_emails" and not _one_email(row["email"].strip()):
-            codes.append("bad_email")
+        if sheet == "person_emails":
+            address = row["email"].strip()
+            if address and email_code(address):
+                codes.append("email_invalid")
+                field_errors.append({"field": "email", "code": "email_invalid"})
+            elif address and not _one_email(address):
+                codes.append("bad_email")
         if sheet == "person_phones":
-            number, phone_code = _phone(row["number"], "")
-            if phone_code:
-                codes.append(phone_code)
+            number, phone_problem = _phone(row["number"], "")
+            if phone_problem:
+                codes.append(phone_problem)
+                field_errors.append({"field": "number", "code": phone_problem})
             row["number"] = number
         if sheet == "person_addresses":
-            postal_code = _postal(row)
-            if postal_code:
-                codes.append(postal_code)
+            postal_problem = _postal(row)
+            if postal_problem:
+                codes.append(postal_problem)
+                field_errors.append({"field": "postal_code", "code": postal_problem})
         signature = f"{sheet}:{person_ref}|{row.get('email') or row.get('number') or _address_key(row)}"
         preview["last_name"] = person_ref
     elif sheet == "families":
@@ -388,6 +418,7 @@ def decide_household(
         "sheet": sheet,
         "line": row["_line"],
         "codes": codes,
+        "field_errors": field_errors,
         "action": action,
         "signature": signature,
         "stored_date": "",
@@ -877,16 +908,17 @@ def _one_email(value: str) -> bool:
 
 
 def _phone(value: str, country: str) -> tuple[str, str | None]:
-    text = re.sub(r"[\s()-]", "", value or "")
+    from members.person_data import phone_code as phone_problem
+
+    text = str(value or "").strip()
+    compact = re.sub(r"[\s().-]", "", text)
     code = (country or "").strip().upper()
-    if text.startswith("+") and text[1:].isdigit() and 8 <= len(text) <= 16:
-        if code and _DIAL.get(code) and not text.startswith("+" + _DIAL[code]):
-            return text, "bad_phone"
-        return text, None
-    if text.isdigit() and code in _DIAL:
-        national = text[1:] if text.startswith("0") else text
-        return f"+{_DIAL[code]}{national}", None
-    return text, "bad_phone"
+    if compact.isdigit() and code in _DIAL:
+        national = compact[1:] if compact.startswith("0") else compact
+        text = f"+{_DIAL[code]}{national}"
+    elif compact.startswith("+"):
+        text = compact
+    return text, phone_problem(text)
 
 
 def _label(value: str) -> tuple[str, str | None]:
@@ -899,13 +931,16 @@ def _label(value: str) -> tuple[str, str | None]:
 
 
 def _postal(row: dict) -> str | None:
+    from members.person_data import postal_code_problem
+
     country = (row.get("country") or "LU").strip().upper()
     postal = row.get("postal_code", "").strip()
-    if not postal:
-        return None
-    if country in _POSTAL:
-        return None if re.fullmatch(rf"\d{{{_POSTAL[country]}}}", postal) else "bad_postal"
-    return None if 1 <= len(postal) <= 12 else "bad_postal"
+    problem = postal_code_problem(postal, country)
+    if problem:
+        return problem
+    if postal and country not in _POSTAL and not (1 <= len(postal) <= 12):
+        return "bad_postal"
+    return None
 
 
 def _address_key(row: dict) -> str:

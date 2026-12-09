@@ -24,6 +24,7 @@ export type ImportRow = {
   status: "ok" | "warning" | "error";
   action: "create" | "update" | "skip" | "remove";
   codes: string[];
+  field_errors?: { field: string; code: string }[];
   stored_date: string;
   preview: Record<string, string>;
 };
