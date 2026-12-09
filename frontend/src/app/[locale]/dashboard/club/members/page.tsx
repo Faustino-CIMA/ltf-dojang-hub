@@ -50,6 +50,11 @@ import {
   updateMember,
 } from "@/lib/club-admin-api";
 import { formatDisplayDate } from "@/lib/date-display";
+import {
+  memberDeleteBlockedNotice,
+  memberDeleteBlockedSentence,
+  readMemberDeleteBlocks,
+} from "@/lib/member-delete-block";
 import { formatFullName } from "@/lib/person-name";
 import { CLUB_MANAGEMENT_MODULE_ID, COMPETITION_MODULE_ID, getModuleStatus, isClubModuleAssigned } from "@/lib/modules-api";
 import { getClubTeams, type ClubTeam } from "@/lib/club-teams-api";
@@ -564,32 +569,10 @@ export default function ClubAdminMembersPage() {
   const [batchImpact, setBatchImpact] = useState<string[]>([]);
   const [deleteBusy, setDeleteBusy] = useState(false);
 
-  const licenseImpactLine = useCallback(
-    (year: number | string, status: string) => {
-      const statusLabel =
-        status === "active" ? t("statusActive") : status === "expired" ? t("statusExpired") : t("statusPending");
-      return t("yearLabel") + ` ${year} · ${statusLabel}`;
-    },
-    [t],
-  );
-
-  const openMemberDelete = useCallback(
-    async (member: Member) => {
-      setPendingDelete(member);
-      setDeleteImpact([]);
-      try {
-        const licenses = await getLicensesList({ memberId: member.id });
-        setDeleteImpact(
-          licenses
-            .filter((license) => license.member === member.id)
-            .map((license) => licenseImpactLine(license.year, license.status)),
-        );
-      } catch (error) {
-        setErrorMessage(error instanceof Error ? error.message : t("singleDeleteMemberLoadError"));
-      }
-    },
-    [licenseImpactLine, t],
-  );
+  const openMemberDelete = useCallback((member: Member) => {
+    setPendingDelete(member);
+    setDeleteImpact([]);
+  }, []);
 
   const openBatchDelete = useCallback(async () => {
     if (!canManageMembers || selectedIds.length === 0) {
@@ -1445,6 +1428,16 @@ export default function ClubAdminMembersPage() {
               await loadData();
             })
             .catch((error) => {
+              const blocks = readMemberDeleteBlocks(error);
+              if (blocks && pendingDelete) {
+                setErrorMessage(
+                  memberDeleteBlockedNotice(
+                    formatFullName(pendingDelete),
+                    memberDeleteBlockedSentence(t, blocks),
+                  ),
+                );
+                return;
+              }
               setErrorMessage(error instanceof Error ? error.message : t("singleDeleteMemberDeleteError"));
             })
             .finally(() => setDeleteBusy(false));
@@ -1471,15 +1464,22 @@ export default function ClubAdminMembersPage() {
             for (const member of targets) {
               try {
                 await deleteMember(member.id);
-              } catch {
-                failed.push(formatFullName(member));
+              } catch (error) {
+                const blocks = readMemberDeleteBlocks(error);
+                failed.push(
+                  blocks
+                    ? memberDeleteBlockedNotice(formatFullName(member), memberDeleteBlockedSentence(t, blocks))
+                    : formatFullName(member),
+                );
               }
             }
             setBatchDeleteOpen(false);
             setBatchTargets([]);
             setSelectedIds([]);
             if (failed.length > 0) {
-              setErrorMessage(t("batchDeleteMembersResultLabel", { deleted: targets.length - failed.length, failed: failed.length }));
+              setErrorMessage(
+                `${t("batchDeleteMembersResultLabel", { deleted: targets.length - failed.length, failed: failed.length })} ${failed.join(" ")}`,
+              );
             }
             await loadData();
           })().finally(() => setDeleteBusy(false));

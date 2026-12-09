@@ -4,7 +4,6 @@ from pathlib import Path
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Count, Exists, F, Min, OuterRef, Prefetch, Q, Subquery
-from django.db.models.deletion import ProtectedError
 from django.http import FileResponse, HttpResponse
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
@@ -392,13 +391,17 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
         return context
 
     def destroy(self, request, *args, **kwargs):
+        from .deletion import MemberDeleteBlocked, delete_member_if_allowed
+
+        member = self.get_object()
         try:
-            return super().destroy(request, *args, **kwargs)
-        except ProtectedError:
+            delete_member_if_allowed(member)
+        except MemberDeleteBlocked as blocked:
             return Response(
-                {"detail": "Member has related licenses and cannot be deleted."},
+                {"code": "member_delete_blocked", "blocks": blocked.blocks},
                 status=status.HTTP_409_CONFLICT,
             )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     def _is_coach(self, user) -> bool:
         return bool(user and user.is_authenticated and user.role == "coach")
