@@ -938,6 +938,17 @@ class Invoice(models.Model):
             return Decimal("0.00")
         return remaining
 
+    def refunded_total(self) -> Decimal:
+        total = self.refunds.filter(status="completed").aggregate(total=models.Sum("amount"))["total"]
+        return total or Decimal("0.00")
+
+    def money_to_return(self) -> Decimal:
+        """Cash already received that the credit notes have not left as a debt."""
+        remaining = self.paid_total() - self.refunded_total() - (self.total - self.credited_total())
+        if remaining < Decimal("0.00"):
+            return Decimal("0.00")
+        return remaining
+
 
 class CreditNote(models.Model):
     credit_number = models.CharField(max_length=20, blank=True, default="", editable=False)
@@ -1056,6 +1067,46 @@ class Payment(models.Model):
                 name="pay_provider_status_idx",
             ),
         ]
+
+    def __str__(self) -> str:
+        return f"{self.invoice} - {self.amount} {self.currency}"
+
+
+class Refund(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        COMPLETED = "completed", "Completed"
+        FAILED = "failed", "Failed"
+
+    invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="refunds")
+    credit_note = models.ForeignKey(CreditNote, on_delete=models.PROTECT, related_name="refunds")
+    payment = models.ForeignKey(
+        Payment, on_delete=models.PROTECT, related_name="refunds", null=True, blank=True
+    )
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    currency = models.CharField(max_length=3, default="EUR")
+    method = models.CharField(max_length=20, choices=Payment.Method.choices)
+    refunded_on = models.DateField()
+    reference = models.CharField(max_length=255, blank=True)
+    notes = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    provider = models.CharField(max_length=20, choices=Payment.Provider.choices, default=Payment.Provider.MANUAL)
+    stripe_refund_id = EncryptedCharField(max_length=255, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="refunds_recorded",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-refunded_on", "-id"]
 
     def __str__(self) -> str:
         return f"{self.invoice} - {self.amount} {self.currency}"

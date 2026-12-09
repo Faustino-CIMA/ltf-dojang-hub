@@ -32,6 +32,7 @@ import {
   orderItemsAreClubFees,
   orderItemsAreModulePurchases,
   orderItemYearLabel,
+  recordFinanceRefund,
   sendFinanceInvoiceReminder,
 } from "@/lib/ltf-finance-api";
 
@@ -278,6 +279,7 @@ export default function LtfFinanceInvoiceDetailPage() {
         onUpdated={setInvoice}
         onCredit={(input) => createFinanceCreditNote(invoice.id, input)}
         onCancel={(input) => cancelFinanceInvoice(invoice.id, input)}
+        onRefund={(input) => recordFinanceRefund(invoice.id, input)}
         onRemind={() => sendFinanceInvoiceReminder(invoice.id)}
       />
     </LtfFinanceLayout>

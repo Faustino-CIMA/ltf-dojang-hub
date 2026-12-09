@@ -186,10 +186,12 @@ class CancelUnpaidInvoiceTests(TestCase):
             {"reason": "Left"},
             format="json",
         )
-        self.assertEqual(partly.status_code, 400)
-        self.assertEqual(partly.data["detail"], "invoice_has_payments")
-        paid.refresh_from_db()
-        self.assertEqual(paid.status, Invoice.Status.ISSUED)
+        self.assertEqual(partly.status_code, 200, getattr(partly, "data", None))
+        self.assertEqual(partly.data["status"], Invoice.Status.VOID)
+        paid.order.refresh_from_db()
+        self.assertEqual(paid.order.status, Order.Status.CANCELLED)
+        self.assertEqual(paid.refunds.count(), 0)
+        self.assertEqual(partly.data["refund_due"], "40.00")
 
         settled = _invoice(self.club, Order.Ledger.CLUB, status=Invoice.Status.PAID)
         settled_response = self.client.post(
@@ -197,8 +199,10 @@ class CancelUnpaidInvoiceTests(TestCase):
             {"reason": "Left"},
             format="json",
         )
-        self.assertEqual(settled_response.status_code, 400)
-        self.assertEqual(settled_response.data["detail"], "invoice_has_payments")
+        self.assertEqual(settled_response.status_code, 200, getattr(settled_response, "data", None))
+        self.assertEqual(settled_response.data["status"], Invoice.Status.VOID)
+        settled.order.refresh_from_db()
+        self.assertEqual(settled.order.status, Order.Status.CANCELLED)
 
         draft = _invoice(self.club, Order.Ledger.CLUB, status=Invoice.Status.DRAFT, issued_at=None)
         draft_response = self.client.post(

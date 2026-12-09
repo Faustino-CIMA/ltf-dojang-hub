@@ -54,18 +54,39 @@ describe("InvoiceCollectionsPanel cancel", () => {
     expect(await screen.findByText("cancelInvoiceDone")).toBeInTheDocument();
   });
 
-  it("hides cancel when the invoice has a payment or the officer cannot change the books", () => {
+  it("shows a refund when money is still to return and hides the actions otherwise", () => {
+    const due = invoice("paid");
+    due.refund_due = "120.00";
+    due.outstanding = "0.00";
     const { rerender } = render(
       <InvoiceCollectionsPanel
-        invoice={invoice("issued", "40.00")}
+        invoice={due}
         canMutate
         onUpdated={jest.fn()}
         onCredit={jest.fn()}
         onCancel={jest.fn()}
+        onRefund={jest.fn()}
         onRemind={jest.fn()}
       />,
     );
-    expect(screen.queryByRole("button", { name: "cancelInvoice" })).not.toBeInTheDocument();
+    expect(screen.getByText("refundDueLabel: 120.00 EUR")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "refundRecord" })).toBeInTheDocument();
+    const partial = invoice("paid");
+    partial.refund_due = "40.00";
+    partial.outstanding = "0.00";
+    rerender(
+      <InvoiceCollectionsPanel
+        invoice={partial}
+        canMutate
+        onUpdated={jest.fn()}
+        onCredit={jest.fn()}
+        onCancel={jest.fn()}
+        onRefund={jest.fn()}
+        onRemind={jest.fn()}
+      />,
+    );
+    expect(screen.getByText("refundDueLabel: 40.00 EUR")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "refundRecord" })).toBeInTheDocument();
     rerender(
       <InvoiceCollectionsPanel
         invoice={invoice("issued")}
@@ -73,9 +94,11 @@ describe("InvoiceCollectionsPanel cancel", () => {
         onUpdated={jest.fn()}
         onCredit={jest.fn()}
         onCancel={jest.fn()}
+        onRefund={jest.fn()}
         onRemind={jest.fn()}
       />,
     );
     expect(screen.queryByRole("button", { name: "cancelInvoice" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "refundRecord" })).not.toBeInTheDocument();
   });
 });

@@ -16,9 +16,11 @@ from .models import (
     Expense,
     FinanceYearOpening,
     Income,
+    CreditNote,
     Invoice,
     Order,
     Payment,
+    Refund,
 )
 from clubs.models import Club
 
@@ -118,7 +120,7 @@ def aging_summary(invoices, *, now=None, party_attr: str = "club"):
             if hi is not None and lo <= age <= hi:
                 bucket_key = key
                 break
-        amount = money(invoice.total)
+        amount = money(invoice.outstanding()) if hasattr(invoice, "outstanding") else money(invoice.total)
         buckets[bucket_key]["count"] += 1
         buckets[bucket_key]["amount"] += amount
         if party_attr == "member":
@@ -173,7 +175,13 @@ def computed_opening_cash(start_dt, start: date | None = None) -> Decimal:
     expenses_before = Expense.objects.filter(federation_q(), status=Expense.Status.PAID).filter(
         _paid_at_before(start_dt)
     )
-    return _sum(receipts_before) + _sum(other_income_before) - _sum(expenses_before)
+    refund_cutoff = start or timezone.localtime(start_dt).date()
+    refunds_before = Refund.objects.filter(
+        status=Refund.Status.COMPLETED,
+        invoice__order__ledger=Order.Ledger.FEDERATION,
+        refunded_on__lt=refund_cutoff,
+    )
+    return _sum(receipts_before) + _sum(other_income_before) - _sum(expenses_before) - _sum(refunds_before)
 
 
 def resolve_opening_cash(year: int, start_dt):
@@ -193,7 +201,9 @@ def build_finance_report(year: int, today: date | None = None) -> dict:
         federation_q(through_order=True),
         status__in=[Invoice.Status.ISSUED, Invoice.Status.PAID],
     ).filter(_invoice_recognition_q(start_dt, as_of_end_dt))
-    revenue_total = _sum(revenue_invoices, "total")
+    revenue_total = _sum(revenue_invoices, "total") - _sum(
+        CreditNote.objects.filter(invoice__in=revenue_invoices)
+    )
     income_by_club = [
         {
             "club_id": row["club_id"],
@@ -204,6 +214,14 @@ def build_finance_report(year: int, today: date | None = None) -> dict:
         .annotate(total=Sum("total"))
         .order_by("club__name")
     ]
+    credit_by_club = {
+        row["invoice__club_id"]: money(row["total"])
+        for row in CreditNote.objects.filter(invoice__in=revenue_invoices)
+        .values("invoice__club_id")
+        .annotate(total=Sum("amount"))
+    }
+    for row in income_by_club:
+        row["amount"] = money_str(Decimal(row["amount"]) - credit_by_club.get(row["club_id"], ZERO))
 
     period_expenses = Expense.objects.filter(
         federation_q(),
@@ -280,6 +298,13 @@ def build_finance_report(year: int, today: date | None = None) -> dict:
         Payment.objects.filter(federation_q(through_order=True), status=Payment.Status.PAID).filter(
             _paid_at_in_period(start_dt, as_of_end_dt)
         )
+    ) - _sum(
+        Refund.objects.filter(
+            status=Refund.Status.COMPLETED,
+            invoice__order__ledger=Order.Ledger.FEDERATION,
+            refunded_on__gte=start,
+            refunded_on__lte=as_of,
+        )
     )
     other_income_cash = other_income_total
     disbursements = _sum(
@@ -300,11 +325,13 @@ def build_finance_report(year: int, today: date | None = None) -> dict:
             "invoice_number": invoice.invoice_number,
             "club_name": invoice.club.name if invoice.club_id else "",
             "issued_at": (invoice.issued_at or invoice.created_at).isoformat().replace("+00:00", "Z"),
-            "amount": money_str(invoice.total),
+            "amount": money_str(invoice.outstanding()),
         }
-        for invoice in receivables_qs.select_related("club").order_by("issued_at", "id")
+        for invoice in receivables_qs.select_related("club").prefetch_related("credit_notes", "payments").order_by(
+            "issued_at", "id"
+        )
     ]
-    accounts_receivable = _sum(receivables_qs, "total")
+    accounts_receivable = money(sum((invoice.outstanding() for invoice in receivables_qs.prefetch_related("credit_notes", "payments")), ZERO))
 
     payables_qs = Expense.objects.filter(
         federation_q(),
@@ -406,7 +433,9 @@ def build_club_finance_report(club_id: int, year: int, today: date | None = None
         club_invoice_q,
         status__in=[Invoice.Status.ISSUED, Invoice.Status.PAID],
     ).filter(_invoice_recognition_q(start_dt, as_of_end_dt))
-    revenue_total = _sum(revenue_invoices, "total")
+    revenue_total = _sum(revenue_invoices, "total") - _sum(
+        CreditNote.objects.filter(invoice__in=revenue_invoices)
+    )
 
     period_expenses = Expense.objects.filter(
         ledger=Order.Ledger.CLUB,
@@ -500,7 +529,13 @@ def build_club_finance_report(club_id: int, year: int, today: date | None = None
             club_id=club_id,
             status=Expense.Status.PAID,
         ).filter(_paid_at_before(start_dt))
-        opening_cash = _sum(receipts_before) + _sum(other_income_before) - _sum(expenses_before)
+        refunds_before = Refund.objects.filter(
+            status=Refund.Status.COMPLETED,
+            invoice__order__ledger=Order.Ledger.CLUB,
+            invoice__club_id=club_id,
+            refunded_on__lt=start,
+        )
+        opening_cash = _sum(receipts_before) + _sum(other_income_before) - _sum(expenses_before) - _sum(refunds_before)
         opening_is_manual, opening_notes = False, ""
 
     receipts = _sum(
@@ -509,6 +544,14 @@ def build_club_finance_report(club_id: int, year: int, today: date | None = None
             order__club_id=club_id,
             status=Payment.Status.PAID,
         ).filter(_paid_at_in_period(start_dt, as_of_end_dt))
+    ) - _sum(
+        Refund.objects.filter(
+            status=Refund.Status.COMPLETED,
+            invoice__order__ledger=Order.Ledger.CLUB,
+            invoice__club_id=club_id,
+            refunded_on__gte=start,
+            refunded_on__lte=as_of,
+        )
     )
     disbursements = _sum(
         Expense.objects.filter(
@@ -531,11 +574,15 @@ def build_club_finance_report(club_id: int, year: int, today: date | None = None
             "invoice_number": invoice.invoice_number,
             "club_name": "",
             "issued_at": (invoice.issued_at or invoice.created_at).isoformat().replace("+00:00", "Z"),
-            "amount": money_str(invoice.total),
+            "amount": money_str(invoice.outstanding()),
         }
-        for invoice in receivables_qs.select_related("member").order_by("issued_at", "id")
+        for invoice in receivables_qs.select_related("member").prefetch_related("credit_notes", "payments").order_by(
+            "issued_at", "id"
+        )
     ]
-    accounts_receivable = _sum(receivables_qs, "total")
+    accounts_receivable = money(
+        sum((invoice.outstanding() for invoice in receivables_qs.prefetch_related("credit_notes", "payments")), ZERO)
+    )
     payables_qs = Expense.objects.filter(
         ledger=Order.Ledger.CLUB,
         club_id=club_id,
