@@ -12,6 +12,7 @@ from django.core.files.storage import default_storage
 from django.core.management.base import BaseCommand
 from django.db.models import Exists, OuterRef
 
+from clubmgmt.models import MemberRecord
 from clubmgmt.onboarding_models import OnboardingApplicant, OnboardingSubmission
 
 _ORPHAN_STATUS = (
@@ -80,6 +81,10 @@ class Command(BaseCommand):
             for name in _names(applicant, _APPLICANT_FILES):
                 default_storage.delete(name)
             applicant.delete()
+        living_keys = MemberRecord.objects.exclude(ssn_key="").values("ssn_key")
+        OnboardingSubmission.objects.filter(status__in=_ORPHAN_STATUS).exclude(pk__in=submission_ids).exclude(
+            ssn_key=""
+        ).exclude(ssn_key__in=living_keys).update(ssn_key="", social_security_number="")
         for submission in OnboardingSubmission.objects.filter(pk__in=submission_ids).prefetch_related("applicants"):
             for applicant in submission.applicants.all():
                 for name in _names(applicant, _APPLICANT_FILES):

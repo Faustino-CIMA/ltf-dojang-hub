@@ -132,12 +132,24 @@ def _other_member_remains(submission_id: int, member_id: int) -> bool:
     )
 
 
+def _clear_kept_ssn(submission_id: int, key: str) -> None:
+    """A shared form stays. The deleted member's number on that form does not."""
+    from clubmgmt.onboarding_models import OnboardingSubmission
+
+    if not key:
+        return
+    OnboardingSubmission.objects.filter(pk=submission_id, ssn_key=key).update(
+        ssn_key="", social_security_number=""
+    )
+
+
 def _delete_closed_enrolments(member: Member) -> list[str]:
-    """Delete closed applications for this member, in any club.
+    """Delete this member's closed enrolments, in any club, and their files.
 
     A form that still has another member keeps that form and its shared PDF,
-    signature, photo, and médico file. Only the deleted member's own row and
-    that row's files go. A pending application is left as it is.
+    signature, photo, and médico file. The deleted member's own row and files
+    go, and any copy of their number left on the kept form is cleared.
+    A pending application is left as it is.
     """
     from django.db.models import Q
 
@@ -171,6 +183,7 @@ def _delete_closed_enrolments(member: Member) -> list[str]:
             _remember_many(names, applicant, _APPLICANT_FILES)
         if _other_member_remains(submission_id, member.pk):
             OnboardingApplicant.objects.filter(pk__in=[row.pk for row in rows]).delete()
+            _clear_kept_ssn(submission_id, key)
             continue
         _remember_many(names, submission, _SUBMISSION_FILES)
         for applicant in submission.applicants.exclude(pk__in=[row.pk for row in rows]):
@@ -178,6 +191,7 @@ def _delete_closed_enrolments(member: Member) -> list[str]:
         submission.delete()
     for submission in OnboardingSubmission.objects.filter(pk__in=extra_ids):
         if _other_member_remains(submission.pk, member.pk):
+            _clear_kept_ssn(submission.pk, key)
             continue
         _remember_many(names, submission, _SUBMISSION_FILES)
         for applicant in submission.applicants.all():
