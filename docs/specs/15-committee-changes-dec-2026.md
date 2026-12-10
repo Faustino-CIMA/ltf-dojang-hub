@@ -12,7 +12,7 @@ Parent notes: [Club member onboarding](club-onboarding.md), [Enrolment PDF and D
 
 ## In plain words
 
-1. The health badge stays. It shows only the outcome of the Luxembourg contrôle médico-sportif, and only for a competing athlete from age 7 up to and including 50. Every other health field and section is removed.
+1. The health badge stays. It shows only the outcome of the Luxembourg contrôle médico-sportif, and only for a member marked Is competing. Every other health field and section is removed.
 2. Before someone agrees or declines photo publishing, the form shows the official text of Articles 6(1)(a), 7, 8, and 13, then a short summary. Neither choice is pre-ticked. This build does not wait.
 3. Written-out sex labels use the committee's words. Abbreviations and signs stay as they are.
 4. Onboarding starts by picking a language, a language switch keeps what was typed, and each member can have a communication language.
@@ -135,7 +135,18 @@ A club admin or LTF, and only they, get a manual fallback when the file cannot b
 
 Reading on the device uses pdf.js for a text layer. A photo or a scan uses tesseract.js. If the device cannot read it, the server may read the bytes in memory only. It does not write them to disk, to storage, or to a log, and it drops them before the response is sent. The preview, if the server built it, holds member ids and colours only.
 
-The examination stays mandatory only for a competition licence, from age 7 up to and including 50, on the Luxembourg date. `LicenseType` has no competition flag today. The same pull request adds `LicenseType.competition`, default false. A competing athlete has an active licence of a type with that flag. The badge is shown only for a competing athlete aged 7 through 50. Everyone else has no badge.
+The examination stays mandatory only for a competition licence, from age 7 up to and including 50, on the Luxembourg date. Nothing already in the app is that switch.
+
+- `Member.primary_license_role` and `secondary_license_role` include Athlete (`backend/members/models.py`). That is the function printed on a licence. It is not a declaration that this person competes this season, and changing it would change the licence.
+- `ClubTeam` is kyorugi or poomsae, and `ClubTeamMembership` is athlete or coach (`backend/clubmgmt/teams.py`). That roster is one team. A member can compete without a current team row, and a team row can be for one event.
+- `License` and licence orders mean a licence was bought. `LicenseType` has a name and a code, and no competition flag. Holding a licence is not the same as competing.
+- Do not reuse those. Add `Member.is_competing`, default false.
+
+The control is a checkbox or switch near the top of the member page (`frontend/src/app/[locale]/dashboard/club/members/[id]/page.tsx`) and of the edit panel (`member-form-panel.tsx`). The labels are: en "Is competing", fr "Participe à la compétition", de "Nimmt an Wettkämpfen teil", lb "Hëlt u Competitioune deel". A club admin of that club can set it. The member cannot. A coach cannot. A view-only desk cannot.
+
+When a club admin turns it on, and the member is aged 7 through 50, the member is told that a médico-sportif examination is now mandatory for a competition licence. The notice is in the app, and an email goes out in the member's communication language, or the club language, or English. The email and the notice link to https://guichet.public.lu. For a minor, the email goes to the legal guardians instead of the child: contacts whose relation is mother, father, or guardian and who have an email. The language is the minor's communication language. If no guardian has an email, nothing is emailed and the screen says so. Turning the flag off sends nothing.
+
+The badge is shown only when Is competing is on. Age does not hide it. A competing member under 7 or over 50 still has the badge, and does not get the mandatory-exam notice. Everyone with the flag off has no badge.
 
 The badge colour, for the people who may see it:
 
@@ -155,6 +166,20 @@ Who may see the colour: the member, a guardian of that member, the club admins o
 
 Even this digit is arguably health data under GDPR Art. 9. This spec does not quote that article. The lawful basis is the licence obligation, not consent. The certificate itself is not kept.
 
+### November reminder
+
+A Celery beat job runs on 1 November at 06:10, Europe/Luxembourg. `CELERY_TIMEZONE` is already that zone, and `CELERY_BEAT_SCHEDULE` in `backend/config/settings.py` is where the other jobs live. The new entry is not a protected path.
+
+The job is idempotent per club per year. A row for that club and that year is written first. A second run the same year finds the row and sends nothing again. It emails each club admin, using `send_resend_email` in `backend/accounts/email_utils.py`, the same path as the other club mail. It also opens one in-app notice for the club, a new kind on `AdminNotice`, which today only has picture review and picture rejected. The email links to a page for that club.
+
+The page lists competing members aged 7 through 50 who need an exam. A member needs an exam when any of these is true: there is no outcome row, the proposed end date has passed, the re-exam year is the coming year or earlier, or the digit is 1 or 2. On 1 November the coming year is the next calendar year. In November 2026, a re-exam year of 2027 or earlier is on the list. The list shows the member's name and the badge colour. It does not show the conclusion word or the digit.
+
+Every row starts selected. The admin can clear some. Members already reminded this season show the date and start unselected. The admin's click sends one email per selected member, in that member's communication language. For a minor, the emails go to the legal guardians instead, and the child is not emailed. Nothing on this page is sent by the November job. The job only reaches the club admins.
+
+Each send stores the date on that member, who sent it, and the season year. The page can show "last reminded". A second click does not mail someone again unless the admin selects them.
+
+Tests use Example Dojang and KELLER Lea only. No real address. The job run twice in one year writes one club row and one admin email. The list for a digit of 0 and a re-exam year after the coming year is empty. A digit of 1 is listed, with a colour and without the word. Sending records the date. A minor's email goes to the guardian address `lea.keller@example.test` and not to the child.
+
 ### What to change
 
 Remove the other health fields from the join forms, the join API, the member club-record panel, Django admin, exports, and PDFs generated from now on. Add the outcome and the badge beside that removal.
@@ -166,7 +191,7 @@ Remove the other health fields from the join forms, the join API, the member clu
 - A new model, one row per member, holds `outcome` as a digit 0 to 3, `examined_on`, and `reexam_year`. There is no text column, no matricule column, and no file column. The club data export does not gain a health column. It already omits `medical_notes`.
 - A PDF generated after this change has no Health section and no "Health data processing" row. The outcome is not printed on it. `enrolment_pdf.py` and `enrolment_pdf.html` change. `display_dates.py` does not. `card_rendering.py` does not.
 - A PDF already stored is not rebuilt and not edited. The signed file stays byte for byte.
-- The old catalogue, the encrypted columns, `medical_notes`, `MedicalCheckup`, and the médico files stay on disk. Removing them from the screens is not the same as deleting what is already there. `LicenseType.competition` is the only new licence column, and it is not a protected path.
+- The old catalogue, the encrypted columns, `medical_notes`, `MedicalCheckup`, and the médico files stay on disk. Removing them from the screens is not the same as deleting what is already there. `Member.is_competing` is a new boolean. No licence column is added.
 
 ### Data already stored
 
@@ -187,7 +212,7 @@ The preview for Example Dojang reports one match, the member id, and green. It r
 
 An admin manual entry of digit 3, with an examination date and a re-exam year, sets the digit without a file. A coach receives no badge and no digit. The export file does not contain the digit.
 
-The badge is present for a competing athlete aged 7 and for one aged 50. It is absent at age 6, at age 51, and for an active licence whose type is not a competition licence. Digit 0 is green, digits 1 and 2 are amber, digit 3 is red, and on 1 January of the year after `reexam_year` the badge is an outline, under the proposed 31 December rule. No rendered string is Apte, fit, or the other words.
+The badge is present when Is competing is on, including at age 6 and at age 51. It is absent when the flag is off. Turning the flag on at age 30 sends the notice and the email. Turning it on at age 6 does not. A minor's email is addressed to the guardian. Digit 0 is green, digits 1 and 2 are amber, digit 3 is red, and on 1 January of the year after `reexam_year` the badge is an outline, under the proposed 31 December rule. No rendered string is Apte, fit, or the other words.
 
 Frontend: the adult and child forms no longer render the health questions or the médico file. The onboarding settings test no longer finds the médico control. The message catalogs do not add the four conclusion words. They drop the unused health keys together, so `npm run check:i18n` stays even. The German health-card social-security message stays. The words Apte, Apte temporairement, Inapte temporairement, and Inapte live only in the reader, next to the digits.
 
@@ -483,7 +508,7 @@ The numbered list in "How the work is split" is the order to open them. Sex labe
 
 Faustino decided these. The stored-health purge is not among them.
 
-1. The health badge stays, for a competing athlete from age 7 up to and including 50. The médico-sportif file is a club list, "Conclusions des examens médico-sportif", not a certificate for one person. A club admin uploads it. The app checks the title, the Service Médico-Sportif footer, the column headers, and the club name, reads each TAEKWONDO row, matches the matricule through `ssn_key` without storing or logging it, and cross-checks the date of birth. A member or a guardian may upload the same list, and only their row is applied. The file is discarded after the preview. Store only a digit, 0 Apte, 1 Apte temporairement, 2 Inapte temporairement, 3 Inapte, plus the examination date and the re-exam year. The outcome is never shown as text. The preview shows member ids and a badge colour, and unmatched rows as a count only. The badge is an outline with no data, green for 0, amber for 1 and 2, red for 3, and an outline again after the proposed end date. Red for digit 3 is a deliberate exception to the rule that red is for errors. The colour is visible to the member, their guardian, the club admins, and LTF. Text comes from pdf.js, pdfminer, or pdftotext, in memory. OCR is only for a photo or a scan. The reader does not edit the card-verification files. That edit would be treated as a protected path.
+1. The health badge stays, and only for a member whose Is competing flag is on. Club admins set that flag. The member does not. Turning it on tells a member aged 7 through 50, or a minor's guardians, that the médico-sportif exam is mandatory, in the app and by email, with a link to guichet.public.lu. On 1 November a job tells each club's admins once per year. The admin then chooses who receives a reminder. Nothing is emailed to members by the job. The examination stays mandatory from age 7 up to and including 50. The médico-sportif file is a club list, "Conclusions des examens médico-sportif", not a certificate for one person. A club admin uploads it. The app checks the title, the Service Médico-Sportif footer, the column headers, and the club name, reads each TAEKWONDO row, matches the matricule through `ssn_key` without storing or logging it, and cross-checks the date of birth. A member or a guardian may upload the same list, and only their row is applied. The file is discarded after the preview. Store only a digit, 0 Apte, 1 Apte temporairement, 2 Inapte temporairement, 3 Inapte, plus the examination date and the re-exam year. The outcome is never shown as text. The preview shows member ids and a badge colour, and unmatched rows as a count only. The badge is an outline with no data, green for 0, amber for 1 and 2, red for 3, and an outline again after the proposed end date. Red for digit 3 is a deliberate exception to the rule that red is for errors. The colour is visible to the member, their guardian, the club admins, and LTF. Text comes from pdf.js, pdfminer, or pdftotext, in memory. OCR is only for a photo or a scan. The reader does not edit the card-verification files. That edit would be treated as a protected path.
 2. Photo consent uses the official English, French, and German text of Articles 6(1)(a), 7, 8, and 13 from CELEX 32016R0679, with the EUR-Lex link, then the short summary. Luxembourgish is our unofficial translation and links the official French and German texts. A code comment says `pending legal review`. The screen ships as written. This item is not built last.
 3. Fees on the onboarding form are information only. The form shows the amounts. Nothing creates invoices.
 
