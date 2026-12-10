@@ -433,6 +433,38 @@ class MedicoOutcome(models.Model):
         ]
 
 
+class MedicoReminderYear(models.Model):
+    """One November notice per club per year. Written before any email is sent."""
+
+    club = models.ForeignKey("clubs.Club", on_delete=models.CASCADE, related_name="medico_reminder_years")
+    year = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["club", "year"], name="clubmgmt_medico_reminder_year"),
+        ]
+
+
+class MedicoReminder(models.Model):
+    """One reminder sent to a competing member, or to a minor's guardians."""
+
+    member = models.ForeignKey("members.Member", on_delete=models.CASCADE, related_name="medico_reminders")
+    season_year = models.PositiveSmallIntegerField()
+    sent_on = models.DateField()
+    sent_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="medico_reminders_sent",
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["member", "season_year"], name="clubmgmt_medico_reminder_member_year"),
+        ]
+
+
 class MemberHealthNote(models.Model):
     """Encrypted health answers for one member. Not the plain medical notes."""
 

@@ -232,7 +232,7 @@ export function AdminNoticeBell({
           items.filter((item) =>
             audience === "member"
               ? item.kind === "picture_rejected" || item.kind === "medico_exam"
-              : item.kind === "picture_review",
+              : item.kind === "picture_review" || item.kind === "medico_reminder",
           ),
         ),
       )
@@ -262,6 +262,11 @@ export function AdminNoticeBell({
                 type="button"
                 className="flex w-full items-center gap-2 rounded-[var(--radius-card)] border border-border px-3 py-2 text-left text-sm text-foreground"
                 onClick={() => {
+                  if (row.kind === "medico_reminder") {
+                    setListOpen(false);
+                    router.push(`/${locale}/dashboard/club/medico-reminders?club=${row.club_id ?? ""}`);
+                    return;
+                  }
                   if (row.kind === "medico_exam") {
                     window.open("https://guichet.public.lu", "_blank", "noopener");
                     return;
@@ -275,7 +280,9 @@ export function AdminNoticeBell({
                 }}
               >
                 <ImageIcon aria-hidden className="size-4 text-muted" />
-                {row.kind === "medico_exam"
+                {row.kind === "medico_reminder"
+                  ? common("noticeMedicoReminder")
+                  : row.kind === "medico_exam"
                   ? common("noticeMedicoExam")
                   : audience === "member"
                     ? common("noticePictureRejected")

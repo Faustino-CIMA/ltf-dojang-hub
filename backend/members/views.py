@@ -1054,10 +1054,10 @@ class AdminNoticeListView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        from .notices import PICTURE_REVIEW, member_rejection_notices, open_notices_for, reviewer_mode
+        from .notices import MEDICO_REMINDER, PICTURE_REVIEW, member_rejection_notices, open_notices_for, reviewer_mode
 
         if reviewer_mode(request) in {"decide_all", "decide_clubs"}:
-            notices = open_notices_for(request).filter(kind=PICTURE_REVIEW)
+            notices = open_notices_for(request).filter(kind__in=[PICTURE_REVIEW, MEDICO_REMINDER])
         else:
             notices = member_rejection_notices(request.user)
         rows = []

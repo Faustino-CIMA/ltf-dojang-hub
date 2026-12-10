@@ -11,6 +11,7 @@ from .models import AdminNotice
 PICTURE_REVIEW = AdminNotice.Kind.PICTURE_REVIEW
 PICTURE_REJECTED = AdminNotice.Kind.PICTURE_REJECTED
 MEDICO_EXAM = AdminNotice.Kind.MEDICO_EXAM
+MEDICO_REMINDER = AdminNotice.Kind.MEDICO_REMINDER
 
 
 def _request_user(request):

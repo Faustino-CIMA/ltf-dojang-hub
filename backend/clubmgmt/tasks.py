@@ -17,6 +17,16 @@ def purge_onboarding_submissions():
     return count
 
 
+@shared_task(name="clubmgmt.tasks.remind_medico_exams")
+def remind_medico_exams():
+    """1 November, 06:10 Europe/Luxembourg. Club admins only. Not members."""
+    from clubmgmt.medico_reminder import notify_club_admins
+
+    count = notify_club_admins()
+    logger.info("November médico reminder sent for %s clubs", count)
+    return count
+
+
 @shared_task(name="clubmgmt.tasks.refresh_luxembourg_addresses")
 def refresh_luxembourg_addresses():
     """Monthly refresh of the public CACLR address register. Keeps the old cache on failure."""

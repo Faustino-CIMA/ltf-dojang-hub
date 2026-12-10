@@ -473,6 +473,7 @@ class AdminNotice(models.Model):
         PICTURE_REVIEW = "picture_review", _("Picture review")
         PICTURE_REJECTED = "picture_rejected", _("Picture rejected")
         MEDICO_EXAM = "medico_exam", _("Medico exam")
+        MEDICO_REMINDER = "medico_reminder", _("Medico reminder")
 
     kind = models.CharField(max_length=40, choices=Kind.choices)
     club = models.ForeignKey(

@@ -434,7 +434,13 @@
     "medicoListApplied": "Är Zeil gouf gespäichert.",
     "medicoListNotApplied": "Är Zeil stoung net op der Lëscht.",
     "medicoListUnreadable": "Dëse Fichier kann net gelies ginn.",
-    "medicoListClub": "Dës Lëscht ass fir en anere Veräin."
+    "medicoListClub": "Dës Lëscht ass fir en anere Veräin.",
+    "medicoReminderTitle": "Untersuchunge fir Memberen an der Competitioun",
+    "medicoReminderHint": "Memberen vu 7 bis 50 Joer an der Competitioun, déi eng Untersuchung brauche kënnen. Et gëtt näischt geschéckt, bis Dir gewielt a confirméiert hutt.",
+    "medicoReminderSend": "Erënnerung schécken",
+    "medicoReminderNone": "Keen brauch eng Erënnerung.",
+    "medicoReminderLast": "Lescht erënnert den {date}",
+    "noticeMedicoReminder": "Memberen an der Competitioun kënnen eng Untersuchung brauchen."
   },
   "Auth": {
     "loginTitle": "Aloggen",

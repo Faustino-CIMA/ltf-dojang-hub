@@ -434,7 +434,13 @@
     "medicoListApplied": "Your row was saved.",
     "medicoListNotApplied": "Your row was not on the list.",
     "medicoListUnreadable": "This file cannot be read.",
-    "medicoListClub": "This list is for another club."
+    "medicoListClub": "This list is for another club.",
+    "medicoReminderTitle": "Examinations for competing members",
+    "medicoReminderHint": "Members aged 7 to 50 who are competing and may need an examination. Nothing is sent until you choose and confirm.",
+    "medicoReminderSend": "Send the reminder",
+    "medicoReminderNone": "No one needs a reminder.",
+    "medicoReminderLast": "Last reminded {date}",
+    "noticeMedicoReminder": "Competing members may need an examination."
   },
   "Auth": {
     "loginTitle": "Sign in",
