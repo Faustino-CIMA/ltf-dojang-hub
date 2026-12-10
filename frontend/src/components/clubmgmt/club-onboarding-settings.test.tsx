@@ -59,6 +59,7 @@ describe("ClubOnboardingSettings", () => {
     expect(screen.queryByLabelText("onboardingRulesFile")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("onboardingRulesLink")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "onboardingRulesAdd" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("onboardingMedico")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "https://example.test/rules" })).not.toBeInTheDocument();
   });
 

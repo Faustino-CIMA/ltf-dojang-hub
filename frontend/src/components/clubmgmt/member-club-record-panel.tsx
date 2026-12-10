@@ -20,7 +20,6 @@ import { RowActionMenu } from "@/components/ui/row-action-menu";
 import { SidePanel } from "@/components/ui/side-panel";
 import { MediaConsentBadge } from "@/components/members/media-consent-badge";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { formatDisplayDate } from "@/lib/date-display";
 import { formatFullName } from "@/lib/person-name";
 import { sanitizeStoredNumber } from "@/lib/card-read";
 import { apiErrorField } from "@/lib/api";
@@ -30,9 +29,7 @@ import {
   findContactMemberMatches,
   linkContact,
   type ContactMemberMatch,
-  createCheckup,
   getMemberRecord,
-  listCheckups,
   listContacts,
   listFees,
   saveMemberRecord,
@@ -70,7 +67,7 @@ const RELATIONS = ["father", "mother", "grandfather", "grandmother", "uncle", "a
 const PARENT_RELATIONS = new Set(["father", "mother", "guardian", "grandfather", "grandmother"]);
 const NONE_VALUE = "none";
 
-type ListKind = "email" | "phone" | "address" | "checkup" | "contact";
+type ListKind = "email" | "phone" | "address" | "contact";
 
 type Props = {
   memberId: number;
@@ -116,31 +113,6 @@ function DeliveryNote({ record }: { record: MemberRecord }) {
     <div className="mt-3 space-y-2">
       <p className="text-sm text-muted">{t("deliveryPreviewPost")}</p>
       <PostalAddressBlock address={invoiceAddress} locale={locale} />
-    </div>
-  );
-}
-
-function DraftActions({
-  onSave,
-  onCancel,
-  saving,
-  saveLabel,
-  cancelLabel,
-}: {
-  onSave: () => void;
-  onCancel: () => void;
-  saving: boolean;
-  saveLabel: string;
-  cancelLabel: string;
-}) {
-  return (
-    <div className="mt-3 flex flex-wrap gap-2">
-      <Button type="button" variant="primary" disabled={saving} onClick={onSave}>
-        {saveLabel}
-      </Button>
-      <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>
-        {cancelLabel}
-      </Button>
     </div>
   );
 }
@@ -229,7 +201,6 @@ export function MemberClubRecordPanel({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [ssnError, setSsnError] = useState("");
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [checkups, setCheckups] = useState<Array<{ id: number; checked_on: string; notes: string }>>([]);
   const [contacts, setContacts] = useState<MemberContactRow[]>([]);
   const [convertingPersonId, setConvertingPersonId] = useState<number | null>(null);
   const [fees, setFees] = useState<Array<{ id: number; name: string; amount: string }>>([]);
@@ -239,7 +210,6 @@ export function MemberClubRecordPanel({
   const [emailDraft, setEmailDraft] = useState({ email: "", use_for_invoice: true });
   const [phoneDraft, setPhoneDraft] = useState({ number: "", label: "mobile" });
   const [addressDraft, setAddressDraft] = useState<AddressValue>(emptyAddress());
-  const [checkupDraft, setCheckupDraft] = useState({ checked_on: "", notes: "" });
   const [contactDraft, setContactDraft] = useState({
     first_name: "",
     last_name: "",
@@ -280,9 +250,8 @@ export function MemberClubRecordPanel({
   const load = useCallback(async () => {
     setErrorMessage(null);
     try {
-      const [nextRecord, nextCheckups, nextContacts, nextFees] = await Promise.all([
+      const [nextRecord, nextContacts, nextFees] = await Promise.all([
         getMemberRecord(memberId),
-        listCheckups(memberId),
         listContacts(memberId),
         listFees(clubId),
       ]);
@@ -301,7 +270,6 @@ export function MemberClubRecordPanel({
           (row) => row.street.trim() || row.postal_code.trim() || row.locality.trim()
         ),
       });
-      setCheckups(nextCheckups);
       setContacts(nextContacts);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : t("loadError"));
@@ -386,7 +354,6 @@ export function MemberClubRecordPanel({
     setEmailDraft({ email: "", use_for_invoice: record.emails.every((row) => !row.use_for_invoice) });
     setPhoneDraft({ number: "", label: "mobile" });
     setAddressDraft({ ...emptyAddress(), use_for_invoice: record.addresses.every((row) => !row.use_for_invoice) });
-    setCheckupDraft({ checked_on: "", notes: "" });
     setContactDraft({ first_name: "", last_name: "", relation: "father", is_emergency: true, email: "", phone: "", also_family: false });
     setContactAddress(emptyAddress());
   };
@@ -415,9 +382,6 @@ export function MemberClubRecordPanel({
     }
     if (kind === "address") {
       setAddressDraft({ ...emptyAddress(), use_for_invoice: record.addresses.every((row) => !row.use_for_invoice) });
-    }
-    if (kind === "checkup") {
-      setCheckupDraft({ checked_on: "", notes: "" });
     }
     if (kind === "contact") {
       setContactDraft({
@@ -916,11 +880,6 @@ export function MemberClubRecordPanel({
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <h2 className="text-section text-foreground">{t("recordTitle")}</h2>
           {record.is_underage ? <StatusBadge label={t("underage")} tone="warning" /> : null}
-          {record.last_checkup_on ? (
-            <StatusBadge label={t("lastCheckup", { date: formatDisplayDate(record.last_checkup_on) })} tone="success" />
-          ) : (
-            <StatusBadge label={t("noCheckup")} tone="neutral" />
-          )}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2">
@@ -1034,17 +993,6 @@ export function MemberClubRecordPanel({
               <p className="text-xs text-muted">{t("memberFeeHint")}</p>
             </div>
           ) : null}
-          <div className="space-y-2 sm:col-span-2">
-            <div className="flex min-h-[var(--control-height)] items-center">
-              <Label htmlFor={`record-notes-${memberId}`} className="w-auto">{t("medicalNotes")}</Label>
-            </div>
-            <textarea
-              id={`record-notes-${memberId}`}
-              className="min-h-24 w-full rounded-[var(--radius-form)] border border-[var(--border)] bg-[var(--field-background)] px-3 py-2 text-sm text-[var(--field-foreground)]"
-              value={record.medical_notes}
-              onChange={(event) => setRecord({ ...record, medical_notes: event.target.value })}
-            />
-          </div>
         </div>
       </FormPanel>
 
@@ -1281,57 +1229,6 @@ export function MemberClubRecordPanel({
             </label>
           ))}
         </div>
-      </FormPanel>
-
-      <FormPanel>
-        <h3 className="text-section text-foreground">{t("checkups")}</h3>
-        {checkups.length === 0 && adding !== "checkup" ? (
-          <p className="mt-2 text-sm text-muted">{t("noCheckupsYet")}</p>
-        ) : (
-          <ul className="mt-2 space-y-1 text-sm">
-            {checkups.map((row) => (
-              <li key={row.id}>{row.checked_on}{row.notes ? ` — ${row.notes}` : ""}</li>
-            ))}
-          </ul>
-        )}
-        {adding === "checkup" ? (
-          <div className="mt-3 space-y-3">
-            <Input type="date" autoFocus value={checkupDraft.checked_on} onChange={(event) => setCheckupDraft({ ...checkupDraft, checked_on: event.target.value })} />
-            <Input value={checkupDraft.notes} placeholder={t("medicalNotes")} onChange={(event) => setCheckupDraft({ ...checkupDraft, notes: event.target.value })} />
-            <DraftActions
-              saving={savingDraft}
-              saveLabel={savingDraft ? t("saving") : t("saveItem")}
-              cancelLabel={t("cancel")}
-              onCancel={closeDraft}
-              onSave={async () => {
-                if (!checkupDraft.checked_on) {
-                  setErrorMessage(t("checkupRequired"));
-                  return;
-                }
-                setSavingDraft(true);
-                setErrorMessage(null);
-                try {
-                  await createCheckup({
-                    member: memberId,
-                    checked_on: checkupDraft.checked_on,
-                    notes: checkupDraft.notes.trim() || undefined,
-                  });
-                  closeDraft();
-                  setSuccessMessage(t("saved"));
-                  await load();
-                } catch (error) {
-                  setErrorMessage(error instanceof Error ? error.message : t("saveError"));
-                } finally {
-                  setSavingDraft(false);
-                }
-              }}
-            />
-          </div>
-        ) : (
-          <Button className="mt-3" type="button" variant="outline" onClick={() => startAdd("checkup")}>
-            {t("addCheckup")}
-          </Button>
-        )}
       </FormPanel>
 
       <FormPanel>

@@ -133,7 +133,7 @@ describe("adult join form", () => {
   it("opens a wizard and blocks Next until the step is valid", async () => {
     await openAdultForm();
     expect(screen.queryByRole("heading", { name: "whoTitle" })).not.toBeInTheDocument();
-    const labels = ["wizardAbout", "wizardAddress", "wizardHealth", "wizardRules", "wizardReview"];
+    const labels = ["wizardAbout", "wizardAddress", "wizardRules", "wizardReview"];
     const pills = labels.map((label) => screen.getAllByText(label)[0]);
     for (let index = 0; index < pills.length - 1; index += 1) {
       expect(pills[index].compareDocumentPosition(pills[index + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -238,7 +238,7 @@ describe("adult join form", () => {
     expect(setItem.mock.calls.length).toBe(writes);
   });
 
-  it("keeps health rules and stores nothing in the browser", async () => {
+  it("does not ask health questions and stores nothing in the browser", async () => {
     const setItem = jest.spyOn(Storage.prototype, "setItem");
     await openAdultForm();
     const writes = setItem.mock.calls.length;
@@ -247,25 +247,10 @@ describe("adult join form", () => {
     fillAddress();
     expect(lookupJoinAddress).toHaveBeenCalledWith("join-token", "1234", "");
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
-
-    expect(screen.getByRole("checkbox", { name: "healthConsent" })).not.toBeChecked();
-    expect(screen.queryByLabelText("healthSummary")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Asthma" }));
-    expect(screen.getByRole("checkbox", { name: "Asthma" })).toBeChecked();
-    expect(screen.queryByLabelText("healthSummary")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Other" }));
-    expect(screen.getByLabelText("healthSummary")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
-    expect(screen.getByText("summary_required")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox", { name: "healthNone" }));
-    expect(screen.getByRole("checkbox", { name: "healthNone" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Asthma" })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Asthma" })).toBeDisabled();
-    expect(screen.getByRole("checkbox", { name: "Other" })).not.toBeChecked();
-    expect(screen.queryByLabelText("healthSummary")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox", { name: "healthNone" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Other" }));
-    fireEvent.change(screen.getByLabelText("healthSummary"), { target: { value: "Inhaler in the kit bag." } });
+    expect(screen.getByRole("heading", { name: "wizardRules" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "wizardHealth" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("medicoFile")).not.toBeInTheDocument();
+    expect(screen.queryByText("Apte")).not.toBeInTheDocument();
     expect(setItem.mock.calls.length).toBe(writes);
     expect(setItem.mock.calls.some((call) => call.some((part) => String(part).includes("1971100213046")))).toBe(false);
     setItem.mockRestore();
@@ -295,9 +280,6 @@ describe("adult join form", () => {
     fillAbout();
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     fillAddress();
-    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "healthNone" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "healthConsent" }));
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.queryByLabelText("photoFile")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "wizardRules" })).toBeInTheDocument();

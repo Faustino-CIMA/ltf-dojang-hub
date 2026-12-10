@@ -10,7 +10,6 @@ from .models import (
     Committee,
     CommitteeMandate,
     Family,
-    MedicalCheckup,
     MemberRecord,
     MembershipBilling,
     MembershipFee,
@@ -28,7 +27,7 @@ class MemberRecordAdminForm(forms.ModelForm):
 
     class Meta:
         model = MemberRecord
-        fields = "__all__"
+        exclude = ("medical_notes",)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -65,11 +64,6 @@ class MemberRecordAdmin(admin.ModelAdmin):
 @admin.register(Person)
 class PersonAdmin(admin.ModelAdmin):
     list_display = ("first_name", "last_name", "club")
-
-
-@admin.register(MedicalCheckup)
-class MedicalCheckupAdmin(admin.ModelAdmin):
-    list_display = ("member", "checked_on", "valid_until")
 
 
 @admin.register(Family)

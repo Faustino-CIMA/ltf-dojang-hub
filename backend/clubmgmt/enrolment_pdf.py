@@ -20,7 +20,7 @@ from licenses.fields import MissingFernetKey
 from licenses.pdf_utils import club_pdf_header_html
 from licenses.weasyprint_adapter import write_pdf
 
-from .onboarding_models import HealthQuestion, OnboardingSubmission
+from .onboarding_models import OnboardingSubmission
 from .publication import publication_social_allowed
 
 SSN_MASK = "•" * 13
@@ -149,7 +149,7 @@ def _lux_day(value) -> str:
     return ""
 
 
-def enrolment_pdf_html(submission: OnboardingSubmission, person: dict | None = None, *, health_text: str = "", summary_text: str = "", pdf_sha: str = "") -> str:
+def enrolment_pdf_html(submission: OnboardingSubmission, person: dict | None = None, *, pdf_sha: str = "", regenerated_line: str = "") -> str:
     application = submission.application if isinstance(submission.application, dict) else {}
     language = resolve_document_language(club=submission.club)
     labels = enrolment_labels(language)
@@ -157,18 +157,7 @@ def enrolment_pdf_html(submission: OnboardingSubmission, person: dict | None = N
     last_name = str(subject.get("last_name") or "").strip()
     first_name = str(subject.get("first_name") or "").strip()
     born = _born(subject.get("date_of_birth"))
-    health = _json_object(health_text if person is not None else submission.health_answers)
-    summary = (summary_text if person is not None else str(submission.medical_summary or "")).strip()
     audit = _json_object(submission.audit_payload)
-    codes = health.get("codes") if isinstance(health.get("codes"), list) else []
-    questions = {
-        row.code: row
-        for row in HealthQuestion.objects.filter(code__in=[str(code) for code in codes])
-    }
-    health_lines = []
-    for code in codes:
-        row = questions.get(str(code))
-        health_lines.append(_question_label(row, language) if row is not None else str(code))
     signature = b""
     try:
         signature = submission.read_signature()
@@ -194,11 +183,6 @@ def enrolment_pdf_html(submission: OnboardingSubmission, person: dict | None = N
     if rules_version:
         rules_value = f"{rules_value} · {labels['version']} {rules_version}"
     consents = [{"label": labels["club_rules"], "value": rules_value}]
-    health_consent = _stored_flag(subject, application, audit, "health_consent")
-    if health_consent is not None:
-        consents.append(
-            {"label": labels["health_consent"], "value": labels["yes"] if health_consent else labels["no"]}
-        )
     consents.extend(_publication_rows(subject.get("publication"), labels))
     place = str(getattr(submission.club, "locality", "") or "").strip()
     signed = _signed_at(audit)
@@ -221,11 +205,8 @@ def enrolment_pdf_html(submission: OnboardingSubmission, person: dict | None = N
             "member_rows": _member_rows(labels, language, subject, application, person is None, born_label, submission),
             "guardians": _guardian_rows(application, labels, language),
             "emergency": _emergency_rows(application, labels),
-            "health_none": bool(health.get("none")) or not health_lines,
-            "health_lines": health_lines,
-            "summary": summary,
-            "medico": labels["yes"] if _medico_handed(submission, subject, person is not None) else labels["no"],
             "consents": consents,
+            "regenerated_line": regenerated_line,
             "signer_name": signer,
             "signer_relation": _relation(signer_relation, labels),
             "signature_uri": signature_uri,
@@ -256,13 +237,6 @@ def _flag(value) -> bool:
     if isinstance(value, bool):
         return value
     return str(value or "").strip().lower() in {"1", "true", "yes", "on"}
-
-
-def _stored_flag(subject: dict, application: dict, audit: dict, key: str) -> bool | None:
-    for source in (subject, application, audit):
-        if isinstance(source, dict) and key in source:
-            return _flag(source.get(key))
-    return None
 
 
 def _is_child_application(application: dict) -> bool:
@@ -350,13 +324,6 @@ def _matching_applicant(submission: OnboardingSubmission, subject: dict):
         if stored_last.strip().casefold() == last_name and stored_first.strip().casefold() == first_name:
             return applicant
     return None
-
-
-def _medico_handed(submission: OnboardingSubmission, subject: dict, for_person: bool) -> bool:
-    if not for_person and getattr(submission.medico_file, "name", ""):
-        return True
-    applicant = _matching_applicant(submission, subject)
-    return bool(applicant and getattr(applicant.medico_file, "name", ""))
 
 
 def _guardian_rows(application: dict, labels: dict, language: str) -> list[dict]:
@@ -475,10 +442,6 @@ def _json_object(value) -> dict:
     except (TypeError, ValueError):
         return {}
     return loaded if isinstance(loaded, dict) else {}
-
-
-def _question_label(row: HealthQuestion, language: str) -> str:
-    return str(getattr(row, f"label_{language}", "") or row.label_en or row.code)
 
 
 def _address(value) -> str:

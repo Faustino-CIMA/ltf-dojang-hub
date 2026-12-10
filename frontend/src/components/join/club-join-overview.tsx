@@ -103,8 +103,6 @@ export function ClubJoinOverview({ token }: { token: string }) {
           proof={proof}
           email={overview.bound_email || email}
           clubName={overview.name}
-          medicoRequirement={overview.medico_requirement ?? "optional"}
-          healthQuestions={overview.health_questions ?? []}
           onLeave={() => setAdultOpen(false)}
         />
       </article>
@@ -125,8 +123,6 @@ export function ClubJoinOverview({ token }: { token: string }) {
           proof={proof}
           email={overview.bound_email || email}
           clubName={overview.name}
-          medicoRequirement={overview.medico_requirement ?? "optional"}
-          healthQuestions={overview.health_questions ?? []}
           onLeave={() => setChildOpen(false)}
         />
       </article>

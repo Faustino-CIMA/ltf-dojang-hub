@@ -22,7 +22,16 @@ from members.ssn_countries import luxembourg_check_digits
 from licenses.fields import MissingFernetKey
 
 from .enrolment_pdf import EnrolmentPdfError, approve_adult_enrolment
-from .models import Family, FamilyMember, FamilyRebateRule, MemberContact, MemberRecord, MembershipFee, Person
+from .models import (
+    Family,
+    FamilyMember,
+    FamilyRebateRule,
+    MemberContact,
+    MemberHealthNote,
+    MemberRecord,
+    MembershipFee,
+    Person,
+)
 from .onboarding_approve import approve_child_enrolment
 from .onboarding_models import (
     ClubOnboardingSettings,
@@ -300,7 +309,7 @@ class ChildJoinTests(TestCase):
         self.assertTrue(bea.club_record.publish_webpage)
         self.assertTrue(guardian.club_record.publish_print)
         self.assertEqual(ada.club_record.medical_notes, "")
-        self.assertIn("none", ada.health_note.health_answers)
+        self.assertFalse(MemberHealthNote.objects.filter(member=ada).exists())
         family = Family.objects.get(club=self.club)
         self.assertEqual(
             set(FamilyMember.objects.filter(family=family).values_list("member_id", flat=True)),

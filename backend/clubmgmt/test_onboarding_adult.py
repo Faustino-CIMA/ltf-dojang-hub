@@ -141,8 +141,11 @@ class AdultJoinTests(TestCase):
         self.assertNotIn("Asthma", json.dumps(row.application))
         row.refresh_from_db()
         self.assertEqual(row.social_security_number, SSN)
-        self.assertEqual(row.medical_summary, SUMMARY)
-        self.assertIn('"codes":["other"]', row.health_answers)
+        self.assertEqual(row.medical_summary, "")
+        self.assertEqual(row.health_answers, "")
+        self.assertFalse(row.medico_file)
+        self.assertNotIn("health_consent", row.audit_payload)
+        self.assertNotIn("health_codes", json.dumps(row.application))
         self.assertIn(SIGNER, row.audit_payload)
         self.assertEqual(row.application["last_name"], "KELLER")
         self.assertEqual(row.application["first_name"], "Lea")
@@ -305,20 +308,27 @@ class AdultJoinTests(TestCase):
         self.assertNotIn("Inhaler", response.content.decode())
         self.assertFalse(OnboardingSubmission.objects.exists())
 
-    def test_health_codes_are_checked(self):
-        unknown = self._post(health_codes='["not_a_condition"]', signature=False)
-        self.assertEqual(unknown.status_code, 400)
-        self.assertEqual(unknown.data["detail"], "health_unknown")
-        missing_summary = self._post(health_codes='["other"]', medical_summary="", signature=False)
-        self.assertEqual(missing_summary.status_code, 400)
-        self.assertEqual(missing_summary.data["detail"], "summary_required")
-        extra_summary = self._post(health_codes='["asthma"]', medical_summary=SUMMARY, signature=False)
-        self.assertEqual(extra_summary.status_code, 400)
-        self.assertEqual(extra_summary.data["detail"], "summary_refused")
-        both = self._post(health_none="true", health_codes='["asthma"]', medical_summary="", signature=False)
-        self.assertEqual(both.status_code, 400)
-        self.assertEqual(both.data["detail"], "health_conflict")
-        silent = self._post(health_none="true", health_codes="[]", medical_summary="", health_consent="false", signature=False)
-        self.assertEqual(silent.status_code, 400)
-        self.assertEqual(silent.data["detail"], "health_consent")
-        self.assertFalse(OnboardingSubmission.objects.exists())
+    def test_old_health_fields_are_ignored_and_a_medico_file_is_not_stored(self):
+        data = self._payload(
+            health_codes='["not_a_condition"]',
+            health_none="true",
+            medical_summary=SUMMARY,
+            health_consent="false",
+            emergency=json.dumps(
+                [{"last_name": "Costa", "first_name": "Bea", "relation": "father", "phone": "621000001"}]
+            ),
+        )
+        data["signature"] = SimpleUploadedFile("signature.png", _png(True), content_type="image/png")
+        data["medico"] = SimpleUploadedFile("note.pdf", b"%PDF-1.4 not-stored", content_type="application/pdf")
+        response = self.client.post(
+            f"/api/club-management/onboarding/public/{self.settings.link_token}/adult/",
+            data,
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        row = OnboardingSubmission.objects.get()
+        self.assertEqual(row.health_answers, "")
+        self.assertEqual(row.medical_summary, "")
+        self.assertFalse(row.medico_file)
+        self.assertNotIn(SUMMARY, self._raw(row.pk))
+        self.assertEqual(row.application["emergency_contacts"][0]["last_name"], "COSTA")

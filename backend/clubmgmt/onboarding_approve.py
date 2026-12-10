@@ -21,7 +21,6 @@ from .models import (
     FamilyRebateRule,
     MemberAddress,
     MemberContact,
-    MemberHealthNote,
     MemberPhone,
     MemberRecord,
     MembershipFee,
@@ -201,22 +200,11 @@ def _store_pdfs(submission, people) -> list[dict]:
 
     stored = []
     for details, applicant, member in people:
-        html = enrolment_pdf_html(
-            submission,
-            details,
-            health_text=applicant.health_answers or "",
-            summary_text=applicant.medical_summary or "",
-        )
+        html = enrolment_pdf_html(submission, details)
         first = write_pdf(html)
         if not first:
             raise EnrolmentPdfError("pdf_unavailable", 503)
-        html = enrolment_pdf_html(
-            submission,
-            details,
-            health_text=applicant.health_answers or "",
-            summary_text=applicant.medical_summary or "",
-            pdf_sha=hashlib.sha256(first).hexdigest(),
-        )
+        html = enrolment_pdf_html(submission, details, pdf_sha=hashlib.sha256(first).hexdigest())
         pdf = write_pdf(html)
         if not pdf:
             raise EnrolmentPdfError("pdf_unavailable", 503)
@@ -316,11 +304,6 @@ def _create_member(club, details: dict, applicant: OnboardingApplicant, email: s
             country=str(address.get("country") or "LU"),
             use_for_invoice=True,
         )
-    MemberHealthNote.objects.create(
-        member=member,
-        health_answers=applicant.health_answers or "",
-        medical_summary=applicant.medical_summary or "",
-    )
     return member
 
 

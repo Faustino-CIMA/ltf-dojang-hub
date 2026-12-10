@@ -14,10 +14,7 @@ import {
   rotateJoinLink,
   saveClubOnboarding,
   type ClubOnboardingSettings,
-  type OnboardingRequirement,
 } from "@/lib/clubmgmt-api";
-
-const REQUIREMENTS: OnboardingRequirement[] = ["hidden", "optional", "required"];
 
 const emptySettings: ClubOnboardingSettings = {
   public_link_enabled: false,
@@ -64,9 +61,6 @@ export function ClubOnboardingSettings({
       cancelled = true;
     };
   }, [clubId, locale, onError, t]);
-
-  const requirementLabel = (value: OnboardingRequirement) =>
-    value === "hidden" ? t("onboardingRequirementHidden") : value === "required" ? t("onboardingRequirementRequired") : t("onboardingRequirementOptional");
 
   async function saveSettings() {
     setSaving(true);
@@ -229,51 +223,9 @@ export function ClubOnboardingSettings({
         />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <RequirementField
-          id="onboarding-medico"
-          label={t("onboardingMedico")}
-          value={settings.medico_requirement}
-          onChange={(medico_requirement) => setSettings((current) => ({ ...current, medico_requirement }))}
-          requirementLabel={requirementLabel}
-        />
-      </div>
-
       <Button type="button" onClick={() => void saveSettings()} disabled={saving || !ready}>
         {t("onboardingSave")}
       </Button>
     </section>
-  );
-}
-
-function RequirementField({
-  id,
-  label,
-  value,
-  onChange,
-  requirementLabel,
-}: {
-  id: string;
-  label: string;
-  value: OnboardingRequirement;
-  onChange: (value: OnboardingRequirement) => void;
-  requirementLabel: (value: OnboardingRequirement) => string;
-}) {
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      <select
-        id={id}
-        className="h-[var(--control-height)] w-full rounded-[var(--radius-form)] border border-[var(--border)] bg-[var(--field-background)] px-3 text-sm text-[var(--field-foreground)]"
-        value={value}
-        onChange={(event) => onChange(event.target.value as OnboardingRequirement)}
-      >
-        {REQUIREMENTS.map((choice) => (
-          <option key={choice} value={choice}>
-            {requirementLabel(choice)}
-          </option>
-        ))}
-      </select>
-    </div>
   );
 }

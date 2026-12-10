@@ -145,23 +145,6 @@
   </table>
 
   <table class="sheet">
-    <thead><tr><th colspan="2">{{ labels.health }}</th></tr></thead>
-    <tbody>
-      {% if health_lines %}
-        {% for line in health_lines %}
-          <tr><td class="lab">{{ labels.condition }}</td><td class="val">{{ line }}</td></tr>
-        {% endfor %}
-      {% else %}
-        <tr><td class="lab">{{ labels.condition }}</td><td class="val">{{ labels.health_none }}</td></tr>
-      {% endif %}
-      {% if summary %}
-        <tr><td class="lab">{{ labels.summary }}</td><td class="val">{{ summary }}</td></tr>
-      {% endif %}
-      <tr><td class="lab">{{ labels.medico }}</td><td class="val">{{ medico }}</td></tr>
-    </tbody>
-  </table>
-
-  <table class="sheet">
     <thead><tr><th colspan="2">{{ labels.consents }}</th></tr></thead>
     <tbody>
       {% for row in consents %}
@@ -192,5 +175,6 @@
       {% endif %}
     </tbody>
   </table>
+  {% if regenerated_line %}<p>{{ regenerated_line }}</p>{% endif %}
 </body>
 </html>

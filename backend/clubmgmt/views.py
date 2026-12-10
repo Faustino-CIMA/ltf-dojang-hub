@@ -39,7 +39,6 @@ from .models import (
     Family,
     FamilyMember,
     FamilyRebateRule,
-    MedicalCheckup,
     MemberAddress,
     MemberContact,
     MemberEmail,
@@ -59,7 +58,6 @@ from .serializers import (
     CommitteeSerializer,
     FamilyRebateRuleSerializer,
     FamilySerializer,
-    MedicalCheckupSerializer,
     MemberAddressSerializer,
     MemberContactSerializer,
     MemberEmailSerializer,
@@ -468,20 +466,6 @@ class MemberContactViewSet(viewsets.ModelViewSet):
         payload["linked_member_id"] = linked_member.id if linked_member else None
         payload["linked_member_name"] = f"{linked_member.first_name} {linked_member.last_name}".strip() if linked_member else ""
         return Response(payload, status=201)
-
-
-class MedicalCheckupViewSet(viewsets.ModelViewSet):
-    serializer_class = MedicalCheckupSerializer
-    permission_classes = [ClubMgmtPermission]
-
-    def get_queryset(self):
-        qs = MedicalCheckup.objects.all()
-        member_id = self.request.query_params.get("member")
-        if member_id:
-            qs = qs.filter(member_id=member_id)
-        from accounts.desks import scope_to_active_club
-
-        return scope_to_active_club(self.request, qs, "member__club_id")
 
 
 class FamilyViewSet(viewsets.ModelViewSet):

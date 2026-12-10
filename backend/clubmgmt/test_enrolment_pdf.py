@@ -197,8 +197,11 @@ class EnrolmentPdfTests(TestCase):
         self.assertIn("01.12.1893", html)
         self.assertIn("03.12.2026 14:05", html)
         self.assertIn("handed over in person", html)
-        self.assertIn("Asthma", html)
-        self.assertIn("Inhaler in the kit bag.", html)
+        self.assertNotIn(">Health<", html)
+        self.assertNotIn("Asthma", html)
+        self.assertNotIn("Inhaler in the kit bag.", html)
+        self.assertNotIn("Health data processing", html)
+        self.assertNotIn("Medical certificate", html)
         self.assertIn("Social media", html)
         self.assertIn("Example Dojang", html)
         self.assertIn("WEBER Anna", html)
@@ -249,16 +252,14 @@ class EnrolmentPdfTests(TestCase):
             ],
             children=[child],
         )
-        html = enrolment_pdf_html(
-            row,
-            child,
-            health_text=json.dumps({"none": False, "codes": ["asthma"]}),
-            summary_text="Inhaler in the kit bag.",
-        )
+        html = enrolment_pdf_html(row, child)
         self.assertIn("KELLER Lea", html)
         self.assertIn("KELLER Paul", html)
         self.assertIn("WEBER Anna", html)
         self.assertIn("SCHMIT Marc", html)
+        self.assertNotIn(">Health<", html)
+        self.assertNotIn("Asthma", html)
+        self.assertNotIn("Apte", html)
         self.assertNotIn(SSN, html)
         empty = enrolment_pdf_html(self._submission(emergency_contacts=[]))
         self.assertIn("None given", empty)

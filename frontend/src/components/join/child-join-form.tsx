@@ -7,13 +7,12 @@ import { useLocale, useTranslations } from "next-intl";
 import { LuAddressFields, type AddressValue } from "@/components/clubmgmt/lu-address-fields";
 import { ImportSuccessConfetti } from "@/components/import/import-success-confetti";
 import { WizardFooter, WizardStepPills } from "@/components/import/wizard-chrome";
-import { JoinFileField } from "@/components/join/join-file-field";
 import { SignatureHandoffDesk, useSignatureQrScreen } from "@/components/join/signature-handoff-desk";
 import { SignaturePad } from "@/components/join/signature-pad";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cancelSignatureHandoff, lookupJoinAddress, submitChildJoin, type JoinHealthQuestion } from "@/lib/clubmgmt-api";
+import { cancelSignatureHandoff, lookupJoinAddress, submitChildJoin } from "@/lib/clubmgmt-api";
 import { formatDisplayDate } from "@/lib/date-display";
 import { nationalityOptions } from "@/lib/nationalities";
 import { joinSsnError, ssnInputMode } from "@/lib/ssn-check";
@@ -42,15 +41,8 @@ const CHILD_ERRORS = [
   "signature_missing",
   "signer_mismatch",
   "signer_required",
-  "health_consent",
-  "health_unknown",
-  "health_conflict",
-  "summary_required",
-  "summary_refused",
   "child_required",
   "child_invalid",
-  "medico_required",
-  "medico_invalid",
   "file_too_large",
   "fernet_missing",
   "email_unverified",
@@ -74,7 +66,6 @@ const CHILD_RELATIONS = [
   "other",
 ] as const;
 
-type Requirement = "hidden" | "optional" | "required";
 type Step = "guardian" | "children" | "address" | "rules" | "review" | "done";
 type Publication = Record<string, boolean>;
 type Contact = { lastName: string; firstName: string; relation: string; phone: string };
@@ -86,12 +77,7 @@ type Child = {
   nationality: string;
   ssnCountry: string;
   ssn: string;
-  healthNone: boolean;
-  healthCodes: string[];
-  summary: string;
-  healthConsent: boolean;
   publication: Publication;
-  medico: File | null;
 };
 
 const STEPS: Step[] = ["guardian", "children", "address", "rules", "review"];
@@ -118,20 +104,8 @@ function emptyChild(): Child {
     nationality: "",
     ssnCountry: "LU",
     ssn: "",
-    healthNone: false,
-    healthCodes: [],
-    summary: "",
-    healthConsent: false,
     publication: {},
-    medico: null,
   };
-}
-
-function questionLabel(question: JoinHealthQuestion, locale: string) {
-  if (locale === "fr") return question.label_fr;
-  if (locale === "de") return question.label_de;
-  if (locale === "lb") return question.label_lb;
-  return question.label_en;
 }
 
 function yearsOld(iso: string) {
@@ -148,16 +122,12 @@ export function ChildJoinForm({
   proof,
   email,
   clubName,
-  medicoRequirement,
-  healthQuestions = [],
   onLeave,
 }: {
   token: string;
   proof: string;
   email: string;
   clubName: string;
-  medicoRequirement: Requirement;
-  healthQuestions?: JoinHealthQuestion[];
   onLeave: () => void;
 }) {
   const t = useTranslations("Join");
@@ -174,12 +144,7 @@ export function ChildJoinForm({
   const [guardianNationality, setGuardianNationality] = useState("");
   const [guardianSsnCountry, setGuardianSsnCountry] = useState("LU");
   const [guardianSsn, setGuardianSsn] = useState("");
-  const [guardianHealthNone, setGuardianHealthNone] = useState(false);
-  const [guardianHealthCodes, setGuardianHealthCodes] = useState<string[]>([]);
-  const [guardianSummary, setGuardianSummary] = useState("");
-  const [guardianConsent, setGuardianConsent] = useState(false);
   const [guardianPublication, setGuardianPublication] = useState<Publication>({});
-  const [guardianMedico, setGuardianMedico] = useState<File | null>(null);
   const [children, setChildren] = useState<Child[]>([emptyChild()]);
   const [address, setAddress] = useState<AddressValue>(emptyAddress);
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -226,21 +191,12 @@ export function ChildJoinForm({
     return "";
   }
 
-  function healthError(healthNone: boolean, healthCodes: string[], summary: string, consent: boolean) {
-    if (healthCodes.includes("other") && !summary.trim()) return t("summary_required");
-    if ((healthNone || healthCodes.length > 0 || summary.trim()) && !consent) return t("health_consent");
-    return "";
-  }
-
   function guardianError() {
     if (!guardianLast.trim() || !guardianFirst.trim() || !guardianMobile.trim() || !relation) return t("name_required");
     if (nameCode(guardianLast) || nameCode(guardianFirst)) return t((nameCode(guardianLast) || nameCode(guardianFirst)) as "name_invalid");
     if (phoneCode(guardianMobile)) return t("phone_invalid");
     if (!alsoJoining) return "";
-    return (
-      personError(guardianBirth, guardianSex, guardianNationality, guardianSsnCountry, guardianSsn, true) ||
-      healthError(guardianHealthNone, guardianHealthCodes, guardianSummary, guardianConsent)
-    );
+    return personError(guardianBirth, guardianSex, guardianNationality, guardianSsnCountry, guardianSsn, true);
   }
 
   function childrenError() {
@@ -252,8 +208,6 @@ export function ChildJoinForm({
       if (nameCode(child.lastName) || nameCode(child.firstName)) return t((nameCode(child.lastName) || nameCode(child.firstName)) as "name_invalid");
       const problem = personError(child.birthDate, child.sex, child.nationality, child.ssnCountry, child.ssn, false);
       if (problem) return problem;
-      const health = healthError(child.healthNone, child.healthCodes, child.summary, child.healthConsent);
-      if (health) return health;
       const key = `${child.ssnCountry}:${child.ssn.replace(/[\s.-]/g, "").toUpperCase()}`;
       if (seen.has(key)) return t("ssn_unaccepted");
       seen.add(key);
@@ -277,8 +231,6 @@ export function ChildJoinForm({
   }
 
   function rulesError() {
-    if (medicoRequirement === "required" && alsoJoining && !guardianMedico) return t("medico_required");
-    if (medicoRequirement === "required" && children.some((child) => !child.medico)) return t("medico_required");
     if (!signerName.trim()) return t("signer_required");
     if (!signature) return t("signature_missing");
     return "";
@@ -336,10 +288,6 @@ export function ChildJoinForm({
       body.set("guardian_nationality", guardianNationality);
       body.set("guardian_ssn_country", guardianSsnCountry);
       body.set("guardian_social_security_number", guardianSsn);
-      body.set("guardian_health_none", guardianHealthNone ? "true" : "false");
-      body.set("guardian_health_codes", JSON.stringify(guardianHealthCodes));
-      body.set("guardian_medical_summary", guardianHealthCodes.includes("other") ? guardianSummary : "");
-      body.set("guardian_health_consent", guardianConsent ? "true" : "false");
       body.set(
         "guardian_publication",
         JSON.stringify({
@@ -348,7 +296,6 @@ export function ChildJoinForm({
           publish_print: Boolean(guardianPublication.publish_print),
         }),
       );
-      if (guardianMedico) body.set("guardian_medico", guardianMedico);
     }
     body.set(
       "children",
@@ -361,10 +308,6 @@ export function ChildJoinForm({
           nationality: child.nationality,
           ssn_country: child.ssnCountry,
           social_security_number: child.ssn,
-          health_none: child.healthNone,
-          health_codes: child.healthCodes,
-          medical_summary: child.healthCodes.includes("other") ? child.summary : "",
-          health_consent: child.healthConsent,
           publication: {
             publish_social: Boolean(child.publication.publish_social),
             publish_webpage: Boolean(child.publication.publish_webpage),
@@ -373,9 +316,6 @@ export function ChildJoinForm({
         })),
       ),
     );
-    children.forEach((child, index) => {
-      if (child.medico) body.set(`medico_${index}`, child.medico);
-    });
     body.set("address", JSON.stringify(address));
     body.set(
       "emergency",
@@ -479,24 +419,7 @@ export function ChildJoinForm({
           </div>
         ) : null}
         {step === "guardian" && alsoJoining ? (
-          <HealthAndConsent
-            idPrefix="guardian"
-            locale={locale}
-            questions={healthQuestions}
-            healthNone={guardianHealthNone}
-            healthCodes={guardianHealthCodes}
-            summary={guardianSummary}
-            consent={guardianConsent}
-            publication={guardianPublication}
-            medico={guardianMedico}
-            medicoRequirement={medicoRequirement}
-            onHealthNone={setGuardianHealthNone}
-            onHealthCodes={setGuardianHealthCodes}
-            onSummary={setGuardianSummary}
-            onConsent={setGuardianConsent}
-            onPublication={setGuardianPublication}
-            onMedico={setGuardianMedico}
-          />
+          <PublicationChoices publication={guardianPublication} onPublication={setGuardianPublication} />
         ) : null}
         {step === "children"
           ? children.map((child, index) => (
@@ -535,23 +458,9 @@ export function ChildJoinForm({
                     onSsn={(value) => patchChild(index, { ssn: value })}
                   />
                 </div>
-                <HealthAndConsent
-                  idPrefix={`child-${index}`}
-                  locale={locale}
-                  questions={healthQuestions}
-                  healthNone={child.healthNone}
-                  healthCodes={child.healthCodes}
-                  summary={child.summary}
-                  consent={child.healthConsent}
+                <PublicationChoices
                   publication={child.publication}
-                  medico={child.medico}
-                  medicoRequirement={medicoRequirement}
-                  onHealthNone={(value) => patchChild(index, { healthNone: value, healthCodes: value ? [] : child.healthCodes, summary: value ? "" : child.summary })}
-                  onHealthCodes={(value) => patchChild(index, { healthCodes: value, healthNone: false, summary: value.includes("other") ? child.summary : "" })}
-                  onSummary={(value) => patchChild(index, { summary: value })}
-                  onConsent={(value) => patchChild(index, { healthConsent: value })}
                   onPublication={(value) => patchChild(index, { publication: value })}
-                  onMedico={(value) => patchChild(index, { medico: value })}
                 />
               </div>
             ))
@@ -784,81 +693,16 @@ function PersonFields({
   );
 }
 
-function HealthAndConsent({
-  idPrefix,
-  locale,
-  questions,
-  healthNone,
-  healthCodes,
-  summary,
-  consent,
+function PublicationChoices({
   publication,
-  medico,
-  medicoRequirement,
-  onHealthNone,
-  onHealthCodes,
-  onSummary,
-  onConsent,
   onPublication,
-  onMedico,
 }: {
-  idPrefix: string;
-  locale: string;
-  questions: JoinHealthQuestion[];
-  healthNone: boolean;
-  healthCodes: string[];
-  summary: string;
-  consent: boolean;
   publication: Publication;
-  medico: File | null;
-  medicoRequirement: Requirement;
-  onHealthNone: (value: boolean) => void;
-  onHealthCodes: (value: string[]) => void;
-  onSummary: (value: string) => void;
-  onConsent: (value: boolean) => void;
   onPublication: (value: Publication) => void;
-  onMedico: (value: File | null) => void;
 }) {
   const t = useTranslations("Join");
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-semibold text-foreground">{t("wizardHealth")}</h3>
-      {questions.map((question) => (
-        <label key={question.code} className="flex items-start gap-2 text-sm text-foreground">
-          <input
-            type="checkbox"
-            className="mt-1"
-            checked={healthCodes.includes(question.code)}
-            disabled={healthNone}
-            onChange={(event) => {
-              const next = event.target.checked
-                ? [...healthCodes, question.code]
-                : healthCodes.filter((code) => code !== question.code);
-              onHealthCodes(next);
-            }}
-          />
-          <span>{questionLabel(question, locale)}</span>
-        </label>
-      ))}
-      <label className="flex items-start gap-2 text-sm text-foreground">
-        <input type="checkbox" className="mt-1" checked={healthNone} onChange={(event) => onHealthNone(event.target.checked)} />
-        <span>{t("healthNone")}</span>
-      </label>
-      {healthCodes.includes("other") ? (
-        <div className="space-y-2">
-          <Label htmlFor={`${idPrefix}-summary`}>{t("healthSummary")}</Label>
-          <textarea
-            id={`${idPrefix}-summary`}
-            className="min-h-24 w-full rounded-[var(--radius-form)] border border-border bg-[var(--field-background)] px-3 py-2 text-sm text-[var(--field-foreground)]"
-            value={summary}
-            onChange={(event) => onSummary(event.target.value)}
-          />
-        </div>
-      ) : null}
-      <label className="flex items-start gap-2 text-sm text-foreground">
-        <input type="checkbox" className="mt-1" checked={consent} onChange={(event) => onConsent(event.target.checked)} />
-        <span>{t("healthConsent")}</span>
-      </label>
       <h3 className="text-sm font-semibold text-foreground">{t("publicationTitle")}</h3>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" onClick={() => onPublication(Object.fromEntries(CHANNELS.map(([field]) => [field, true])))}>
@@ -879,12 +723,6 @@ function HealthAndConsent({
           <span>{t(key)}</span>
         </label>
       ))}
-      {medicoRequirement !== "hidden" ? (
-        <div className="space-y-2">
-          <Label htmlFor={`${idPrefix}-medico`}>{t("medicoFile")}</Label>
-          <JoinFileField id={`${idPrefix}-medico`} accept="image/*,.pdf" file={medico} onChange={onMedico} />
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -164,6 +164,7 @@ class OnboardingSubmission(models.Model):
     photo_file = models.FileField(upload_to=photo_upload, blank=True)
     pdf_file = models.FileField(upload_to=pdf_upload, blank=True)
     pdf_sha256 = models.CharField(max_length=64, blank=True)
+    regenerated_at = models.DateTimeField(null=True, blank=True)
     application = models.JSONField(blank=True, default=dict)
 
     class Meta:
@@ -288,6 +289,7 @@ class OnboardingApplicant(models.Model):
     medico_file = models.FileField(upload_to=applicant_medico_upload, blank=True)
     pdf_file = models.FileField(upload_to=applicant_pdf_upload, blank=True)
     pdf_sha256 = models.CharField(max_length=64, blank=True)
+    regenerated_at = models.DateTimeField(null=True, blank=True)
     member = models.ForeignKey(
         "members.Member",
         on_delete=models.SET_NULL,

@@ -15,9 +15,7 @@ from .onboarding_adult import (
     _clip,
     _contacts,
     _flag,
-    _health,
     _names_match,
-    _optional_file,
     _publication,
     _required_signature,
     _years,
@@ -26,10 +24,7 @@ from .onboarding_adult import (
 from .onboarding_adult import _club_for_submit
 from .onboarding_code import JoinCodeError
 from .onboarding_invite import close_invite_token
-from .onboarding_models import ClubOnboardingSettings, OnboardingApplicant, OnboardingSubmission
-
-_MEDICO_TYPES = {"image/jpeg", "image/png", "image/webp", "application/pdf"}
-_MEDICO_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".pdf"}
+from .onboarding_models import OnboardingApplicant, OnboardingSubmission
 
 
 def submit_child(request, token: str) -> OnboardingSubmission:
@@ -52,30 +47,6 @@ def submit_child(request, token: str) -> OnboardingSubmission:
     if not _names_match(guardian["last_name"], guardian["first_name"], typed):
         raise JoinCodeError("signer_mismatch", 400)
     signature = _required_signature(request.FILES.get("signature"))
-    settings = ClubOnboardingSettings.objects.filter(club=club).first()
-    medico_rule = settings.medico_requirement if settings else ClubOnboardingSettings.Requirement.OPTIONAL
-    guardian_medico = None
-    if joining is not None:
-        guardian_medico = _optional_file(
-            request.FILES.get("guardian_medico"),
-            medico_rule,
-            "medico_required",
-            "medico_invalid",
-            _MEDICO_TYPES,
-            _MEDICO_SUFFIXES,
-        )
-    child_files = []
-    for index, _child in enumerate(children):
-        child_files.append(
-            _optional_file(
-                request.FILES.get(f"medico_{index}"),
-                medico_rule,
-                "medico_required",
-                "medico_invalid",
-                _MEDICO_TYPES,
-                _MEDICO_SUFFIXES,
-            )
-        )
     application = {
         "kind": "child",
         "guardian": {
@@ -125,16 +96,9 @@ def submit_child(request, token: str) -> OnboardingSubmission:
         row.store_signature(signature, "signature.png")
         row.save()
         if joining is not None:
-            person = _store_person(row, OnboardingApplicant.Role.GUARDIAN, 0, joining)
-            if guardian_medico:
-                person.store_medico(guardian_medico[0], f"medico{guardian_medico[1]}")
-                person.save()
+            _store_person(row, OnboardingApplicant.Role.GUARDIAN, 0, joining)
         for index, child in enumerate(children):
-            person = _store_person(row, OnboardingApplicant.Role.CHILD, index, child)
-            medico = child_files[index]
-            if medico:
-                person.store_medico(medico[0], f"medico{medico[1]}")
-                person.save()
+            _store_person(row, OnboardingApplicant.Role.CHILD, index, child)
         proof.used_at = timezone.now()
         proof.save(update_fields=["used_at"])
         close_invite_token(token)
@@ -173,15 +137,10 @@ def _joining_guardian(data) -> dict:
         data.get("guardian_social_security_number"),
         born,
     )
-    none, codes, summary = _health(_prefixed(data, "guardian_"))
     return {
         "date_of_birth": born.isoformat(),
         **identity,
         "publication": _publication(data.get("guardian_publication")),
-        "health_none": none,
-        "health_codes": codes,
-        "medical_summary": summary,
-        "health_consent": _flag(data.get("guardian_health_consent")),
     }
 
 
@@ -213,7 +172,6 @@ def _children(raw) -> list[dict]:
             row.get("social_security_number"),
             born,
         )
-        none, codes, summary = _health(row)
         children.append(
             {
                 "last_name": last_name,
@@ -221,10 +179,6 @@ def _children(raw) -> list[dict]:
                 "date_of_birth": born.isoformat(),
                 **identity,
                 "publication": _publication(row.get("publication")),
-                "health_none": none,
-                "health_codes": codes,
-                "medical_summary": summary,
-                "health_consent": _flag(row.get("health_consent")),
             }
         )
     return children
@@ -293,15 +247,6 @@ def _unique_numbers(pairs: list[tuple[str, str]]) -> None:
         seen.add(key)
 
 
-def _prefixed(data, prefix: str) -> dict:
-    return {
-        "health_codes": data.get(f"{prefix}health_codes"),
-        "health_none": data.get(f"{prefix}health_none"),
-        "medical_summary": data.get(f"{prefix}medical_summary"),
-        "health_consent": data.get(f"{prefix}health_consent"),
-    }
-
-
 def _store_person(submission, role: str, position: int, person: dict) -> OnboardingApplicant:
     row = OnboardingApplicant(
         submission=submission,
@@ -310,11 +255,6 @@ def _store_person(submission, role: str, position: int, person: dict) -> Onboard
         ssn_country=person["ssn_country"],
         social_security_number=person["social_security_number"],
         ssn_key=ssn_hmac(person["ssn_country"], person["social_security_number"]),
-        health_answers=json.dumps(
-            {"none": person["health_none"], "codes": person["health_codes"]},
-            separators=(",", ":"),
-        ),
-        medical_summary=person["medical_summary"],
     )
     try:
         row.save()
