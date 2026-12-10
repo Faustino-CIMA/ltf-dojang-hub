@@ -2,7 +2,7 @@
 
 Status: spec only. No app code until this spec is merged and the maintainer says go. Nothing in this pull request changes the app, the database, or a dependency.
 
-The LTF committee decided these seven points on 9 Dec 2026. Faustino decided the health badge, the photo-consent timing, and fee display on 10 Dec 2026. Those decisions are in the sections and at the end. Whether to purge health data already stored is still open. This spec does not choose that.
+The LTF committee decided these seven points on 9 Dec 2026. Faustino decided the rest on 10 Dec 2026, including the signature name, the purge of stored health data, and the re-exam year. One point is still open: what to do with a signed enrolment PDF that already contains a health section. This spec does not choose that.
 
 The fourteen spec files already in `docs/specs/` have no number in the name. This file is number 15 so the next spec can follow it.
 
@@ -41,15 +41,15 @@ The médico-sportif reader is a separate rule, added 10 Dec 2026. It must not ed
 Each build is its own pull request onto `develop`. None of them stacks. No lockfile and no package upgrade. Fake data only.
 
 1. This spec. Documentation only.
-2. Remove every health field except the contrôle médico-sportif outcome. Add that outcome and the badge. Do not delete stored rows, files, or signed PDFs.
+2. Remove every health field except the contrôle médico-sportif outcome. Add that outcome, the Is competing flag, the badge, and the November reminder. Ship the purge command. Do not run the delete in CI. Do not change a signed PDF.
 3. Written-out sex labels.
 4. Onboarding language step, in-memory draft, and the member's communication language.
 5. Required-field marks on onboarding. After 4, so the steps match.
-6. Signature name, only after Faustino confirms the recommendation below.
+6. Signature name. Approved. Remove the retype field and show the name read-only.
 7. Fee display on the onboarding tab and the public join overview. Information only. No invoices.
 8. Photo-publishing consent, with the official article text and the short summary. It does not wait until last. A code comment marks the copy for a later legal review. The screen ships as written.
 
-A purge of stored health data is not in that list. Faustino has not chosen. The two options stay at the end of section 1. If he chooses a purge, the command that only prints counts comes first, and a second pull request does the delete only after he has read the counts.
+Faustino decided to purge stored health data. The command is part of pull request 2. He runs the delete himself, after the dry-run counts, from the Coolify terminal. The pull request does not run it. Signed enrolment PDFs are not part of that purge.
 
 ## 1. Health
 
@@ -117,7 +117,7 @@ The words the reader looks for, and does not show:
 | 2 | Inapte temporairement | temporarily unfit |
 | 3 | Inapte | unfit |
 
-Store only the digit, the examination date, and the re-exam year. No diagnosis, no note, no summary, no matricule, and no file. One current row per member. A new result replaces the old one. The proposed end of validity is 31 December of the re-exam year. That rule is not decided. It is in the open list for Faustino.
+Store only the digit, the examination date, and the re-exam year. No diagnosis, no note, no summary, no matricule, and no file. One current row per member. A new result replaces the old one. Faustino confirmed on 10 Dec 2026 that a result is valid until 31 December of the re-exam year. The badge returns to an outline on 1 January of the next year.
 
 The main flow is a club admin uploading the list for their club.
 
@@ -153,12 +153,12 @@ The badge colour, for the people who may see it:
 | State | Badge |
 | --- | --- |
 | No row | Outline, no fill |
-| Digit 0, and the proposed end date is today or later | Green |
-| Digit 1 or 2, and the proposed end date is today or later | Amber |
-| Digit 3, and the proposed end date is today or later | Red |
-| After the proposed end date | Outline again, whatever the digit was |
+| Digit 0, and 31 December of the re-exam year is today or later | Green |
+| Digit 1 or 2, and 31 December of the re-exam year is today or later | Amber |
+| Digit 3, and 31 December of the re-exam year is today or later | Red |
+| On 1 January of the next year, or any later day | Outline again, whatever the digit was |
 
-The proposed end date is 31 December of the re-exam year. Faustino has not confirmed it. Until he does, the spec uses that date for the outline, and the open list says so.
+The end date is 31 December of the re-exam year. Faustino confirmed that on 10 Dec 2026. On 1 January of the next year the badge is an outline again.
 
 Red is normally reserved for form errors. Using red for digit 3 is a deliberate exception, decided on 10 Dec 2026. The outcome is never shown as text: not in the interface, not in exports, not on a PDF, not in an email, not in the API for anyone who is not a club admin or LTF, and not in a log. The member and their guardian receive a colour only, not the digit and not the word. Club admins and LTF may receive the digit, because they type it, and they still do not receive the word. The examination date may be shown as `DD.MM.YYYY`, and the re-exam year as a year, to the same people who may see the colour. An outlined badge does not say "expired".
 
@@ -172,7 +172,7 @@ A Celery beat job runs on 1 November at 06:10, Europe/Luxembourg. `CELERY_TIMEZO
 
 The job is idempotent per club per year. A row for that club and that year is written first. A second run the same year finds the row and sends nothing again. It emails each club admin, using `send_resend_email` in `backend/accounts/email_utils.py`, the same path as the other club mail. It also opens one in-app notice for the club, a new kind on `AdminNotice`, which today only has picture review and picture rejected. The email links to a page for that club.
 
-The page lists competing members aged 7 through 50 who need an exam. A member needs an exam when any of these is true: there is no outcome row, the proposed end date has passed, the re-exam year is the coming year or earlier, or the digit is 1 or 2. On 1 November the coming year is the next calendar year. In November 2026, a re-exam year of 2027 or earlier is on the list. The list shows the member's name and the badge colour. It does not show the conclusion word or the digit.
+The page lists competing members aged 7 through 50 who need an exam. A member needs an exam when any of these is true: there is no outcome row, 31 December of the re-exam year has passed, the re-exam year is the coming year or earlier, or the digit is 1 or 2. On 1 November the coming year is the next calendar year. In November 2026, a re-exam year of 2027 or earlier is on the list. The list shows the member's name and the badge colour. It does not show the conclusion word or the digit.
 
 Every row starts selected. The admin can clear some. Members already reminded this season show the date and start unselected. The admin's click sends one email per selected member, in that member's communication language. For a minor, the emails go to the legal guardians instead, and the child is not emailed. Nothing on this page is sent by the November job. The job only reaches the club admins.
 
@@ -195,10 +195,31 @@ Remove the other health fields from the join forms, the join API, the member clu
 
 ### Data already stored
 
-Faustino did not choose. Both options stay open. Purging is irreversible, so the health pull request does not delete rows, médico files, or signed PDFs.
+Faustino decided on 10 Dec 2026 to purge it. The purge is irreversible. It does not touch a signed enrolment PDF. It does not touch the new outcome row (`outcome`, `examined_on`, `reexam_year`). It does not touch `SubsidyCase.medical_fee`, which is a money amount. It does not touch `HealthQuestion`, which is the old question list and holds no person's answer. A later migration may drop that unused table. The command does not.
 
-- Keep the rows and files until he asks for a command.
-- Purge with a management command. The first version is `--dry-run` only. It prints counts and writes nothing. Counts, not values: submissions with a non-empty health answer, a non-empty summary, or a médico file; applicants the same way; `MemberHealthNote` rows; members with non-empty `medical_notes`; `MedicalCheckup` rows; médico files. No names, no answers, no file contents. A later command, and only after he accepts those counts, clears the fields and deletes the médico files. It still does not rewrite a stored PDF. The new outcome row is not part of that purge.
+What the command clears:
+
+| Where | What |
+| --- | --- |
+| `MemberHealthNote` | The row. `health_answers` and `medical_summary` go with it. |
+| `MemberRecord.medical_notes` | Set to empty. The member row stays. |
+| `MedicalCheckup` | The row, including `checked_on`, `valid_until`, and `notes`. |
+| `OnboardingSubmission` | `health_answers` and `medical_summary` set to empty. `medico_file` deleted from storage, then the field cleared. |
+| `OnboardingApplicant` | The same three: answers, summary, and `medico_file`. |
+| `OnboardingSubmission.application` | Remove health keys if they are present: `health_codes`, `health_none`, `medical_summary`, `health_consent`, and the same keys with a `guardian_` prefix, including those keys inside a child object. Leave every other key. |
+| `OnboardingSubmission.audit_payload` | Decrypt, remove `health_consent` if it is present, encrypt again. Do not log the plaintext. |
+
+The signature file, the signed PDF, `pdf_sha256`, and `ssn_key` stay.
+
+The command is `purge_health_data`.
+
+- `python manage.py purge_health_data --dry-run` prints counts only. It writes nothing. Counts, not names, not answers, not file paths, not matricules. One number per line of the table above, plus a line for storage files deleted (zero on a dry-run).
+- With neither `--dry-run` nor `--confirm`, it refuses and writes nothing.
+- `--dry-run` never deletes, even if `--confirm` is on the same line.
+- `python manage.py purge_health_data --confirm` is the delete. Faustino runs that single line in the Coolify terminal of the backend service, after he has read the dry-run. The pull request does not run it. CI does not run it.
+- The delete is safe to run again. A second `--confirm` finds empty fields and missing files, prints zeros, deletes nothing further, and exits 0. There is no undo inside the command.
+
+The dry-run test uses one health note, one non-empty `medical_notes`, one check-up, one submission with a fake médico file, and one applicant. The output is those counts. The database is unchanged. A run with no flag exits without writing. `--confirm` in the test database clears those rows and the fake file, leaves the signed PDF bytes, and a second `--confirm` prints zeros.
 
 ### Tests
 
@@ -212,11 +233,11 @@ The preview for Example Dojang reports one match, the member id, and green. It r
 
 An admin manual entry of digit 3, with an examination date and a re-exam year, sets the digit without a file. A coach receives no badge and no digit. The export file does not contain the digit.
 
-The badge is present when Is competing is on, including at age 6 and at age 51. It is absent when the flag is off. Turning the flag on at age 30 sends the notice and the email. Turning it on at age 6 does not. A minor's email is addressed to the guardian. Digit 0 is green, digits 1 and 2 are amber, digit 3 is red, and on 1 January of the year after `reexam_year` the badge is an outline, under the proposed 31 December rule. No rendered string is Apte, fit, or the other words.
+The badge is present when Is competing is on, including at age 6 and at age 51. It is absent when the flag is off. Turning the flag on at age 30 sends the notice and the email. Turning it on at age 6 does not. A minor's email is addressed to the guardian. Digit 0 is green, digits 1 and 2 are amber, digit 3 is red, and on 1 January of the year after `reexam_year` the badge is an outline. No rendered string is Apte, fit, or the other words.
 
 Frontend: the adult and child forms no longer render the health questions or the médico file. The onboarding settings test no longer finds the médico control. The message catalogs do not add the four conclusion words. They drop the unused health keys together, so `npm run check:i18n` stays even. The German health-card social-security message stays. The words Apte, Apte temporairement, Inapte temporairement, and Inapte live only in the reader, next to the digits.
 
-The dry-run command, if it is built later, is tested with a fixture that has one health note and one empty member. The output is two counts. The database is unchanged afterwards.
+The dry-run and the confirm path are tested as written under "Data already stored". The test database is the only place `--confirm` runs.
 
 ## 2. Photo publishing consent
 
@@ -427,7 +448,7 @@ The adult about step shows an asterisk on last name and the legend, and it does 
 
 ## 6. Signature name
 
-The person is asked to type their last name and first name again next to the signature. The recommendation is to show that name from the member or the guardian, read-only, unless there is a legal reason to keep the retyping.
+Faustino decided on 10 Dec 2026 to remove the retype. The signature step shows the name read-only. Pull request 6 is approved and is no longer open.
 
 ### Why it works this way
 
@@ -441,15 +462,13 @@ The phone pad does not ask for the name. [Phone signature hand-off](join-signatu
 
 So the retype is a product check that the signer is the person already named on the form. The stored name is the form's name either way. Nothing in the repository quotes a law that requires the person to type it again.
 
-### What to change, if Faustino agrees
+### What to change
 
 On the signature step, show the name read-only: last name, then first name, the same order as today. Adult: the applicant. Child: the guardian. They correct a mistake by going back to the name step. There is no text field, no `signer_name` on the submit, and no `signer_mismatch`. The audit still stores the form's name. The drawn signature stays required. The phone page stays without a name field. The PDF already prints the stored name, so its layout does not change.
 
-If Faustino wants the retype kept, this pull request is not opened. The check and the hint stay.
-
 ### Tests
 
-Only if the change is approved. An adult submit with no `signer_name` and a drawn signature is accepted, and the audit name is the form name. A child submit stores the guardian's name. The form shows the name as text, not as an input. `signer_mismatch` is not returned.
+An adult submit with no `signer_name` and a drawn signature is accepted, and the audit name is the form name. A child submit stores the guardian's name. The form shows the name as text, not as an input. `signer_mismatch` is not returned.
 
 ## 7. Fees on the onboarding tab
 
@@ -502,20 +521,26 @@ Overview for a club with an active fee of 300.00 and two billing rows includes t
 
 ## Build order
 
-The numbered list in "How the work is split" is the order to open them. Sex labels, the language step, fee display, and photo-publishing consent do not depend on each other. Required-field marks come after the language step. The signature pull request waits for that decision. The health pull request adds the contrôle médico-sportif badge and the certificate reader, and it does not wait on the old Spec 2. Photo-publishing consent is not last.
+The numbered list in "How the work is split" is the order to open them. Sex labels, the language step, fee display, and photo-publishing consent do not depend on each other. Required-field marks come after the language step. The signature pull request is approved. The health pull request adds the contrôle médico-sportif badge and the certificate reader, and it does not wait on the old Spec 2. Photo-publishing consent is not last.
 
 ## Decisions (10 Dec 2026)
 
-Faustino decided these. The stored-health purge is not among them.
+Faustino decided these.
 
-1. The health badge stays, and only for a member whose Is competing flag is on. Club admins set that flag. The member does not. Turning it on tells a member aged 7 through 50, or a minor's guardians, that the médico-sportif exam is mandatory, in the app and by email, with a link to guichet.public.lu. On 1 November a job tells each club's admins once per year. The admin then chooses who receives a reminder. Nothing is emailed to members by the job. The examination stays mandatory from age 7 up to and including 50. The médico-sportif file is a club list, "Conclusions des examens médico-sportif", not a certificate for one person. A club admin uploads it. The app checks the title, the Service Médico-Sportif footer, the column headers, and the club name, reads each TAEKWONDO row, matches the matricule through `ssn_key` without storing or logging it, and cross-checks the date of birth. A member or a guardian may upload the same list, and only their row is applied. The file is discarded after the preview. Store only a digit, 0 Apte, 1 Apte temporairement, 2 Inapte temporairement, 3 Inapte, plus the examination date and the re-exam year. The outcome is never shown as text. The preview shows member ids and a badge colour, and unmatched rows as a count only. The badge is an outline with no data, green for 0, amber for 1 and 2, red for 3, and an outline again after the proposed end date. Red for digit 3 is a deliberate exception to the rule that red is for errors. The colour is visible to the member, their guardian, the club admins, and LTF. Text comes from pdf.js, pdfminer, or pdftotext, in memory. OCR is only for a photo or a scan. The reader does not edit the card-verification files. That edit would be treated as a protected path.
+1. The health badge stays, and only for a member whose Is competing flag is on. Club admins set that flag. The member does not. Turning it on tells a member aged 7 through 50, or a minor's guardians, that the médico-sportif exam is mandatory, in the app and by email, with a link to guichet.public.lu. On 1 November a job tells each club's admins once per year. The admin then chooses who receives a reminder. Nothing is emailed to members by the job. The examination stays mandatory from age 7 up to and including 50. The médico-sportif file is a club list, "Conclusions des examens médico-sportif", not a certificate for one person. A club admin uploads it. The app checks the title, the Service Médico-Sportif footer, the column headers, and the club name, reads each TAEKWONDO row, matches the matricule through `ssn_key` without storing or logging it, and cross-checks the date of birth. A member or a guardian may upload the same list, and only their row is applied. The file is discarded after the preview. Store only a digit, 0 Apte, 1 Apte temporairement, 2 Inapte temporairement, 3 Inapte, plus the examination date and the re-exam year. The outcome is never shown as text. The preview shows member ids and a badge colour, and unmatched rows as a count only. The badge is an outline with no data, green for 0, amber for 1 and 2, red for 3, and an outline again on 1 January after the re-exam year. Red for digit 3 is a deliberate exception to the rule that red is for errors. The colour is visible to the member, their guardian, the club admins, and LTF. Text comes from pdf.js, pdfminer, or pdftotext, in memory. OCR is only for a photo or a scan. The reader does not edit the card-verification files. That edit would be treated as a protected path.
 2. Photo consent uses the official English, French, and German text of Articles 6(1)(a), 7, 8, and 13 from CELEX 32016R0679, with the EUR-Lex link, then the short summary. Luxembourgish is our unofficial translation and links the official French and German texts. A code comment says `pending legal review`. The screen ships as written. This item is not built last.
 3. Fees on the onboarding form are information only. The form shows the amounts. Nothing creates invoices.
 
+4. The signature step no longer asks for the name again. The name already on the form is shown read-only. Pull request 6 is in scope.
+5. Stored health data is purged by `purge_health_data`. `--dry-run` prints counts only. The delete is `python manage.py purge_health_data --confirm`, run by Faustino in the Coolify terminal after he has read the counts. It refuses to run without `--confirm`, it is irreversible, and it is safe to run again. It does not rewrite a signed PDF.
+6. A result is valid until 31 December of the re-exam year. The badge returns to an outline on 1 January of the next year.
+
 ## Still open
 
-Stored health data. Keep the rows, or purge them. The purge, if chosen, starts as a command with `--dry-run` that prints counts only and writes nothing. The delete is a later pull request, after Faustino has accepted the counts. The health pull request does not delete either way.
+Signed enrolment PDFs that already contain a health section. The purge does not touch them. This spec does not choose.
 
-Re-exam year. The list gives a year, for example 2027, not a full date. Proposed rule, for Faustino to confirm: the result is valid until 31 December of that year, and the badge returns to an outline on 1 January of the next year. The year is stored either way. The end date is not decided.
+- Keep the file byte for byte. It is the document that was signed, and its hash still matches. Recommended, because a new rendering or a redaction is no longer that signed file.
+- Regenerate the PDF without the health section. The stored hash would no longer match the original signature.
+- Redact the health section inside the stored file. The bytes change, so the file is no longer the one that was signed, and the hash changes.
 
-The other recommendations in this spec were not in this reply. They stay as written: emergency contacts stay, the subsidy medical amount stays, sex labels change only where the word is written out, the join draft stays in memory, and the signature name is read-only unless he says to keep the retype.
+Emergency contacts stay. The subsidy medical amount stays. Sex labels change only where the word is written out. The join draft stays in memory.
