@@ -6,7 +6,7 @@ import tempfile
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.test import TestCase, override_settings
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from PIL import Image
 
@@ -128,7 +128,15 @@ class MemberDeleteCleanupTests(TestCase):
 
     def test_files_go_on_commit_and_stay_when_the_delete_rolls_back(self):
         key = ssn_hmac("LU", SSN)
-        submission = OnboardingSubmission.objects.create(club=self.club, ssn_country="LU", ssn_key=key)
+        MemberRecord.objects.create(
+            member=self.max, social_security_country="LU", social_security_number=SSN
+        )
+        submission = OnboardingSubmission.objects.create(
+            club=self.club,
+            status=OnboardingSubmission.Status.APPROVED,
+            ssn_country="LU",
+            ssn_key=key,
+        )
         applicant = OnboardingApplicant.objects.create(
             submission=submission,
             role=OnboardingApplicant.Role.CHILD,
@@ -175,7 +183,7 @@ class MemberDeleteCleanupTests(TestCase):
         self.assertEqual(applicant.social_security_number, "")
         self.assertEqual(submission.ssn_key, "")
         self.assertEqual(submission.social_security_number, "")
-        self.assertEqual(submission.status, OnboardingSubmission.Status.PENDING)
+        self.assertEqual(submission.status, OnboardingSubmission.Status.APPROVED)
         self.assertEqual(applicant.pdf_sha256, "")
         self.assertFalse(applicant.medico_file)
         self.assertTrue(applicant.pdf_file)
@@ -183,6 +191,9 @@ class MemberDeleteCleanupTests(TestCase):
 
     def test_a_child_can_enrol_again_with_the_same_number_after_deletion(self):
         key = ssn_hmac("LU", SSN)
+        MemberRecord.objects.create(
+            member=self.max, social_security_country="LU", social_security_number=SSN
+        )
         decided = timezone.now()
         form = OnboardingSubmission.objects.create(
             club=self.club,
@@ -290,3 +301,80 @@ class MemberDeleteCleanupTests(TestCase):
             ssn_key=ssn_hmac("LU", "1971100213046"),
         )
         self.assertTrue(submission_ssn_taken("LU", "1971100213046"))
+
+    def test_deleting_in_one_club_lets_the_same_number_be_filed_in_another(self):
+        key = ssn_hmac("LU", SSN)
+        MemberRecord.objects.create(
+            member=self.max, social_security_country="LU", social_security_number=SSN
+        )
+        decided = timezone.now()
+        home = OnboardingSubmission.objects.create(
+            club=self.club, status=OnboardingSubmission.Status.APPROVED, decided_at=decided
+        )
+        applicant = OnboardingApplicant.objects.create(
+            submission=home,
+            role=OnboardingApplicant.Role.CHILD,
+            member=self.max,
+            ssn_country="LU",
+            social_security_number=SSN,
+            ssn_key=key,
+        )
+        other = Club.objects.create(name="Other Dojang", created_by=self.owner)
+        elsewhere = OnboardingSubmission.objects.create(
+            club=other,
+            status=OnboardingSubmission.Status.APPROVED,
+            decided_at=decided,
+            audit_payload="kept",
+            ssn_country="LU",
+            social_security_number=SSN,
+            ssn_key=key,
+        )
+        elsewhere.pdf_file.save("other.pdf", ContentFile(b"signed-other"), save=True)
+        pdf_name = elsewhere.pdf_file.name
+
+        delete_member_if_allowed(self.max)
+
+        applicant.refresh_from_db()
+        elsewhere.refresh_from_db()
+        self.assertEqual(applicant.ssn_key, "")
+        self.assertEqual(applicant.social_security_number, "")
+        self.assertEqual(elsewhere.ssn_key, "")
+        self.assertEqual(elsewhere.social_security_number, "")
+        self.assertEqual(elsewhere.status, OnboardingSubmission.Status.APPROVED)
+        self.assertEqual(elsewhere.decided_at, decided)
+        self.assertEqual(elsewhere.audit_payload, "kept")
+        self.assertEqual(elsewhere.pdf_file.name, pdf_name)
+        self.assertTrue(default_storage.exists(pdf_name))
+        self.assertFalse(submission_ssn_taken("LU", SSN))
+        filed = OnboardingSubmission.objects.create(
+            club=other,
+            status=OnboardingSubmission.Status.APPROVED,
+            ssn_country="LU",
+            social_security_number=SSN,
+            ssn_key=key,
+        )
+        self.assertEqual(filed.club_id, other.pk)
+        self.assertEqual(filed.ssn_key, key)
+
+    def test_a_pending_application_keeps_the_number_when_the_member_is_deleted(self):
+        key = ssn_hmac("LU", SSN)
+        MemberRecord.objects.create(
+            member=self.max, social_security_country="LU", social_security_number=SSN
+        )
+        other = Club.objects.create(name="Other Dojang", created_by=self.owner)
+        pending = OnboardingSubmission.objects.create(
+            club=other, ssn_country="LU", social_security_number=SSN, ssn_key=key
+        )
+
+        delete_member_if_allowed(self.max)
+
+        pending.refresh_from_db()
+        self.assertEqual(pending.ssn_key, key)
+        self.assertTrue(submission_ssn_taken("LU", SSN))
+        with self.assertRaises(IntegrityError):
+            OnboardingSubmission.objects.create(
+                club=other,
+                status=OnboardingSubmission.Status.APPROVED,
+                ssn_country="LU",
+                ssn_key=key,
+            )

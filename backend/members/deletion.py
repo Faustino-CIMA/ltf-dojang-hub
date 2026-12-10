@@ -113,22 +113,25 @@ def _delete_storage_names(names: tuple[str, ...]) -> None:
 
 
 def _release_enrolment_ssn(member: Member) -> None:
-    """Drop the social security key so the same number can be filed again.
+    """Drop this member's social security key on every closed enrolment.
 
-    The signed PDF, the status, the decision date, and the audit stay.
-    The unique index ignores an empty key, so the constraint does not need to change.
+    Any club, whether or not the row was linked to this member. A pending
+    application is left alone. The signed PDF, the status, the decision date,
+    and the audit stay. The unique index ignores an empty key.
     """
     from clubmgmt.models import MemberRecord
     from clubmgmt.onboarding_models import OnboardingApplicant, OnboardingSubmission
 
-    applicants = OnboardingApplicant.objects.filter(member=member)
-    keys = {key for key in applicants.values_list("ssn_key", flat=True) if key}
     record = MemberRecord.objects.filter(member=member).only("ssn_key").first()
-    if record is not None and record.ssn_key:
-        keys.add(record.ssn_key)
-    applicants.update(ssn_key="", social_security_number="")
-    if keys:
-        OnboardingSubmission.objects.filter(ssn_key__in=keys).update(ssn_key="", social_security_number="")
+    key = record.ssn_key if record is not None else ""
+    if not key:
+        return
+    OnboardingApplicant.objects.filter(ssn_key=key).exclude(
+        submission__status=OnboardingSubmission.Status.PENDING
+    ).update(ssn_key="", social_security_number="")
+    OnboardingSubmission.objects.filter(ssn_key=key).exclude(
+        status=OnboardingSubmission.Status.PENDING
+    ).update(ssn_key="", social_security_number="")
 
 
 def _collect_member_files(member: Member) -> list[str]:
