@@ -1,0 +1,2 @@
+### Changed
+- **Repository:** A pull request adds one file under `changelog.d/` instead of editing `CHANGELOG.md`, so two pull requests no longer conflict on the changelog. `python scripts/changelog_fragments.py compile` folds those files into the unreleased section at release, and it has a dry run. The `Changelog fragments` check fails a pull request that edits `CHANGELOG.md` unless it has the `changelog-release` label.

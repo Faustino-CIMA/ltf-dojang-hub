@@ -54,8 +54,8 @@ These rules are mandatory for every change to this repo. If a rule blocks you, s
 - Handle errors explicitly at boundaries (external APIs, libraries, user input). Validate input on the backend even when the frontend validates it too.
 - No dead code, commented-out blocks, or stray debug prints in PRs.
 - Type hints in new Python code; strict TypeScript, no `any` without a reason in a comment.
-- Update the CHANGELOG for user-visible changes.
-- Update CHANGELOG.md and README.md after every significant change.
+- A user-visible change adds one fragment, `changelog.d/<topic>.md`, instead of editing `CHANGELOG.md`. Headings are the ones already used in the changelog (`Added`, `Changed`, `Fixed`, `Security`, `Technical`, `Documentation`, `User-facing`). The maintainer runs `python scripts/changelog_fragments.py compile` at release. See `changelog.d/README.md`.
+- Update README.md after every significant change.
 
 ## 7. Reusable code
 - Before writing anything new, search the codebase for an existing component, hook, util, serializer, service, or permission helper that already does it (or nearly does), and use or extend it.
@@ -89,6 +89,7 @@ These rules are mandatory for every change to this repo. If a rule blocks you, s
 - Keep each pull request to one small topic.
 - Before reporting a pull request ready: merge the latest `develop` into the branch (a merge commit, not a rebase), rerun the tests, and confirm GitHub shows the pull request mergeable and clean.
 - Right before merge, check shared files against `develop`: locale JSON files (`en`, `fr`, `de`, `lb`) and migration files. If two pull requests both add migrations, the later one renumbers or regenerates its migration after the first has merged, so the numbers and dependencies do not clash. Schema and data migrations stay in separate files.
+- Do not edit `CHANGELOG.md` on a feature pull request. Add one fragment under `changelog.d/` so pull requests do not conflict on that file. The `Changelog fragments` check fails a direct edit. The maintainer adds the `changelog-release` label only on the release pull request that commits the compiled changelog.
 - Never force-push. Never reset a published branch. Never move `develop` or `main` backwards.
 - Do not merge your own pull requests. The maintainer merges. CI on the pull request must be green first.
 

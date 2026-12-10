@@ -1,0 +1,38 @@
+# Fails a pull request that edits CHANGELOG.md unless the changelog-release
+# label is present. Feature pull requests add a file under changelog.d/
+# instead. The label is for the release pull request that compiles those
+# fragments. Adding or removing the label runs this check again.
+
+name: Changelog
+
+on:
+  pull_request:
+    branches: [develop, main, next-major]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: changelog-${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changelog-fragments:
+    name: Changelog fragments
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Test the changelog script
+        run: python3 scripts/test_changelog_fragments.py
+
+      - name: Fail when CHANGELOG.md is edited directly
+        env:
+          CHANGELOG_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CHANGELOG_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          CHANGELOG_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: python3 scripts/changelog_fragments.py check
