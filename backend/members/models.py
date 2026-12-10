@@ -131,6 +131,7 @@ class Member(models.Model):
         related_name="photo_consent_attestations",
     )
     is_active = models.BooleanField(default=True)
+    is_competing = models.BooleanField(default=False)
     is_demo = models.BooleanField(
         default=False,
         help_text="Marks a fictional member created for the separate demo app.",
@@ -471,6 +472,7 @@ class AdminNotice(models.Model):
     class Kind(models.TextChoices):
         PICTURE_REVIEW = "picture_review", _("Picture review")
         PICTURE_REJECTED = "picture_rejected", _("Picture rejected")
+        MEDICO_EXAM = "medico_exam", _("Medico exam")
 
     kind = models.CharField(max_length=40, choices=Kind.choices)
     club = models.ForeignKey(

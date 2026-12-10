@@ -1,0 +1,2 @@
+### Added
+- **Members:** A club admin or LTF can mark a member as competing. Turning that on for someone aged 7 through 50 sends a notice and an email that a médico-sportif examination is mandatory for a competition licence. A minor's email goes to the guardians. The badge is an outline with no result, green, amber, or red, and it is an outline again after 31 December of the re-exam year. The result is a digit. It is not written out.

@@ -168,23 +168,23 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
 
         if holds_desk(user, "ltf_admin") or holds_desk(user, "ltf_finance"):
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by", "club_record"
+                "club", "user", "photo_consent_attested_by", "club_record", "medico_outcome"
             )
         elif user.role == "club_admin":
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by", "club_record"
+                "club", "user", "photo_consent_attested_by", "club_record", "medico_outcome"
             ).filter(
                 club__admins=user
             )
         elif user.role == "coach":
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by", "club_record"
+                "club", "user", "photo_consent_attested_by", "club_record", "medico_outcome"
             ).filter(
                 Q(club__admins=user) | Q(club__trainers=user)
             ).distinct()
         else:
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by", "club_record"
+                "club", "user", "photo_consent_attested_by", "club_record", "medico_outcome"
             ).filter(user=user)
 
         roster = (self.request.query_params.get("roster") or "").strip()
@@ -427,6 +427,27 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
         if not self._coach_update_allowed(request):
             return self._coach_update_forbidden_response()
         return super().partial_update(request, *args, **kwargs)
+
+    @action(detail=True, methods=["put"], url_path="medico-outcome")
+    def medico_outcome(self, request, pk=None):
+        from datetime import date
+
+        from .competing import may_set_competing, store_outcome
+        from .serializers import MemberSerializer
+
+        member = self.get_object()
+        if not may_set_competing(request.user, member, request):
+            return Response({"detail": "not_allowed"}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            digit = int(request.data.get("digit"))
+            examined = date.fromisoformat(str(request.data.get("examined_on") or "")[:10])
+            year = int(request.data.get("reexam_year"))
+        except (TypeError, ValueError):
+            return Response({"detail": "not_allowed"}, status=status.HTTP_400_BAD_REQUEST)
+        if digit not in (0, 1, 2, 3):
+            return Response({"detail": "not_allowed"}, status=status.HTTP_400_BAD_REQUEST)
+        store_outcome(member, digit, examined, year)
+        return Response(MemberSerializer(member, context={"request": request}).data)
 
     def _staff_response(self, error: LtfStaffError):
         body = {"detail": error.detail}

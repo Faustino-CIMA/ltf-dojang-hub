@@ -71,6 +71,13 @@ export type Member = {
   photo_consent_attested_at?: string | null;
   photo_consent_attested_by?: number | null;
   is_active: boolean;
+  is_competing?: boolean;
+  can_set_competing?: boolean;
+  competing_badge?: "outline" | "green" | "amber" | "red";
+  medico_digit?: number | null;
+  examined_on?: string | null;
+  reexam_year?: number | null;
+  guardian_email_missing?: boolean;
   account_state?: "none" | "pending" | "active" | "disabled";
   card_verified?: boolean;
   card_verified_at?: string | null;

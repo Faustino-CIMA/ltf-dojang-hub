@@ -56,6 +56,7 @@ import { MemberCommitteePanel } from "@/components/member/member-committee-panel
 import { MemberGearCard } from "@/components/club-admin/member-gear-card";
 import { MemberTeamsCard } from "@/components/club-admin/member-teams-card";
 import { MemberNationalTeamBadge } from "@/components/national-team/member-national-team-badge";
+import { CompetingMark } from "@/components/members/competing-mark";
 import { useClubSelection } from "@/components/club-selection-provider";
 import { formatFullName } from "@/lib/person-name";
 import { downloadClubStatement } from "@/lib/club-finance-api";
@@ -361,6 +362,8 @@ export default function ClubMemberDetailPage() {
             {member.is_club_tourist ? (
               <PageNotice tone="warning">{t("clubTouristMemberHint")}</PageNotice>
             ) : null}
+
+            <CompetingMark member={member} onChange={setMember} />
 
             <UnderlineTabs
               idPrefix="member-detail"

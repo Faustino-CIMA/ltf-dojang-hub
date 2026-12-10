@@ -10,6 +10,7 @@ from .models import AdminNotice
 
 PICTURE_REVIEW = AdminNotice.Kind.PICTURE_REVIEW
 PICTURE_REJECTED = AdminNotice.Kind.PICTURE_REJECTED
+MEDICO_EXAM = AdminNotice.Kind.MEDICO_EXAM
 
 
 def _request_user(request):
@@ -186,10 +187,18 @@ def open_picture_rejected_notice(member, reason: str) -> AdminNotice:
 def member_rejection_notices(user):
     if user is None or not getattr(user, "is_authenticated", False):
         return AdminNotice.objects.none()
-    return AdminNotice.objects.filter(
-        kind=PICTURE_REJECTED,
-        resolved_at__isnull=True,
-        member__user_id=user.id,
+    from django.db.models import Q
+
+    from clubmgmt.models import MemberContact
+
+    guardian_members = MemberContact.objects.filter(
+        relation__in=("mother", "father", "guardian"),
+        person__user_id=user.id,
+    ).values("member_id")
+    return AdminNotice.objects.filter(resolved_at__isnull=True).filter(
+        Q(kind=PICTURE_REJECTED, member__user_id=user.id)
+        | Q(kind=MEDICO_EXAM, member__user_id=user.id)
+        | Q(kind=MEDICO_EXAM, member_id__in=guardian_members)
     ).select_related("member")
 
 

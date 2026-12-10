@@ -30,6 +30,7 @@ import { MemberAccountPanel } from "@/components/members/member-account-panel";
 import { Button } from "@/components/ui/button";
 import { RowActionMenu } from "@/components/ui/row-action-menu";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { CompetingMark } from "@/components/members/competing-mark";
 import {
   FormPanel,
   PageNotice,
@@ -279,6 +280,8 @@ export default function LtfMemberDetailPage() {
             {member.is_club_tourist ? (
               <PageNotice tone="warning">{t("clubTouristMemberHint")}</PageNotice>
             ) : null}
+
+            <CompetingMark member={member} onChange={setMember} />
 
             <UnderlineTabs
               idPrefix="member-detail"

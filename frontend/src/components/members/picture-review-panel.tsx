@@ -228,7 +228,13 @@ export function AdminNoticeBell({
   const load = useCallback(() => {
     apiRequest<AdminNotice[]>("/api/notices/")
       .then((items) =>
-        setRows(items.filter((item) => item.kind === (audience === "member" ? "picture_rejected" : "picture_review"))),
+        setRows(
+          items.filter((item) =>
+            audience === "member"
+              ? item.kind === "picture_rejected" || item.kind === "medico_exam"
+              : item.kind === "picture_review",
+          ),
+        ),
       )
       .catch(() => setRows([]));
   }, [audience]);
@@ -256,6 +262,10 @@ export function AdminNoticeBell({
                 type="button"
                 className="flex w-full items-center gap-2 rounded-[var(--radius-card)] border border-border px-3 py-2 text-left text-sm text-foreground"
                 onClick={() => {
+                  if (row.kind === "medico_exam") {
+                    window.open("https://guichet.public.lu", "_blank", "noopener");
+                    return;
+                  }
                   if (audience === "member") {
                     setListOpen(false);
                     router.push(`/${locale}/dashboard/member/photo`);
@@ -265,7 +275,11 @@ export function AdminNoticeBell({
                 }}
               >
                 <ImageIcon aria-hidden className="size-4 text-muted" />
-                {audience === "member" ? common("noticePictureRejected") : common("noticePictureReview", { name: row.name })}
+                {row.kind === "medico_exam"
+                  ? common("noticeMedicoExam")
+                  : audience === "member"
+                    ? common("noticePictureRejected")
+                    : common("noticePictureReview", { name: row.name })}
               </button>
             </li>
           ))}
