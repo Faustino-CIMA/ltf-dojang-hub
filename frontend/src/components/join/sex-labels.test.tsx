@@ -2,22 +2,24 @@ import { render, screen } from "@testing-library/react";
 
 import { MemberFormPanel } from "@/components/club-admin/member-form-panel";
 import type { Member } from "@/lib/club-admin-api";
+import frenchMessages from "../../messages/fr.json";
+import luxembourgishMessages from "../../messages/lb.json";
 
 import { AdultJoinForm } from "./adult-join-form";
 
-jest.mock("next-intl", () => {
-  const french = require("../../messages/fr.json") as Record<string, Record<string, string>>;
-  const luxembourgish = require("../../messages/lb.json") as Record<string, Record<string, string>>;
-  const state = { locale: "fr", messages: french };
-  return {
-    useLocale: () => state.locale,
-    useTranslations: (namespace: string) => (key: string) => state.messages[namespace]?.[key] ?? key,
-    __setMessages: (locale: "fr" | "lb") => {
-      state.locale = locale;
-      state.messages = locale === "lb" ? luxembourgish : french;
-    },
-  };
-});
+type Catalog = Record<string, Record<string, string>>;
+
+const mockFrench = frenchMessages as Catalog;
+const mockLuxembourgish = luxembourgishMessages as Catalog;
+const mockState: { locale: "fr" | "lb"; messages: Catalog } = {
+  locale: "fr",
+  messages: mockFrench,
+};
+
+jest.mock("next-intl", () => ({
+  useLocale: () => mockState.locale,
+  useTranslations: (namespace: string) => (key: string) => mockState.messages[namespace]?.[key] ?? key,
+}));
 
 jest.mock("next/navigation", () => ({
   usePathname: () => "/fr/join/example",
@@ -31,7 +33,10 @@ jest.mock("@/lib/club-admin-api", () => ({
   getClubs: jest.fn(),
 }));
 
-const setMessages = (require("next-intl") as { __setMessages: (locale: "fr" | "lb") => void }).__setMessages;
+function setMessages(locale: "fr" | "lb") {
+  mockState.locale = locale;
+  mockState.messages = locale === "lb" ? mockLuxembourgish : mockFrench;
+}
 
 beforeAll(() => {
   HTMLElement.prototype.hasPointerCapture = () => false;
