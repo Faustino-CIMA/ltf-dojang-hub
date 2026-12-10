@@ -10,6 +10,7 @@ import { ImportSuccessConfetti } from "@/components/import/import-success-confet
 import { WizardFooter, WizardStepPills } from "@/components/import/wizard-chrome";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FieldLabel, JoinRequiredLegend, RequiredAsterisk } from "@/components/join/field-label";
 import { Label } from "@/components/ui/label";
 import { pathWithLocale } from "@/components/language-switcher";
 import { clearJoinDraft, readJoinDraft, writeJoinDraft } from "@/components/join/join-draft";
@@ -436,6 +437,7 @@ export function AdultJoinForm({
 
   return (
     <section className="min-w-0 space-y-3">
+      <JoinRequiredLegend />
       <WizardStepPills steps={pills} currentId={step} />
       <div key={step} className="wizard-step-in min-w-0 space-y-4 overflow-x-hidden rounded-[var(--radius-card)] border border-border bg-card p-3">
         {step === "language" ? <JoinLanguageStep onChoose={chooseLanguage} /> : null}
@@ -443,22 +445,22 @@ export function AdultJoinForm({
           <div className="grid gap-4 md:grid-cols-2">
             <h2 className="text-lg font-semibold text-foreground md:col-span-2">{t("wizardAbout")}</h2>
             <div className="space-y-2">
-              <Label htmlFor="join-last-name">{t("lastName")}</Label>
+              <FieldLabel htmlFor="join-last-name" required>{t("lastName")}</FieldLabel>
               <Input id="join-last-name" autoComplete="family-name" value={lastName} onChange={(event) => setLastName(event.target.value)} />
               {lastName.trim() && nameCode(lastName) ? <p className="text-sm text-destructive">{t(nameCode(lastName) as "name_invalid")}</p> : null}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="join-first-name">{t("firstName")}</Label>
+              <FieldLabel htmlFor="join-first-name" required>{t("firstName")}</FieldLabel>
               <Input id="join-first-name" autoComplete="given-name" value={firstName} onChange={(event) => setFirstName(event.target.value)} />
               {firstName.trim() && nameCode(firstName) ? <p className="text-sm text-destructive">{t(nameCode(firstName) as "name_invalid")}</p> : null}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="join-birth-date">{t("birthDate")}</Label>
+              <FieldLabel htmlFor="join-birth-date" required>{t("birthDate")}</FieldLabel>
               <Input id="join-birth-date" type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} />
               {birthDate && dobCode(birthDate) ? <p className="text-sm text-destructive">{t("dob_invalid")}</p> : null}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="join-sex">{t("sex")}</Label>
+              <FieldLabel htmlFor="join-sex" required>{t("sex")}</FieldLabel>
               <select id="join-sex" className={fieldClass} value={sex} onChange={(event) => setSex(event.target.value)}>
                 <option value="">{t("sexChoose")}</option>
                 <option value="M">{t("sexMale")}</option>
@@ -466,7 +468,7 @@ export function AdultJoinForm({
               </select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="join-nationality">{t("nationality")}</Label>
+              <FieldLabel htmlFor="join-nationality" required>{t("nationality")}</FieldLabel>
               <select id="join-nationality" className={fieldClass} value={nationality} onChange={(event) => setNationality(event.target.value)}>
                 <option value="">{t("nationalityChoose")}</option>
                 {countries.map((country) => (
@@ -477,7 +479,7 @@ export function AdultJoinForm({
               </select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="join-ssn-country">{t("ssnCountry")}</Label>
+              <FieldLabel htmlFor="join-ssn-country" required>{t("ssnCountry")}</FieldLabel>
               <select id="join-ssn-country" className={fieldClass} value={ssnCountry} onChange={(event) => setSsnCountry(event.target.value)}>
                 <option value="LU">{t("ssnLU")}</option>
                 <option value="DE">{t("ssnDE")}</option>
@@ -486,7 +488,7 @@ export function AdultJoinForm({
               </select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="join-ssn">{t("ssnNumber")}</Label>
+              <FieldLabel htmlFor="join-ssn" required>{t("ssnNumber")}</FieldLabel>
               <Input
                 id="join-ssn"
                 autoComplete="off"
@@ -501,6 +503,7 @@ export function AdultJoinForm({
                 {email}
               </p>
             </div>
+            <p className="text-sm text-foreground md:col-span-2">{t("phoneEither")}</p>
             <div className="space-y-2">
               <Label htmlFor="join-phone-home">{t("phoneHome")}</Label>
               <Input id="join-phone-home" type="tel" autoComplete="tel" value={phoneHome} onChange={(event) => setPhoneHome(event.target.value)} />
@@ -514,15 +517,17 @@ export function AdultJoinForm({
             <div className="space-y-3 md:col-span-2">
               <h3 className="text-sm font-semibold text-foreground">{t("emergencyTitle")}</h3>
               <p className="text-sm text-muted">{t("emergencyPrimary")}</p>
-              {contacts.map((contact, index) => (
+              {contacts.map((contact, index) => {
+                const started = Boolean(contact.lastName || contact.firstName || contact.relation || contact.phone);
+                return (
                 <div key={index} className="space-y-2 rounded-[var(--radius-card)] border border-border p-3">
-                  <Label htmlFor={`join-contact-last-${index}`}>{t("contactLast")}</Label>
+                  <FieldLabel htmlFor={`join-contact-last-${index}`} required={started}>{t("contactLast")}</FieldLabel>
                   <Input id={`join-contact-last-${index}`} value={contact.lastName} onChange={(event) => updateContact(index, { lastName: event.target.value })} />
                   {contact.lastName.trim() && nameCode(contact.lastName) ? <p className="text-sm text-destructive">{t(nameCode(contact.lastName) as "name_invalid")}</p> : null}
-                  <Label htmlFor={`join-contact-first-${index}`}>{t("contactFirst")}</Label>
+                  <FieldLabel htmlFor={`join-contact-first-${index}`} required={started}>{t("contactFirst")}</FieldLabel>
                   <Input id={`join-contact-first-${index}`} value={contact.firstName} onChange={(event) => updateContact(index, { firstName: event.target.value })} />
                   {contact.firstName.trim() && nameCode(contact.firstName) ? <p className="text-sm text-destructive">{t(nameCode(contact.firstName) as "name_invalid")}</p> : null}
-                  <Label htmlFor={`join-contact-relation-${index}`}>{t("contactRelation")}</Label>
+                  <FieldLabel htmlFor={`join-contact-relation-${index}`} required={started}>{t("contactRelation")}</FieldLabel>
                   <select
                     id={`join-contact-relation-${index}`}
                     className={fieldClass}
@@ -536,14 +541,15 @@ export function AdultJoinForm({
                       </option>
                     ))}
                   </select>
-                  <Label htmlFor={`join-contact-phone-${index}`}>{t("contactPhone")}</Label>
+                  <FieldLabel htmlFor={`join-contact-phone-${index}`} required={started}>{t("contactPhone")}</FieldLabel>
                   <Input id={`join-contact-phone-${index}`} type="tel" value={contact.phone} onChange={(event) => updateContact(index, { phone: event.target.value })} />
                   {contact.phone.trim() && phoneCode(contact.phone) ? <p className="text-sm text-destructive">{t("phone_invalid")}</p> : null}
                   <Button type="button" variant="outline" onClick={() => setContacts((currentContacts) => currentContacts.filter((_, rowIndex) => rowIndex !== index))}>
                     {t("removeContact")}
                   </Button>
                 </div>
-              ))}
+                );
+              })}
               {contacts.length < 3 ? (
                 <Button type="button" variant="outline" onClick={() => setContacts((currentContacts) => [...currentContacts, { lastName: "", firstName: "", relation: "", phone: "" }])}>
                   {t("addContact")}
@@ -561,6 +567,7 @@ export function AdultJoinForm({
               value={address}
               onChange={setAddress}
               lookupAddress={lookupAddress}
+              markCore
               postalError={postalProblem(address.postal_code, address.country || "LU") ? t("postal_code_invalid") : ""}
             />
           </div>
@@ -623,7 +630,7 @@ export function AdultJoinForm({
       </div>
       <div className={step === "rules" ? "space-y-4 rounded-[var(--radius-card)] border border-border bg-card p-3" : "hidden"}>
         <div className="min-w-0 space-y-3">
-          <h3 className="text-sm font-semibold text-foreground">{t("signatureTitle")}</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("signatureTitle")}<RequiredAsterisk /></h3>
           <p className="text-sm text-muted">{t("signerHint")}</p>
           <SignaturePad
             key={padKey}
@@ -646,7 +653,7 @@ export function AdultJoinForm({
             {t("clearSignature")}
           </Button>
           <div className="space-y-2">
-            <Label htmlFor="join-signer">{t("signerName")}</Label>
+            <FieldLabel htmlFor="join-signer" required>{t("signerName")}</FieldLabel>
             <Input id="join-signer" autoComplete="name" value={signerName} onChange={(event) => setSignerName(event.target.value)} />
           </div>
         </div>

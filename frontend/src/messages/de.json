@@ -245,7 +245,9 @@
     "fernet_missing": "Die Anmeldung kann gerade nicht gespeichert werden.",
     "email_unverified": "Bestätigen Sie den E-Mail-Code, bevor Sie die Anmeldung senden.",
     "wizardLanguage": "Sprache",
-    "wizardLanguageBody": "Wählen Sie die Sprache für dieses Formular und für spätere E-Mails."
+    "wizardLanguageBody": "Wählen Sie die Sprache für dieses Formular und für spätere E-Mails.",
+    "requiredLegend": "Felder mit * sind Pflichtfelder.",
+    "phoneEither": "Mindestens ein Telefon ist ein Pflichtfeld."
   },
   "Auth": {
     "loginTitle": "Anmelden",

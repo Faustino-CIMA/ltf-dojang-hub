@@ -245,7 +245,9 @@
     "fernet_missing": "La demande ne peut pas être enregistrée pour le moment.",
     "email_unverified": "Confirmez le code e-mail avant d'envoyer la demande.",
     "wizardLanguage": "Langue",
-    "wizardLanguageBody": "Choisissez la langue de ce formulaire et des e-mails envoyés ensuite."
+    "wizardLanguageBody": "Choisissez la langue de ce formulaire et des e-mails envoyés ensuite.",
+    "requiredLegend": "Les champs marqués d'un * sont obligatoires.",
+    "phoneEither": "Au moins un téléphone est obligatoire."
   },
   "Auth": {
     "loginTitle": "Connexion",

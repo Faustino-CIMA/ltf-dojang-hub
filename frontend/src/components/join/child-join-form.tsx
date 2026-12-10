@@ -15,6 +15,7 @@ import { SignatureHandoffDesk, useSignatureQrScreen } from "@/components/join/si
 import { SignaturePad } from "@/components/join/signature-pad";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FieldLabel, JoinRequiredLegend, RequiredAsterisk } from "@/components/join/field-label";
 import { Label } from "@/components/ui/label";
 import { cancelSignatureHandoff, lookupJoinAddress, submitChildJoin } from "@/lib/clubmgmt-api";
 import { formatDisplayDate } from "@/lib/date-display";
@@ -459,6 +460,7 @@ export function ChildJoinForm({
 
   return (
     <section className="min-w-0 space-y-3">
+      <JoinRequiredLegend />
       <WizardStepPills
         steps={[
           { id: "language", label: t("wizardLanguage") },
@@ -476,12 +478,12 @@ export function ChildJoinForm({
           <div className="grid gap-4 md:grid-cols-2">
             <h2 className="text-lg font-semibold text-foreground md:col-span-2">{t("guardianTitle")}</h2>
             <div className="space-y-2">
-              <Label htmlFor="guardian-last-name">{t("lastName")}</Label>
+              <FieldLabel htmlFor="guardian-last-name" required>{t("lastName")}</FieldLabel>
               <Input id="guardian-last-name" autoComplete="family-name" value={guardianLast} onChange={(event) => setGuardianLast(event.target.value)} />
               {guardianLast.trim() && nameCode(guardianLast) ? <p className="text-sm text-destructive">{t(nameCode(guardianLast) as "name_invalid")}</p> : null}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="guardian-first-name">{t("firstName")}</Label>
+              <FieldLabel htmlFor="guardian-first-name" required>{t("firstName")}</FieldLabel>
               <Input id="guardian-first-name" autoComplete="given-name" value={guardianFirst} onChange={(event) => setGuardianFirst(event.target.value)} />
               {guardianFirst.trim() && nameCode(guardianFirst) ? <p className="text-sm text-destructive">{t(nameCode(guardianFirst) as "name_invalid")}</p> : null}
             </div>
@@ -490,12 +492,12 @@ export function ChildJoinForm({
               <p id="guardian-email" className="text-sm font-medium text-foreground">{email}</p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="guardian-mobile">{t("guardianMobile")}</Label>
+              <FieldLabel htmlFor="guardian-mobile" required>{t("guardianMobile")}</FieldLabel>
               <Input id="guardian-mobile" type="tel" value={guardianMobile} onChange={(event) => setGuardianMobile(event.target.value)} />
               {guardianMobile.trim() && phoneCode(guardianMobile) ? <p className="text-sm text-destructive">{t("phone_invalid")}</p> : null}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="guardian-relation">{t("childRelation")}</Label>
+              <FieldLabel htmlFor="guardian-relation" required>{t("childRelation")}</FieldLabel>
               <select id="guardian-relation" className={fieldClass} value={relation} onChange={(event) => setRelation(event.target.value)}>
                 <option value="">{t("relationChoose")}</option>
                 {CHILD_RELATIONS.map((item) => (
@@ -541,12 +543,12 @@ export function ChildJoinForm({
                 </div>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor={`child-${index}-last-name`}>{t("lastName")}</Label>
+                    <FieldLabel htmlFor={`child-${index}-last-name`} required>{t("lastName")}</FieldLabel>
                     <Input id={`child-${index}-last-name`} value={child.lastName} onChange={(event) => patchChild(index, { lastName: event.target.value })} />
                     {child.lastName.trim() && nameCode(child.lastName) ? <p className="text-sm text-destructive">{t(nameCode(child.lastName) as "name_invalid")}</p> : null}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor={`child-${index}-first-name`}>{t("firstName")}</Label>
+                    <FieldLabel htmlFor={`child-${index}-first-name`} required>{t("firstName")}</FieldLabel>
                     <Input id={`child-${index}-first-name`} value={child.firstName} onChange={(event) => patchChild(index, { firstName: event.target.value })} />
                     {child.firstName.trim() && nameCode(child.firstName) ? <p className="text-sm text-destructive">{t(nameCode(child.firstName) as "name_invalid")}</p> : null}
                   </div>
@@ -585,29 +587,33 @@ export function ChildJoinForm({
               value={address}
               onChange={setAddress}
               lookupAddress={lookupAddress}
+              markCore
               postalError={postalProblem(address.postal_code, address.country || "LU") ? t("postal_code_invalid") : ""}
             />
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-foreground">{t("emergencyTitle")}</h3>
               <p className="text-sm text-muted">{t("emergencyOther")}</p>
               <p className="text-sm text-muted">{t("childRelationHint")}</p>
-              {contacts.map((contact, index) => (
+              {contacts.map((contact, index) => {
+                const started = Boolean(contact.lastName || contact.firstName || contact.relation || contact.phone);
+                return (
                 <div key={index} className="space-y-2 rounded-[var(--radius-card)] border border-border p-3">
-                  <Label htmlFor={`child-contact-last-${index}`}>{t("contactLast")}</Label>
+                  <FieldLabel htmlFor={`child-contact-last-${index}`} required={started}>{t("contactLast")}</FieldLabel>
                   <Input id={`child-contact-last-${index}`} value={contact.lastName} onChange={(event) => setContacts((current) => current.map((row, rowIndex) => (rowIndex === index ? { ...row, lastName: event.target.value } : row)))} />
-                  <Label htmlFor={`child-contact-first-${index}`}>{t("contactFirst")}</Label>
+                  <FieldLabel htmlFor={`child-contact-first-${index}`} required={started}>{t("contactFirst")}</FieldLabel>
                   <Input id={`child-contact-first-${index}`} value={contact.firstName} onChange={(event) => setContacts((current) => current.map((row, rowIndex) => (rowIndex === index ? { ...row, firstName: event.target.value } : row)))} />
-                  <Label htmlFor={`child-contact-relation-${index}`}>{t("childRelation")}</Label>
+                  <FieldLabel htmlFor={`child-contact-relation-${index}`} required={started}>{t("childRelation")}</FieldLabel>
                   <select id={`child-contact-relation-${index}`} className={fieldClass} value={contact.relation} onChange={(event) => setContacts((current) => current.map((row, rowIndex) => (rowIndex === index ? { ...row, relation: event.target.value } : row)))}>
                     <option value="">{t("relationChoose")}</option>
                     {CHILD_RELATIONS.map((item) => (
                       <option key={item} value={item}>{t(`childRelation_${item}`)}</option>
                     ))}
                   </select>
-                  <Label htmlFor={`child-contact-phone-${index}`}>{t("contactPhone")}</Label>
+                  <FieldLabel htmlFor={`child-contact-phone-${index}`} required={started}>{t("contactPhone")}</FieldLabel>
                   <Input id={`child-contact-phone-${index}`} type="tel" value={contact.phone} onChange={(event) => setContacts((current) => current.map((row, rowIndex) => (rowIndex === index ? { ...row, phone: event.target.value } : row)))} />
                 </div>
-              ))}
+                );
+              })}
               {contacts.length < 3 ? (
                 <Button type="button" variant="outline" onClick={() => setContacts((current) => [...current, { lastName: "", firstName: "", relation: "", phone: "" }])}>
                   {t("addContact")}
@@ -646,7 +652,7 @@ export function ChildJoinForm({
         {notice ? <p className="text-sm text-destructive">{notice}</p> : null}
       </div>
       <div className={step === "rules" ? "space-y-4 rounded-[var(--radius-card)] border border-border bg-card p-3" : "hidden"}>
-        <h3 className="text-sm font-semibold text-foreground">{t("signatureTitle")}</h3>
+        <h3 className="text-sm font-semibold text-foreground">{t("signatureTitle")}<RequiredAsterisk /></h3>
         <SignaturePad
           key={padKey}
           active={step === "rules"}
@@ -676,7 +682,7 @@ export function ChildJoinForm({
           {t("clearSignature")}
         </Button>
         <div className="space-y-2">
-          <Label htmlFor="child-signer">{t("signerName")}</Label>
+          <FieldLabel htmlFor="child-signer" required>{t("signerName")}</FieldLabel>
           <Input id="child-signer" autoComplete="name" value={signerName} onChange={(event) => setSignerName(event.target.value)} />
         </div>
         <SignatureHandoffDesk
@@ -762,12 +768,12 @@ function PersonFields({
   return (
     <>
       <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-birth-date`}>{t("birthDate")}</Label>
+        <FieldLabel htmlFor={`${idPrefix}-birth-date`} required>{t("birthDate")}</FieldLabel>
         <Input id={`${idPrefix}-birth-date`} type="date" value={birthDate} onChange={(event) => onBirthDate(event.target.value)} />
         {birthDate && dobCode(birthDate) ? <p className="text-sm text-destructive">{t("dob_invalid")}</p> : null}
       </div>
       <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-sex`}>{t("sex")}</Label>
+        <FieldLabel htmlFor={`${idPrefix}-sex`} required>{t("sex")}</FieldLabel>
         <select id={`${idPrefix}-sex`} className={fieldClass} value={sex} onChange={(event) => onSex(event.target.value)}>
           <option value="">{t("sexChoose")}</option>
           <option value="M">{t("sexMale")}</option>
@@ -775,7 +781,7 @@ function PersonFields({
         </select>
       </div>
       <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-nationality`}>{t("nationality")}</Label>
+        <FieldLabel htmlFor={`${idPrefix}-nationality`} required>{t("nationality")}</FieldLabel>
         <select id={`${idPrefix}-nationality`} className={fieldClass} value={nationality} onChange={(event) => onNationality(event.target.value)}>
           <option value="">{t("nationalityChoose")}</option>
           {countries.map((country) => (
@@ -784,7 +790,7 @@ function PersonFields({
         </select>
       </div>
       <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-ssn-country`}>{t("ssnCountry")}</Label>
+        <FieldLabel htmlFor={`${idPrefix}-ssn-country`} required>{t("ssnCountry")}</FieldLabel>
         <select id={`${idPrefix}-ssn-country`} className={fieldClass} value={ssnCountry} onChange={(event) => onSsnCountry(event.target.value)}>
           <option value="LU">{t("ssnLU")}</option>
           <option value="DE">{t("ssnDE")}</option>
@@ -793,7 +799,7 @@ function PersonFields({
         </select>
       </div>
       <div className="space-y-2 md:col-span-2">
-        <Label htmlFor={`${idPrefix}-ssn`}>{t("ssnNumber")}</Label>
+        <FieldLabel htmlFor={`${idPrefix}-ssn`} required>{t("ssnNumber")}</FieldLabel>
         <Input id={`${idPrefix}-ssn`} autoComplete="off" inputMode={ssnInputMode(ssnCountry)} value={ssn} onChange={(event) => onSsn(event.target.value)} />
       </div>
     </>

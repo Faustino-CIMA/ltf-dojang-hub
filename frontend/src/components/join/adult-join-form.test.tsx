@@ -196,6 +196,18 @@ describe("adult join form", () => {
     expect(number).not.toHaveAttribute("inputMode", "numeric");
   });
 
+  it("marks the last name, shows the legend, and leaves the home phone unmarked", async () => {
+    await openAdultForm();
+    expect(screen.getByText("requiredLegend")).toBeInTheDocument();
+    expect(screen.getByText("phoneEither")).toBeInTheDocument();
+    expect(screen.getByLabelText("lastName").parentElement).toHaveTextContent("*");
+    expect(screen.getByLabelText("phoneHome").parentElement).not.toHaveTextContent("*");
+    expect(screen.queryByText("Every field on this form is required.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Tous les champs de ce formulaire sont obligatoires.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Alle Felder in diesem Formular sind Pflichtfelder.")).not.toBeInTheDocument();
+    expect(screen.queryByText("All Felder an dësem Formulaire sinn obligatoresch.")).not.toBeInTheDocument();
+  });
+
   it("returns to the choice buttons from the first step", async () => {
     await openAdultForm();
     fireEvent.click(screen.getByRole("button", { name: "paginationPrevious" }));
