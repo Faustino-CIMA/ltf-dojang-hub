@@ -82,6 +82,8 @@ class Member(models.Model):
     park_club_text = models.CharField(max_length=255, blank=True)
     park_detail = models.JSONField(default=dict, blank=True)
     email = models.EmailField(blank=True)
+    # Blank means emails use the club language. en, fr, de, or lb once chosen.
+    communication_language = models.CharField(max_length=8, blank=True, default="")
     wt_licenseid = models.CharField(max_length=20, blank=True)
     ltf_licenseid = models.CharField(max_length=20, blank=True)
     date_of_birth = models.DateField(null=True, blank=True)

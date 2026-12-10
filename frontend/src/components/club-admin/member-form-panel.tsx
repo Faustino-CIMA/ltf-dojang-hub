@@ -85,6 +85,7 @@ const editSchema = z.object({
   is_active: z.boolean(),
   is_competing: z.boolean(),
   usual_name: z.string().max(150),
+  communication_language: z.enum(["", "en", "fr", "de", "lb"]),
   social_security_number: z.string().optional(),
   social_security_country: z.enum(["LU", "DE", "FR", "BE"]),
   nationality_1: z.string().optional(),
@@ -256,6 +257,7 @@ export function MemberFormPanel({
       is_active: true,
       is_competing: false,
       usual_name: "",
+      communication_language: "" as "" | "en" | "fr" | "de" | "lb",
       social_security_number: "",
       social_security_country: "LU",
       nationality_1: "",
@@ -328,6 +330,7 @@ export function MemberFormPanel({
       is_active: member.is_active,
       is_competing: Boolean(member.is_competing),
       usual_name: member.usual_name ?? "",
+      communication_language: (member.communication_language || "") as "" | "en" | "fr" | "de" | "lb",
       social_security_number: member.social_security_number ?? "",
       social_security_country: (member.social_security_country || "LU") as "LU" | "DE" | "FR" | "BE",
       nationality_1: nationalityCodeFromStored(member.nationality_1 ?? ""),
@@ -409,6 +412,7 @@ export function MemberFormPanel({
         secondary_license_role: values.secondary_license_role,
         is_active: values.is_active,
         ...(member.can_set_competing ? { is_competing: values.is_competing } : {}),
+        communication_language: values.communication_language,
       });
       await onSaved();
     } catch (error) {
@@ -427,6 +431,7 @@ export function MemberFormPanel({
   const createClub = useWatch({ control: createForm.control, name: "club" });
   const createSex = useWatch({ control: createForm.control, name: "sex" });
   const editSex = useWatch({ control: editForm.control, name: "sex" });
+  const editLanguage = useWatch({ control: editForm.control, name: "communication_language" });
   const createLtfLicensePrefix = useWatch({ control: createForm.control, name: "ltf_license_prefix" });
   const createPrimary = useWatch({ control: createForm.control, name: "primary_license_role" }) || "";
   const editPrimary = useWatch({ control: editForm.control, name: "primary_license_role" }) || "";
@@ -571,6 +576,28 @@ export function MemberFormPanel({
             ]}
           />
         </div>
+        {editing ? (
+          <div className="space-y-2 md:col-span-2">
+            <Label>{t("communicationLanguage")}</Label>
+            <PopoverSelect
+              ariaLabel={t("communicationLanguage")}
+              className="w-full max-w-6xl"
+              value={editLanguage || "club"}
+              onValueChange={(value) =>
+                editForm.setValue("communication_language", value === "club" ? "" : (value as "" | "en" | "fr" | "de" | "lb"), {
+                  shouldValidate: true,
+                })
+              }
+              options={[
+                { value: "club", label: t("communicationLanguageClub") },
+                { value: "en", label: common("languageEnglish") },
+                { value: "fr", label: "Français" },
+                { value: "de", label: "Deutsch" },
+                { value: "lb", label: common("languageLux") },
+              ]}
+            />
+          </div>
+        ) : null}
         {editing ? (
           <div className="space-y-2">
             <div className="flex items-center sm:min-h-[var(--control-height)]">

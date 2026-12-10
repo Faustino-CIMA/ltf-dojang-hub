@@ -300,6 +300,7 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
         "emergency_contacts": contacts,
         "publication": publication,
         "email": proof.email,
+        "communication_language": _communication_language(data.get("communication_language")),
     }
     audit = {
         "email": proof.email,
@@ -329,6 +330,13 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
         proof.save(update_fields=["used_at"])
         close_invite_token(token)
     return row
+
+
+def _communication_language(value) -> str:
+    code = _clip(value, 8).lower()
+    if code in {"en", "fr", "de", "lb"}:
+        return code
+    return ""
 
 
 def _required_signature(upload) -> bytes:

@@ -243,7 +243,9 @@
     "signer_required": "Tippt Familljennumm a Virnumm.",
     "file_too_large": "Dëse Fichier ass ze grouss.",
     "fernet_missing": "D'Umeldung kann elo net gespäichert ginn.",
-    "email_unverified": "Confirméiert den E-Mail-Code, ier Dir d'Umeldung schéckt."
+    "email_unverified": "Confirméiert den E-Mail-Code, ier Dir d'Umeldung schéckt.",
+    "wizardLanguage": "Sprooch",
+    "wizardLanguageBody": "Wielt d'Sprooch fir dëse Formulaire an fir E-Mailen, déi méi spéit geschéckt ginn."
   },
   "Common": {
     "languageLabel": "Sprooch",
@@ -2922,7 +2924,9 @@
     "accountInviteSentMany": "Invitatioune un {sent} geschéckt. {missing} haten keng E-Mail-Adress.",
     "accountCreatedFor": "Umeldung erstallt fir {name}.",
     "accountCreatedCount": "{count} Umeldunge erstallt.",
-    "accountInviteReplaces": "Eng Invitatioun ersetzt de Link am gespäicherte Fichier."
+    "accountInviteReplaces": "Eng Invitatioun ersetzt de Link am gespäicherte Fichier.",
+    "communicationLanguage": "Sprooch fir E-Mailen",
+    "communicationLanguageClub": "D'Sprooch vum Veräin benotzen"
   },
   "LtfFinance": {
     "navOverview": "Iwwersiicht",
@@ -4969,7 +4973,10 @@
     "photoPreviewTitle": "Live-Virschau",
     "photoCurrentAlt": "Profilfoto Virschau",
     "photoEmptyLabel": "Nach keng Foto",
-    "photoUnsupportedError": "Bildveraarbechtung ass feelgeschloen. Probéier eng aner Foto."
+    "photoUnsupportedError": "Bildveraarbechtung ass feelgeschloen. Probéier eng aner Foto.",
+    "communicationLanguage": "Sprooch fir E-Mailen",
+    "communicationLanguageClub": "D'Sprooch vum Veräin benotzen",
+    "communicationLanguageHint": "E-Mailen an Hiweiser benotzen dës Sprooch. Wann se eidel ass, gëllt d'Sprooch vum Veräin."
   },
   "Import": {
     "importLabel": "Import",

@@ -264,6 +264,25 @@ class EnrolmentPdfTests(TestCase):
         empty = enrolment_pdf_html(self._submission(emergency_contacts=[]))
         self.assertIn("None given", empty)
 
+    def test_a_french_choice_on_a_german_club_uses_the_french_title(self):
+        self.club.communication_language = "de"
+        self.club.save(update_fields=["communication_language"])
+        self.row.store_pdf(b"%PDF-stored")
+        self.row.save()
+        before = self.row.read_pdf()
+        stored_name = self.row.pdf_file.name
+        application = dict(self.row.application)
+        application["communication_language"] = "fr"
+        self.row.application = application
+        self.row.save(update_fields=["application"])
+        html = enrolment_pdf_html(self.row)
+        self.assertIn("Fiche d&#x27;adhésion", html)
+        self.assertIn('lang="fr"', html)
+        self.assertNotIn("Mitgliedsantrag", html)
+        self.row.refresh_from_db()
+        self.assertEqual(self.row.pdf_file.name, stored_name)
+        self.assertEqual(self.row.read_pdf(), before)
+
     def test_a_french_enrolment_writes_masculin(self):
         self.club.communication_language = "fr"
         self.club.save(update_fields=["communication_language"])

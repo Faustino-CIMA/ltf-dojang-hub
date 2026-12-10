@@ -287,6 +287,8 @@ class ChildJoinTests(TestCase):
         )
         self.assertEqual(response.status_code, 201, response.data)
         row = OnboardingSubmission.objects.get(pk=response.data["id"])
+        row.application = {**row.application, "communication_language": "fr"}
+        row.save(update_fields=["application"])
         fee = self._fee()
         with patch("licenses.weasyprint_adapter.write_pdf", return_value=b"%PDF"):
             with patch("accounts.email_utils.send_resend_email"):
@@ -297,6 +299,9 @@ class ChildJoinTests(TestCase):
         bea = Member.objects.get(first_name="Bea")
         guardian = Member.objects.get(first_name="Lea")
         self.assertEqual(ada.belt_rank, "10th Kup")
+        self.assertEqual(ada.communication_language, "fr")
+        self.assertEqual(bea.communication_language, "fr")
+        self.assertEqual(guardian.communication_language, "fr")
         self.assertEqual(bea.belt_rank, "10th Kup")
         self.assertEqual(guardian.belt_rank, "10th Kup")
         self.assertEqual(ada.club_record.social_security_number, self.child_number)

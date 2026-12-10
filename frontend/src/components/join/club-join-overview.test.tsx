@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { ClubJoinOverview } from "./club-join-overview";
+import { clearJoinDraft } from "./join-draft";
 
 const getJoinOverview = jest.fn();
 const requestJoinCode = jest.fn();
@@ -105,6 +106,7 @@ describe("ClubJoinOverview", () => {
   });
 
   it("opens the adult wizard instead of leaving the form under the choice buttons", async () => {
+    clearJoinDraft("join-token");
     render(<ClubJoinOverview token="join-token" />);
     fireEvent.change(await screen.findByLabelText("emailLabel"), { target: { value: "lea.keller@example.test" } });
     fireEvent.click(screen.getByRole("button", { name: "emailSend" }));
@@ -113,9 +115,11 @@ describe("ClubJoinOverview", () => {
     expect(await screen.findByRole("heading", { name: "whoTitle" })).toBeInTheDocument();
     expect(screen.getByText("Adult · 180.00 EUR")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "adultChoice" }));
+    fireEvent.click(await screen.findByRole("button", { name: "languageEnglish" }));
     expect(screen.getByLabelText("lastName")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "whoTitle" })).not.toBeInTheDocument();
     expect(screen.queryByText("Adult · 180.00 EUR")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "paginationPrevious" }));
     fireEvent.click(screen.getByRole("button", { name: "wizardLeave" }));
     expect(await screen.findByRole("heading", { name: "whoTitle" })).toBeInTheDocument();
     expect(screen.getByText("Adult · 180.00 EUR")).toBeInTheDocument();

@@ -500,6 +500,7 @@ test("the public join page no longer shows club rules, and the form still asks f
   await join.getByLabel("Code").fill(rulesCode);
   await join.getByRole("button", { name: "Confirm code" }).click();
   await join.getByRole("button", { name: "Myself, 18 or over" }).click();
+  await join.getByRole("button", { name: "English", exact: true }).click();
   await join.getByLabel("Last name", { exact: true }).fill("Keller");
   await join.getByLabel("First name", { exact: true }).fill("Lea");
   await join.getByLabel("Date of birth").fill("1971-10-02");
@@ -554,6 +555,7 @@ test("an adult join in English and French stops when the signature is missing", 
   await page.getByRole("button", { name: "Confirm code" }).click();
   await expect(page.getByRole("heading", { name: "Who is joining" })).toBeVisible();
   await page.getByRole("button", { name: "Myself, 18 or over" }).click();
+  await page.getByRole("button", { name: "English", exact: true }).click();
   await page.getByLabel("Last name", { exact: true }).fill("Keller");
   await page.getByLabel("First name", { exact: true }).fill("Lea");
   await page.getByLabel("Date of birth").fill("1971-10-02");

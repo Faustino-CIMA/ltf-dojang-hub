@@ -90,6 +90,7 @@ export type Member = {
   photo_consent_attested_by?: number | null;
   is_active: boolean;
   is_competing?: boolean;
+  communication_language?: "" | "en" | "fr" | "de" | "lb";
   can_set_competing?: boolean;
   competing_badge?: "outline" | "green" | "amber" | "red";
   medico_digit?: number | null;
@@ -246,6 +247,7 @@ export type MemberInput = {
   secondary_license_role?: LicenseRoleValue | "";
   is_active?: boolean;
   is_competing?: boolean;
+  communication_language?: "" | "en" | "fr" | "de" | "lb";
 };
 
 export type LicenseInput = {

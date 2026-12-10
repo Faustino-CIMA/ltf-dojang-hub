@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ImportSuccessConfetti } from "@/components/import/import-success-confetti";
 
 import { ClubJoinOverview } from "./club-join-overview";
+import { clearJoinDraft } from "./join-draft";
 
 const getJoinOverview = jest.fn();
 const requestJoinCode = jest.fn();
@@ -52,6 +53,7 @@ function setMotion(reduced: boolean) {
 }
 
 async function openAdultForm() {
+  clearJoinDraft("join-token");
   render(<ClubJoinOverview token="join-token" />);
   expect(await screen.findByRole("heading", { name: "Example Dojang" })).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("emailLabel"), { target: { value: "lea.keller@example.test" } });
@@ -60,6 +62,7 @@ async function openAdultForm() {
   fireEvent.click(screen.getByRole("button", { name: "emailCheck" }));
   await screen.findByRole("heading", { name: "whoTitle" });
   fireEvent.click(screen.getByRole("button", { name: "adultChoice" }));
+  fireEvent.click(await screen.findByRole("button", { name: "languageEnglish" }));
   expect(await screen.findByLabelText("lastName")).toBeInTheDocument();
 }
 
@@ -195,16 +198,19 @@ describe("adult join form", () => {
 
   it("returns to the choice buttons from the first step", async () => {
     await openAdultForm();
+    fireEvent.click(screen.getByRole("button", { name: "paginationPrevious" }));
     fireEvent.click(screen.getByRole("button", { name: "wizardLeave" }));
     expect(await screen.findByRole("heading", { name: "whoTitle" })).toBeInTheDocument();
     expect(screen.queryByLabelText("lastName")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "childChoice" }));
+    fireEvent.click(await screen.findByRole("button", { name: "languageEnglish" }));
     expect(screen.getByRole("heading", { name: "guardianTitle" })).toBeInTheDocument();
     expect(screen.queryByText("childLater")).not.toBeInTheDocument();
   });
 
   it("keeps one child, adds another, and refuses an adult date on the child path", async () => {
     const setItem = jest.spyOn(Storage.prototype, "setItem");
+    clearJoinDraft("join-token");
     render(<ClubJoinOverview token="join-token" />);
     expect(await screen.findByRole("heading", { name: "Example Dojang" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("emailLabel"), { target: { value: "ada.guardian@example.test" } });
@@ -214,6 +220,7 @@ describe("adult join form", () => {
     await screen.findByRole("heading", { name: "whoTitle" });
     const writes = setItem.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "childChoice" }));
+    fireEvent.click(await screen.findByRole("button", { name: "languageEnglish" }));
     expect(screen.getByRole("checkbox", { name: "alsoJoining" })).not.toBeChecked();
     fireEvent.click(screen.getByRole("checkbox", { name: "alsoJoining" }));
     expect(screen.getByLabelText("birthDate")).toBeInTheDocument();

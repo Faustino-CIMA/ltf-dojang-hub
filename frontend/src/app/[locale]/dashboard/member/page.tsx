@@ -12,6 +12,7 @@ import { CurrentLicensesPanel } from "@/components/member/current-licenses-panel
 import { MemberCommitteePanel } from "@/components/member/member-committee-panel";
 import { DownloadMyData } from "@/components/members/download-my-data";
 import { OwnSocialSecurity } from "@/components/members/own-social-security";
+import { CommunicationLanguagePanel } from "@/components/members/communication-language-panel";
 import { MedicoListPanel } from "@/components/members/medico-list-panel";
 import { ProfilePhotoManager } from "@/components/profile-photo/profile-photo-manager";
 import { faceCheckEditorLabels } from "@/lib/face-check";
@@ -172,6 +173,8 @@ export default function MemberDashboardPage() {
             />
 
             <OwnSocialSecurity memberId={member.id} value={ownNumber} />
+
+            <CommunicationLanguagePanel />
 
             <MedicoListPanel memberId={member.id} />
 

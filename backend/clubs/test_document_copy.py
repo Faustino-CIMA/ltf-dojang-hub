@@ -35,6 +35,12 @@ class DocumentLanguageTests(TestCase):
         self.assertEqual(resolve_document_language(explicit="zz", club=club), "de")
         self.assertEqual(resolve_document_language(explicit="fr", club=club), "fr")
         self.assertEqual(resolve_document_language(explicit="en", club=club, prefer_club=True), "de")
+        from members.models import Member
+
+        french = Member(communication_language="fr")
+        self.assertEqual(resolve_document_language(member=french, club=club), "fr")
+        blank = Member(communication_language="")
+        self.assertEqual(resolve_document_language(member=blank, club=club), "de")
 
     def test_invoice_pdf_words_follow_the_club_language(self):
         for language, license_id, absent in (

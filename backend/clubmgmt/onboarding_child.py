@@ -13,6 +13,7 @@ from members.ssn_identity import member_ssn_taken, ssn_hmac, submission_ssn_take
 from .onboarding_adult import (
     _address,
     _clip,
+    _communication_language,
     _contacts,
     _flag,
     _names_match,
@@ -71,6 +72,7 @@ def submit_child(request, token: str) -> OnboardingSubmission:
         "address": address,
         "emergency_contacts": contacts,
         "email": proof.email,
+        "communication_language": _communication_language(data.get("communication_language")),
     }
     if joining is not None:
         application["guardian"].update(

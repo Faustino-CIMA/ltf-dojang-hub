@@ -132,7 +132,7 @@ def approve_child_enrolment(
     submission.refresh_from_db()
     submission.approved_family_name = family_label
     submission.approved_family_created = family_created
-    _email_child_pdfs(emailed, pdfs, submission.club)
+    _email_child_pdfs(emailed, pdfs, submission)
     return submission
 
 
@@ -153,13 +153,14 @@ def _approve_locked(submission: OnboardingSubmission, *, fee, family_id, family_
     _refuse_taken(child_rows)
     if joining is not None:
         _refuse_taken([joining])
+    language = str(application.get("communication_language") or "")
     child_members = [
-        _create_member(club, child, applicant, email, address)
+        _create_member(club, child, applicant, email, address, language)
         for child, applicant in zip(children, child_rows, strict=True)
     ]
     guardian_member = None
     if joining is not None:
-        guardian_member = _create_member(club, guardian, joining, email, address)
+        guardian_member = _create_member(club, guardian, joining, email, address, language)
     mobile = str(guardian.get("mobile") or "").strip()
     if mobile:
         for member in [*child_members, *([guardian_member] if guardian_member is not None else [])]:
@@ -222,13 +223,17 @@ def _store_pdfs(submission, people) -> list[dict]:
     return stored
 
 
-def _email_child_pdfs(email: str, pdfs: list[dict], club) -> None:
+def _email_child_pdfs(email: str, pdfs: list[dict], submission: OnboardingSubmission) -> None:
     if not str(email or "").strip() or not pdfs:
         return
     from accounts.email_utils import send_resend_email
     from clubs.document_copy import resolve_document_language
 
-    language = resolve_document_language(club=club) or "en"
+    application = submission.application if isinstance(submission.application, dict) else {}
+    language = resolve_document_language(
+        explicit=str(application.get("communication_language") or ""),
+        club=submission.club,
+    )
     copy = {
         "en": ("Your enrolment forms", "The signed enrolment forms are attached. The club keeps a copy."),
         "fr": ("Vos fiches d'adhésion", "Les fiches d'adhésion signées sont jointes. Le club en garde une copie."),
@@ -253,7 +258,9 @@ def _refuse_taken(applicants) -> None:
             raise EnrolmentPdfError("ssn_taken")
 
 
-def _create_member(club, details: dict, applicant: OnboardingApplicant, email: str, address: dict) -> Member:
+def _create_member(club, details: dict, applicant: OnboardingApplicant, email: str, address: dict, language: str = "") -> Member:
+    from members.member_language import clean_language
+
     born = _born(details.get("date_of_birth"))
     member = Member.objects.create(
         club=club,
@@ -262,6 +269,7 @@ def _create_member(club, details: dict, applicant: OnboardingApplicant, email: s
         date_of_birth=born,
         sex=str(details.get("sex") or ""),
         email=email,
+        communication_language=clean_language(language),
         belt_rank="10th Kup",
         is_active=True,
     )

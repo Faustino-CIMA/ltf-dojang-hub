@@ -7,6 +7,7 @@ if (!global.TextEncoder) {
 }
 
 import { AdultJoinForm } from "./adult-join-form";
+import { clearJoinDraft } from "./join-draft";
 
 const createSignatureHandoff = jest.fn();
 const pollSignatureHandoff = jest.fn();
@@ -48,6 +49,7 @@ function setScreen(desktop: boolean) {
 }
 
 function renderForm() {
+  clearJoinDraft("join-token");
   return render(
     <AdultJoinForm
       token="join-token"
@@ -60,6 +62,7 @@ function renderForm() {
 }
 
 async function reachRules() {
+  fireEvent.click(await screen.findByRole("button", { name: "languageEnglish" }));
   fireEvent.change(screen.getByLabelText("lastName"), { target: { value: "Keller" } });
   fireEvent.change(screen.getByLabelText("firstName"), { target: { value: "Lea" } });
   fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "1971-10-02" } });

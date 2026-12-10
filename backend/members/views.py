@@ -428,6 +428,42 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
             return self._coach_update_forbidden_response()
         return super().partial_update(request, *args, **kwargs)
 
+    @action(detail=False, methods=["get"], url_path="communication-languages")
+    def communication_languages(self, request):
+        from .member_language import language_rows_for
+
+        rows = [
+            {
+                "id": member.id,
+                "last_name": member.last_name,
+                "first_name": member.first_name,
+                "communication_language": member.communication_language or "",
+            }
+            for member in language_rows_for(request.user)
+        ]
+        return Response({"members": rows})
+
+    @action(detail=True, methods=["put"], url_path="communication-language")
+    def communication_language(self, request, pk=None):
+        from .member_language import clean_language, may_edit_communication_language
+
+        member = Member.objects.select_related("club").filter(pk=pk).first()
+        if member is None or not may_edit_communication_language(request.user, member, request):
+            return Response({"detail": "not_allowed"}, status=status.HTTP_403_FORBIDDEN)
+        raw = request.data.get("communication_language", "")
+        if str(raw or "").strip() and not clean_language(raw):
+            return Response({"detail": "not_allowed"}, status=status.HTTP_400_BAD_REQUEST)
+        member.communication_language = clean_language(raw)
+        member.save(update_fields=["communication_language"])
+        return Response(
+            {
+                "id": member.id,
+                "last_name": member.last_name,
+                "first_name": member.first_name,
+                "communication_language": member.communication_language,
+            }
+        )
+
     @action(detail=True, methods=["put"], url_path="medico-outcome")
     def medico_outcome(self, request, pk=None):
         from datetime import date

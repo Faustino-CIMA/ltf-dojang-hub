@@ -27,6 +27,7 @@ test("a refresh during the join wizard keeps the link and drops the typed answer
   await page.getByLabel("Code").fill(code);
   await page.getByRole("button", { name: "Confirm code" }).click();
   await page.getByRole("button", { name: "Myself, 18 or over" }).click();
+  await page.getByRole("button", { name: "English", exact: true }).click();
   await page.getByLabel("Last name", { exact: true }).fill("Keller");
   await page.reload();
   await expect(page.getByRole("heading", { name: "Who is joining" })).toBeVisible();
