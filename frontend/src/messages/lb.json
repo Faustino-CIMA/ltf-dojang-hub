@@ -414,7 +414,15 @@
     "logoDeleteError": "Logo konnt net geläscht ginn.",
     "logoInvalidFileError": "Wielt e Bildfichier (PNG, JPG, WEBP oder SVG).",
     "logoDeleteTitle": "Logo läschen",
-    "logoDeleteDescription": "Dir sidd dobäi {name} ze läschen. Dat kann net zeréckgeholl ginn."
+    "logoDeleteDescription": "Dir sidd dobäi {name} ze läschen. Dat kann net zeréckgeholl ginn.",
+    "isCompeting": "Hëlt u Competitioune deel",
+    "competingBadge": "Competitioun",
+    "medicoExamNoGuardianEmail": "Kee Vormund huet eng E-Mail-Adress, dofir gouf näischt geschéckt.",
+    "medicoExaminedOn": "Untersuch den",
+    "medicoReexamYear": "Joer vun der Nouuntersuchung",
+    "medicoDigit": "Ziffer",
+    "medicoSave": "Späicheren",
+    "noticeMedicoExam": "Eng médico-sportif Untersuchung ass elo obligatoresch fir eng Kompetitiounslizenz."
   },
   "Auth": {
     "loginTitle": "Aloggen",

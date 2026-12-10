@@ -83,6 +83,7 @@ const editSchema = z.object({
   primary_license_role: z.enum(LICENSE_ROLE_VALUES).or(z.literal("")),
   secondary_license_role: z.enum(LICENSE_ROLE_VALUES).or(z.literal("")),
   is_active: z.boolean(),
+  is_competing: z.boolean(),
   usual_name: z.string().max(150),
   social_security_number: z.string().optional(),
   social_security_country: z.enum(["LU", "DE", "FR", "BE"]),
@@ -253,6 +254,7 @@ export function MemberFormPanel({
       primary_license_role: "",
       secondary_license_role: "",
       is_active: true,
+      is_competing: false,
       usual_name: "",
       social_security_number: "",
       social_security_country: "LU",
@@ -324,6 +326,7 @@ export function MemberFormPanel({
       primary_license_role: canonicalizeLicenseRole(member.primary_license_role),
       secondary_license_role: canonicalizeLicenseRole(member.secondary_license_role),
       is_active: member.is_active,
+      is_competing: Boolean(member.is_competing),
       usual_name: member.usual_name ?? "",
       social_security_number: member.social_security_number ?? "",
       social_security_country: (member.social_security_country || "LU") as "LU" | "DE" | "FR" | "BE",
@@ -405,6 +408,7 @@ export function MemberFormPanel({
         primary_license_role: values.primary_license_role,
         secondary_license_role: values.secondary_license_role,
         is_active: values.is_active,
+        ...(member.can_set_competing ? { is_competing: values.is_competing } : {}),
       });
       await onSaved();
     } catch (error) {
@@ -467,6 +471,12 @@ export function MemberFormPanel({
     >
       <form id={formId} className="grid gap-3 sm:grid-cols-2" onSubmit={editing ? submitEdit : submitCreate}>
         {errorMessage ? <p className="banner-danger rounded-[var(--radius-form)] border px-3 py-2 text-sm sm:col-span-2">{errorMessage}</p> : null}
+        {editing && member?.can_set_competing ? (
+          <label className="flex items-center gap-2 text-sm text-foreground sm:col-span-2">
+            <input type="checkbox" className="size-4" {...editForm.register("is_competing")} />
+            {common("isCompeting")}
+          </label>
+        ) : null}
         {!editing ? (
           <div className="space-y-2 sm:col-span-2">
             <Label required>{t("clubLabel")}</Label>

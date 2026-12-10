@@ -412,6 +412,27 @@ class MemberContact(models.Model):
         ]
 
 
+class MedicoOutcome(models.Model):
+    """One current contrôle médico-sportif result. A digit, a date, and a year. No words."""
+
+    member = models.OneToOneField(
+        "members.Member",
+        on_delete=models.CASCADE,
+        related_name="medico_outcome",
+    )
+    outcome = models.PositiveSmallIntegerField()
+    examined_on = models.DateField()
+    reexam_year = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(outcome__gte=0, outcome__lte=3),
+                name="clubmgmt_medico_outcome_digit",
+            ),
+        ]
+
+
 class MemberHealthNote(models.Model):
     """Encrypted health answers for one member. Not the plain medical notes."""
 

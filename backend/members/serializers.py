@@ -313,6 +313,7 @@ class MemberSerializer(serializers.ModelSerializer):
             "photo_consent_attested_at",
             "photo_consent_attested_by",
             "is_active",
+            "is_competing",
             "created_at",
             "updated_at",
         ]
@@ -472,7 +473,30 @@ class MemberSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Grade must be a standard belt rank.")
         return normalized
 
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if "is_competing" not in attrs:
+            return attrs
+        from .competing import may_set_competing
+
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if self.instance is None:
+            role = getattr(user, "role", "")
+            read_only = bool(getattr(request, "desk_read_only", False))
+            if attrs.get("is_competing") and (read_only or role not in {"ltf_admin", "club_admin"}):
+                from rest_framework.exceptions import PermissionDenied
+
+                raise PermissionDenied(detail="not_allowed")
+            return attrs
+        if attrs.get("is_competing") != self.instance.is_competing and not may_set_competing(user, self.instance, request):
+            from rest_framework.exceptions import PermissionDenied
+
+            raise PermissionDenied(detail="not_allowed")
+        return attrs
+
     def create(self, validated_data):
+        competing = bool(validated_data.get("is_competing"))
         validated_data.pop("ltf_license_prefix", None)
         ssn = validated_data.pop("social_security_number", None)
         country = validated_data.pop("social_security_country", None)
@@ -498,9 +522,14 @@ class MemberSerializer(serializers.ModelSerializer):
             write_nationality=write_nationality,
             reveal_taken=_reveal_ssn_taken(user, member.club_id),
         )
+        if competing:
+            from .competing import notify_competing_turned_on
+
+            notify_competing_turned_on(member)
         return member
 
     def update(self, instance, validated_data):
+        turning_on = bool(validated_data.get("is_competing")) and not instance.is_competing
         validated_data.pop("ltf_license_prefix", None)
         ssn = validated_data.pop("social_security_number", None)
         country = validated_data.pop("social_security_country", None)
@@ -538,6 +567,10 @@ class MemberSerializer(serializers.ModelSerializer):
             write_nationality=write_nationality,
             reveal_taken=_reveal_ssn_taken(user, updated_member.club_id),
         )
+        if turning_on:
+            from .competing import notify_competing_turned_on
+
+            notify_competing_turned_on(updated_member)
         return updated_member
 
     def get_profile_picture_url(self, obj: Member):
@@ -706,6 +739,12 @@ class MemberSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
+        data.pop("is_competing", None)
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        from .competing import competing_payload
+
+        data.update(competing_payload(user, instance, request))
         if not self._measurements_visible(instance):
             for key in ("latest_weight_kg", "latest_weight_on", "latest_height_cm", "latest_height_on", "teams"):
                 data.pop(key, None)

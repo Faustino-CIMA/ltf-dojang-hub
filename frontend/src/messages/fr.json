@@ -546,7 +546,15 @@
     "logoDeleteError": "Impossible de supprimer le logo.",
     "logoInvalidFileError": "Choisissez un fichier image (PNG, JPG, WEBP ou SVG).",
     "logoDeleteTitle": "Supprimer le logo",
-    "logoDeleteDescription": "Vous allez supprimer {name}. Cela ne peut pas être annulé."
+    "logoDeleteDescription": "Vous allez supprimer {name}. Cela ne peut pas être annulé.",
+    "isCompeting": "Participe à la compétition",
+    "competingBadge": "Compétition",
+    "medicoExamNoGuardianEmail": "Aucun tuteur n'a d'adresse e-mail, donc rien n'a été envoyé.",
+    "medicoExaminedOn": "Examen le",
+    "medicoReexamYear": "Année de réexamen",
+    "medicoDigit": "Chiffre",
+    "medicoSave": "Enregistrer",
+    "noticeMedicoExam": "Un examen médico-sportif est maintenant obligatoire pour une licence de compétition."
   },
   "ClubAdmin": {
     "expiresLabel": "Expire le",

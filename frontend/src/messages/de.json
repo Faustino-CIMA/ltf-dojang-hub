@@ -546,7 +546,15 @@
     "logoDeleteError": "Das Logo konnte nicht gelöscht werden.",
     "logoInvalidFileError": "Wählen Sie eine Bilddatei (PNG, JPG, WEBP oder SVG).",
     "logoDeleteTitle": "Logo löschen",
-    "logoDeleteDescription": "Sie löschen {name}. Das kann nicht rückgängig gemacht werden."
+    "logoDeleteDescription": "Sie löschen {name}. Das kann nicht rückgängig gemacht werden.",
+    "isCompeting": "Nimmt an Wettkämpfen teil",
+    "competingBadge": "Wettkampf",
+    "medicoExamNoGuardianEmail": "Kein Erziehungsberechtigter hat eine E-Mail-Adresse, daher wurde nichts gesendet.",
+    "medicoExaminedOn": "Untersucht am",
+    "medicoReexamYear": "Jahr der Nachuntersuchung",
+    "medicoDigit": "Ziffer",
+    "medicoSave": "Speichern",
+    "noticeMedicoExam": "Eine médico-sportif Untersuchung ist jetzt für eine Wettkampflizenz Pflicht."
   },
   "ClubAdmin": {
     "expiresLabel": "Läuft ab",

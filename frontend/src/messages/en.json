@@ -414,7 +414,15 @@
     "logoDeleteError": "Failed to delete logo.",
     "logoInvalidFileError": "Choose an image file (PNG, JPG, WEBP, or SVG).",
     "logoDeleteTitle": "Delete logo",
-    "logoDeleteDescription": "You are about to delete {name}. This cannot be undone."
+    "logoDeleteDescription": "You are about to delete {name}. This cannot be undone.",
+    "isCompeting": "Is competing",
+    "competingBadge": "Competing",
+    "medicoExamNoGuardianEmail": "No guardian has an email, so nothing was sent.",
+    "medicoExaminedOn": "Examined on",
+    "medicoReexamYear": "Re-exam year",
+    "medicoDigit": "Digit",
+    "medicoSave": "Save",
+    "noticeMedicoExam": "A médico-sportif examination is now mandatory for a competition licence."
   },
   "Auth": {
     "loginTitle": "Sign in",
