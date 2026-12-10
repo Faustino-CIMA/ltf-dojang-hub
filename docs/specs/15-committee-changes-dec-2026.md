@@ -2,7 +2,7 @@
 
 Status: spec only. No app code until this spec is merged and the maintainer says go. Nothing in this pull request changes the app, the database, or a dependency.
 
-The LTF committee decided these seven points on 9 Dec 2026. Each section says what the code does today, what should change, how to split the work, and how to test it. The decisions at the end are for Faustino. Each one has a recommended default. This spec does not choose the irreversible ones.
+The LTF committee decided these seven points on 9 Dec 2026. Faustino decided the health badge, the photo-consent timing, and fee display on 10 Dec 2026. Those decisions are in the sections and at the end. Whether to purge health data already stored is still open. This spec does not choose that.
 
 The fourteen spec files already in `docs/specs/` have no number in the name. This file is number 15 so the next spec can follow it.
 
@@ -12,13 +12,13 @@ Parent notes: [Club member onboarding](club-onboarding.md), [Enrolment PDF and D
 
 ## In plain words
 
-1. The app stops collecting medical information about members.
-2. Before someone agrees or declines photo publishing, they can open a short explanation of the relevant GDPR articles. Neither choice is pre-ticked.
+1. The health badge stays. It shows only the outcome of the Luxembourg contrôle médico-sportif, and only for a competing athlete from age 7 up to and including 50. Every other health field and section is removed.
+2. Before someone agrees or declines photo publishing, they can open a short explanation of the relevant GDPR articles. Neither choice is pre-ticked. The sentences below are placeholders, pending legal review. That build is last.
 3. Written-out sex labels use the committee's words. Abbreviations and signs stay as they are.
 4. Onboarding starts by picking a language, a language switch keeps what was typed, and each member can have a communication language.
 5. Mandatory fields are marked, with a legend.
 6. The signature step stops asking the person to type their name again, unless Faustino finds a legal reason to keep that.
-7. Club settings, on the onboarding tab, can say whether the join form shows the membership fee and the license fee. The first build only displays the figures. It does not create invoices.
+7. The onboarding form shows the membership fee and the license fee as information. Nothing on that form creates an invoice. Decided 10 Dec 2026.
 
 ## Protected paths
 
@@ -39,19 +39,19 @@ No pull request in this plan needs the `faustino-ok` label. Printing a written-o
 Each build is its own pull request onto `develop`. None of them stacks. No lockfile and no package upgrade. Fake data only.
 
 1. This spec. Documentation only.
-2. Stop collecting and showing health. Do not delete stored rows, files, or signed PDFs.
-3. Photo-publishing consent: the panel, the required choice, and the stored timestamp and text version.
-4. Written-out sex labels.
-5. Onboarding language step, in-memory draft, and the member's communication language.
-6. Required-field marks on onboarding. After 5, so the steps match.
-7. Signature name, only after Faustino confirms the recommendation below.
-8. Fee display on the onboarding tab and the public join overview. Display only.
+2. Remove every health field except the contrôle médico-sportif outcome. Add that outcome and the badge. Do not delete stored rows, files, or signed PDFs.
+3. Written-out sex labels.
+4. Onboarding language step, in-memory draft, and the member's communication language.
+5. Required-field marks on onboarding. After 4, so the steps match.
+6. Signature name, only after Faustino confirms the recommendation below.
+7. Fee display on the onboarding tab and the public join overview. Information only. No invoices.
+8. Photo-publishing consent, last. The copy in this spec is a placeholder marked pending legal review. The pull request waits until that review replaces the placeholder. Faustino said the check takes a few weeks.
 
-A purge of stored health data is not in that list. It waits for Faustino. If he chooses a purge, the command that only prints counts comes first, and a second pull request does the delete only after he has read the counts.
+A purge of stored health data is not in that list. Faustino has not chosen. The two options stay at the end of section 1. If he chooses a purge, the command that only prints counts comes first, and a second pull request does the delete only after he has read the counts.
 
-## 1. No medical information
+## 1. Health
 
-The committee decided that no medical information about members may be collected.
+The committee decided that no medical information about members may be collected. Faustino kept one exception on 10 Dec 2026: the outcome of the Luxembourg contrôle médico-sportif.
 
 ### What the code does today
 
@@ -87,7 +87,7 @@ Export and import. The club data export does not write `medical_notes`. A test a
 
 Club settings. The onboarding tab (`/dashboard/club/settings?tab=onboarding`, `frontend/src/components/clubmgmt/club-onboarding-settings.tsx`) has the médico-file requirement. The API is `medico_requirement` on `backend/clubmgmt/onboarding_views.py`.
 
-Spec 2 conflicts with this rule. [Club member onboarding](club-onboarding.md) still describes the health questions, the GDPR Article 9 tick, the médico-sportif file, and "Spec 2, Health Badge and Médico-sportif Tracking": a green, yellow, and red badge, a cleared-to-train flag, and category A check-ups, read from `MemberHealthNote`. That badge is not built. `MedicalCheckup` is only the date-and-notes model above. Spec 2 must not be built. The health-removal pull request adds a short note at the top of `club-onboarding.md` saying those health sections are withdrawn by this spec. It does not rewrite the old sections.
+The old health badge is not this badge. [Club member onboarding](club-onboarding.md) still describes health questions, a GDPR Article 9 tick, a médico-sportif file, and "Spec 2, Health Badge and Médico-sportif Tracking": a green, yellow, and red badge, a cleared-to-train flag, and category A check-ups, read from `MemberHealthNote`, and shown to coaches. That badge is not built. Faustino decided on 10 Dec 2026 that a badge stays, and that it shows only the official outcome of the Luxembourg contrôle médico-sportif. The questions, the file, the notes, the three colours, and coach access are not built. The health pull request adds a short note at the top of `club-onboarding.md` saying those sections are withdrawn by this spec. It does not rewrite the old sections.
 
 These are not member medical records. Leave them.
 
@@ -96,35 +96,60 @@ These are not member medical records. Leave them.
 - `SubsidyCase.medical_fee` (`0010_subsidy_files_and_costs.py`). This is a money amount on a subsidy file, printed as "Frais medicaux". It is not a member's conditions, allergies, or certificate. Recommended: leave the amount. Renaming the label is a separate decision.
 - Height and weight on competition teams. They are not a health questionnaire.
 
+### What Faustino decided (10 Dec 2026)
+
+The health badge stays. It reflects only the outcome of the Luxembourg contrôle médico-sportif, as published on sports.public.lu and guichet.public.lu. Every other health-related field and section is removed from forms, the API, admin, exports, and the PDF.
+
+The official outcomes, stored as a code:
+
+| Code | French, the official word | English |
+| --- | --- | --- |
+| `apte` | apte | fit |
+| `apte_temporairement` | apte temporairement | temporarily fit |
+| `inapte_temporairement` | inapte temporairement | temporarily unfit |
+| `inapte` | inapte | unfit |
+
+German and Luxembourgish use the same four meanings: tauglich / vorübergehend tauglich / vorübergehend untauglich / untauglich, and tauglech / zäitweileg tauglech / zäitweileg ontauglech / ontauglech. Those are the app's words for the official list, not a second official text.
+
+Store only three things on the member: the outcome code, an optional validity or expiry date, and the date the outcome was recorded. No diagnosis, no document, no note, no summary, and no file. One current outcome per member. Recording a new one replaces the old one. The public join form does not ask for it. Club admins and LTF record it on the member.
+
+The examination is mandatory only for a competition licence, from age 7 up to and including 50. Age is the member's age on the Luxembourg date. `LicenseType` has no competition flag today (`backend/licenses/models.py` has a name and a code). The same pull request adds `LicenseType.competition`, default false, so existing types stay out of this rule until LTF ticks them. A competing athlete is a member with an active licence of a type that has that flag.
+
+The badge is shown only for a competing athlete aged 7 through 50. Everyone else has no badge, including a competing athlete under 7 or over 50, a member with no competition licence, and a member who is not competing. For a competing athlete in that age range with no outcome yet, the badge says the result is not recorded. It does not ask for a diagnosis or a file. The words are the signal. The badge is not colour alone, and it does not use red. Red stays for form errors.
+
+Even this outcome is arguably health data under GDPR Art. 9. This spec does not quote that article. The lawful basis is the licence obligation, not consent. Access is restricted to club admins of that member's club and to LTF. Coaches, the member, finance, and any other club do not see the code, the dates, or the badge.
+
 ### What to change
 
-Remove health from the join forms, the join API, the member club-record panel, Django admin, and PDFs generated from now on.
+Remove the other health fields from the join forms, the join API, the member club-record panel, Django admin, exports, and PDFs generated from now on. Add the outcome and the badge beside that removal.
 
 - The adult wizard drops the Health step. The child form drops the health and médico blocks. Emergency contacts stay.
-- The API does not read `health_codes`, `health_none`, `medical_summary`, `health_consent`, or a médico file. If an old client still sends them, they are ignored and nothing is written. A new submission stores empty health columns and no médico file.
-- Approval does not create a `MemberHealthNote`.
+- The API does not read `health_codes`, `health_none`, `medical_summary`, `health_consent`, or a médico file. If an old client still sends them, they are ignored and nothing is written. A new submission stores empty health columns and no médico file. Approval does not create a `MemberHealthNote`.
 - The onboarding tab drops the médico requirement. The column can stay unused until a later purge.
-- The member panel drops medical notes and check-ups. The serializer stops returning `medical_notes` and the check-up list. Django admin drops `MedicalCheckup` and hides `medical_notes`.
-- A PDF generated after this change has no Health section and no "Health data processing" row. `enrolment_pdf.py` and `enrolment_pdf.html` change. `display_dates.py` does not.
+- The member panel drops medical notes and the old check-up notes. The serializer stops returning `medical_notes` and `MedicalCheckup`. Django admin hides `medical_notes` and drops the `MedicalCheckup` screen.
+- A new model, one row per member, holds `outcome`, `valid_until` (null when none), and `recorded_on`. The club-admin and LTF member screens read and write it. A coach, a member, and a desk outside that club receive 403. The club data export does not gain a health column. It already omits `medical_notes`.
+- A PDF generated after this change has no Health section and no "Health data processing" row. The outcome is not printed on it. `enrolment_pdf.py` and `enrolment_pdf.html` change. `display_dates.py` does not. `card_rendering.py` does not.
 - A PDF already stored is not rebuilt and not edited. The signed file stays byte for byte.
-- The catalogue, the encrypted columns, `medical_notes`, `MedicalCheckup`, and the médico files stay on disk. Stopping collection is not the same as deleting what is already there.
+- The old catalogue, the encrypted columns, `medical_notes`, `MedicalCheckup`, and the médico files stay on disk. Removing them from the screens is not the same as deleting what is already there. `LicenseType.competition` is the only new licence column, and it is not a protected path.
 
 ### Data already stored
 
-Two options. This spec does not pick one. Purging is irreversible.
+Faustino did not choose. Both options stay open. Purging is irreversible, so the health pull request does not delete rows, médico files, or signed PDFs.
 
-- Keep the rows and files until a one-off command exists. The removal pull request does not delete them.
-- Purge with a management command. The first version is `--dry-run` only. It prints counts and writes nothing. Counts, not values: submissions with a non-empty health answer, a non-empty summary, or a médico file; applicants the same way; `MemberHealthNote` rows; members with non-empty `medical_notes`; `MedicalCheckup` rows; médico files. No names, no answers, no file contents. A later command, and only after Faustino accepts those counts, clears the fields and deletes the médico files. It still does not rewrite a stored PDF.
-
-Recommended default: keep the data. Ship the dry-run command only when Faustino asks for it. Do not delete in the removal pull request. Leave stored PDFs as the signed record.
+- Keep the rows and files until he asks for a command.
+- Purge with a management command. The first version is `--dry-run` only. It prints counts and writes nothing. Counts, not values: submissions with a non-empty health answer, a non-empty summary, or a médico file; applicants the same way; `MemberHealthNote` rows; members with non-empty `medical_notes`; `MedicalCheckup` rows; médico files. No names, no answers, no file contents. A later command, and only after he accepts those counts, clears the fields and deletes the médico files. It still does not rewrite a stored PDF. The new outcome row is not part of that purge.
 
 ### Tests
 
 In `backend/clubmgmt/test_onboarding_adult.py` and `test_onboarding_child.py`: a submission with no health fields is accepted; health columns stay empty; a médico upload is not stored; emergency contacts are still stored. Approval does not create `MemberHealthNote`.
 
-In `backend/clubmgmt/test_enrolment_pdf.py`: new HTML has no health heading and no certificate line, and it still has the emergency contact. An already stored PDF file is not opened for rewrite.
+In `backend/clubmgmt/test_enrolment_pdf.py`: new HTML has no health heading, no certificate line, and no outcome word, and it still has the emergency contact. An already stored PDF file is not opened for rewrite.
 
-Frontend: the adult and child forms no longer render the health questions or the médico file. The onboarding settings test no longer finds the médico control. The four message catalogs drop the unused health keys together, so `npm run check:i18n` stays even. The German health-card social-security message stays.
+The outcome API accepts only the four codes. A note, a file, or a diagnosis is rejected. `valid_until` may be empty. A club admin of that club, and an LTF admin, can read and write it. A coach, the member, and another club receive 403. The export file does not contain the code.
+
+The badge is present for a competing athlete aged 7 and for one aged 50, with the English or French word for the stored code. It is absent at age 6, at age 51, and for an active licence whose type is not a competition licence. A competing athlete aged 30 with no row sees that the result is not recorded, and sees no question list.
+
+Frontend: the adult and child forms no longer render the health questions or the médico file. The onboarding settings test no longer finds the médico control. The four message catalogs have the four outcome words and drop the unused health keys together, so `npm run check:i18n` stays even. The German health-card social-security message stays.
 
 The dry-run command, if it is built later, is tested with a fixture that has one health note and one empty member. The output is two counts. The database is unchanged afterwards.
 
@@ -137,7 +162,7 @@ Before the person agrees or declines, show a short plain-language summary of the
 - Art. 8, children. Luxembourg's age is 16, so a guardian consents for a minor
 - Art. 13, information the club has to provide
 
-Do not quote the article text. Cite the article and summarize it. The copy needs legal review.
+Do not quote the article text. Cite the article and summarize it. Faustino decided on 10 Dec 2026 that he will have the wording legally checked, and that the check takes a few weeks. The sentences in this spec stay as placeholders marked pending legal review. They are not shipped to members. The build pull request for this item is last, and it starts when the checked wording replaces the placeholders.
 
 ### What the code does today
 
@@ -153,9 +178,7 @@ The panel sits next to the single social consent, not instead of web page and pr
 
 The social control is two choices, Agree and Decline. Neither is selected when the step opens. The person cannot continue until they pick one. A checkbox that starts off is not enough, because that stores a decline without a choice.
 
-An expandable panel next to that control starts closed. Opening it shows the four short summaries, each with its article number. The public page does not say "needs legal review". That mark stays in this spec and in a comment next to the message keys, for the lawyer. The strings below are drafts, not quotations, and they are not ready for members until the review changes or accepts them.
-
-Draft, needs legal review.
+An expandable panel next to that control starts closed. Opening it shows the four short summaries, each with its article number. The strings below are placeholders, pending legal review. They are not quotations. The pull request that shows them to a member is last, and it uses the checked sentences instead of these placeholders. Until then the join form keeps today's three ticks.
 
 | | English | French | German | Luxembourgish |
 | --- | --- | --- | --- | --- |
@@ -320,7 +343,7 @@ Only if the change is approved. An adult submit with no `signer_name` and a draw
 
 On `/dashboard/club/settings?tab=onboarding`, add settings for whether the join form shows the membership fee, and whether the club charges a license fee. When the membership fee is shown, show the yearly amount, the number of billings, and the exact amount of each invoice. 300 EUR a year with 2 billings means two invoices of 150 EUR. An amount that does not divide evenly is handled in cents, and the remainder goes on the last invoice. The license fee, when charged, shows its amount.
 
-The first build displays these figures. It does not create invoices.
+Faustino decided on 10 Dec 2026 that this is information only. The onboarding form shows the amounts. Nothing on that form creates an invoice.
 
 ### What the code does today
 
@@ -359,11 +382,7 @@ Cents. Convert the yearly amount to cents. `base` is the cents divided by the nu
 | 100.00 EUR | 3 | 33.33, 33.33, and 33.34 |
 | 10.00 EUR | 3 | 3.33, 3.33, and 3.34 |
 
-Say clearly on the tab, in all four languages, that this is what the applicant sees, and that issuing invoices is still done from the fee screens. Also say that today's invoices still charge the full yearly amount on each billing. The split on the form is the explanation the committee asked to show. It is not yet how `billing.py` divides a year. Changing that division is a later decision, not this build.
-
-Alternative, if Faustino wants the numbers typed on this tab even when they differ from the billed fee: store `membership_fee_year_amount` and `membership_billings_per_year` on `ClubOnboardingSettings`, and a separate license amount. The form shows those, and the invoice engine ignores them. That can show 150 EUR while the real invoice is 300 EUR. Not recommended.
-
-Alternative, if the amount on this tab should be the billed amount: saving it writes `MembershipFeePrice` or `ClubLicenseFeePrice`, and saving the count writes `MembershipBilling` rows. That changes what a later invoice will charge, even though this pull request still creates no invoice. Not in the first build.
+Say clearly on the tab, in all four languages, that this is what the applicant sees, and that issuing invoices is still done from the fee screens. Also say that today's invoices still charge the full yearly amount on each billing. The split on the form is information. It does not change `billing.py`. A second stored price, and a save that writes `MembershipFeePrice` or `MembershipBilling` from this tab, are not part of this build. Faustino closed those options on 10 Dec 2026: the form shows the amounts, and nothing creates invoices.
 
 ### Tests
 
@@ -371,24 +390,18 @@ Overview for a club with an active fee of 300.00 and two billing rows includes t
 
 ## Build order
 
-The numbered list in "How the work is split" is the order to open them. 3, 4, and 8 do not depend on each other. 6 comes after 5. 7 waits for the signature decision. 2 should land before anyone starts the health badge, because Spec 2 conflicts with section 1.
+The numbered list in "How the work is split" is the order to open them. Sex labels, the language step, and fee display do not depend on each other. Required-field marks come after the language step. The signature pull request waits for that decision. The health pull request is the one that adds the contrôle médico-sportif badge, and it does not wait on the old Spec 2. Photo-publishing consent is last, after the legal check.
 
-## Decisions for Faustino
+## Decisions (10 Dec 2026)
 
-Recommended defaults are the ones to use if he does not say otherwise. The purge is the one that must not be assumed.
+Faustino decided these. The stored-health purge is not among them.
 
-1. Stored health data. Recommended: keep it. The removal pull request does not delete rows, médico files, or signed PDFs. A `--dry-run` command that prints counts only is a later pull request, and only if he asks. A delete command waits until he has accepted the counts.
-2. Spec 2, the health badge and médico-sportif tracking. Recommended: do not build it. The health-removal pull request marks those sections of the onboarding spec as withdrawn.
-3. Subsidy `medical_fee`. Recommended: leave the money amount. It is not a member's medical record.
-4. Emergency contacts. Recommended: keep them.
-5. Photo consent covers social media only. Web page and print stay optional and off until ticked. Recommended.
-6. The public form does not show the words "needs legal review". The lawyer reviews the draft table above before the consent pull request is merged. Recommended.
-7. Store the text version id, not a copy of the four paragraphs. Existing members are not backfilled with a timestamp. Recommended.
-8. A guardian chooses photo consent for each child. The first build does not add a separate choice for a 16 or 17 year old on the child path. Recommended.
-9. Sex. Change written-out words only. Leave `M` and `F`, the signs, and the license card. Recommended.
-10. Communication language lives on `Member`, blank until set. Blank still means the club language. The enrolment PDF for a new approval uses the member's choice. Other member emails follow in a later pull request. Recommended.
-11. The join draft is a module-level map. Refresh clears it. No `localStorage` and no `sessionStorage`. Recommended.
-12. Asterisks and the legend on onboarding first. The member form and the LTF staff form follow in their own pull request. Recommended.
-13. Signature. Show the form's name read-only and stop the retype. No legal requirement to retype it was found in the specs or the code. If he wants it kept, pull request 7 is not opened.
-14. Fee display reads the existing fee, price, and billing rows. It does not store a second price and does not create invoices. `billing.py` keeps charging the full yearly amount on each installment until a later decision. Recommended.
-15. A club with several membership fees sees each fee, each split by the same billing count. Recommended.
+1. The health badge stays. It shows only the outcome of the Luxembourg contrôle médico-sportif: apte, apte temporairement, inapte temporairement, inapte (fit, temporarily fit, temporarily unfit, unfit). The stored fields are that code, an optional validity or expiry date, and the date recorded. No diagnosis, document, or note. The examination is mandatory only for a competition licence, from age 7 up to and including 50. The badge is shown only for those competing athletes and left out for everyone else. The outcome is arguably health data under GDPR Art. 9. The article is not quoted. The lawful basis is the licence obligation. Access is club admins and LTF only. Every other health field and section is removed from forms, the API, admin, exports, and the PDF.
+2. Photo-consent wording waits for a legal check, which takes a few weeks. The sentences in this spec are placeholders marked pending legal review. The build pull request for that item is last, and it uses the checked wording.
+3. Fees on the onboarding form are information only. The form shows the amounts. Nothing creates invoices.
+
+## Still open
+
+Stored health data. Keep the rows, or purge them. The purge, if chosen, starts as a command with `--dry-run` that prints counts only and writes nothing. The delete is a later pull request, after Faustino has accepted the counts. The health pull request does not delete either way.
+
+The other recommendations in this spec were not in this reply. They stay as written: emergency contacts stay, the subsidy medical amount stays, sex labels change only where the word is written out, the join draft stays in memory, and the signature name is read-only unless he says to keep the retype.
