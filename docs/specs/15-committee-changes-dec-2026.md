@@ -102,26 +102,38 @@ These are not member medical records. Leave them.
 
 The health badge stays. It reflects only the outcome of the Luxembourg contrôle médico-sportif, as published on sports.public.lu and guichet.public.lu. Every other health-related field and section is removed from forms, the API, admin, exports, and the PDF.
 
-Faustino added the certificate rule on 10 Dec 2026. It replaces the earlier "no document" and "show the words" notes. The words below are what the reader looks for on the certificate. The app does not show those words.
+Faustino described the real document on 10 Dec 2026, in words only. No value from that sample is copied here. The examples below are synthetic.
 
-| Digit | Word on the certificate | English meaning, not shown |
+The official document is not a certificate for one member. It is a one-page A4 PDF list, which can run to more pages, titled "Conclusions des examens médico-sportif". The Service Médico-Sportif (Ministère des Sports, Strassen) issues it to the club. The file is generated: Creator "Designer 6.4", Producer "Adobe Experience Manager forms output". It has a text layer. Read that layer with pdf.js on the device, or with pdfminer or pdftotext on the server, in memory. OCR with the existing tesseract.js is only the fallback for a photo or a scan. The frontend does not depend on pdf.js today, so that pull request may add it. It does not upgrade tesseract.js. The reader is a new module. It does not edit `frontend/src/lib/card-ocr.ts`.
+
+The header, top right, is the club name and the club's postal address. The title is followed by the club name again. The table columns, in order, are "Nom Prénom" (LASTNAME Firstname), "Matricule" (the 13-digit Luxembourg number), "Date de naissance" (`DD/MM/YYYY`), "Discipline(s)" (for example TAEKWONDO), "Date de l'examen" (`DD/MM/YYYY`), "Conclusion" (Apte, Apte temporairement, Inapte temporairement, or Inapte), and "Date de réexamen", which is a year only, for example 2027. One row per athlete. The footer has the Service Médico-Sportif address, phone, an email at sp.etat.lu, and the website, plus the issue date (`DD/MM/YYYY`, bottom left) and "Page x of y".
+
+The words the reader looks for, and does not show:
+
+| Digit | Conclusion on the list | English meaning, not shown |
 | --- | --- | --- |
-| 0 | apte | fit |
-| 1 | apte temporairement | temporarily fit |
-| 2 | inapte temporairement | temporarily unfit |
-| 3 | inapte | unfit |
+| 0 | Apte | fit |
+| 1 | Apte temporairement | temporarily fit |
+| 2 | Inapte temporairement | temporarily unfit |
+| 3 | Inapte | unfit |
 
-Store only the digit, the examination date, and the expiry date. No diagnosis, no note, no summary, and no file. One current row per member. A new result replaces the old one.
+Store only the digit, the examination date, and the re-exam year. No diagnosis, no note, no summary, no matricule, and no file. One current row per member. A new result replaces the old one. The proposed end of validity is 31 December of the re-exam year. That rule is not decided. It is in the open list for Faustino.
 
-The member, or a guardian for a minor, or a club admin, uploads the médico-sportif certificate as a PDF or a photo. The app reads it, takes the outcome, the examination date, and the expiry date, and checks that the name and the date of birth match the member. The file is destroyed as soon as that evaluation finishes. It is never stored.
+The main flow is a club admin uploading the list for their club.
 
-Reading prefers the device, on the same pattern as the social-security card check. `frontend/src/lib/card-ocr.ts` already reads a card with `tesseract.js` 5.1.1 and wipes the canvas before it returns. Nothing in that module uploads the picture. The certificate reader is a new module. It does not edit `card-ocr.ts`. A PDF is read first with pdf.js from the text layer. The frontend does not depend on pdf.js today, so that pull request may add it, and it may add French tesseract data, because the official words are French and the card reader is English-only. A photo, or a PDF with no text layer, is read with tesseract.js. If the device cannot run the reader, the server may read the bytes in memory only. It does not write them to disk, to storage, or to a log, and it drops them before the response is sent.
+1. Accept it only when the title, the Service Médico-Sportif footer, and those column headers are present, and the club name in the header and after the title matches the uploading club. Metadata may support that check. A file that has the title, the footer, and the headers is not refused only because the metadata is missing. Any other file is refused. No row is read from it.
+2. Match each row to a member by the matricule, through `ssn_hmac` in `backend/members/ssn_identity.py` and `MemberRecord.ssn_key`. The lookup is the HMAC of `LU` and the compact 13 digits. The matricule is not stored and not logged. The date of birth on the row must be the same calendar day as the member. A match with a different date of birth is not applied.
+3. Accept a row only when Discipline(s) contains TAEKWONDO, compared without regard to case. Any other discipline is skipped. It is not an unmatched member.
+4. Store the digit, "Date de l'examen", and the re-exam year.
+5. Show a preview: how many rows matched, how many taekwondo rows did not match, and for each match the member id and a badge colour. Not the conclusion word, not the matricule, and not the name taken from the file. The admin confirms. Until then nothing is written to the member. The file bytes are dropped as soon as the preview is built. Confirm writes the digits. Cancel writes nothing. Either way the file is not kept.
+6. A member, or a guardian for one minor, may upload the same list. Only the row for that member is applied, and only after the same document checks and the same club-name check. Every other row is ignored and never stored. The answer says whether their row was applied. It does not say how many other rows were on the list.
+7. Unmatched taekwondo rows are a count only. No names.
 
-The name check uses the member's last name and first name after the same normalization the member record already uses. Both must match. An extra middle name on the certificate is fine. A different first name is not. The date of birth must be the same calendar day. Dates on the certificate are read as `DD.MM.YYYY`. There is no one-character fuzzy match. A mismatch is a refusal, not a guess.
+A read of the whole file fails, and nothing is stored, when the title, the footer, or the column headers are missing, or the club name does not match. A single row is skipped, and counted unmatched if it is taekwondo, when the conclusion is missing or not exactly one of the four, the examination date or the re-exam year is missing or ambiguous, or the matricule is not 13 digits. The message does not repeat a name, a matricule, a conclusion, or a digit. Nothing from the failed read is kept as a suggestion.
 
-A read fails, and nothing is stored, when any of these is true: the outcome is missing, two outcome words are present, the word is not exactly one of the four, the examination date or the expiry date is missing or can be read two ways, or the text is empty. The failure does not keep a suggestion. The message says only that the certificate could not be read, or that it does not match this member. It does not repeat the extracted words, the digit, or the dates.
+A club admin or LTF, and only they, get a manual fallback when the file cannot be parsed. The control offers the digits 0, 1, 2, and 3 and the colours, the examination date, and the re-exam year. Not the words. The form is empty. A member or a guardian has no manual entry.
 
-A club admin or LTF, and only they, get a manual fallback when parsing fails. The control offers the digits 0, 1, 2, and 3 and the colours, not the words. Both dates are required. The failed file is already gone, and the form is not prefilled from the failed read. A mismatch does not open that form with the certificate's contents. A member or a guardian has no manual entry. An admin may also open manual entry with no file.
+Reading on the device uses pdf.js for a text layer. A photo or a scan uses tesseract.js. If the device cannot read it, the server may read the bytes in memory only. It does not write them to disk, to storage, or to a log, and it drops them before the response is sent. The preview, if the server built it, holds member ids and colours only.
 
 The examination stays mandatory only for a competition licence, from age 7 up to and including 50, on the Luxembourg date. `LicenseType` has no competition flag today. The same pull request adds `LicenseType.competition`, default false. A competing athlete has an active licence of a type with that flag. The badge is shown only for a competing athlete aged 7 through 50. Everyone else has no badge.
 
@@ -130,12 +142,14 @@ The badge colour, for the people who may see it:
 | State | Badge |
 | --- | --- |
 | No row | Outline, no fill |
-| Digit 0, and the expiry date is today or later | Green |
-| Digit 1 or 2, and the expiry date is today or later | Amber |
-| Digit 3, and the expiry date is today or later | Red |
-| Expiry date before today | Outline again, whatever the digit was |
+| Digit 0, and the proposed end date is today or later | Green |
+| Digit 1 or 2, and the proposed end date is today or later | Amber |
+| Digit 3, and the proposed end date is today or later | Red |
+| After the proposed end date | Outline again, whatever the digit was |
 
-Red is normally reserved for form errors. Using red for digit 3 is a deliberate exception, decided on 10 Dec 2026. The outcome is never shown as text: not in the interface, not in exports, not on a PDF, not in an email, not in the API for anyone who is not a club admin or LTF, and not in a log. The member and their guardian receive a colour only, not the digit and not the word. Club admins and LTF may receive the digit, because they type it, and they still do not receive the word. The examination date and the expiry date may be shown as dates, `DD.MM.YYYY`, to the same people who may see the colour. An outlined badge after expiry does not say "expired".
+The proposed end date is 31 December of the re-exam year. Faustino has not confirmed it. Until he does, the spec uses that date for the outline, and the open list says so.
+
+Red is normally reserved for form errors. Using red for digit 3 is a deliberate exception, decided on 10 Dec 2026. The outcome is never shown as text: not in the interface, not in exports, not on a PDF, not in an email, not in the API for anyone who is not a club admin or LTF, and not in a log. The member and their guardian receive a colour only, not the digit and not the word. Club admins and LTF may receive the digit, because they type it, and they still do not receive the word. The examination date may be shown as `DD.MM.YYYY`, and the re-exam year as a year, to the same people who may see the colour. An outlined badge does not say "expired".
 
 Who may see the colour: the member, a guardian of that member, the club admins of that member's club, and LTF. A guardian is a signed-in person linked as guardian, mother, or father, or the guardian on the child enrolment. A coach, finance, and any other club do not see the badge. Someone outside that list does not get a grey placeholder.
 
@@ -149,7 +163,7 @@ Remove the other health fields from the join forms, the join API, the member clu
 - The API does not read `health_codes`, `health_none`, `medical_summary`, `health_consent`, or a médico file. If an old client still sends them, they are ignored and nothing is written. A new submission stores empty health columns and no médico file. Approval does not create a `MemberHealthNote`.
 - The onboarding tab drops the médico requirement. The column can stay unused until a later purge.
 - The member panel drops medical notes and the old check-up notes. The serializer stops returning `medical_notes` and `MedicalCheckup`. Django admin hides `medical_notes` and drops the `MedicalCheckup` screen.
-- A new model, one row per member, holds `outcome` as a digit 0 to 3, `examined_on`, and `expires_on`. There is no text column and no file column. The club data export does not gain a health column. It already omits `medical_notes`.
+- A new model, one row per member, holds `outcome` as a digit 0 to 3, `examined_on`, and `reexam_year`. There is no text column, no matricule column, and no file column. The club data export does not gain a health column. It already omits `medical_notes`.
 - A PDF generated after this change has no Health section and no "Health data processing" row. The outcome is not printed on it. `enrolment_pdf.py` and `enrolment_pdf.html` change. `display_dates.py` does not. `card_rendering.py` does not.
 - A PDF already stored is not rebuilt and not edited. The signed file stays byte for byte.
 - The old catalogue, the encrypted columns, `medical_notes`, `MedicalCheckup`, and the médico files stay on disk. Removing them from the screens is not the same as deleting what is already there. `LicenseType.competition` is the only new licence column, and it is not a protected path.
@@ -167,11 +181,15 @@ In `backend/clubmgmt/test_onboarding_adult.py` and `test_onboarding_child.py`: a
 
 In `backend/clubmgmt/test_enrolment_pdf.py`: new HTML has no health heading, no certificate line, and no outcome word, and it still has the emergency contact. An already stored PDF file is not opened for rewrite.
 
-Tests use synthetic certificates only. A test builds a one-page PDF, or a generated image, for the fake member KELLER Lea, born 02.03.2016, with the word apte, an examination date, and an expiry date. No real certificate is committed. After a successful read the digit is 0, both dates are stored, the upload is not in storage, and the response text does not contain "apte". A second word, a missing date, or a date of birth of 03.03.2016 stores nothing. An admin manual entry of digit 3 sets the digit without a file. A member response contains a colour and does not contain the digit or the word. A coach receives no badge and no digit. The export file does not contain the digit. A log capture from the read does not contain the word, the digit, or the file bytes.
+Tests use a synthetic PDF generated in the test, with this layout and no real sample. Club Example Dojang. One row: KELLER Lea, matricule `1893120105732`, date of birth `01/12/1893` (the date that fixture encodes), discipline TAEKWONDO, examination `02/03/2026`, conclusion Apte, re-exam year 2027. A second taekwondo row uses a matricule that belongs to nobody. A third row is another sport. The title, the Service Médico-Sportif footer, the column headers, and "Page 1 of 1" are on the page. Nothing from a real list is committed.
 
-The badge is present for a competing athlete aged 7 and for one aged 50. It is absent at age 6, at age 51, and for an active licence whose type is not a competition licence. Digit 0 is green, digits 1 and 2 are amber, digit 3 is red, and the day after `expires_on` the badge is an outline. No rendered string is apte, fit, or the other words.
+The preview for Example Dojang reports one match, the member id, and green. It reports one unmatched taekwondo row, with no name. The other sport is not in that count. The response does not contain `1893120105732`, "Apte", or "KELLER". Confirm stores digit 0, examination `2026-03-02`, and re-exam year 2027. The upload is not in storage. A log capture does not contain the matricule, the word, the digit, or the file bytes. A list whose club name is a different club stores nothing. A member upload applies only the row whose `ssn_key` is theirs. A date of birth `02/12/1893` on that matricule stores nothing.
 
-Frontend: the adult and child forms no longer render the health questions or the médico file. The onboarding settings test no longer finds the médico control. The four message catalogs have the four outcome words and drop the unused health keys together, so `npm run check:i18n` stays even. The German health-card social-security message stays.
+An admin manual entry of digit 3, with an examination date and a re-exam year, sets the digit without a file. A coach receives no badge and no digit. The export file does not contain the digit.
+
+The badge is present for a competing athlete aged 7 and for one aged 50. It is absent at age 6, at age 51, and for an active licence whose type is not a competition licence. Digit 0 is green, digits 1 and 2 are amber, digit 3 is red, and on 1 January of the year after `reexam_year` the badge is an outline, under the proposed 31 December rule. No rendered string is Apte, fit, or the other words.
+
+Frontend: the adult and child forms no longer render the health questions or the médico file. The onboarding settings test no longer finds the médico control. The message catalogs do not add the four conclusion words. They drop the unused health keys together, so `npm run check:i18n` stays even. The German health-card social-security message stays. The words Apte, Apte temporairement, Inapte temporairement, and Inapte live only in the reader, next to the digits.
 
 The dry-run command, if it is built later, is tested with a fixture that has one health note and one empty member. The output is two counts. The database is unchanged afterwards.
 
@@ -465,12 +483,14 @@ The numbered list in "How the work is split" is the order to open them. Sex labe
 
 Faustino decided these. The stored-health purge is not among them.
 
-1. The health badge stays, for a competing athlete from age 7 up to and including 50. A member, a guardian, or a club admin uploads the médico-sportif certificate as a PDF or a photo. The app reads the outcome, the examination date, and the expiry date, and checks the name and the date of birth. The file is destroyed after that and is never stored. Reading is on the device when it can be, with pdf.js text and the existing tesseract.js, and otherwise in memory on the server with nothing written to disk, storage, or a log. Store only a digit, 0 apte, 1 apte temporairement, 2 inapte temporairement, 3 inapte, plus the two dates. The outcome is never shown as text. The badge is an outline with no data, green for 0, amber for 1 and 2, red for 3, and an outline again after expiry. Red for digit 3 is a deliberate exception to the rule that red is for errors. The colour is visible to the member, their guardian, the club admins, and LTF. Admins get a manual digit-and-dates fallback when parsing fails. A failed or uncertain read stores nothing and keeps no suggestion. Every other health field still comes off forms, the API, admin, exports, and the PDF. The certificate reader does not edit the card-verification files. That edit would be treated as a protected path.
+1. The health badge stays, for a competing athlete from age 7 up to and including 50. The médico-sportif file is a club list, "Conclusions des examens médico-sportif", not a certificate for one person. A club admin uploads it. The app checks the title, the Service Médico-Sportif footer, the column headers, and the club name, reads each TAEKWONDO row, matches the matricule through `ssn_key` without storing or logging it, and cross-checks the date of birth. A member or a guardian may upload the same list, and only their row is applied. The file is discarded after the preview. Store only a digit, 0 Apte, 1 Apte temporairement, 2 Inapte temporairement, 3 Inapte, plus the examination date and the re-exam year. The outcome is never shown as text. The preview shows member ids and a badge colour, and unmatched rows as a count only. The badge is an outline with no data, green for 0, amber for 1 and 2, red for 3, and an outline again after the proposed end date. Red for digit 3 is a deliberate exception to the rule that red is for errors. The colour is visible to the member, their guardian, the club admins, and LTF. Text comes from pdf.js, pdfminer, or pdftotext, in memory. OCR is only for a photo or a scan. The reader does not edit the card-verification files. That edit would be treated as a protected path.
 2. Photo consent uses the official English, French, and German text of Articles 6(1)(a), 7, 8, and 13 from CELEX 32016R0679, with the EUR-Lex link, then the short summary. Luxembourgish is our unofficial translation and links the official French and German texts. A code comment says `pending legal review`. The screen ships as written. This item is not built last.
 3. Fees on the onboarding form are information only. The form shows the amounts. Nothing creates invoices.
 
 ## Still open
 
 Stored health data. Keep the rows, or purge them. The purge, if chosen, starts as a command with `--dry-run` that prints counts only and writes nothing. The delete is a later pull request, after Faustino has accepted the counts. The health pull request does not delete either way.
+
+Re-exam year. The list gives a year, for example 2027, not a full date. Proposed rule, for Faustino to confirm: the result is valid until 31 December of that year, and the badge returns to an outline on 1 January of the next year. The year is stored either way. The end date is not decided.
 
 The other recommendations in this spec were not in this reply. They stay as written: emergency contacts stay, the subsidy medical amount stays, sex labels change only where the word is written out, the join draft stays in memory, and the signature name is read-only unless he says to keep the retype.
