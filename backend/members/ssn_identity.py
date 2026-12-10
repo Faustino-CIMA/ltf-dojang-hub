@@ -68,10 +68,21 @@ def submission_ssn_taken(country: str, compact: str) -> bool:
         return True
     from clubmgmt.onboarding_models import OnboardingApplicant
 
-    return OnboardingApplicant.objects.filter(
-        ssn_key=key,
-        submission__status__in=open_status,
-    ).exists()
+    # An approved or closed row whose member was removed no longer holds the number.
+    # A pending row with no member yet still does.
+    non_pending = [
+        OnboardingSubmission.Status.APPROVED,
+        OnboardingSubmission.Status.REJECTED,
+        OnboardingSubmission.Status.WITHDRAWN,
+    ]
+    return (
+        OnboardingApplicant.objects.filter(
+            ssn_key=key,
+            submission__status__in=open_status,
+        )
+        .exclude(member__isnull=True, submission__status__in=non_pending)
+        .exists()
+    )
 
 
 def assert_member_ssn_free(country: str, compact: str, *, except_member_id: int | None = None) -> None:

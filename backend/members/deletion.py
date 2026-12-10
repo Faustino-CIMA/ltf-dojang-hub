@@ -112,8 +112,30 @@ def _delete_storage_names(names: tuple[str, ...]) -> None:
             default_storage.delete(name)
 
 
+def _release_enrolment_ssn(member: Member) -> None:
+    """Drop this member's social security key on every closed enrolment.
+
+    Any club, whether or not the row was linked to this member. A pending
+    application is left alone. The signed PDF, the status, the decision date,
+    and the audit stay. The unique index ignores an empty key.
+    """
+    from clubmgmt.models import MemberRecord
+    from clubmgmt.onboarding_models import OnboardingApplicant, OnboardingSubmission
+
+    record = MemberRecord.objects.filter(member=member).only("ssn_key").first()
+    key = record.ssn_key if record is not None else ""
+    if not key:
+        return
+    OnboardingApplicant.objects.filter(ssn_key=key).exclude(
+        submission__status=OnboardingSubmission.Status.PENDING
+    ).update(ssn_key="", social_security_number="")
+    OnboardingSubmission.objects.filter(ssn_key=key).exclude(
+        status=OnboardingSubmission.Status.PENDING
+    ).update(ssn_key="", social_security_number="")
+
+
 def _collect_member_files(member: Member) -> list[str]:
-    """Names to drop from storage after commit. The signed PDF and ssn_key stay."""
+    """Names to drop from storage after commit. The signed PDF stays."""
     from clubmgmt.onboarding_models import OnboardingApplicant, OnboardingSubmission
 
     names: list[str] = []
@@ -191,6 +213,7 @@ def _delete_member_row(member: Member) -> None:
         family_ids = list(FamilyMember.objects.filter(member=member).values_list("family_id", flat=True).distinct())
         member_id = member.pk
         club_id = member.club_id
+        _release_enrolment_ssn(member)
         storage_names = _collect_member_files(member)
         # QuerySet.delete bypasses the append-only GradePromotionHistory.delete guard.
         GradePromotionHistory.objects.filter(member=member).delete()
