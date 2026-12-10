@@ -43,7 +43,6 @@ describe("ChildJoinForm", () => {
         proof="proof"
         email="ada.guardian@example.test"
         clubName="Example Dojang"
-        medicoRequirement="optional"
         onLeave={() => undefined}
       />,
     );
@@ -93,7 +92,6 @@ describe("ChildJoinForm", () => {
         proof="proof"
         email="ada.guardian@example.test"
         clubName="Example Dojang"
-        medicoRequirement="optional"
         onLeave={() => undefined}
       />,
     );

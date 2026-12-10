@@ -1,5 +1,7 @@
 # Club member onboarding
 
+The health questions, the médico-sportif file, the health badge, and coach access to health answers in the sections below were withdrawn on 10 Dec 2026 by [Committee changes, 9 December 2026](15-committee-changes-dec-2026.md). Those sections stay as the record of what was specified. They are not what the app collects now.
+
 Status: spec only. No app code until this spec is merged and the maintainer says go. Nothing in this pull request changes the app, the database, or a dependency.
 
 This is the digital replacement for a club's paper fiche d'adhésion. A person, or a parent, fills one form. The club admin reads it and approves it. Until that approval, nothing is written to a live member, family, or login.

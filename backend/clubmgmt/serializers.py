@@ -12,7 +12,6 @@ from .models import (
     Family,
     FamilyMember,
     FamilyRebateRule,
-    MedicalCheckup,
     MemberAddress,
     MemberContact,
     MemberEmail,
@@ -120,13 +119,6 @@ class MemberAddressSerializer(serializers.ModelSerializer):
         fields = ["id", "street", "house_number", "line2", "postal_code", "locality", "country", "use_for_invoice"]
 
 
-class MedicalCheckupSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = MedicalCheckup
-        fields = ["id", "member", "checked_on", "valid_until", "notes", "created_at"]
-        read_only_fields = ["created_at"]
-
-
 class MemberContactSerializer(serializers.ModelSerializer):
     person_detail = PersonSerializer(source="person", read_only=True)
 
@@ -139,7 +131,6 @@ class MemberRecordSerializer(serializers.ModelSerializer):
     emails = MemberEmailSerializer(source="member.club_emails", many=True, read_only=True)
     phones = MemberPhoneSerializer(source="member.club_phones", many=True, read_only=True)
     addresses = MemberAddressSerializer(source="member.club_addresses", many=True, read_only=True)
-    last_checkup_on = serializers.SerializerMethodField()
     is_underage = serializers.SerializerMethodField()
     family_name = serializers.SerializerMethodField()
     member_name = serializers.SerializerMethodField()
@@ -158,21 +149,15 @@ class MemberRecordSerializer(serializers.ModelSerializer):
             "invoice_delivery",
             "membership_fee",
             "pays_license_fee",
-            "medical_notes",
             "publish_social",
             "publish_webpage",
             "publish_print",
             "emails",
             "phones",
             "addresses",
-            "last_checkup_on",
             "is_underage",
             "family_name",
         ]
-
-    def get_last_checkup_on(self, obj):
-        checkup = obj.member.medical_checkups.first()
-        return checkup.checked_on.isoformat() if checkup else None
 
     def get_is_underage(self, obj):
         return obj.is_underage()

@@ -1,0 +1,2 @@
+### Changed
+- **Members:** The join form no longer asks health questions or for a médico-sportif file. A new enrolment PDF has no health section. Medical notes and the old check-up list are off the member screen and out of the API. `purge_health_data` clears health answers already stored, and `--regenerate-pdfs` rewrites a stored enrolment PDF without that section. A dry run only prints counts. Nothing is deleted unless `--confirm` is passed.

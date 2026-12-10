@@ -10,10 +10,9 @@ import { WizardFooter, WizardStepPills } from "@/components/import/wizard-chrome
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { JoinFileField } from "@/components/join/join-file-field";
 import { SignaturePad } from "@/components/join/signature-pad";
 import { SignatureHandoffDesk, useSignatureQrScreen } from "@/components/join/signature-handoff-desk";
-import { cancelSignatureHandoff, lookupJoinAddress, submitAdultJoin, type JoinHealthQuestion } from "@/lib/clubmgmt-api";
+import { cancelSignatureHandoff, lookupJoinAddress, submitAdultJoin } from "@/lib/clubmgmt-api";
 import { formatDisplayDate } from "@/lib/date-display";
 import { nationalityOptions } from "@/lib/nationalities";
 import { joinSsnError, ssnInputMode } from "@/lib/ssn-check";
@@ -43,14 +42,7 @@ const ADULT_ERRORS = [
   "signature_missing",
   "signer_mismatch",
   "signer_required",
-  "health_consent",
-  "health_unknown",
-  "health_conflict",
-  "summary_required",
-  "summary_refused",
   "rate_address",
-  "medico_required",
-  "medico_invalid",
   "file_too_large",
   "fernet_missing",
   "email_unverified",
@@ -80,17 +72,9 @@ const RELATIONS = [
 ] as const;
 
 type Contact = { lastName: string; firstName: string; relation: string; phone: string };
-type Requirement = "hidden" | "optional" | "required";
-type JoinStep = "about" | "address" | "health" | "rules" | "review" | "done";
+type JoinStep = "about" | "address" | "rules" | "review" | "done";
 
-const JOIN_STEPS: JoinStep[] = ["about", "address", "health", "rules", "review"];
-
-function questionLabel(question: JoinHealthQuestion, locale: string) {
-  if (locale === "fr") return question.label_fr;
-  if (locale === "de") return question.label_de;
-  if (locale === "lb") return question.label_lb;
-  return question.label_en;
-}
+const JOIN_STEPS: JoinStep[] = ["about", "address", "rules", "review"];
 
 const emptyAddress: AddressValue = {
   postal_code: "",
@@ -110,16 +94,12 @@ export function AdultJoinForm({
   proof,
   email,
   clubName,
-  medicoRequirement,
-  healthQuestions = [],
   onLeave,
 }: {
   token: string;
   proof: string;
   email: string;
   clubName: string;
-  medicoRequirement: Requirement;
-  healthQuestions?: JoinHealthQuestion[];
   onLeave: () => void;
 }) {
   const t = useTranslations("Join");
@@ -137,11 +117,7 @@ export function AdultJoinForm({
   const [phoneHome, setPhoneHome] = useState("");
   const [phoneMobile, setPhoneMobile] = useState("");
   const [contacts, setContacts] = useState<Contact[]>([]);
-  const [healthNone, setHealthNone] = useState(false);
-  const [healthCodes, setHealthCodes] = useState<string[]>([]);
-  const [summary, setSummary] = useState("");
   const lookupAddress = useCallback((postal: string, street = "") => lookupJoinAddress(token, postal, street), [token]);
-  const [healthConsent, setHealthConsent] = useState(false);
   const [publication, setPublication] = useState<Record<string, boolean>>({});
   const [signerName, setSignerName] = useState("");
   const [signature, setSignature] = useState<Blob | null>(null);
@@ -179,7 +155,6 @@ export function AdultJoinForm({
   function clearPhonePreview() {
     setPhonePreview("");
   }
-  const [medico, setMedico] = useState<File | null>(null);
   const [padKey, setPadKey] = useState(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -202,13 +177,8 @@ export function AdultJoinForm({
         phoneHome.trim() ||
         phoneMobile.trim() ||
         contacts.some((contact) => contact.lastName || contact.firstName || contact.relation || contact.phone) ||
-        healthCodes.length ||
-        summary.trim() ||
-        healthNone ||
-        healthConsent ||
         signerName.trim() ||
         signature ||
-        medico ||
         Object.values(publication).some(Boolean),
     );
   useEffect(() => {
@@ -260,15 +230,7 @@ export function AdultJoinForm({
     return "";
   }
 
-  function healthError() {
-    const otherTicked = healthCodes.includes("other");
-    if (otherTicked && !summary.trim()) return t("summary_required");
-    if ((healthNone || healthCodes.length > 0 || summary.trim()) && !healthConsent) return t("health_consent");
-    return "";
-  }
-
   function rulesError() {
-    if (medicoRequirement === "required" && !medico) return t("medico_required");
     if (!signerName.trim()) return t("signer_required");
     if (!signature) return t("signature_missing");
     return "";
@@ -277,7 +239,6 @@ export function AdultJoinForm({
   function stepError(which: JoinStep) {
     if (which === "about") return aboutError();
     if (which === "address") return addressError();
-    if (which === "health") return healthError();
     if (which === "rules") return rulesError();
     return "";
   }
@@ -308,7 +269,7 @@ export function AdultJoinForm({
   }
 
   function sendApplication() {
-    const problem = rulesError() || healthError() || addressError() || aboutError();
+    const problem = rulesError() || addressError() || aboutError();
     if (problem) {
       setNotice(problem);
       return;
@@ -346,13 +307,8 @@ export function AdultJoinForm({
         publish_print: Boolean(publication.publish_print),
       }),
     );
-    body.set("health_none", healthNone ? "true" : "false");
-    body.set("health_codes", JSON.stringify(healthCodes));
-    body.set("medical_summary", healthCodes.includes("other") ? summary : "");
-    body.set("health_consent", healthConsent ? "true" : "false");
     body.set("signer_name", signerName);
     if (signature) body.set("signature", signature, "signature.png");
-    if (medico) body.set("medico", medico);
     setBusy(true);
     setNotice("");
     void submitAdultJoin(token, body)
@@ -364,7 +320,6 @@ export function AdultJoinForm({
   const pills = [
     { id: "about", label: t("wizardAbout") },
     { id: "address", label: t("wizardAddress") },
-    { id: "health", label: t("wizardHealth") },
     { id: "rules", label: t("wizardRules") },
     { id: "review", label: t("wizardReview") },
   ];
@@ -512,76 +467,9 @@ export function AdultJoinForm({
           </div>
         ) : null}
 
-        {step === "health" ? (
-          <div className="space-y-3">
-            <h2 className="text-lg font-semibold text-foreground">{t("wizardHealth")}</h2>
-            {healthQuestions.map((question) => (
-              <label key={question.code} className="flex items-start gap-2 text-sm text-foreground">
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  checked={healthCodes.includes(question.code)}
-                  disabled={healthNone}
-                  onChange={(event) => {
-                    const checked = event.target.checked;
-                    setHealthNone(false);
-                    setHealthCodes((current) => {
-                      const next = checked ? [...current, question.code] : current.filter((code) => code !== question.code);
-                      if (!next.includes("other")) setSummary("");
-                      return next;
-                    });
-                  }}
-                />
-                <span>{questionLabel(question, locale)}</span>
-              </label>
-            ))}
-            <label className="flex items-start gap-2 text-sm text-foreground">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={healthNone}
-                onChange={(event) => {
-                  const checked = event.target.checked;
-                  setHealthNone(checked);
-                  if (checked) {
-                    setHealthCodes([]);
-                    setSummary("");
-                  }
-                }}
-              />
-              <span>{t("healthNone")}</span>
-            </label>
-            {healthCodes.includes("other") ? (
-              <div className="space-y-2">
-                <Label htmlFor="join-summary">{t("healthSummary")}</Label>
-                <textarea
-                  id="join-summary"
-                  className="min-h-24 w-full rounded-[var(--radius-form)] border border-border bg-[var(--field-background)] px-3 py-2 text-sm text-[var(--field-foreground)]"
-                  value={summary}
-                  onChange={(event) => setSummary(event.target.value)}
-                />
-                <p className="text-sm text-muted">{t("healthSummaryHint")}</p>
-              </div>
-            ) : null}
-            <label className="flex items-start gap-2 text-sm text-foreground">
-              <input type="checkbox" className="mt-1" checked={healthConsent} onChange={(event) => setHealthConsent(event.target.checked)} />
-              <span>{t("healthConsent")}</span>
-            </label>
-          </div>
-        ) : null}
-
         {step === "rules" ? (
           <div className="space-y-4">
             <h2 className="text-lg font-semibold text-foreground">{t("wizardRules")}</h2>
-            {medicoRequirement !== "hidden" ? (
-              <div className="space-y-2">
-                <a className="text-sm text-link" href="https://sports.public.lu/fr/programs/medico-sportif.html">
-                  {t("medicoLink")}
-                </a>
-                <Label htmlFor="join-medico">{t("medicoFile")}</Label>
-                <JoinFileField id="join-medico" accept="image/*,.pdf" file={medico} onChange={setMedico} />
-              </div>
-            ) : null}
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-foreground">{t("publicationTitle")}</h3>
               <div className="flex flex-wrap gap-2">
@@ -629,12 +517,6 @@ export function AdultJoinForm({
             <p>
               <span className="text-muted">{t("reviewAddress")}: </span>
               {[address.house_number, address.street, address.postal_code, address.locality].filter(Boolean).join(", ")}
-            </p>
-            <p>
-              <span className="text-muted">{t("reviewHealth")}: </span>
-              {healthNone
-                ? t("healthNone")
-                : healthCodes.map((code) => questionLabel(healthQuestions.find((question) => question.code === code) ?? { code, allows_note: false, label_en: code, label_fr: code, label_de: code, label_lb: code }, locale)).join(", ") || t("reviewNoAnswer")}
             </p>
           </div>
         ) : null}

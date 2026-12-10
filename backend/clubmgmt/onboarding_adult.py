@@ -19,21 +19,13 @@ from .onboarding_invite import close_invite_token
 from .onboarding_resume import RESUME_PLACEHOLDER, read_resume
 from .onboarding_invite import invite_state
 from .onboarding_models import (
-    ClubOnboardingSettings,
-    HealthQuestion,
     JoinEmailProof,
     JoinInvite,
     OnboardingSubmission,
 )
 from .publication import publication_social_allowed
 
-FILE_LIMIT = 8 * 1024 * 1024
 SIGNATURE_LIMIT = 2 * 1024 * 1024
-SUMMARY_LIMIT = 1000
-_PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
-_MEDICO_TYPES = _PHOTO_TYPES | {"application/pdf"}
-_PHOTO_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
-_MEDICO_SUFFIXES = _PHOTO_SUFFIXES | {".pdf"}
 _RELATIONS = {choice for choice, _label in MemberContact.Relation.choices}
 
 
@@ -96,26 +88,6 @@ def _has_ink(data: bytes) -> bool:
     return any(
         abs(pixel[0] - corner[0]) + abs(pixel[1] - corner[1]) + abs(pixel[2] - corner[2]) > 24 for pixel in pixels
     )
-
-
-def _suffix(upload) -> str:
-    name = str(getattr(upload, "name", "") or "").lower()
-    content = str(getattr(upload, "content_type", "") or "").split(";")[0].strip().lower()
-    suffix = ""
-    if "." in name:
-        suffix = name[name.rfind(".") :][:10]
-    if content in allowed or suffix in {".jpg", ".jpeg", ".png", ".webp", ".pdf"}:
-        return suffix if suffix in {".jpg", ".jpeg", ".png", ".webp", ".pdf"} else ".bin"
-    return ""
-
-
-def _file_ok(upload, data: bytes, types: set[str], suffixes: set[str]) -> bool:
-    if not data:
-        return False
-    content = str(getattr(upload, "content_type", "") or "").split(";")[0].strip().lower()
-    name = str(getattr(upload, "name", "") or "").lower()
-    suffix = name[name.rfind(".") :] if "." in name else ""
-    return content in types or suffix in suffixes
 
 
 def _club_for_submit(token: str):
@@ -249,40 +221,6 @@ def _publication(raw) -> dict:
     }
 
 
-def _health(data) -> tuple[bool, list[str], str]:
-    questions = list(HealthQuestion.objects.all())
-    known = {row.code for row in questions}
-    loaded = data.get("health_codes")
-    if isinstance(loaded, str):
-        loaded = _load(loaded, [], "health_unknown")
-    if loaded is None:
-        loaded = []
-    if not isinstance(loaded, list):
-        raise JoinCodeError("health_unknown", 400)
-    chosen = []
-    for item in loaded:
-        code = str(item or "").strip()
-        if not code:
-            continue
-        if code not in known or code in chosen:
-            if code not in known:
-                raise JoinCodeError("health_unknown", 400)
-            continue
-        chosen.append(code)
-    codes = [row.code for row in questions if row.code in set(chosen)]
-    none = _flag(data.get("health_none"))
-    summary = _clip(data.get("medical_summary"), SUMMARY_LIMIT)
-    if none and codes:
-        raise JoinCodeError("health_conflict", 400)
-    if "other" in codes and not summary:
-        raise JoinCodeError("summary_required", 400)
-    if summary and "other" not in codes:
-        raise JoinCodeError("summary_refused", 400)
-    if (none or codes or summary) and not _flag(data.get("health_consent")):
-        raise JoinCodeError("health_consent", 400)
-    return none, codes, summary
-
-
 def submit_adult(request, token: str) -> OnboardingSubmission:
     club = _club_for_submit(token)
     data = request.data
@@ -345,19 +283,12 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
         phones.append({"label": "mobile", "number": mobile})
     contacts = _contacts(data.get("emergency"))
     publication = _publication(data.get("publication"))
-    none, codes, summary = _health(data)
-    consent = _flag(data.get("health_consent"))
     typed = " ".join(str(data.get("signer_name") or "").split())
     if not typed:
         raise JoinCodeError("signer_required", 400)
     if not _names_match(last_name, first_name, typed):
         raise JoinCodeError("signer_mismatch", 400)
     signature = _required_signature(request.FILES.get("signature"))
-    settings = ClubOnboardingSettings.objects.filter(club=club).first()
-    medico_rule = settings.medico_requirement if settings else ClubOnboardingSettings.Requirement.OPTIONAL
-    medico = _optional_file(
-        request.FILES.get("medico"), medico_rule, "medico_required", "medico_invalid", _MEDICO_TYPES, _MEDICO_SUFFIXES
-    )
     application = {
         "last_name": last_name,
         "first_name": first_name,
@@ -369,13 +300,11 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
         "emergency_contacts": contacts,
         "publication": publication,
         "email": proof.email,
-        "health_consent": consent,
     }
     audit = {
         "email": proof.email,
         "signed_at": timezone.now().isoformat(),
         "signer_name": f"{last_name} {first_name}",
-        "health_consent": consent,
     }
     from django.db import IntegrityError
 
@@ -385,8 +314,6 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
             ssn_country=country,
             social_security_number=number,
             ssn_key=ssn_hmac(country, number),
-            health_answers=json.dumps({"none": none, "codes": codes}, separators=(",", ":")),
-            medical_summary=summary,
             audit_payload=json.dumps(audit, separators=(",", ":")),
             application=application,
         )
@@ -397,8 +324,6 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
                 raise JoinCodeError("ssn_unaccepted", 400) from exc
             raise
         row.store_signature(signature, "signature.png")
-        if medico:
-            row.store_medico(medico[0], f"medico{medico[1]}")
         row.save()
         proof.used_at = timezone.now()
         proof.save(update_fields=["used_at"])
@@ -416,16 +341,3 @@ def _required_signature(upload) -> bytes:
         raise JoinCodeError("signature_missing", 400)
     return data
 
-
-def _optional_file(upload, rule: str, missing: str, invalid: str, types: set[str], suffixes: set[str]):
-    if rule == ClubOnboardingSettings.Requirement.HIDDEN or upload is None:
-        if rule == ClubOnboardingSettings.Requirement.REQUIRED:
-            raise JoinCodeError(missing, 400)
-        return None
-    if getattr(upload, "size", 0) > FILE_LIMIT:
-        raise JoinCodeError("file_too_large", 400)
-    data = upload.read()
-    if not _file_ok(upload, data, types, suffixes):
-        raise JoinCodeError(invalid, 400)
-    suffix = _suffix(upload)
-    return data, suffix or ".bin"

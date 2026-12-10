@@ -14,7 +14,6 @@ export type MemberRecord = {
   nationality_1: string;
   nationality_2: string;
   joined_at: string | null;
-  medical_notes: string;
   publish_social: boolean;
   publish_webpage: boolean;
   publish_print: boolean;
@@ -33,7 +32,6 @@ export type MemberRecord = {
     country: string;
     use_for_invoice: boolean;
   }>;
-  last_checkup_on: string | null;
   is_underage: boolean;
   family_name: string;
 };
@@ -61,16 +59,6 @@ export function lookupLuAddress(postalCode: string, street = "") {
   const q = new URLSearchParams({ postal_code: postalCode });
   if (street) q.set("street", street);
   return apiRequest<AddressLookup>(`/api/addresses/lu/?${q.toString()}`);
-}
-
-export function listCheckups(memberId: number) {
-  return apiRequest<Array<{ id: number; checked_on: string; valid_until: string | null; notes: string }>>(
-    `/api/club-management/checkups/?member=${memberId}`,
-  );
-}
-
-export function createCheckup(payload: { member: number; checked_on: string; valid_until?: string; notes?: string }) {
-  return apiRequest("/api/club-management/checkups/", { method: "POST", body: JSON.stringify(payload) });
 }
 
 export type ContactMemberMatch = {

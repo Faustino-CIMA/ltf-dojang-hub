@@ -54,7 +54,6 @@ function renderForm() {
       proof="proof-1"
       email="lea.keller@example.test"
       clubName="Example Dojang"
-      medicoRequirement="hidden"
       onLeave={jest.fn()}
     />,
   );
@@ -74,8 +73,6 @@ async function reachRules() {
   fireEvent.change(screen.getByLabelText("street"), { target: { value: "Rue des Exemples" } });
   fireEvent.change(screen.getByLabelText("houseNumber"), { target: { value: "12" } });
   fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
-  fireEvent.click(screen.getByRole("checkbox", { name: "healthNone" }));
-  fireEvent.click(screen.getByRole("checkbox", { name: "healthConsent" }));
   fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
   expect(await screen.findByRole("heading", { name: "wizardRules" })).toBeInTheDocument();
 }
@@ -233,7 +230,7 @@ describe("signature hand-off on the rules step", () => {
     await reachRules();
     await screen.findByLabelText("signCopyLink");
     fireEvent.click(screen.getByRole("button", { name: "paginationPrevious" }));
-    expect(screen.getByRole("heading", { name: "wizardHealth" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "wizardAddress" })).toBeInTheDocument();
     expect(cancelSignatureHandoff).not.toHaveBeenCalled();
     const created = createSignatureHandoff.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
