@@ -1,8 +1,13 @@
 """Release a social security number left on an enrolment after the member is gone.
 
 Dry run is the default. It prints counts and ids, not names or numbers.
-``python manage.py clear_orphaned_ssn_keys --apply`` clears those rows.
-Running it again clears nothing further.
+``python manage.py clear_orphaned_ssn_keys --apply`` clears the key and the
+stored number. It does not delete the enrolment or its files.
+
+For an approved or withdrawn enrolment whose members are all gone, use
+``delete_orphaned_applications`` instead. That command deletes the rows and
+the files. This command is the narrower one: it only frees the number on a
+form that is still kept.
 """
 
 from django.core.management.base import BaseCommand
@@ -35,7 +40,9 @@ def _ids(rows) -> list[int]:
 class Command(BaseCommand):
     help = (
         "List enrolment rows that still hold a social security number after the member is gone. "
-        "Pass --apply to clear the key and the stored number. Names and numbers are not printed."
+        "Pass --apply to clear the key and the stored number. The enrolment and its files stay. "
+        "To delete an approved or withdrawn enrolment that has no member left, use "
+        "delete_orphaned_applications. Names and numbers are not printed."
     )
 
     def add_arguments(self, parser):

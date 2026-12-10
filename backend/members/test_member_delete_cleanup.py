@@ -175,33 +175,32 @@ class MemberDeleteCleanupTests(TestCase):
         self.assertFalse(default_storage.exists(picture))
         self.assertFalse(default_storage.exists(medico))
         self.assertFalse(default_storage.exists(photo))
-        self.assertTrue(default_storage.exists(applicant_pdf))
-        self.assertTrue(default_storage.exists(submission_pdf))
-        applicant.refresh_from_db()
-        submission.refresh_from_db()
-        self.assertEqual(applicant.ssn_key, "")
-        self.assertEqual(applicant.social_security_number, "")
-        self.assertEqual(submission.ssn_key, "")
-        self.assertEqual(submission.social_security_number, "")
-        self.assertEqual(submission.status, OnboardingSubmission.Status.APPROVED)
-        self.assertEqual(applicant.pdf_sha256, "")
-        self.assertFalse(applicant.medico_file)
-        self.assertTrue(applicant.pdf_file)
-        self.assertIsNone(applicant.member_id)
+        self.assertFalse(default_storage.exists(applicant_pdf))
+        self.assertFalse(default_storage.exists(submission_pdf))
+        self.assertFalse(OnboardingApplicant.objects.filter(pk=applicant.pk).exists())
+        self.assertFalse(OnboardingSubmission.objects.filter(pk=submission.pk).exists())
 
-    def test_a_child_can_enrol_again_with_the_same_number_after_deletion(self):
+    def test_a_sibling_keeps_the_shared_pdf_and_the_deleted_number_is_cleared(self):
         key = ssn_hmac("LU", SSN)
         MemberRecord.objects.create(
             member=self.max, social_security_country="LU", social_security_number=SSN
         )
         decided = timezone.now()
+        sibling = Member.objects.create(club=self.club, first_name="Mia", last_name="Keller")
+        sibling_key = ssn_hmac("LU", "1971100213046")
         form = OnboardingSubmission.objects.create(
             club=self.club,
             status=OnboardingSubmission.Status.APPROVED,
             decided_at=decided,
-            audit_payload="kept",
+            audit_payload="household",
+            ssn_country="LU",
+            social_security_number=SSN,
+            ssn_key=key,
         )
-        form.pdf_file.save("child.pdf", ContentFile(b"signed-child"), save=True)
+        form.pdf_file.save("shared.pdf", ContentFile(b"shared"), save=True)
+        form.signature_file.save("sign.bin", ContentFile(b"ink"), save=True)
+        shared = form.pdf_file.name
+        signature = form.signature_file.name
         child = OnboardingApplicant.objects.create(
             submission=form,
             role=OnboardingApplicant.Role.CHILD,
@@ -210,9 +209,9 @@ class MemberDeleteCleanupTests(TestCase):
             social_security_number=SSN,
             ssn_key=key,
         )
-        sibling = Member.objects.create(club=self.club, first_name="Mia", last_name="Keller")
-        sibling_key = ssn_hmac("LU", "1971100213046")
-        OnboardingApplicant.objects.create(
+        child.pdf_file.save("max.pdf", ContentFile(b"max-pdf"), save=True)
+        child_pdf = child.pdf_file.name
+        other = OnboardingApplicant.objects.create(
             submission=form,
             role=OnboardingApplicant.Role.CHILD,
             position=1,
@@ -220,17 +219,27 @@ class MemberDeleteCleanupTests(TestCase):
             ssn_country="LU",
             ssn_key=sibling_key,
         )
+        other.pdf_file.save("mia.pdf", ContentFile(b"mia-pdf"), save=True)
+        other_pdf = other.pdf_file.name
 
-        delete_member_if_allowed(self.max)
+        with self.captureOnCommitCallbacks(execute=True):
+            delete_member_if_allowed(self.max)
 
-        child.refresh_from_db()
+        self.assertFalse(OnboardingApplicant.objects.filter(pk=child.pk).exists())
+        self.assertFalse(default_storage.exists(child_pdf))
+        self.assertTrue(OnboardingSubmission.objects.filter(pk=form.pk).exists())
+        self.assertTrue(OnboardingApplicant.objects.filter(pk=other.pk).exists())
+        self.assertTrue(default_storage.exists(shared))
+        self.assertTrue(default_storage.exists(signature))
+        self.assertTrue(default_storage.exists(other_pdf))
         form.refresh_from_db()
-        self.assertEqual(child.ssn_key, "")
-        self.assertEqual(child.social_security_number, "")
-        self.assertEqual(form.status, OnboardingSubmission.Status.APPROVED)
+        other.refresh_from_db()
+        self.assertEqual(form.audit_payload, "household")
         self.assertEqual(form.decided_at, decided)
-        self.assertEqual(form.audit_payload, "kept")
-        self.assertTrue(form.pdf_file)
+        self.assertEqual(form.status, OnboardingSubmission.Status.APPROVED)
+        self.assertEqual(form.ssn_key, "")
+        self.assertEqual(form.social_security_number, "")
+        self.assertEqual(other.ssn_key, sibling_key)
         self.assertFalse(submission_ssn_taken("LU", SSN))
         again = OnboardingApplicant.objects.create(
             submission=form,
@@ -241,9 +250,8 @@ class MemberDeleteCleanupTests(TestCase):
             ssn_key=key,
         )
         self.assertEqual(again.ssn_key, key)
-        self.assertEqual(OnboardingApplicant.objects.get(member=sibling).ssn_key, sibling_key)
 
-    def test_an_adult_can_enrol_again_with_the_same_number_after_deletion(self):
+    def test_an_adult_enrolment_is_deleted_and_the_number_can_be_filed_again(self):
         key = ssn_hmac("LU", SSN)
         MemberRecord.objects.create(
             member=self.max, social_security_country="LU", social_security_number=SSN
@@ -259,18 +267,17 @@ class MemberDeleteCleanupTests(TestCase):
             ssn_key=key,
         )
         form.pdf_file.save("adult.pdf", ContentFile(b"signed-adult"), save=True)
+        form.signature_file.save("sign.bin", ContentFile(b"ink"), save=True)
         pdf_name = form.pdf_file.name
+        sign_name = form.signature_file.name
+        form_id = form.pk
 
-        delete_member_if_allowed(self.max)
+        with self.captureOnCommitCallbacks(execute=True):
+            delete_member_if_allowed(self.max)
 
-        form.refresh_from_db()
-        self.assertEqual(form.ssn_key, "")
-        self.assertEqual(form.social_security_number, "")
-        self.assertEqual(form.status, OnboardingSubmission.Status.APPROVED)
-        self.assertEqual(form.decided_at, decided)
-        self.assertEqual(form.audit_payload, "kept")
-        self.assertEqual(form.pdf_file.name, pdf_name)
-        self.assertTrue(default_storage.exists(pdf_name))
+        self.assertFalse(OnboardingSubmission.objects.filter(pk=form_id).exists())
+        self.assertFalse(default_storage.exists(pdf_name))
+        self.assertFalse(default_storage.exists(sign_name))
         self.assertFalse(submission_ssn_taken("LU", SSN))
         again = OnboardingSubmission.objects.create(
             club=self.club,
@@ -307,9 +314,8 @@ class MemberDeleteCleanupTests(TestCase):
         MemberRecord.objects.create(
             member=self.max, social_security_country="LU", social_security_number=SSN
         )
-        decided = timezone.now()
         home = OnboardingSubmission.objects.create(
-            club=self.club, status=OnboardingSubmission.Status.APPROVED, decided_at=decided
+            club=self.club, status=OnboardingSubmission.Status.APPROVED
         )
         applicant = OnboardingApplicant.objects.create(
             submission=home,
@@ -323,8 +329,7 @@ class MemberDeleteCleanupTests(TestCase):
         elsewhere = OnboardingSubmission.objects.create(
             club=other,
             status=OnboardingSubmission.Status.APPROVED,
-            decided_at=decided,
-            audit_payload="kept",
+            audit_payload="other-club",
             ssn_country="LU",
             social_security_number=SSN,
             ssn_key=key,
@@ -332,19 +337,12 @@ class MemberDeleteCleanupTests(TestCase):
         elsewhere.pdf_file.save("other.pdf", ContentFile(b"signed-other"), save=True)
         pdf_name = elsewhere.pdf_file.name
 
-        delete_member_if_allowed(self.max)
+        with self.captureOnCommitCallbacks(execute=True):
+            delete_member_if_allowed(self.max)
 
-        applicant.refresh_from_db()
-        elsewhere.refresh_from_db()
-        self.assertEqual(applicant.ssn_key, "")
-        self.assertEqual(applicant.social_security_number, "")
-        self.assertEqual(elsewhere.ssn_key, "")
-        self.assertEqual(elsewhere.social_security_number, "")
-        self.assertEqual(elsewhere.status, OnboardingSubmission.Status.APPROVED)
-        self.assertEqual(elsewhere.decided_at, decided)
-        self.assertEqual(elsewhere.audit_payload, "kept")
-        self.assertEqual(elsewhere.pdf_file.name, pdf_name)
-        self.assertTrue(default_storage.exists(pdf_name))
+        self.assertFalse(OnboardingApplicant.objects.filter(pk=applicant.pk).exists())
+        self.assertFalse(OnboardingSubmission.objects.filter(pk=elsewhere.pk).exists())
+        self.assertFalse(default_storage.exists(pdf_name))
         self.assertFalse(submission_ssn_taken("LU", SSN))
         filed = OnboardingSubmission.objects.create(
             club=other,
@@ -370,6 +368,7 @@ class MemberDeleteCleanupTests(TestCase):
 
         pending.refresh_from_db()
         self.assertEqual(pending.ssn_key, key)
+        self.assertEqual(pending.social_security_number, SSN)
         self.assertTrue(submission_ssn_taken("LU", SSN))
         with self.assertRaises(IntegrityError):
             OnboardingSubmission.objects.create(

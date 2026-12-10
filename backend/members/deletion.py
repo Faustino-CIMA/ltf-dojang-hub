@@ -112,39 +112,106 @@ def _delete_storage_names(names: tuple[str, ...]) -> None:
             default_storage.delete(name)
 
 
-def _release_enrolment_ssn(member: Member) -> None:
-    """Drop this member's social security key on every closed enrolment.
+_APPLICANT_FILES = ("medico_file", "pdf_file")
+_SUBMISSION_FILES = ("medico_file", "signature_file", "photo_file", "pdf_file")
 
-    Any club, whether or not the row was linked to this member. A pending
-    application is left alone. The signed PDF, the status, the decision date,
-    and the audit stay. The unique index ignores an empty key.
+
+def _remember_many(names: list[str], row, fields: tuple[str, ...]) -> None:
+    for field_name in fields:
+        _remember(names, getattr(row, field_name, None))
+
+
+def _other_member_remains(submission_id: int, member_id: int) -> bool:
+    """True when another applicant on this form still points at a living member."""
+    from clubmgmt.onboarding_models import OnboardingApplicant
+
+    return (
+        OnboardingApplicant.objects.filter(submission_id=submission_id, member__isnull=False)
+        .exclude(member_id=member_id)
+        .exists()
+    )
+
+
+def _clear_kept_ssn(submission_id: int, key: str) -> None:
+    """A shared form stays. The deleted member's number on that form does not."""
+    from clubmgmt.onboarding_models import OnboardingSubmission
+
+    if not key:
+        return
+    OnboardingSubmission.objects.filter(pk=submission_id, ssn_key=key).update(
+        ssn_key="", social_security_number=""
+    )
+
+
+def _delete_closed_enrolments(member: Member) -> list[str]:
+    """Delete this member's closed enrolments, in any club, and their files.
+
+    A form that still has another member keeps that form and its shared PDF,
+    signature, photo, and médico file. The deleted member's own row and files
+    go, and any copy of their number left on the kept form is cleared.
+    A pending application is left as it is.
     """
+    from django.db.models import Q
+
     from clubmgmt.models import MemberRecord
     from clubmgmt.onboarding_models import OnboardingApplicant, OnboardingSubmission
 
     record = MemberRecord.objects.filter(member=member).only("ssn_key").first()
     key = record.ssn_key if record is not None else ""
-    if not key:
-        return
-    OnboardingApplicant.objects.filter(ssn_key=key).exclude(
-        submission__status=OnboardingSubmission.Status.PENDING
-    ).update(ssn_key="", social_security_number="")
-    OnboardingSubmission.objects.filter(ssn_key=key).exclude(
-        status=OnboardingSubmission.Status.PENDING
-    ).update(ssn_key="", social_security_number="")
+    linked = Q(member=member)
+    matched = Q(ssn_key=key) if key else Q(pk__in=[])
+    applicants = list(
+        OnboardingApplicant.objects.filter(linked | matched)
+        .exclude(submission__status=OnboardingSubmission.Status.PENDING)
+        .select_related("submission")
+    )
+    by_submission: dict[int, list] = {}
+    for applicant in applicants:
+        by_submission.setdefault(applicant.submission_id, []).append(applicant)
+    extra_ids = []
+    if key:
+        extra_ids = list(
+            OnboardingSubmission.objects.filter(ssn_key=key)
+            .exclude(status=OnboardingSubmission.Status.PENDING)
+            .exclude(pk__in=by_submission)
+            .values_list("pk", flat=True)
+        )
+    names: list[str] = []
+    for submission_id, rows in by_submission.items():
+        submission = rows[0].submission
+        for applicant in rows:
+            _remember_many(names, applicant, _APPLICANT_FILES)
+        if _other_member_remains(submission_id, member.pk):
+            OnboardingApplicant.objects.filter(pk__in=[row.pk for row in rows]).delete()
+            _clear_kept_ssn(submission_id, key)
+            continue
+        _remember_many(names, submission, _SUBMISSION_FILES)
+        for applicant in submission.applicants.exclude(pk__in=[row.pk for row in rows]):
+            _remember_many(names, applicant, _APPLICANT_FILES)
+        submission.delete()
+    for submission in OnboardingSubmission.objects.filter(pk__in=extra_ids):
+        if _other_member_remains(submission.pk, member.pk):
+            _clear_kept_ssn(submission.pk, key)
+            continue
+        _remember_many(names, submission, _SUBMISSION_FILES)
+        for applicant in submission.applicants.all():
+            _remember_many(names, applicant, _APPLICANT_FILES)
+        submission.delete()
+    return names
 
 
-def _collect_member_files(member: Member) -> list[str]:
-    """Names to drop from storage after commit. The signed PDF stays."""
+def _clear_pending_enrolment_files(member: Member) -> list[str]:
+    """A form still being filled keeps its PDF. Loose photos and médico files do not."""
     from clubmgmt.onboarding_models import OnboardingApplicant, OnboardingSubmission
 
     names: list[str] = []
-    for field_name in _PROFILE_FILES:
-        _remember(names, getattr(member, field_name, None))
-
-    applicants = list(OnboardingApplicant.objects.filter(member=member).select_related("submission"))
+    applicants = list(
+        OnboardingApplicant.objects.filter(
+            member=member, submission__status=OnboardingSubmission.Status.PENDING
+        ).select_related("submission")
+    )
     submission_ids = {row.submission_id for row in applicants}
-    shared_submissions = set(
+    shared = set(
         OnboardingApplicant.objects.filter(submission_id__in=submission_ids, member__isnull=False)
         .exclude(member=member)
         .values_list("submission_id", flat=True)
@@ -153,12 +220,22 @@ def _collect_member_files(member: Member) -> list[str]:
         _remember(names, applicant.medico_file)
     if applicants:
         OnboardingApplicant.objects.filter(pk__in=[row.pk for row in applicants]).update(medico_file="")
-    solo_ids = [submission_id for submission_id in submission_ids if submission_id not in shared_submissions]
+    solo_ids = [submission_id for submission_id in submission_ids if submission_id not in shared]
     for submission in OnboardingSubmission.objects.filter(pk__in=solo_ids):
         _remember(names, submission.medico_file)
         _remember(names, submission.photo_file)
     if solo_ids:
         OnboardingSubmission.objects.filter(pk__in=solo_ids).update(medico_file="", photo_file="")
+    return names
+
+
+def _collect_member_files(member: Member) -> list[str]:
+    """Names to drop from storage after commit."""
+    names: list[str] = []
+    for field_name in _PROFILE_FILES:
+        _remember(names, getattr(member, field_name, None))
+    names.extend(_delete_closed_enrolments(member))
+    names.extend(_clear_pending_enrolment_files(member))
     return names
 
 
@@ -213,7 +290,6 @@ def _delete_member_row(member: Member) -> None:
         family_ids = list(FamilyMember.objects.filter(member=member).values_list("family_id", flat=True).distinct())
         member_id = member.pk
         club_id = member.club_id
-        _release_enrolment_ssn(member)
         storage_names = _collect_member_files(member)
         # QuerySet.delete bypasses the append-only GradePromotionHistory.delete guard.
         GradePromotionHistory.objects.filter(member=member).delete()
