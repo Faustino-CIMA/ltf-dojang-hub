@@ -2,6 +2,12 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from . import views
+from .medico_list_views import (
+    MedicoListCancelView,
+    MedicoListConfirmView,
+    MedicoListPreviewView,
+    MedicoListSubjectsView,
+)
 from .publication import (
     PublicationConsentColumnView,
     PublicationConsentCsvView,
@@ -118,6 +124,10 @@ router.register(r"shop/sales", ShopSaleViewSet, basename="clubmgmt-shop-sale")
 router.register(r"shop/snapshots", ShopSnapshotViewSet, basename="clubmgmt-shop-snapshot")
 
 urlpatterns = [
+    path("medico-list/subjects/", MedicoListSubjectsView.as_view(), name="clubmgmt-medico-list-subjects"),
+    path("medico-list/preview/", MedicoListPreviewView.as_view(), name="clubmgmt-medico-list-preview"),
+    path("medico-list/confirm/", MedicoListConfirmView.as_view(), name="clubmgmt-medico-list-confirm"),
+    path("medico-list/cancel/", MedicoListCancelView.as_view(), name="clubmgmt-medico-list-cancel"),
     path("onboarding/public/<str:token>/", PublicOnboardingView.as_view(), name="clubmgmt-onboarding-public"),
     path(
         "onboarding/public/<str:token>/rules/",

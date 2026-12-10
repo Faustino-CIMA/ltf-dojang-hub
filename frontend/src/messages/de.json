@@ -554,7 +554,19 @@
     "medicoReexamYear": "Jahr der Nachuntersuchung",
     "medicoDigit": "Ziffer",
     "medicoSave": "Speichern",
-    "noticeMedicoExam": "Eine médico-sportif Untersuchung ist jetzt für eine Wettkampflizenz Pflicht."
+    "noticeMedicoExam": "Eine médico-sportif Untersuchung ist jetzt für eine Wettkampflizenz Pflicht.",
+    "medicoListTitle": "Medico-sportif-Liste des Vereins",
+    "medicoListHint": "Laden Sie die Vereinsliste hoch. Sie wird gelesen und dann verworfen.",
+    "medicoListRead": "Liste lesen",
+    "medicoListMatched": "Zugeordnet",
+    "medicoListUnmatched": "Nicht zugeordnet",
+    "medicoListMember": "Mitglied",
+    "medicoListConfirm": "Bestätigen",
+    "medicoListCancel": "Abbrechen",
+    "medicoListApplied": "Ihre Zeile wurde gespeichert.",
+    "medicoListNotApplied": "Ihre Zeile stand nicht auf der Liste.",
+    "medicoListUnreadable": "Diese Datei kann nicht gelesen werden.",
+    "medicoListClub": "Diese Liste gilt für einen anderen Verein."
   },
   "ClubAdmin": {
     "expiresLabel": "Läuft ab",

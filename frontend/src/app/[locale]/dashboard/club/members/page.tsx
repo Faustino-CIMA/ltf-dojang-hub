@@ -33,6 +33,7 @@ import { VerifiedBadge } from "@/components/members/verified-badge";
 import { MediaConsentBadge } from "@/components/members/media-consent-badge";
 import { MemberAccountPanel } from "@/components/members/member-account-panel";
 import { PhotoReviewMark, PictureReviewPanel } from "@/components/members/picture-review-panel";
+import { MedicoListPanel } from "@/components/members/medico-list-panel";
 import { useDeskAccess } from "@/components/desk-access";
 import { apiRequest } from "@/lib/api";
 import { clubAdminGrantChoice, grantFailureKind } from "@/lib/club-admin-grant";
@@ -769,6 +770,9 @@ export default function ClubAdminMembersPage() {
         <div data-guide="member.saved">
           <PageNotice tone="info">{t("memberCreated")}</PageNotice>
         </div>
+      ) : null}
+      {(canManageMembers || currentRole === "ltf_admin") && !readOnly && selectedClubId != null ? (
+        <MedicoListPanel clubId={selectedClubId} />
       ) : null}
 
       <Modal

@@ -422,7 +422,19 @@
     "medicoReexamYear": "Joer vun der Nouuntersuchung",
     "medicoDigit": "Ziffer",
     "medicoSave": "Späicheren",
-    "noticeMedicoExam": "Eng médico-sportif Untersuchung ass elo obligatoresch fir eng Kompetitiounslizenz."
+    "noticeMedicoExam": "Eng médico-sportif Untersuchung ass elo obligatoresch fir eng Kompetitiounslizenz.",
+    "medicoListTitle": "Medico-sportif-Lëscht vum Veräin",
+    "medicoListHint": "Lued d'Lëscht vum Veräin erop. Se gëtt gelies an duerno ewechgehäit.",
+    "medicoListRead": "Lëscht liesen",
+    "medicoListMatched": "Zougespillt",
+    "medicoListUnmatched": "Net zougespillt",
+    "medicoListMember": "Member",
+    "medicoListConfirm": "Confirméieren",
+    "medicoListCancel": "Ofbriechen",
+    "medicoListApplied": "Är Zeil gouf gespäichert.",
+    "medicoListNotApplied": "Är Zeil stoung net op der Lëscht.",
+    "medicoListUnreadable": "Dëse Fichier kann net gelies ginn.",
+    "medicoListClub": "Dës Lëscht ass fir en anere Veräin."
   },
   "Auth": {
     "loginTitle": "Aloggen",
