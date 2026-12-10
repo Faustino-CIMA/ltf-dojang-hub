@@ -7,6 +7,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.test import TestCase, override_settings
 from django.db import transaction
+from django.utils import timezone
 from PIL import Image
 
 from accounts.models import User
@@ -14,6 +15,7 @@ from clubmgmt.models import (
     Family,
     FamilyMember,
     MemberContact,
+    MemberRecord,
     MembershipYearConfirmation,
     Person,
     PersonEmail,
@@ -23,7 +25,7 @@ from clubmgmt.onboarding_models import OnboardingApplicant, OnboardingSubmission
 from clubs.models import Club
 from members.deletion import delete_member_if_allowed
 from members.models import Member
-from members.ssn_identity import ssn_hmac
+from members.ssn_identity import ssn_hmac, submission_ssn_taken
 
 SSN = "1893120105732"
 
@@ -169,9 +171,122 @@ class MemberDeleteCleanupTests(TestCase):
         self.assertTrue(default_storage.exists(submission_pdf))
         applicant.refresh_from_db()
         submission.refresh_from_db()
-        self.assertEqual(applicant.ssn_key, key)
-        self.assertEqual(submission.ssn_key, key)
+        self.assertEqual(applicant.ssn_key, "")
+        self.assertEqual(applicant.social_security_number, "")
+        self.assertEqual(submission.ssn_key, "")
+        self.assertEqual(submission.social_security_number, "")
+        self.assertEqual(submission.status, OnboardingSubmission.Status.PENDING)
         self.assertEqual(applicant.pdf_sha256, "")
         self.assertFalse(applicant.medico_file)
         self.assertTrue(applicant.pdf_file)
         self.assertIsNone(applicant.member_id)
+
+    def test_a_child_can_enrol_again_with_the_same_number_after_deletion(self):
+        key = ssn_hmac("LU", SSN)
+        decided = timezone.now()
+        form = OnboardingSubmission.objects.create(
+            club=self.club,
+            status=OnboardingSubmission.Status.APPROVED,
+            decided_at=decided,
+            audit_payload="kept",
+        )
+        form.pdf_file.save("child.pdf", ContentFile(b"signed-child"), save=True)
+        child = OnboardingApplicant.objects.create(
+            submission=form,
+            role=OnboardingApplicant.Role.CHILD,
+            member=self.max,
+            ssn_country="LU",
+            social_security_number=SSN,
+            ssn_key=key,
+        )
+        sibling = Member.objects.create(club=self.club, first_name="Mia", last_name="Keller")
+        sibling_key = ssn_hmac("LU", "1971100213046")
+        OnboardingApplicant.objects.create(
+            submission=form,
+            role=OnboardingApplicant.Role.CHILD,
+            position=1,
+            member=sibling,
+            ssn_country="LU",
+            ssn_key=sibling_key,
+        )
+
+        delete_member_if_allowed(self.max)
+
+        child.refresh_from_db()
+        form.refresh_from_db()
+        self.assertEqual(child.ssn_key, "")
+        self.assertEqual(child.social_security_number, "")
+        self.assertEqual(form.status, OnboardingSubmission.Status.APPROVED)
+        self.assertEqual(form.decided_at, decided)
+        self.assertEqual(form.audit_payload, "kept")
+        self.assertTrue(form.pdf_file)
+        self.assertFalse(submission_ssn_taken("LU", SSN))
+        again = OnboardingApplicant.objects.create(
+            submission=form,
+            role=OnboardingApplicant.Role.CHILD,
+            position=2,
+            ssn_country="LU",
+            social_security_number=SSN,
+            ssn_key=key,
+        )
+        self.assertEqual(again.ssn_key, key)
+        self.assertEqual(OnboardingApplicant.objects.get(member=sibling).ssn_key, sibling_key)
+
+    def test_an_adult_can_enrol_again_with_the_same_number_after_deletion(self):
+        key = ssn_hmac("LU", SSN)
+        MemberRecord.objects.create(
+            member=self.max, social_security_country="LU", social_security_number=SSN
+        )
+        decided = timezone.now()
+        form = OnboardingSubmission.objects.create(
+            club=self.club,
+            status=OnboardingSubmission.Status.APPROVED,
+            decided_at=decided,
+            audit_payload="kept",
+            ssn_country="LU",
+            social_security_number=SSN,
+            ssn_key=key,
+        )
+        form.pdf_file.save("adult.pdf", ContentFile(b"signed-adult"), save=True)
+        pdf_name = form.pdf_file.name
+
+        delete_member_if_allowed(self.max)
+
+        form.refresh_from_db()
+        self.assertEqual(form.ssn_key, "")
+        self.assertEqual(form.social_security_number, "")
+        self.assertEqual(form.status, OnboardingSubmission.Status.APPROVED)
+        self.assertEqual(form.decided_at, decided)
+        self.assertEqual(form.audit_payload, "kept")
+        self.assertEqual(form.pdf_file.name, pdf_name)
+        self.assertTrue(default_storage.exists(pdf_name))
+        self.assertFalse(submission_ssn_taken("LU", SSN))
+        again = OnboardingSubmission.objects.create(
+            club=self.club,
+            status=OnboardingSubmission.Status.APPROVED,
+            ssn_country="LU",
+            social_security_number=SSN,
+            ssn_key=key,
+        )
+        self.assertEqual(again.ssn_key, key)
+
+    def test_an_approved_applicant_without_a_member_does_not_block_the_check(self):
+        key = ssn_hmac("LU", SSN)
+        form = OnboardingSubmission.objects.create(
+            club=self.club, status=OnboardingSubmission.Status.APPROVED
+        )
+        OnboardingApplicant.objects.create(
+            submission=form,
+            role=OnboardingApplicant.Role.CHILD,
+            ssn_country="LU",
+            ssn_key=key,
+        )
+        self.assertFalse(submission_ssn_taken("LU", SSN))
+        pending = OnboardingSubmission.objects.create(club=self.club)
+        OnboardingApplicant.objects.create(
+            submission=pending,
+            role=OnboardingApplicant.Role.CHILD,
+            ssn_country="LU",
+            ssn_key=ssn_hmac("LU", "1971100213046"),
+        )
+        self.assertTrue(submission_ssn_taken("LU", "1971100213046"))

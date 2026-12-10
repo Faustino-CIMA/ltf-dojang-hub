@@ -3,6 +3,7 @@
 All notable changes to this project are documented in this file.
 
 ## [Unreleased]
+- **Members:** Deleting a member releases the social security check on the old enrolment, so the same number can be filed again. The signed PDF stays. `clear_orphaned_ssn_keys` lists enrolment rows that still hold a number after the member is gone, and clears them when asked.
 - **Members:** The signed enrolment form is a membership application with the member, guardians, every emergency contact, health, consents, and the signature. A form already stored is not replaced. Social media consent on that form is the single choice.
 - **Members:** Names, emails, phones, dates of birth, and postal codes are checked in one place when they are entered. A name cannot be an email address. A date of birth is from 1900 up to today. Postal codes follow Luxembourg, Germany, France, and Belgium when the country is known. The club import preview names the field, and an invalid row is not saved. Existing rows are left as they are. `check_person_data` lists the ids and fields that fail, without the stored values.
 - **Finance:** The club invoice list can cancel an issued or paid club invoice from the row menu, with a required reason. The invoice is cancelled with a credit note and stays on file.
