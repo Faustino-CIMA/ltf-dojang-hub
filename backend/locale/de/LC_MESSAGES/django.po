@@ -5,3 +5,9 @@ msgstr ""
 
 msgid "Only one address can be used for invoices."
 msgstr "Nur eine Adresse darf für Rechnungen verwendet werden."
+
+msgid "Male"
+msgstr "Männlich"
+
+msgid "Female"
+msgstr "Weiblich"

@@ -264,6 +264,14 @@ class EnrolmentPdfTests(TestCase):
         empty = enrolment_pdf_html(self._submission(emergency_contacts=[]))
         self.assertIn("None given", empty)
 
+    def test_a_french_enrolment_writes_masculin(self):
+        self.club.communication_language = "fr"
+        self.club.save(update_fields=["communication_language"])
+        html = enrolment_pdf_html(self._submission(sex="M"))
+        self.assertIn("Masculin", html)
+        self.assertNotIn("Homme", html)
+        self.assertNotIn("Femme", html)
+
     def test_missing_key_refuses_approval(self):
         with override_settings(FERNET_KEYS=[]):
             response = self._approve()

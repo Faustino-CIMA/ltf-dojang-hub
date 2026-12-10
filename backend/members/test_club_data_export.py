@@ -124,6 +124,10 @@ class ClubDataExportTests(TestCase):
             self.assertLess(keys.index("last_name"), keys.index("first_name"))
             self.assertNotIn("usual_name", keys)
             self.assertNotIn(_lu("19711002130"), text)
+            row = text.splitlines()[2].split(",")
+            self.assertEqual(row[keys.index("sex")], "F")
+            self.assertNotIn("Féminin", text)
+            self.assertNotIn("Femme", text)
             manifest = archive.read("manifest.csv").decode("utf-8")
             self.assertIn("members.csv,members,1", manifest)
 
