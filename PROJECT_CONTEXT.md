@@ -46,7 +46,7 @@ Current Stack
 Rules we follow:
 - Always work on dedicated feature branches for new work
 - Always test in Docker (`docker compose up -d --build`)
-- Agents must update CHANGELOG.md and README.md after every significant change
+- Agents add one changelog fragment under `changelog.d/` after every significant change, and update README.md. They do not edit CHANGELOG.md.
 - PROJECT_CONTEXT.md is the single source of truth
 - AGENTS.md holds the mandatory engineering rules and wins on any conflict with this file.
 
@@ -129,7 +129,7 @@ Member Detail View and the responsive-token refinements are merged. They are no 
 Coding & Memory Rules (always follow)
 - Always work on dedicated feature branches for new work
 - Always test in Docker (`docker compose up -d --build`)
-- Agents must update CHANGELOG.md and README.md after every significant change
+- Agents add one changelog fragment under `changelog.d/` after every significant change, and update README.md. They do not edit CHANGELOG.md.
 - PROJECT_CONTEXT.md is the single source of truth
 - AGENTS.md holds the mandatory engineering rules and wins on any conflict with this file.
 - Read this file FIRST in every session
