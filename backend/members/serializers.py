@@ -441,6 +441,24 @@ class MemberSerializer(serializers.ModelSerializer):
                 identity_errors["date_of_birth"] = [code]
         if identity_errors:
             raise serializers.ValidationError(identity_errors)
+        if "is_competing" in attrs:
+            from .competing import may_set_competing
+
+            request = self.context.get("request")
+            user = getattr(request, "user", None)
+            if self.instance is None:
+                role = getattr(user, "role", "")
+                read_only = bool(getattr(request, "desk_read_only", False))
+                if attrs.get("is_competing") and (read_only or role not in {"ltf_admin", "club_admin"}):
+                    from rest_framework.exceptions import PermissionDenied
+
+                    raise PermissionDenied(detail="not_allowed")
+            elif attrs.get("is_competing") != self.instance.is_competing and not may_set_competing(
+                user, self.instance, request
+            ):
+                from rest_framework.exceptions import PermissionDenied
+
+                raise PermissionDenied(detail="not_allowed")
         return attrs
 
     def validate_wt_licenseid(self, value):
@@ -472,28 +490,6 @@ class MemberSerializer(serializers.ModelSerializer):
         if normalized not in OFFICIAL_GRADE_SET:
             raise serializers.ValidationError("Grade must be a standard belt rank.")
         return normalized
-
-    def validate(self, attrs):
-        attrs = super().validate(attrs)
-        if "is_competing" not in attrs:
-            return attrs
-        from .competing import may_set_competing
-
-        request = self.context.get("request")
-        user = getattr(request, "user", None)
-        if self.instance is None:
-            role = getattr(user, "role", "")
-            read_only = bool(getattr(request, "desk_read_only", False))
-            if attrs.get("is_competing") and (read_only or role not in {"ltf_admin", "club_admin"}):
-                from rest_framework.exceptions import PermissionDenied
-
-                raise PermissionDenied(detail="not_allowed")
-            return attrs
-        if attrs.get("is_competing") != self.instance.is_competing and not may_set_competing(user, self.instance, request):
-            from rest_framework.exceptions import PermissionDenied
-
-            raise PermissionDenied(detail="not_allowed")
-        return attrs
 
     def create(self, validated_data):
         competing = bool(validated_data.get("is_competing"))
@@ -740,11 +736,12 @@ class MemberSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         data = super().to_representation(instance)
         data.pop("is_competing", None)
-        request = self.context.get("request")
-        user = getattr(request, "user", None)
-        from .competing import competing_payload
+        from .competing import competing_payload, viewer_scope
 
-        data.update(competing_payload(user, instance, request))
+        if not hasattr(self, "_competing_scope"):
+            request = self.context.get("request")
+            self._competing_scope = viewer_scope(getattr(request, "user", None), request)
+        data.update(competing_payload(instance, self._competing_scope))
         if not self._measurements_visible(instance):
             for key in ("latest_weight_kg", "latest_weight_on", "latest_height_cm", "latest_height_on", "teams"):
                 data.pop(key, None)

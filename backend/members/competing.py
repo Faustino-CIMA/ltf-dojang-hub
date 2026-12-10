@@ -132,25 +132,71 @@ def _outcome_row(member):
         return None
 
 
-def competing_payload(user, member, request=None) -> dict:
+def viewer_scope(user, request=None) -> dict:
+    """One lookup for a whole member list, so the badge does not add a query per row."""
+    scope = {
+        "user_id": None,
+        "read_only": _read_only(request),
+        "ltf": False,
+        "club_ids": set(),
+        "guardian_ids": set(),
+    }
+    if user is None or not getattr(user, "is_authenticated", False):
+        return scope
+    scope["user_id"] = user.id
+    role = getattr(user, "role", "")
+    if role == "ltf_admin":
+        scope["ltf"] = True
+    elif role == "club_admin":
+        from clubs.models import Club
+
+        scope["club_ids"] = set(Club.objects.filter(admins=user).values_list("id", flat=True))
+    from clubmgmt.models import MemberContact
+    from clubmgmt.onboarding_models import OnboardingApplicant
+
+    contact_ids = MemberContact.objects.filter(
+        relation__in=_GUARDIAN_RELATIONS, person__user_id=user.id
+    ).values_list("member_id", flat=True)
+    converted_ids = MemberContact.objects.filter(
+        relation__in=_GUARDIAN_RELATIONS, person__converted_member__user_id=user.id
+    ).values_list("member_id", flat=True)
+    child_ids = OnboardingApplicant.objects.filter(
+        role=OnboardingApplicant.Role.CHILD,
+        member_id__isnull=False,
+        submission_id__in=OnboardingApplicant.objects.filter(
+            role=OnboardingApplicant.Role.GUARDIAN, member__user_id=user.id
+        ).values("submission_id"),
+    ).values_list("member_id", flat=True)
+    scope["guardian_ids"] = set(contact_ids) | set(converted_ids) | set(child_ids)
+    return scope
+
+
+def competing_payload(member, scope: dict) -> dict:
     """Fields the viewer may receive. Missing keys mean the viewer sees nothing."""
+    user_id = scope.get("user_id")
+    if user_id is None:
+        return {}
+    club_id = getattr(member, "club_id", None)
+    is_admin = bool(scope.get("ltf")) or club_id in scope.get("club_ids", set())
+    can_colour = is_admin or getattr(member, "user_id", None) == user_id or member.id in scope.get("guardian_ids", set())
+    if not is_admin and not can_colour:
+        return {}
     payload: dict = {}
-    if may_set_competing(user, member, request):
+    if is_admin and not scope.get("read_only"):
         payload["can_set_competing"] = True
-    if not (may_see_colour(user, member) or may_see_digit(user, member)):
+    if not can_colour and not is_admin:
         return payload
     payload["is_competing"] = bool(member.is_competing)
     row = _outcome_row(member)
-    if may_see_digit(user, member):
+    if is_admin:
         payload["medico_digit"] = row.outcome if row is not None else None
         payload["examined_on"] = row.examined_on.isoformat() if row is not None else None
         payload["reexam_year"] = row.reexam_year if row is not None else None
-    if member.is_competing and may_see_colour(user, member):
-        today = timezone.localdate()
+    if member.is_competing and can_colour:
         payload["competing_badge"] = badge_colour(
             row.outcome if row is not None else None,
             row.reexam_year if row is not None else None,
-            today,
+            timezone.localdate(),
         )
         if row is not None and "examined_on" not in payload:
             payload["examined_on"] = row.examined_on.isoformat()

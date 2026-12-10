@@ -168,23 +168,23 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
 
         if holds_desk(user, "ltf_admin") or holds_desk(user, "ltf_finance"):
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by", "club_record"
+                "club", "user", "photo_consent_attested_by", "club_record", "medico_outcome"
             )
         elif user.role == "club_admin":
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by", "club_record"
+                "club", "user", "photo_consent_attested_by", "club_record", "medico_outcome"
             ).filter(
                 club__admins=user
             )
         elif user.role == "coach":
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by", "club_record"
+                "club", "user", "photo_consent_attested_by", "club_record", "medico_outcome"
             ).filter(
                 Q(club__admins=user) | Q(club__trainers=user)
             ).distinct()
         else:
             queryset = Member.objects.select_related(
-                "club", "user", "photo_consent_attested_by", "club_record"
+                "club", "user", "photo_consent_attested_by", "club_record", "medico_outcome"
             ).filter(user=user)
 
         roster = (self.request.query_params.get("roster") or "").strip()
