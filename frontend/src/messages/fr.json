@@ -554,7 +554,19 @@
     "medicoReexamYear": "Année de réexamen",
     "medicoDigit": "Chiffre",
     "medicoSave": "Enregistrer",
-    "noticeMedicoExam": "Un examen médico-sportif est maintenant obligatoire pour une licence de compétition."
+    "noticeMedicoExam": "Un examen médico-sportif est maintenant obligatoire pour une licence de compétition.",
+    "medicoListTitle": "Liste médico-sportif du club",
+    "medicoListHint": "Déposez la liste du club. Elle est lue, puis écartée.",
+    "medicoListRead": "Lire la liste",
+    "medicoListMatched": "Correspondances",
+    "medicoListUnmatched": "Sans correspondance",
+    "medicoListMember": "Membre",
+    "medicoListConfirm": "Confirmer",
+    "medicoListCancel": "Annuler",
+    "medicoListApplied": "Votre ligne a été enregistrée.",
+    "medicoListNotApplied": "Votre ligne n'était pas sur la liste.",
+    "medicoListUnreadable": "Ce fichier ne peut pas être lu.",
+    "medicoListClub": "Cette liste est pour un autre club."
   },
   "ClubAdmin": {
     "expiresLabel": "Expire le",

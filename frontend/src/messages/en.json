@@ -422,7 +422,19 @@
     "medicoReexamYear": "Re-exam year",
     "medicoDigit": "Digit",
     "medicoSave": "Save",
-    "noticeMedicoExam": "A médico-sportif examination is now mandatory for a competition licence."
+    "noticeMedicoExam": "A médico-sportif examination is now mandatory for a competition licence.",
+    "medicoListTitle": "Club médico-sportif list",
+    "medicoListHint": "Upload the club list. It is read and then discarded.",
+    "medicoListRead": "Read the list",
+    "medicoListMatched": "Matched",
+    "medicoListUnmatched": "Unmatched",
+    "medicoListMember": "Member",
+    "medicoListConfirm": "Confirm",
+    "medicoListCancel": "Cancel",
+    "medicoListApplied": "Your row was saved.",
+    "medicoListNotApplied": "Your row was not on the list.",
+    "medicoListUnreadable": "This file cannot be read.",
+    "medicoListClub": "This list is for another club."
   },
   "Auth": {
     "loginTitle": "Sign in",
