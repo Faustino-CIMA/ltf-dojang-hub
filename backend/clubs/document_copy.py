@@ -19,14 +19,22 @@ def normalize_document_language(value: str | None) -> str | None:
     return None
 
 
-def resolve_document_language(*, explicit: str | None = None, club=None, prefer_club: bool = False) -> str:
-    """A chosen locale wins, unless the club language is the recipient preference."""
+def resolve_document_language(*, explicit: str | None = None, club=None, member=None, prefer_club: bool = False) -> str:
+    """A member's language wins when it is set, then a chosen locale, then the club, then English.
+
+    Club mail keeps passing prefer_club, or no member, so the club language stays in charge.
+    """
     explicit_code = normalize_document_language(explicit)
+    member_code = None
+    if member is not None:
+        member_code = normalize_document_language(getattr(member, "communication_language", None))
     club_code = None
     if club is not None:
         club_code = normalize_document_language(getattr(club, "communication_language", None))
     if prefer_club and club_code:
         return club_code
+    if member_code:
+        return member_code
     if explicit_code:
         return explicit_code
     if club_code:

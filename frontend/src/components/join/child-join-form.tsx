@@ -2,11 +2,15 @@
 
 import { ArrowLeft, ArrowRight, Send } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
 import { LuAddressFields, type AddressValue } from "@/components/clubmgmt/lu-address-fields";
 import { ImportSuccessConfetti } from "@/components/import/import-success-confetti";
 import { WizardFooter, WizardStepPills } from "@/components/import/wizard-chrome";
+import { pathWithLocale } from "@/components/language-switcher";
+import { clearJoinDraft, readJoinDraft, writeJoinDraft } from "@/components/join/join-draft";
+import { JoinLanguageStep } from "@/components/join/join-language-step";
 import { SignatureHandoffDesk, useSignatureQrScreen } from "@/components/join/signature-handoff-desk";
 import { SignaturePad } from "@/components/join/signature-pad";
 import { Button } from "@/components/ui/button";
@@ -66,7 +70,7 @@ const CHILD_RELATIONS = [
   "other",
 ] as const;
 
-type Step = "guardian" | "children" | "address" | "rules" | "review" | "done";
+type Step = "language" | "guardian" | "children" | "address" | "rules" | "review" | "done";
 type Publication = Record<string, boolean>;
 type Contact = { lastName: string; firstName: string; relation: string; phone: string };
 type Child = {
@@ -80,7 +84,7 @@ type Child = {
   publication: Publication;
 };
 
-const STEPS: Step[] = ["guardian", "children", "address", "rules", "review"];
+const STEPS: Step[] = ["language", "guardian", "children", "address", "rules", "review"];
 
 const emptyAddress: AddressValue = {
   postal_code: "",
@@ -133,7 +137,11 @@ export function ChildJoinForm({
   const t = useTranslations("Join");
   const common = useTranslations("Common");
   const locale = useLocale();
-  const [step, setStep] = useState<Step>("guardian");
+  const router = useRouter();
+  const pathname = usePathname();
+  const [ready, setReady] = useState(false);
+  const pendingLocale = useRef("");
+  const [step, setStep] = useState<Step>("language");
   const [guardianLast, setGuardianLast] = useState("");
   const [guardianFirst, setGuardianFirst] = useState("");
   const [guardianMobile, setGuardianMobile] = useState("");
@@ -161,6 +169,91 @@ export function ChildJoinForm({
   const countries = nationalityOptions(locale);
   const lookupAddress = useCallback((postal: string, street = "") => lookupJoinAddress(token, postal, street), [token]);
   const stepIndex = STEPS.indexOf(step === "done" ? "review" : step);
+
+  useEffect(() => {
+    const saved = readJoinDraft(token);
+    if (saved?.kind === "child") {
+      setStep((saved.step as Step) || "language");
+      setGuardianLast(String(saved.guardianLast || ""));
+      setGuardianFirst(String(saved.guardianFirst || ""));
+      setGuardianMobile(String(saved.guardianMobile || ""));
+      setRelation(String(saved.relation || ""));
+      setAlsoJoining(Boolean(saved.alsoJoining));
+      setGuardianBirth(String(saved.guardianBirth || ""));
+      setGuardianSex(String(saved.guardianSex || ""));
+      setGuardianNationality(String(saved.guardianNationality || ""));
+      setGuardianSsnCountry(String(saved.guardianSsnCountry || "LU"));
+      setGuardianSsn(String(saved.guardianSsn || ""));
+      if (saved.guardianPublication && typeof saved.guardianPublication === "object") {
+        setGuardianPublication(saved.guardianPublication as Publication);
+      }
+      if (Array.isArray(saved.children) && saved.children.length) setChildren(saved.children as Child[]);
+      if (saved.address && typeof saved.address === "object") setAddress(saved.address as AddressValue);
+      if (Array.isArray(saved.contacts)) setContacts(saved.contacts as Contact[]);
+      setSignerName(String(saved.signerName || ""));
+      const ink = saved.signature instanceof Blob ? saved.signature : null;
+      setSignature(ink);
+      const from = saved.signatureFrom === "phone" || saved.signatureFrom === "pad" ? saved.signatureFrom : "";
+      setSignatureFrom(from);
+      signatureFromRef.current = from;
+      if (ink && from === "phone") setPhonePreview(URL.createObjectURL(ink));
+    }
+    setReady(true);
+  }, [token]);
+
+  useEffect(() => {
+    if (!ready || step === "done") return;
+    writeJoinDraft(token, {
+      kind: "child",
+      step,
+      guardianLast,
+      guardianFirst,
+      guardianMobile,
+      relation,
+      alsoJoining,
+      guardianBirth,
+      guardianSex,
+      guardianNationality,
+      guardianSsnCountry,
+      guardianSsn,
+      guardianPublication,
+      children,
+      address,
+      contacts,
+      signerName,
+      signature,
+      signatureFrom,
+    });
+    const nextLocale = pendingLocale.current;
+    if (nextLocale && nextLocale !== locale) {
+      pendingLocale.current = "";
+      router.push(pathWithLocale(pathname || "/", nextLocale));
+    }
+  }, [
+    ready,
+    token,
+    step,
+    guardianLast,
+    guardianFirst,
+    guardianMobile,
+    relation,
+    alsoJoining,
+    guardianBirth,
+    guardianSex,
+    guardianNationality,
+    guardianSsnCountry,
+    guardianSsn,
+    guardianPublication,
+    children,
+    address,
+    contacts,
+    signerName,
+    signature,
+    signatureFrom,
+    locale,
+    pathname,
+    router,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -234,6 +327,12 @@ export function ChildJoinForm({
     if (!signerName.trim()) return t("signer_required");
     if (!signature) return t("signature_missing");
     return "";
+  }
+
+  function chooseLanguage(code: string) {
+    setNotice("");
+    pendingLocale.current = code;
+    setStep("guardian");
   }
 
   function stepError(which: Step) {
@@ -330,15 +429,21 @@ export function ChildJoinForm({
           })),
       ),
     );
+    body.set("communication_language", locale);
     body.set("signer_name", signerName);
     if (signature) body.set("signature", signature, "signature.png");
     setBusy(true);
     setNotice("");
     void submitChildJoin(token, body)
-      .then(() => setStep("done"))
+      .then(() => {
+        clearJoinDraft(token);
+        setStep("done");
+      })
       .catch((error: unknown) => setNotice(explain(error)))
       .finally(() => setBusy(false));
   }
+
+  if (!ready) return null;
 
   if (step === "done") {
     return (
@@ -356,6 +461,7 @@ export function ChildJoinForm({
     <section className="min-w-0 space-y-3">
       <WizardStepPills
         steps={[
+          { id: "language", label: t("wizardLanguage") },
           { id: "guardian", label: t("wizardGuardian") },
           { id: "children", label: t("wizardChildren") },
           { id: "address", label: t("wizardAddress") },
@@ -365,6 +471,7 @@ export function ChildJoinForm({
         currentId={step}
       />
       <div key={step} className="wizard-step-in min-w-0 space-y-4 overflow-x-hidden rounded-[var(--radius-card)] border border-border bg-card p-3">
+        {step === "language" ? <JoinLanguageStep onChoose={chooseLanguage} /> : null}
         {step === "guardian" ? (
           <div className="grid gap-4 md:grid-cols-2">
             <h2 className="text-lg font-semibold text-foreground md:col-span-2">{t("guardianTitle")}</h2>
@@ -606,9 +713,9 @@ export function ChildJoinForm({
       <WizardFooter sticky>
         <Button type="button" variant="outline" onClick={goBack}>
           <ArrowLeft aria-hidden />
-          {step === "guardian" ? t("wizardLeave") : common("paginationPrevious")}
+          {step === "language" ? t("wizardLeave") : common("paginationPrevious")}
         </Button>
-        {step === "review" ? (
+        {step === "language" ? null : step === "review" ? (
           <Button type="button" variant="primary" onClick={sendApplication} disabled={busy}>
             <Send aria-hidden />
             {t("submitApplication")}

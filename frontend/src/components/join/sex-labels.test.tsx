@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import { MemberFormPanel } from "@/components/club-admin/member-form-panel";
 import type { Member } from "@/lib/club-admin-api";
@@ -6,6 +6,7 @@ import frenchMessages from "../../messages/fr.json";
 import luxembourgishMessages from "../../messages/lb.json";
 
 import { AdultJoinForm } from "./adult-join-form";
+import { clearJoinDraft } from "./join-draft";
 
 type Catalog = Record<string, Record<string, string>>;
 
@@ -76,7 +77,8 @@ const member = {
 } as Member;
 
 describe("sex labels", () => {
-  it("shows Masculin on the French join form and not Homme", () => {
+  it("shows Masculin on the French join form and not Homme", async () => {
+    clearJoinDraft("join-token");
     setMessages("fr");
     render(
       <AdultJoinForm
@@ -87,6 +89,7 @@ describe("sex labels", () => {
         onLeave={() => undefined}
       />,
     );
+    fireEvent.click(await screen.findByRole("button", { name: "Français" }));
     expect(screen.getByRole("option", { name: "Masculin" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Féminin" })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "Homme" })).not.toBeInTheDocument();

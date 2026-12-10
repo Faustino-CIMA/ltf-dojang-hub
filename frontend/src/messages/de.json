@@ -243,7 +243,9 @@
     "signer_required": "Tippen Sie Nachname und Vorname.",
     "file_too_large": "Diese Datei ist zu groß.",
     "fernet_missing": "Die Anmeldung kann gerade nicht gespeichert werden.",
-    "email_unverified": "Bestätigen Sie den E-Mail-Code, bevor Sie die Anmeldung senden."
+    "email_unverified": "Bestätigen Sie den E-Mail-Code, bevor Sie die Anmeldung senden.",
+    "wizardLanguage": "Sprache",
+    "wizardLanguageBody": "Wählen Sie die Sprache für dieses Formular und für spätere E-Mails."
   },
   "Auth": {
     "loginTitle": "Anmelden",
@@ -2546,7 +2548,9 @@
     "accountInviteSentMany": "Einladungen an {sent} gesendet. {missing} hatten keine E-Mail-Adresse.",
     "accountCreatedFor": "Anmeldung erstellt für {name}.",
     "accountCreatedCount": "{count} Anmeldungen erstellt.",
-    "accountInviteReplaces": "Eine Einladung ersetzt den Link in der gespeicherten Datei."
+    "accountInviteReplaces": "Eine Einladung ersetzt den Link in der gespeicherten Datei.",
+    "communicationLanguage": "Sprache für E-Mails",
+    "communicationLanguageClub": "Die Sprache des Vereins verwenden"
   },
   "LtfAdmin": {
     "expiresLabel": "Läuft ab",
@@ -6178,7 +6182,10 @@
     "photoPreviewTitle": "Live-Vorschau",
     "photoCurrentAlt": "Vorschau des Profilfotos",
     "photoEmptyLabel": "Noch kein Foto",
-    "photoUnsupportedError": "Die Bildverarbeitung ist fehlgeschlagen. Versuchen Sie ein anderes Foto."
+    "photoUnsupportedError": "Die Bildverarbeitung ist fehlgeschlagen. Versuchen Sie ein anderes Foto.",
+    "communicationLanguage": "Sprache für E-Mails",
+    "communicationLanguageClub": "Die Sprache des Vereins verwenden",
+    "communicationLanguageHint": "E-Mails und Hinweise verwenden diese Sprache. Wenn sie leer ist, gilt die Sprache des Vereins."
   },
   "Verification": {
     "badge": "Geprüft",

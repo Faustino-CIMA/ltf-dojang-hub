@@ -243,7 +243,9 @@
     "signer_required": "Type your last name and first name.",
     "file_too_large": "That file is too large.",
     "fernet_missing": "The application cannot be stored right now.",
-    "email_unverified": "Confirm the email code before sending the application."
+    "email_unverified": "Confirm the email code before sending the application.",
+    "wizardLanguage": "Language",
+    "wizardLanguageBody": "Choose the language for this form and for emails sent later."
   },
   "Common": {
     "languageLabel": "Language",
@@ -2922,7 +2924,9 @@
     "accountInviteSentMany": "Invitations sent to {sent}. {missing} had no email address.",
     "accountCreatedFor": "Login created for {name}.",
     "accountCreatedCount": "{count} logins created.",
-    "accountInviteReplaces": "Sending an invitation replaces the link in the saved file."
+    "accountInviteReplaces": "Sending an invitation replaces the link in the saved file.",
+    "communicationLanguage": "Language for emails",
+    "communicationLanguageClub": "Use the club's language"
   },
   "LtfFinance": {
     "navOverview": "Overview",
@@ -4969,7 +4973,10 @@
     "photoPreviewTitle": "Live preview",
     "photoCurrentAlt": "Profile picture preview",
     "photoEmptyLabel": "No photo yet",
-    "photoUnsupportedError": "Image processing failed. Please try another photo."
+    "photoUnsupportedError": "Image processing failed. Please try another photo.",
+    "communicationLanguage": "Language for emails",
+    "communicationLanguageClub": "Use the club's language",
+    "communicationLanguageHint": "Emails and notices use this language. If it is empty, they use the club's language."
   },
   "Import": {
     "importLabel": "Import",

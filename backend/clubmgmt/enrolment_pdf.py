@@ -151,7 +151,10 @@ def _lux_day(value) -> str:
 
 def enrolment_pdf_html(submission: OnboardingSubmission, person: dict | None = None, *, pdf_sha: str = "", regenerated_line: str = "") -> str:
     application = submission.application if isinstance(submission.application, dict) else {}
-    language = resolve_document_language(club=submission.club)
+    language = resolve_document_language(
+        explicit=str(application.get("communication_language") or ""),
+        club=submission.club,
+    )
     labels = enrolment_labels(language)
     subject = person if person is not None else application
     last_name = str(subject.get("last_name") or "").strip()

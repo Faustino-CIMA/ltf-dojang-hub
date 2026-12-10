@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Send } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
 import { LuAddressFields, type AddressValue } from "@/components/clubmgmt/lu-address-fields";
@@ -10,6 +11,9 @@ import { WizardFooter, WizardStepPills } from "@/components/import/wizard-chrome
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { pathWithLocale } from "@/components/language-switcher";
+import { clearJoinDraft, readJoinDraft, writeJoinDraft } from "@/components/join/join-draft";
+import { JoinLanguageStep } from "@/components/join/join-language-step";
 import { SignaturePad } from "@/components/join/signature-pad";
 import { SignatureHandoffDesk, useSignatureQrScreen } from "@/components/join/signature-handoff-desk";
 import { cancelSignatureHandoff, lookupJoinAddress, submitAdultJoin } from "@/lib/clubmgmt-api";
@@ -72,9 +76,9 @@ const RELATIONS = [
 ] as const;
 
 type Contact = { lastName: string; firstName: string; relation: string; phone: string };
-type JoinStep = "about" | "address" | "rules" | "review" | "done";
+type JoinStep = "language" | "about" | "address" | "rules" | "review" | "done";
 
-const JOIN_STEPS: JoinStep[] = ["about", "address", "rules", "review"];
+const JOIN_STEPS: JoinStep[] = ["language", "about", "address", "rules", "review"];
 
 const emptyAddress: AddressValue = {
   postal_code: "",
@@ -105,7 +109,11 @@ export function AdultJoinForm({
   const t = useTranslations("Join");
   const common = useTranslations("Common");
   const locale = useLocale();
-  const [step, setStep] = useState<JoinStep>("about");
+  const router = useRouter();
+  const pathname = usePathname();
+  const [ready, setReady] = useState(false);
+  const pendingLocale = useRef("");
+  const [step, setStep] = useState<JoinStep>("language");
   const [lastName, setLastName] = useState("");
   const [firstName, setFirstName] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -126,6 +134,83 @@ export function AdultJoinForm({
   const signatureFromRef = useRef<"" | "pad" | "phone">("");
   const qrScreen = useSignatureQrScreen();
   const handoffTokenRef = useRef("");
+  useEffect(() => {
+    const saved = readJoinDraft(token);
+    if (saved?.kind === "adult") {
+      setStep((saved.step as JoinStep) || "language");
+      setLastName(String(saved.lastName || ""));
+      setFirstName(String(saved.firstName || ""));
+      setBirthDate(String(saved.birthDate || ""));
+      setSex(String(saved.sex || ""));
+      setNationality(String(saved.nationality || ""));
+      setSsnCountry(String(saved.ssnCountry || "LU"));
+      setSsn(String(saved.ssn || ""));
+      if (saved.address && typeof saved.address === "object") setAddress(saved.address as AddressValue);
+      setPhoneHome(String(saved.phoneHome || ""));
+      setPhoneMobile(String(saved.phoneMobile || ""));
+      if (Array.isArray(saved.contacts)) setContacts(saved.contacts as Contact[]);
+      if (saved.publication && typeof saved.publication === "object") setPublication(saved.publication as Record<string, boolean>);
+      setSignerName(String(saved.signerName || ""));
+      const ink = saved.signature instanceof Blob ? saved.signature : null;
+      setSignature(ink);
+      const from = saved.signatureFrom === "phone" || saved.signatureFrom === "pad" ? saved.signatureFrom : "";
+      setSignatureFrom(from);
+      signatureFromRef.current = from;
+      if (ink && from === "phone") setPhonePreview(URL.createObjectURL(ink));
+    }
+    setReady(true);
+  }, [token]);
+
+  useEffect(() => {
+    if (!ready || step === "done") return;
+    writeJoinDraft(token, {
+      kind: "adult",
+      step,
+      lastName,
+      firstName,
+      birthDate,
+      sex,
+      nationality,
+      ssnCountry,
+      ssn,
+      address,
+      phoneHome,
+      phoneMobile,
+      contacts,
+      publication,
+      signerName,
+      signature,
+      signatureFrom,
+    });
+    const nextLocale = pendingLocale.current;
+    if (nextLocale && nextLocale !== locale) {
+      pendingLocale.current = "";
+      router.push(pathWithLocale(pathname || "/", nextLocale));
+    }
+  }, [
+    ready,
+    token,
+    step,
+    lastName,
+    firstName,
+    birthDate,
+    sex,
+    nationality,
+    ssnCountry,
+    ssn,
+    address,
+    phoneHome,
+    phoneMobile,
+    contacts,
+    publication,
+    signerName,
+    signature,
+    signatureFrom,
+    locale,
+    pathname,
+    router,
+  ]);
+
   useEffect(() => {
     return () => {
       const current = handoffTokenRef.current;
@@ -236,6 +321,12 @@ export function AdultJoinForm({
     return "";
   }
 
+  function chooseLanguage(code: string) {
+    setNotice("");
+    pendingLocale.current = code;
+    setStep("about");
+  }
+
   function stepError(which: JoinStep) {
     if (which === "about") return aboutError();
     if (which === "address") return addressError();
@@ -307,17 +398,24 @@ export function AdultJoinForm({
         publish_print: Boolean(publication.publish_print),
       }),
     );
+    body.set("communication_language", locale);
     body.set("signer_name", signerName);
     if (signature) body.set("signature", signature, "signature.png");
     setBusy(true);
     setNotice("");
     void submitAdultJoin(token, body)
-      .then(() => setStep("done"))
+      .then(() => {
+        clearJoinDraft(token);
+        setStep("done");
+      })
       .catch((error: unknown) => setNotice(explain(error)))
       .finally(() => setBusy(false));
   }
 
+  if (!ready) return null;
+
   const pills = [
+    { id: "language", label: t("wizardLanguage") },
     { id: "about", label: t("wizardAbout") },
     { id: "address", label: t("wizardAddress") },
     { id: "rules", label: t("wizardRules") },
@@ -340,6 +438,7 @@ export function AdultJoinForm({
     <section className="min-w-0 space-y-3">
       <WizardStepPills steps={pills} currentId={step} />
       <div key={step} className="wizard-step-in min-w-0 space-y-4 overflow-x-hidden rounded-[var(--radius-card)] border border-border bg-card p-3">
+        {step === "language" ? <JoinLanguageStep onChoose={chooseLanguage} /> : null}
         {step === "about" ? (
           <div className="grid gap-4 md:grid-cols-2">
             <h2 className="text-lg font-semibold text-foreground md:col-span-2">{t("wizardAbout")}</h2>
@@ -580,9 +679,9 @@ export function AdultJoinForm({
       <WizardFooter sticky>
         <Button type="button" variant="outline" onClick={goBack}>
           <ArrowLeft aria-hidden />
-          {step === "about" ? t("wizardLeave") : common("paginationPrevious")}
+          {step === "language" ? t("wizardLeave") : common("paginationPrevious")}
         </Button>
-        {step === "review" ? (
+        {step === "language" ? null : step === "review" ? (
           <Button type="button" variant="primary" onClick={sendApplication} disabled={busy}>
             <Send aria-hidden />
             {t("submitApplication")}

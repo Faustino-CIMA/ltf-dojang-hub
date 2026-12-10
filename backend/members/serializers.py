@@ -274,6 +274,7 @@ class MemberSerializer(serializers.ModelSerializer):
             "usual_name",
             "sex",
             "email",
+            "communication_language",
             "wt_licenseid",
             "ltf_licenseid",
             "ltf_license_prefix",
@@ -441,6 +442,22 @@ class MemberSerializer(serializers.ModelSerializer):
                 identity_errors["date_of_birth"] = [code]
         if identity_errors:
             raise serializers.ValidationError(identity_errors)
+        if "communication_language" in attrs and self.instance is not None:
+            from .member_language import clean_language, may_edit_communication_language
+
+            chosen = clean_language(attrs.get("communication_language"))
+            attrs["communication_language"] = chosen
+            if chosen != (self.instance.communication_language or ""):
+                request = self.context.get("request")
+                user = getattr(request, "user", None)
+                if not may_edit_communication_language(user, self.instance, request):
+                    from rest_framework.exceptions import PermissionDenied
+
+                    raise PermissionDenied(detail="not_allowed")
+        elif "communication_language" in attrs:
+            from .member_language import clean_language
+
+            attrs["communication_language"] = clean_language(attrs.get("communication_language"))
         if "is_competing" in attrs:
             from .competing import may_set_competing
 

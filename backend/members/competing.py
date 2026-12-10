@@ -221,13 +221,9 @@ def store_outcome(member, digit: int, examined_on: date, reexam_year: int):
 
 
 def _language(member) -> str:
-    own = str(getattr(member, "communication_language", "") or "").strip().lower()
-    club = getattr(member, "club", None)
-    club_code = str(getattr(club, "communication_language", "") or "").strip().lower()
-    for code in (own, club_code):
-        if code in _NOTICE:
-            return code
-    return "en"
+    from clubs.document_copy import resolve_document_language
+
+    return resolve_document_language(member=member, club=getattr(member, "club", None))
 
 
 def _guardian_emails(member) -> list[str]:

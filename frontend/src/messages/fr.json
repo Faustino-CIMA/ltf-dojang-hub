@@ -243,7 +243,9 @@
     "signer_required": "Tapez votre nom et votre prénom.",
     "file_too_large": "Ce fichier est trop lourd.",
     "fernet_missing": "La demande ne peut pas être enregistrée pour le moment.",
-    "email_unverified": "Confirmez le code e-mail avant d'envoyer la demande."
+    "email_unverified": "Confirmez le code e-mail avant d'envoyer la demande.",
+    "wizardLanguage": "Langue",
+    "wizardLanguageBody": "Choisissez la langue de ce formulaire et des e-mails envoyés ensuite."
   },
   "Auth": {
     "loginTitle": "Connexion",
@@ -2546,7 +2548,9 @@
     "accountInviteSentMany": "Invitations envoyées à {sent}. {missing} n'avaient pas d'adresse e-mail.",
     "accountCreatedFor": "Connexion créée pour {name}.",
     "accountCreatedCount": "{count} connexions créées.",
-    "accountInviteReplaces": "Envoyer une invitation remplace le lien du fichier enregistré."
+    "accountInviteReplaces": "Envoyer une invitation remplace le lien du fichier enregistré.",
+    "communicationLanguage": "Langue des e-mails",
+    "communicationLanguageClub": "Utiliser la langue du club"
   },
   "LtfAdmin": {
     "expiresLabel": "Expire le",
@@ -6178,7 +6182,10 @@
     "photoPreviewTitle": "Aperçu en direct",
     "photoCurrentAlt": "Aperçu de la photo de profil",
     "photoEmptyLabel": "Pas encore de photo",
-    "photoUnsupportedError": "Le traitement de l'image a échoué. Essayez une autre photo."
+    "photoUnsupportedError": "Le traitement de l'image a échoué. Essayez une autre photo.",
+    "communicationLanguage": "Langue des e-mails",
+    "communicationLanguageClub": "Utiliser la langue du club",
+    "communicationLanguageHint": "Les e-mails et les avis utilisent cette langue. Si elle est vide, ils utilisent la langue du club."
   },
   "Verification": {
     "badge": "Vérifié",

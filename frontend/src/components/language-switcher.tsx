@@ -19,12 +19,12 @@ export function pathWithLocale(pathname: string, next: string): string {
   return segments.join("/") || `/${next}`;
 }
 
-const NATIVE_LABELS: Record<(typeof LOCALES)[number], string | null> = {
-  en: null,
-  lb: null,
-  fr: "Français",
-  de: "Deutsch",
-};
+export function localeName(code: string, translate: (key: "languageEnglish" | "languageLux") => string): string {
+  if (code === "fr") return "Français";
+  if (code === "de") return "Deutsch";
+  if (code === "lb") return translate("languageLux");
+  return translate("languageEnglish");
+}
 
 export function LanguageSwitcher({
   compact = false,
@@ -38,13 +38,7 @@ export function LanguageSwitcher({
   const router = useRouter();
   const pathname = usePathname();
 
-  const labelFor = (value: (typeof LOCALES)[number]) => {
-    const native = NATIVE_LABELS[value];
-    if (native) {
-      return native;
-    }
-    return value === "lb" ? t("languageLux") : t("languageEnglish");
-  };
+  const labelFor = (value: (typeof LOCALES)[number]) => localeName(value, t);
 
   const handleLocaleChange = (value: string) => {
     if (value === locale) {

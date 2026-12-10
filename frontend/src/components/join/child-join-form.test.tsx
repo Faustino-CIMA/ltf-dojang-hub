@@ -8,6 +8,12 @@ import fr from "../../messages/fr.json";
 import lb from "../../messages/lb.json";
 
 import { ChildJoinForm } from "./child-join-form";
+import { clearJoinDraft } from "./join-draft";
+
+jest.mock("next/navigation", () => ({
+  usePathname: () => "/en/join/example",
+  useRouter: () => ({ push: jest.fn() }),
+}));
 
 jest.mock("next-intl", () => ({
   useTranslations: () => (key: string, values?: Record<string, string | number>) =>
@@ -23,6 +29,10 @@ jest.mock("@/lib/clubmgmt-api", () => ({
   pollSignatureHandoff: jest.fn(() => Promise.resolve({ status: "pending" })),
 }));
 
+async function chooseLanguage() {
+  fireEvent.click(await screen.findByRole("button", { name: "languageEnglish" }));
+}
+
 describe("ChildJoinForm", () => {
   beforeAll(() => {
     window.matchMedia = ((query: string) => ({
@@ -36,7 +46,8 @@ describe("ChildJoinForm", () => {
     })) as unknown as typeof window.matchMedia;
   });
 
-  it("keeps at least one child, and shows adult fields when the guardian also joins", () => {
+  it("keeps at least one child, and shows adult fields when the guardian also joins", async () => {
+    clearJoinDraft("join-token");
     render(
       <ChildJoinForm
         token="join-token"
@@ -46,6 +57,7 @@ describe("ChildJoinForm", () => {
         onLeave={() => undefined}
       />,
     );
+    await chooseLanguage();
     expect(screen.getByRole("checkbox", { name: "alsoJoining" })).not.toBeChecked();
     expect(screen.queryByLabelText("birthDate")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox", { name: "alsoJoining" }));
@@ -86,6 +98,7 @@ describe("ChildJoinForm", () => {
     HTMLCanvasElement.prototype.setPointerCapture = jest.fn();
     HTMLCanvasElement.prototype.getBoundingClientRect = () =>
       ({ width: 480, height: 240, left: 0, top: 0, right: 480, bottom: 240, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+    clearJoinDraft("join-token");
     render(
       <ChildJoinForm
         token="join-token"
@@ -95,6 +108,7 @@ describe("ChildJoinForm", () => {
         onLeave={() => undefined}
       />,
     );
+    await chooseLanguage();
     fireEvent.change(screen.getByLabelText("lastName"), { target: { value: "Keller" } });
     fireEvent.change(screen.getByLabelText("firstName"), { target: { value: "Lea" } });
     fireEvent.change(screen.getByLabelText("guardianMobile"), { target: { value: "621000000" } });
