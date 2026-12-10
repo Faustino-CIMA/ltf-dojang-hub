@@ -566,7 +566,13 @@
     "medicoListApplied": "Ihre Zeile wurde gespeichert.",
     "medicoListNotApplied": "Ihre Zeile stand nicht auf der Liste.",
     "medicoListUnreadable": "Diese Datei kann nicht gelesen werden.",
-    "medicoListClub": "Diese Liste gilt für einen anderen Verein."
+    "medicoListClub": "Diese Liste gilt für einen anderen Verein.",
+    "medicoReminderTitle": "Untersuchungen für Wettkampfteilnehmer",
+    "medicoReminderHint": "Wettkampfteilnehmer von 7 bis 50 Jahren, die eine Untersuchung brauchen können. Es wird nichts gesendet, bis Sie auswählen und bestätigen.",
+    "medicoReminderSend": "Erinnerung senden",
+    "medicoReminderNone": "Niemand braucht eine Erinnerung.",
+    "medicoReminderLast": "Zuletzt erinnert am {date}",
+    "noticeMedicoReminder": "Wettkampfteilnehmer können eine Untersuchung brauchen."
   },
   "ClubAdmin": {
     "expiresLabel": "Läuft ab",

@@ -590,6 +590,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "licenses.tasks.run_module_renewals",
         "schedule": crontab(hour=6, minute=10),
     },
+    "remind-medico-exams-november": {
+        "task": "clubmgmt.tasks.remind_medico_exams",
+        "schedule": crontab(month_of_year=11, day_of_month=1, hour=6, minute=10),
+    },
     # The public register is republished on the 5th. Refresh the next morning.
     "refresh-luxembourg-address-register-monthly": {
         "task": "clubmgmt.tasks.refresh_luxembourg_addresses",

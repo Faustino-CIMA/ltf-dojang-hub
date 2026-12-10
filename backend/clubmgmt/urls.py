@@ -8,6 +8,7 @@ from .medico_list_views import (
     MedicoListPreviewView,
     MedicoListSubjectsView,
 )
+from .medico_reminder_views import MedicoReminderView
 from .publication import (
     PublicationConsentColumnView,
     PublicationConsentCsvView,
@@ -124,6 +125,7 @@ router.register(r"shop/sales", ShopSaleViewSet, basename="clubmgmt-shop-sale")
 router.register(r"shop/snapshots", ShopSnapshotViewSet, basename="clubmgmt-shop-snapshot")
 
 urlpatterns = [
+    path("medico-reminders/", MedicoReminderView.as_view(), name="clubmgmt-medico-reminders"),
     path("medico-list/subjects/", MedicoListSubjectsView.as_view(), name="clubmgmt-medico-list-subjects"),
     path("medico-list/preview/", MedicoListPreviewView.as_view(), name="clubmgmt-medico-list-preview"),
     path("medico-list/confirm/", MedicoListConfirmView.as_view(), name="clubmgmt-medico-list-confirm"),
