@@ -74,6 +74,7 @@ jobs:
 
       - name: Fail if the lock disagrees with requirements.txt
         run: |
+          cp requirements.lock /tmp/requirements.lock
           pip-compile --generate-hashes --no-header --output-file=/tmp/requirements.lock requirements.txt
           diff -u requirements.lock /tmp/requirements.lock
 
