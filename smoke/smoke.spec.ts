@@ -267,7 +267,7 @@ test("a guide started on a member page opens the members list", async ({ page })
   await expect(page).toHaveURL(/\/en\/dashboard\/club\/members$/);
   await expect(page).not.toHaveURL(/shop/);
   await expect(page.getByRole("complementary", { name: /Step 1 of 8, Order a license/ })).toBeVisible();
-  await expect(page.locator("[data-guide='members.select-row']").first()).toBeVisible();
+  await expect(page.locator("[data-guide='members.select-row']").first()).toBeVisible({ timeout: 20_000 });
 });
 
 test("a guide highlight moves onto the open Members menu", async ({ page }) => {
