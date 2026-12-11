@@ -44,6 +44,7 @@ class ClubSerializer(serializers.ModelSerializer):
             "federation",
             "rcs_number",
             "external_ref",
+            "code",
             "communication_language",
             "max_admins",
             "created_by",
@@ -52,7 +53,7 @@ class ClubSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["bank_name", "created_by", "is_home", "created_at", "updated_at"]
+        read_only_fields = ["code", "bank_name", "created_by", "is_home", "created_at", "updated_at"]
 
     def get_is_home(self, obj):
         return self._home_club_id() == obj.id

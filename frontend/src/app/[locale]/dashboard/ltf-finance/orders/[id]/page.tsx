@@ -13,6 +13,7 @@ import {
   FormPanel,
   ActionNotices
 } from "@/components/ui/list-page-chrome";
+import { DocumentCategoryBadges } from "@/components/finance/document-category-badges";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDisplayDateTime } from "@/lib/date-display";
 import {
@@ -175,7 +176,10 @@ export default function LtfFinanceOrderDetailPage() {
         <div className="grid gap-4 text-sm text-foreground md:grid-cols-2">
           <div className="flex flex-col gap-1">
             <span className="text-xs text-muted">{t("orderNumberLabel")}</span>
-            <span className="font-medium">{order.order_number}</span>
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <span className="font-medium">{order.order_number}</span>
+              <DocumentCategoryBadges categories={order.categories} />
+            </span>
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-xs text-muted">{t("statusLabel")}</span>

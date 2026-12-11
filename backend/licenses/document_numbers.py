@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from .models import DocumentNumberSequence, Invoice, Order
 
-_YEARLY_NUMBER = re.compile(r"^(INV|CN)-\d{4}-\d+$")
+_YEARLY_NUMBER = re.compile(r"^(?:INV|CN)-(?:\d{4}-\d+|(?:LTF|C\d+)-\d{4}-\d+)$")
 
 
 def invoice_needs_number(invoice: Invoice) -> bool:
@@ -39,7 +39,7 @@ def allocate_invoice_number(invoice: Invoice) -> str:
     year = timezone.localtime(moment).year
     club_id = _issuer_club_id(invoice.order.ledger, invoice.club_id)
     value = _next_value(kind=DocumentNumberSequence.Kind.INVOICE, year=year, club_id=club_id)
-    return f"INV-{year}-{value:04d}"
+    return f"INV-{_issuer_prefix(invoice.order.ledger, club_id)}-{year}-{value:03d}"
 
 
 def allocate_credit_note_number(note) -> str:
@@ -48,7 +48,15 @@ def allocate_credit_note_number(note) -> str:
     year = timezone.localdate().year
     club_id = _issuer_club_id(invoice.order.ledger, invoice.club_id)
     value = _next_value(kind=DocumentNumberSequence.Kind.CREDIT_NOTE, year=year, club_id=club_id)
-    return f"CN-{year}-{value:04d}"
+    return f"CN-{_issuer_prefix(invoice.order.ledger, club_id)}-{year}-{value:03d}"
+
+
+def allocate_order_number(order: Order) -> str:
+    """Next order number for this issuer and the current Luxembourg year."""
+    year = timezone.localdate().year
+    club_id = _issuer_club_id(order.ledger, order.club_id)
+    value = _next_value(kind=DocumentNumberSequence.Kind.ORDER, year=year, club_id=club_id)
+    return f"ORD-{_issuer_prefix(order.ledger, club_id)}-{year}-{value:03d}"
 
 
 def issuer_scope(ledger: str, club_id: int | None) -> str:
@@ -63,17 +71,28 @@ def _issuer_club_id(ledger: str, club_id: int | None) -> int | None:
     return None
 
 
+def _issuer_prefix(ledger: str, club_id: int | None) -> str:
+    if ledger != Order.Ledger.CLUB or club_id is None:
+        return "LTF"
+    from clubs.models import Club
+
+    code = Club.objects.filter(pk=club_id).values_list("code", flat=True).first()
+    from clubs.club_code import format_club_code
+
+    return str(code or format_club_code(club_id))
+
+
 def _next_value(*, kind: str, year: int, club_id: int | None) -> int:
     lookup = {"kind": kind, "year": year, "club_id": club_id}
-    try:
-        with transaction.atomic():
+    with transaction.atomic():
+        try:
             row, _created = DocumentNumberSequence.objects.get_or_create(
                 **lookup,
                 defaults={"last_value": 0},
             )
-    except IntegrityError:
-        row = DocumentNumberSequence.objects.get(**lookup)
-    row = DocumentNumberSequence.objects.select_for_update().get(pk=row.pk)
-    row.last_value += 1
-    row.save(update_fields=["last_value"])
-    return row.last_value
+        except IntegrityError:
+            row = DocumentNumberSequence.objects.get(**lookup)
+        row = DocumentNumberSequence.objects.select_for_update().get(pk=row.pk)
+        row.last_value += 1
+        row.save(update_fields=["last_value"])
+        return row.last_value

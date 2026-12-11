@@ -10,6 +10,7 @@ import { ClubFinanceTabs } from "@/components/club-admin/club-finance-tabs";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { EntityTable } from "@/components/club-admin/entity-table";
 import { Button } from "@/components/ui/button";
+import { DocumentCategoryBadges } from "@/components/finance/document-category-badges";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Member, getMembers } from "@/lib/club-admin-api";
 import { formatDisplayDateTime } from "@/lib/date-display";
@@ -143,7 +144,10 @@ export default function ClubOrderDetailPage() {
         <div className="grid gap-4 text-sm text-foreground md:grid-cols-2">
           <div className="flex flex-col gap-1">
             <span className="text-xs text-muted">{t("orderNumberLabel")}</span>
-            <span className="font-medium">{order.order_number}</span>
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <span className="font-medium">{order.order_number}</span>
+              <DocumentCategoryBadges categories={order.categories} />
+            </span>
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-xs text-muted">{t("statusLabel")}</span>

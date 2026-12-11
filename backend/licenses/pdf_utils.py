@@ -9,7 +9,7 @@ from pathlib import Path
 from django.conf import settings
 from django.template.loader import render_to_string
 
-from .models import Invoice, ModulePurchase, Order
+from .models import Invoice, Order
 
 _ZERO_FAMILY_REBATE = re.compile(
     r"\s*\((?:0+(?:[.,]0+)?\s*%|0+(?:[.,]0+)?\s*EUR)\s+family rebate\)",
@@ -381,33 +381,34 @@ def _license_rows(items, *, license_fallback: str = "License") -> list[dict]:
 
 
 def _is_ltf_license_invoice(invoice: Invoice) -> bool:
+    from .document_categories import LICENSE, order_categories
+
     order = invoice.order
     if order.ledger != Order.Ledger.FEDERATION:
         return False
-    return order.items.filter(license__isnull=False).exists()
+    return LICENSE in order_categories(order)
 
 
 def _is_module_purchase_invoice(invoice: Invoice) -> bool:
     """Federation invoice for a module or bundle purchase, including a renewal."""
+    from .document_categories import LICENSE, MODULE, order_categories
+
     order = invoice.order
     if order.ledger != Order.Ledger.FEDERATION:
         return False
-    if order.items.filter(license__isnull=False).exists():
-        return False
-    return (
-        ModulePurchase.objects.filter(order_item__order_id=order.id).exists()
-        or ModulePurchase.objects.filter(renewal_order_item__order_id=order.id).exists()
-    )
+    categories = order_categories(order)
+    return LICENSE not in categories and MODULE in categories
 
 
 def _is_federation_fee_invoice(invoice: Invoice) -> bool:
     """Federation invoice from fee billing: a module fee or another club fee, with no license lines."""
+    from .document_categories import CLUB_FEE, LICENSE, MODULE, order_categories
+
     order = invoice.order
     if order.ledger != Order.Ledger.FEDERATION:
         return False
-    if order.items.filter(license__isnull=False).exists():
-        return False
-    return order.items.filter(fee_type__isnull=False).exists()
+    categories = order_categories(order)
+    return LICENSE not in categories and MODULE not in categories and CLUB_FEE in categories
 
 
 def _module_rows(items) -> list[dict]:

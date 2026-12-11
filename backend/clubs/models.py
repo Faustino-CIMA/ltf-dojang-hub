@@ -98,6 +98,7 @@ class Club(models.Model):
         related_name="clubs_trained",
         blank=True,
     )
+    code = models.CharField(max_length=16, unique=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -132,7 +133,13 @@ class Club(models.Model):
             raise ValidationError({"website": exc.messages}) from exc
 
     def save(self, *args, **kwargs):
+        from .club_code import keep_club_code
+
         self.communication_language = normalize_club_language(self.communication_language)
+        self.code = keep_club_code(self)
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and "code" not in update_fields:
+            kwargs["update_fields"] = [*update_fields, "code"]
         super().save(*args, **kwargs)
 
     @property
@@ -161,6 +168,16 @@ class Club(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class ClubCodeSequence(models.Model):
+    """One row. last_value is the highest code number ever issued."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1)
+    last_value = models.PositiveIntegerField(default=0)
+
+    def __str__(self) -> str:
+        return f"C{self.last_value:02d}"
 
 
 class TrainingVenue(models.Model):

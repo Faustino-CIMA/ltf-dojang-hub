@@ -187,6 +187,7 @@ export type FinanceInvoice = {
   issued_at: string | null;
   paid_at: string | null;
   item_quantity?: number;
+  categories?: string[];
   created_at: string;
   updated_at: string;
 };
@@ -206,6 +207,7 @@ export type FinanceOrder = {
   stripe_payment_intent_id?: string | null;
   stripe_checkout_session_id?: string | null;
   item_quantity?: number;
+  categories?: string[];
   created_at: string;
   updated_at: string;
   items?: FinanceOrderItem[];

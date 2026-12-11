@@ -114,7 +114,8 @@ class PaidInvoiceRefundTests(TestCase):
         self.assertEqual(credited.data["refund_due"], "120.00")
         self.assertEqual(credited.data["outstanding"], "0.00")
         note = CreditNote.objects.get(invoice=invoice)
-        self.assertTrue(note.credit_number.startswith(f"CN-{timezone.localdate().year}-"))
+        year = timezone.localdate().year
+        self.assertRegex(note.credit_number, rf"^CN-(?:LTF|C\d+)-{year}-\d+$")
         licence.refresh_from_db()
         self.assertEqual(licence.status, License.Status.PENDING)
         self.assertTrue(FinanceAuditLog.objects.filter(action="invoice.credited", invoice=invoice).exists())

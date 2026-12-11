@@ -508,6 +508,7 @@ class DocumentNumberSequence(models.Model):
     class Kind(models.TextChoices):
         INVOICE = "invoice", "Invoice"
         CREDIT_NOTE = "credit_note", "Credit note"
+        ORDER = "order", "Order"
 
     kind = models.CharField(max_length=20, choices=Kind.choices)
     year = models.PositiveIntegerField()
@@ -688,12 +689,7 @@ class Order(models.Model):
         FEDERATION = "federation", "Federation"
         CLUB = "club", "Club"
 
-    order_number = models.CharField(
-        max_length=20,
-        unique=True,
-        default=generate_order_number,
-        editable=False,
-    )
+    order_number = models.CharField(max_length=32, unique=True, editable=False, default="")
     ledger = models.CharField(
         max_length=20,
         choices=Ledger.choices,
@@ -721,7 +717,14 @@ class Order(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def save(self, *args, **kwargs):
+        from .document_numbers import allocate_order_number
+
         update_fields = kwargs.get("update_fields")
+        if not str(self.order_number or "").strip():
+            self.order_number = allocate_order_number(self)
+            if update_fields is not None and "order_number" not in update_fields:
+                update_fields = [*update_fields, "order_number"]
+                kwargs["update_fields"] = update_fields
         if update_fields is None or "stripe_checkout_session_id" in update_fields:
             self.stripe_session_lookup = stripe_session_lookup(self.stripe_checkout_session_id)
             if update_fields is not None:
@@ -848,7 +851,7 @@ class Invoice(models.Model):
         PAID = "paid", "Paid"
         VOID = "void", "Void"
 
-    invoice_number = models.CharField(max_length=20, blank=True, default="", editable=False)
+    invoice_number = models.CharField(max_length=32, blank=True, default="", editable=False)
     # federation, or club-<id>. Empty on a draft that has no number yet.
     number_scope = models.CharField(max_length=40, blank=True, default="")
     order = models.OneToOneField(
@@ -951,7 +954,7 @@ class Invoice(models.Model):
 
 
 class CreditNote(models.Model):
-    credit_number = models.CharField(max_length=20, blank=True, default="", editable=False)
+    credit_number = models.CharField(max_length=32, blank=True, default="", editable=False)
     number_scope = models.CharField(max_length=40, blank=True, default="")
     pdf_file = models.FileField(upload_to="finance/credit-notes/", blank=True)
     pdf_sha256 = models.CharField(max_length=64, blank=True)

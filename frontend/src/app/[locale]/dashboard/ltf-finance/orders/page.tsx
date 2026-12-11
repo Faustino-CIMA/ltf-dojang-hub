@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/list-page-chrome";
 import { useListPage } from "@/components/ui/use-list-page";
 import { displayPageSize, readListPage } from "@/lib/list-page";
+import { DocumentCategoryBadges } from "@/components/finance/document-category-badges";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDisplayDateTime } from "@/lib/date-display";
 import { FinanceOrder, getFinanceOrdersPage } from "@/lib/ltf-finance-api";
@@ -230,6 +231,11 @@ export default function LtfFinanceOrdersPage() {
   const columns = useMemo(
     () => [
       { key: "order_number", header: t("orderNumberLabel") },
+      {
+        key: "categories",
+        header: common("documentCategoryLabel"),
+        render: (row: FinanceOrder) => <DocumentCategoryBadges categories={row.categories} />,
+      },
       {
         key: "club",
         header: t("clubLabel"),

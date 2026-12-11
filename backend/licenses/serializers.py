@@ -157,6 +157,7 @@ class CreditNoteSerializer(serializers.ModelSerializer):
 
 class InvoiceSerializer(serializers.ModelSerializer):
     item_quantity = serializers.SerializerMethodField()
+    categories = serializers.SerializerMethodField()
     ledger = serializers.CharField(source="order.ledger", read_only=True)
     credited_total = serializers.SerializerMethodField()
     paid_total = serializers.SerializerMethodField()
@@ -195,10 +196,11 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "delivery_method",
             "delivered_at",
             "item_quantity",
+            "categories",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["invoice_number", "ledger", "last_reminded_at", "delivery_method", "delivered_at", "created_at", "updated_at"]
+        read_only_fields = ["invoice_number", "ledger", "categories", "last_reminded_at", "delivery_method", "delivered_at", "created_at", "updated_at"]
 
     def get_credited_total(self, obj: Invoice) -> str:
         return f"{obj.credited_total():.2f}"
@@ -221,9 +223,17 @@ class InvoiceSerializer(serializers.ModelSerializer):
             return int(annotated_value)
         return 0
 
+    def get_categories(self, obj: Invoice) -> list[str]:
+        from .document_categories import order_categories
+
+        if not obj.order_id:
+            return []
+        return order_categories(obj.order)
+
 
 class InvoiceListSerializer(serializers.ModelSerializer):
     item_quantity = serializers.SerializerMethodField()
+    categories = serializers.SerializerMethodField()
     club_name = serializers.CharField(source="club.name", read_only=True)
     ledger = serializers.CharField(source="order.ledger", read_only=True)
     credited_total = serializers.SerializerMethodField()
@@ -254,6 +264,7 @@ class InvoiceListSerializer(serializers.ModelSerializer):
             "delivery_method",
             "delivered_at",
             "item_quantity",
+            "categories",
             "created_at",
             "updated_at",
         ]
@@ -273,9 +284,17 @@ class InvoiceListSerializer(serializers.ModelSerializer):
     def get_outstanding(self, obj: Invoice) -> str:
         return f"{obj.outstanding():.2f}"
 
+    def get_categories(self, obj: Invoice) -> list[str]:
+        from .document_categories import order_categories
+
+        if not obj.order_id:
+            return []
+        return order_categories(obj.order)
+
 
 class OrderListSerializer(serializers.ModelSerializer):
     item_quantity = serializers.SerializerMethodField()
+    categories = serializers.SerializerMethodField()
     club_name = serializers.CharField(source="club.name", read_only=True)
 
     class Meta:
@@ -293,10 +312,11 @@ class OrderListSerializer(serializers.ModelSerializer):
             "tax_total",
             "total",
             "item_quantity",
+            "categories",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["order_number", "ledger", "created_at", "updated_at"]
+        read_only_fields = ["order_number", "ledger", "categories", "created_at", "updated_at"]
 
     def get_item_quantity(self, obj: Order) -> int:
         annotated_value = getattr(obj, "item_quantity", None)
@@ -304,11 +324,17 @@ class OrderListSerializer(serializers.ModelSerializer):
             return int(annotated_value)
         return sum(getattr(item, "quantity", 0) for item in obj.items.all())
 
+    def get_categories(self, obj: Order) -> list[str]:
+        from .document_categories import order_categories
+
+        return order_categories(obj)
+
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
     invoice = InvoiceSerializer(read_only=True)
     item_quantity = serializers.SerializerMethodField()
+    categories = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -328,10 +354,16 @@ class OrderSerializer(serializers.ModelSerializer):
             "item_quantity",
             "created_at",
             "updated_at",
+            "categories",
             "items",
             "invoice",
         ]
-        read_only_fields = ["order_number", "ledger", "created_at", "updated_at"]
+        read_only_fields = ["order_number", "ledger", "categories", "created_at", "updated_at"]
+
+    def get_categories(self, obj: Order) -> list[str]:
+        from .document_categories import order_categories
+
+        return order_categories(obj)
 
     def get_item_quantity(self, obj: Order) -> int:
         annotated_value = getattr(obj, "item_quantity", None)
