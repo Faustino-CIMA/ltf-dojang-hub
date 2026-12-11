@@ -8,6 +8,7 @@ from rest_framework.exceptions import ValidationError
 import mimetypes
 from pathlib import Path
 
+from accounts.desks import holds_desk
 from accounts.permissions import (
     IsLtfAdmin,
     IsLtfAdminOrClubAdmin,
@@ -624,7 +625,11 @@ class FederationProfileView(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def patch(self, request):
-        if request.user.role != "ltf_admin":
+        admin = holds_desk(request.user, "ltf_admin")
+        finance = holds_desk(request.user, "ltf_finance")
+        if not admin and not finance:
+            return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
+        if not admin and set(request.data.keys()) - {"rewrite_lux_prefix_on_member_import"}:
             return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
         profile = self._get_profile()
         serializer = FederationProfileSerializer(profile, data=request.data, partial=True)

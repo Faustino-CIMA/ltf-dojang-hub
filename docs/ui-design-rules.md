@@ -16,6 +16,8 @@ An edit form stays off the top of a tabbed page. An upload card stays off the to
 
 A side panel has one Close button, and it is in the header. Pages use the shared side panel, three-dots menu, billing-style cards, popovers, and sortable tables. They do not rebuild those pieces.
 
+Each desk has one Settings hub. Its configuration screens live on that desk's single tabbed Settings page, pinned at the bottom of the sidebar with a gear icon. The header does not add a second gear. Day-to-day work stays in the main sidebar. A settings screen does not sit inside a feature menu or a feature's own sub-tabs. The first tab omits `?tab=` from the address. Later tabs use `?tab=`.
+
 ## 2. Plain language and names
 
 Every label is plain language in English, French, German, and Luxembourgish.

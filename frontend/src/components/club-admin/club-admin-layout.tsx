@@ -29,7 +29,6 @@ import {
 import { IncomingTransferNotice } from "@/components/club-admin/incoming-transfer-notice";
 import { EventReminderToasts } from "@/components/events/event-reminder-toasts";
 import { useCalendarAttention } from "@/components/events/use-calendar-attention";
-import { ClubPrintingTabs } from "@/components/club-admin/club-printing-tabs";
 import { ClubTrainingTabs } from "@/components/club-admin/club-training-tabs";
 import { useClubSelection } from "@/components/club-selection-provider";
 import { AppShell, resolveActiveId, type AppNavItem } from "@/components/app-shell";
@@ -71,7 +70,6 @@ type ClubNavDef = Readonly<{
     | "navFinance"
     | "navTransfers"
     | "navPrinterProfiles"
-    | "navSettings"
     | "navDocuments"
     | "navPreview"
     | "navCalendar"
@@ -198,13 +196,6 @@ const CLUB_NAV_DEFINITIONS: readonly ClubNavDef[] = Object.freeze([
     icon: Sparkles,
   } satisfies ClubNavDef),
   Object.freeze({
-    id: "settings",
-    routePath: "dashboard/club/settings",
-    labelKey: "navSettings",
-    matchMode: "prefix",
-    icon: Settings,
-  } satisfies ClubNavDef),
-  Object.freeze({
     id: "documents",
     routePath: "dashboard/club/documents",
     labelKey: "navDocuments",
@@ -308,10 +299,10 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
                     `/${locale}/dashboard/club/income`,
                     `/${locale}/dashboard/club/expenses`,
                     `/${locale}/dashboard/club/reports`,
+                    `/${locale}/dashboard/club/billing`,
+                    `/${locale}/dashboard/club/subsidies`,
                   ]
-                : def.id === "printing"
-                  ? [`/${locale}/dashboard/club/printer-profiles`]
-                  : undefined,
+                : undefined,
           },
         };
       })
@@ -324,22 +315,39 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
     [calendarAssigned, calendarAttention, clubMgmtAssigned, common, competitionAssigned, deskHeader, locale, previewAssigned, role, t]
   );
 
-  const isPrinting =
-    pathname?.includes("/dashboard/club/print-jobs") || pathname?.includes("/dashboard/club/printer-profiles");
+  const pinnedItem = useMemo<AppNavItem | undefined>(() => {
+    if (role == null || role === "coach") {
+      return undefined;
+    }
+    return {
+      id: "settings",
+      href: `/${locale}/dashboard/club/settings`,
+      label: common("navSettingsHub"),
+      icon: Settings,
+      matchMode: "prefix",
+      extraMatchHrefs: [
+        `/${locale}/dashboard/club/fees`,
+        `/${locale}/dashboard/club/printer-profiles`,
+        `/${locale}/dashboard/club/admins`,
+        `/${locale}/dashboard/club/committee`,
+      ],
+    };
+  }, [common, locale, role]);
+
   const isTraining = pathname?.includes("/dashboard/club/training");
-  const activeLabel = navItems.find((item) => item.id === resolveActiveId(pathname, navItems))?.label ?? "";
+  const activeItems = pinnedItem ? [...navItems, pinnedItem] : navItems;
+  const activeLabel = activeItems.find((item) => item.id === resolveActiveId(pathname, activeItems))?.label ?? "";
   const titleText = pageHeader.title || activeLabel;
   const isWelcome = pathname === `/${locale}/dashboard/club`;
 
   return (
     <DashboardShellContext.Provider value={pageHeader.shell}>
-      <AppShell title={titleText} subtitle={pageHeader.subtitle} hintSubtitle={pageHeader.hintSubtitle} navItems={navItems} tone={isWelcome ? "overview" : "default"}>
+      <AppShell title={titleText} subtitle={pageHeader.subtitle} hintSubtitle={pageHeader.hintSubtitle} navItems={navItems} pinnedItem={pinnedItem} tone={isWelcome ? "overview" : "default"}>
         <IncomingTransferNotice />
         {role === "club_admin" && calendarAssigned ? <EventReminderToasts /> : null}
-        {isPrinting || isTraining ? (
+        {isTraining ? (
           <div className="space-y-3">
-            {isPrinting ? <ClubPrintingTabs /> : null}
-            {isTraining ? <ClubTrainingTabs /> : null}
+            <ClubTrainingTabs />
             {children}
           </div>
         ) : (

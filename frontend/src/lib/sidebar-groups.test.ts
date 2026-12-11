@@ -20,7 +20,6 @@ describe("sidebar group titles", () => {
     expect(clubSidebarGroup("finance")?.labelKey).toBe("navGroupClubManagement");
     expect(clubSidebarGroup("teams")?.labelKey).toBe("navGroupCompetition");
     expect(clubSidebarGroup("members")?.labelKey).toBe("navGroupClub");
-    expect(clubSidebarGroup("settings")).toBeUndefined();
     expect(clubSidebarGroup("documents")).toBeUndefined();
   });
 

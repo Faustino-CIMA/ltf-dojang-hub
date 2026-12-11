@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useContext, useEffect, useMemo, useState } from "react";
-import { BadgeDollarSign, Banknote, CircleDollarSign, FileText, HandCoins, Landmark, LayoutDashboard, Medal, Scale, ScrollText, Wallet } from "lucide-react";
+import { BadgeDollarSign, Banknote, FileText, HandCoins, Landmark, LayoutDashboard, Medal, Scale, ScrollText, Settings, Wallet } from "lucide-react";
 
 import { AppShell, resolveActiveId, type AppNavItem } from "@/components/app-shell";
 import { EmptyState } from "@/components/club-admin/empty-state";
@@ -35,7 +35,6 @@ type LtfFinanceNavDef = {
     | "navBank"
     | "navReports"
     | "navAuditLog"
-    | "navLicenseSettings"
     | "navNationalTeam";
   matchMode: NavMatchMode;
   icon: AppNavItem["icon"];
@@ -100,13 +99,6 @@ const LTF_FINANCE_NAV_DEFINITIONS: LtfFinanceNavDef[] = [
     icon: ScrollText,
   },
   {
-    id: "license-settings",
-    href: (l) => `/${l}/dashboard/ltf-finance/license-settings`,
-    labelKey: "navLicenseSettings",
-    matchMode: "prefix",
-    icon: CircleDollarSign,
-  },
-  {
     id: "national-team",
     href: (l) => `/${l}/dashboard/ltf-finance/national-team`,
     labelKey: "navNationalTeam",
@@ -154,7 +146,20 @@ function LtfFinanceShell({ title = "", subtitle, hintSubtitle, children }: LtfFi
     [common, locale, t]
   );
 
-  const activeLabel = navItems.find((item) => item.id === resolveActiveId(pathname, navItems))?.label ?? "";
+  const pinnedItem = useMemo<AppNavItem>(
+    () => ({
+      id: "settings",
+      href: `/${locale}/dashboard/ltf-finance/settings`,
+      label: common("navSettingsHub"),
+      icon: Settings,
+      matchMode: "prefix",
+      extraMatchHrefs: [`/${locale}/dashboard/ltf-finance/license-settings`],
+    }),
+    [common, locale],
+  );
+
+  const activeItems = [...navItems, pinnedItem];
+  const activeLabel = activeItems.find((item) => item.id === resolveActiveId(pathname, activeItems))?.label ?? "";
   const titleText = pageHeader.title || activeLabel;
 
   if (access !== "allowed") {
@@ -171,7 +176,7 @@ function LtfFinanceShell({ title = "", subtitle, hintSubtitle, children }: LtfFi
 
   return (
     <DashboardShellContext.Provider value={pageHeader.shell}>
-      <AppShell title={titleText} subtitle={pageHeader.subtitle} hintSubtitle={pageHeader.hintSubtitle} navItems={navItems}>
+      <AppShell title={titleText} subtitle={pageHeader.subtitle} hintSubtitle={pageHeader.hintSubtitle} navItems={navItems} pinnedItem={pinnedItem}>
         <div className="space-y-3">{children}</div>
       </AppShell>
     </DashboardShellContext.Provider>

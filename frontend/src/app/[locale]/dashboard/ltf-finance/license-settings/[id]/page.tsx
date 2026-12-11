@@ -11,7 +11,7 @@ export default function RedirectPage() {
     const locale = typeof params.locale === "string" ? params.locale : "en";
     const rawId = params.id;
     const id = typeof rawId === "string" ? rawId : Array.isArray(rawId) ? rawId[0] : "";
-    router.replace(`/${locale}/dashboard/ltf-finance/license-settings?edit=${id}`);
+    router.replace(`/${locale}/dashboard/ltf-finance/settings?edit=${id}`);
   }, [params, router]);
 
   return null;
