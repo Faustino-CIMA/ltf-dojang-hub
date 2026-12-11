@@ -178,14 +178,17 @@ def enrolment_pdf_html(submission: OnboardingSubmission, person: dict | None = N
     born_label = format_display_date(born)
     if born_label and age is not None:
         born_label = f"{born_label} ({age} {labels['years']})"
-    rules_id = _rules_id(submission)
-    rules_sha = _rules_sha(submission)
-    rules_version = _rules_version(submission)
+    rules_on = _club_rules_enabled(submission)
+    rules_id = _rules_id(submission) if rules_on else ""
+    rules_sha = _rules_sha(submission) if rules_on else ""
+    rules_version = _rules_version(submission) if rules_on else ""
     accepted_online = _flag(application.get("rules_accepted")) or _flag(audit.get("rules_accepted"))
-    rules_value = labels["rules_online"] if accepted_online else labels["rules"]
-    if rules_version:
-        rules_value = f"{rules_value} · {labels['version']} {rules_version}"
-    consents = [{"label": labels["club_rules"], "value": rules_value}]
+    consents = []
+    if rules_on or accepted_online:
+        rules_value = labels["rules_online"] if accepted_online else labels["rules"]
+        if rules_version:
+            rules_value = f"{rules_value} · {labels['version']} {rules_version}"
+        consents.append({"label": labels["club_rules"], "value": rules_value})
     consents.extend(_publication_rows(subject.get("publication"), labels))
     place = str(getattr(submission.club, "locality", "") or "").strip()
     signed = _signed_at(audit)
@@ -379,6 +382,12 @@ def _emergency_rows(application: dict, labels: dict) -> list[dict]:
             }
         )
     return rows
+
+
+def _club_rules_enabled(submission: OnboardingSubmission) -> bool:
+    from .onboarding_models import ClubOnboardingSettings
+
+    return ClubOnboardingSettings.objects.filter(club_id=submission.club_id, club_rules_enabled=True).exists()
 
 
 def _rules_version(submission: OnboardingSubmission) -> str:

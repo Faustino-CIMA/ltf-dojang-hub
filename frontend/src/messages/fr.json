@@ -2580,6 +2580,8 @@
     "communicationLanguageClub": "Utiliser la langue du club",
     "onboardingShowMembershipFees": "Afficher les cotisations sur le formulaire d'adhésion",
     "onboardingShowLicenseFee": "Afficher le droit de licence sur le formulaire d'adhésion",
+    "onboardingClubRules": "Inclure le règlement du club",
+    "onboardingClubRulesHint": "Quand c'est désactivé, le règlement du club n'apparaît ni sur le formulaire d'adhésion ni sur la fiche d'adhésion.",
     "onboardingFeePreview": "Ce que les candidats voient",
     "onboardingFeeNote": "C'est ce que les candidats voient. Les factures sont toujours émises depuis les écrans des cotisations. Les factures d'aujourd'hui facturent encore le montant annuel complet à chaque échéance."
   },

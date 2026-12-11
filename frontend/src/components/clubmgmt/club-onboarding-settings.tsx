@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { FormPanel } from "@/components/ui/list-page-chrome";
+import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -24,6 +26,7 @@ const emptySettings: ClubOnboardingSettings = {
   medico_requirement: "optional",
   show_membership_fees: true,
   show_license_fee: true,
+  club_rules_enabled: false,
   fee_preview: { fees: [], license_fee: null },
   rules: [],
   join_url: "",
@@ -81,6 +84,7 @@ export function ClubOnboardingSettings({
         medico_requirement: settings.medico_requirement,
         show_membership_fees: settings.show_membership_fees,
         show_license_fee: settings.show_license_fee,
+        club_rules_enabled: settings.club_rules_enabled,
       }, locale);
       setSettings(saved);
       setInvitesLive(saved.invites_enabled);
@@ -233,6 +237,16 @@ export function ClubOnboardingSettings({
           onChange={(event) => setSettings((current) => ({ ...current, equipment_note: event.target.value }))}
         />
       </div>
+
+      <FormPanel className="space-y-2">
+        <Switch
+          id="onboarding-club-rules"
+          checked={settings.club_rules_enabled}
+          onCheckedChange={(checked) => setSettings((current) => ({ ...current, club_rules_enabled: checked }))}
+          label={t("onboardingClubRules")}
+        />
+        <p className="text-sm text-muted">{t("onboardingClubRulesHint")}</p>
+      </FormPanel>
 
       <div className="space-y-3">
         <label className="flex items-start gap-2 text-sm text-foreground">

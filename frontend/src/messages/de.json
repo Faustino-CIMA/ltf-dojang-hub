@@ -2580,6 +2580,8 @@
     "communicationLanguageClub": "Die Sprache des Vereins verwenden",
     "onboardingShowMembershipFees": "Mitgliedsbeiträge auf dem Aufnahmeformular zeigen",
     "onboardingShowLicenseFee": "Die Lizenzgebühr auf dem Aufnahmeformular zeigen",
+    "onboardingClubRules": "Vereinsregeln aufnehmen",
+    "onboardingClubRulesHint": "Wenn dies aus ist, fehlen die Vereinsregeln auf dem Aufnahmeformular und auf dem Mitgliedsantrag.",
     "onboardingFeePreview": "Was Bewerber sehen",
     "onboardingFeeNote": "Das sehen die Bewerber. Rechnungen werden weiterhin über die Beitragsseiten erstellt. Heutige Rechnungen berechnen weiterhin den vollen Jahresbetrag bei jeder Abrechnung."
   },
