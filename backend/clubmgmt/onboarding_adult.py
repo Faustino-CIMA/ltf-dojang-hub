@@ -61,16 +61,6 @@ def _years(born: date, today: date) -> int:
     return years
 
 
-def _names_match(last_name: str, first_name: str, typed: str) -> bool:
-    parts = typed.split()
-    last_parts = last_name.split()
-    if len(parts) <= len(last_parts):
-        return False
-    typed_last = Member.normalize_last_name(" ".join(parts[: len(last_parts)]))
-    typed_first = Member.normalize_first_name(" ".join(parts[len(last_parts) :]))
-    return typed_last == last_name and typed_first == first_name
-
-
 def _has_ink(data: bytes) -> bool:
     try:
         image = Image.open(io.BytesIO(data)).convert("RGBA")
@@ -283,11 +273,6 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
         phones.append({"label": "mobile", "number": mobile})
     contacts = _contacts(data.get("emergency"))
     publication = _publication(data.get("publication"))
-    typed = " ".join(str(data.get("signer_name") or "").split())
-    if not typed:
-        raise JoinCodeError("signer_required", 400)
-    if not _names_match(last_name, first_name, typed):
-        raise JoinCodeError("signer_mismatch", 400)
     signature = _required_signature(request.FILES.get("signature"))
     application = {
         "last_name": last_name,

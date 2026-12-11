@@ -19,6 +19,7 @@ import { SignaturePad } from "@/components/join/signature-pad";
 import { SignatureHandoffDesk, useSignatureQrScreen } from "@/components/join/signature-handoff-desk";
 import { cancelSignatureHandoff, lookupJoinAddress, submitAdultJoin } from "@/lib/clubmgmt-api";
 import { formatDisplayDate } from "@/lib/date-display";
+import { formatFullName } from "@/lib/person-name";
 import { nationalityOptions } from "@/lib/nationalities";
 import { joinSsnError, ssnInputMode } from "@/lib/ssn-check";
 import { dobCode, nameCode, phoneCode, postalProblem } from "@/lib/person-data";
@@ -45,8 +46,6 @@ const ADULT_ERRORS = [
   "rules_required",
   "rules_missing",
   "signature_missing",
-  "signer_mismatch",
-  "signer_required",
   "rate_address",
   "file_too_large",
   "fernet_missing",
@@ -128,7 +127,6 @@ export function AdultJoinForm({
   const [contacts, setContacts] = useState<Contact[]>([]);
   const lookupAddress = useCallback((postal: string, street = "") => lookupJoinAddress(token, postal, street), [token]);
   const [publication, setPublication] = useState<Record<string, boolean>>({});
-  const [signerName, setSignerName] = useState("");
   const [signature, setSignature] = useState<Blob | null>(null);
   const [signatureFrom, setSignatureFrom] = useState<"" | "pad" | "phone">("");
   const [phonePreview, setPhonePreview] = useState("");
@@ -151,7 +149,6 @@ export function AdultJoinForm({
       setPhoneMobile(String(saved.phoneMobile || ""));
       if (Array.isArray(saved.contacts)) setContacts(saved.contacts as Contact[]);
       if (saved.publication && typeof saved.publication === "object") setPublication(saved.publication as Record<string, boolean>);
-      setSignerName(String(saved.signerName || ""));
       const ink = saved.signature instanceof Blob ? saved.signature : null;
       setSignature(ink);
       const from = saved.signatureFrom === "phone" || saved.signatureFrom === "pad" ? saved.signatureFrom : "";
@@ -179,7 +176,6 @@ export function AdultJoinForm({
       phoneMobile,
       contacts,
       publication,
-      signerName,
       signature,
       signatureFrom,
     });
@@ -204,7 +200,6 @@ export function AdultJoinForm({
     phoneMobile,
     contacts,
     publication,
-    signerName,
     signature,
     signatureFrom,
     locale,
@@ -263,7 +258,6 @@ export function AdultJoinForm({
         phoneHome.trim() ||
         phoneMobile.trim() ||
         contacts.some((contact) => contact.lastName || contact.firstName || contact.relation || contact.phone) ||
-        signerName.trim() ||
         signature ||
         Object.values(publication).some(Boolean),
     );
@@ -317,7 +311,6 @@ export function AdultJoinForm({
   }
 
   function rulesError() {
-    if (!signerName.trim()) return t("signer_required");
     if (!signature) return t("signature_missing");
     return "";
   }
@@ -400,7 +393,6 @@ export function AdultJoinForm({
       }),
     );
     body.set("communication_language", locale);
-    body.set("signer_name", signerName);
     if (signature) body.set("signature", signature, "signature.png");
     setBusy(true);
     setNotice("");
@@ -631,6 +623,7 @@ export function AdultJoinForm({
       <div className={step === "rules" ? "space-y-4 rounded-[var(--radius-card)] border border-border bg-card p-3" : "hidden"}>
         <div className="min-w-0 space-y-3">
           <h3 className="text-sm font-semibold text-foreground">{t("signatureTitle")}<RequiredAsterisk /></h3>
+          <p className="text-sm font-medium text-foreground">{formatFullName({ last_name: lastName, first_name: firstName })}</p>
           <p className="text-sm text-muted">{t("signerHint")}</p>
           <SignaturePad
             key={padKey}
@@ -652,10 +645,6 @@ export function AdultJoinForm({
           >
             {t("clearSignature")}
           </Button>
-          <div className="space-y-2">
-            <FieldLabel htmlFor="join-signer" required>{t("signerName")}</FieldLabel>
-            <Input id="join-signer" autoComplete="name" value={signerName} onChange={(event) => setSignerName(event.target.value)} />
-          </div>
         </div>
         <SignatureHandoffDesk
             active={step === "rules" && qrScreen}

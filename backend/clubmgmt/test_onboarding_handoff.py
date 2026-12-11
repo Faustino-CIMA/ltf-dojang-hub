@@ -306,7 +306,6 @@ class SignatureHandoffTests(TestCase):
                 "medical_summary": "",
                 "health_consent": "false",
                 "rules_accepted": "true",
-                "signer_name": "Keller Lea",
                 "signature": SimpleUploadedFile("signature.png", signature, content_type="image/png"),
             },
             format="multipart",

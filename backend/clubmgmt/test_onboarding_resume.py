@@ -85,7 +85,6 @@ class JoinResumeTests(TestCase):
             "medical_summary": "",
             "health_consent": "true",
             "rules_accepted": "true",
-            "signer_name": "Keller Lea",
             "signature": SimpleUploadedFile("signature.png", _png(), content_type="image/png"),
         }
 
