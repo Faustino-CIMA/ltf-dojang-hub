@@ -56,7 +56,8 @@ import { MemberCommitteePanel } from "@/components/member/member-committee-panel
 import { MemberGearCard } from "@/components/club-admin/member-gear-card";
 import { MemberTeamsCard } from "@/components/club-admin/member-teams-card";
 import { MemberNationalTeamBadge } from "@/components/national-team/member-national-team-badge";
-import { CompetingMark } from "@/components/members/competing-mark";
+import { MedicoBadge } from "@/components/members/medico-badge";
+import { MedicoSportifPanel } from "@/components/members/medico-sportif-panel";
 import { useClubSelection } from "@/components/club-selection-provider";
 import { formatFullName } from "@/lib/person-name";
 import { downloadClubStatement } from "@/lib/club-finance-api";
@@ -363,8 +364,6 @@ export default function ClubMemberDetailPage() {
               <PageNotice tone="warning">{t("clubTouristMemberHint")}</PageNotice>
             ) : null}
 
-            <CompetingMark member={member} onChange={setMember} />
-
             <UnderlineTabs
               idPrefix="member-detail"
               ariaLabel={t("memberDetailTabsAriaLabel")}
@@ -418,6 +417,7 @@ export default function ClubMemberDetailPage() {
               className="space-y-3"
             >
             {activeTab === "club-record" && member ? (
+              <>
               <MemberClubRecordPanel
                 memberId={member.id}
                 clubId={member.club}
@@ -426,6 +426,8 @@ export default function ClubMemberDetailPage() {
                 canMarkVerified={canMarkVerified}
                 onVerified={() => void loadMember()}
               />
+              <MedicoSportifPanel member={member} onChange={setMember} />
+              </>
             ) : null}
             {activeTab === "overview" ? (
             <>
@@ -453,6 +455,13 @@ export default function ClubMemberDetailPage() {
                           ? verifyT("verifiedOn", { date: formatDisplayDate(member.card_verified_at) })
                           : verifyT("badge")
                       }
+                    />
+                  ) : null}
+                  {member.is_competing && member.competing_badge ? (
+                    <MedicoBadge
+                      colour={member.competing_badge}
+                      examinedOn={member.examined_on}
+                      reexamYear={member.reexam_year}
                     />
                   ) : null}
                 </div>

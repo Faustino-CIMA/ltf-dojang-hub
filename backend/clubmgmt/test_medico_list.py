@@ -96,11 +96,21 @@ class MedicoListTests(TestCase):
         body = response.json()
         self.assertEqual(body["matched"], 1)
         self.assertEqual(body["unmatched"], 1)
-        self.assertEqual(body["rows"], [{"member_id": self.member.id, "colour": "green"}])
+        self.assertEqual(
+            body["rows"],
+            [
+                {
+                    "member_id": self.member.id,
+                    "last_name": "KELLER",
+                    "first_name": "Lea",
+                    "colour": "green",
+                }
+            ],
+        )
         text = response.content.decode()
         self.assertNotIn(SSN, text)
         self.assertNotIn("Apte", text)
-        self.assertNotIn("KELLER", text)
+        self.assertIn("KELLER", text)
         self.assertFalse(MedicoOutcome.objects.exists())
         saved = self.client.post(
             "/api/club-management/medico-list/confirm/",

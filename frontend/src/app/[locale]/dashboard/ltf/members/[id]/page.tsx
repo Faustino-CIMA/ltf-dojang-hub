@@ -30,7 +30,8 @@ import { MemberAccountPanel } from "@/components/members/member-account-panel";
 import { Button } from "@/components/ui/button";
 import { RowActionMenu } from "@/components/ui/row-action-menu";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { CompetingMark } from "@/components/members/competing-mark";
+import { MedicoBadge } from "@/components/members/medico-badge";
+import { MedicoSportifPanel } from "@/components/members/medico-sportif-panel";
 import {
   FormPanel,
   PageNotice,
@@ -281,8 +282,6 @@ export default function LtfMemberDetailPage() {
               <PageNotice tone="warning">{t("clubTouristMemberHint")}</PageNotice>
             ) : null}
 
-            <CompetingMark member={member} onChange={setMember} />
-
             <UnderlineTabs
               idPrefix="member-detail"
               ariaLabel={t("memberDetailTabsAriaLabel")}
@@ -333,6 +332,7 @@ export default function LtfMemberDetailPage() {
               className="space-y-3"
             >
               {activeTab === "overview" ? (
+                <>
                 <FormPanel>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -350,6 +350,13 @@ export default function LtfMemberDetailPage() {
                         }
                       />
                       {member.card_verified ? <VerifiedBadge label={verifyT("badge")} /> : null}
+                      {member.is_competing && member.competing_badge ? (
+                        <MedicoBadge
+                          colour={member.competing_badge}
+                          examinedOn={member.examined_on}
+                          reexamYear={member.reexam_year}
+                        />
+                      ) : null}
                     </div>
                     {canManageStaff ? (
                       <div className="flex items-center gap-2">
@@ -504,6 +511,8 @@ export default function LtfMemberDetailPage() {
                     </div>
                   ) : null}
                 </FormPanel>
+                <MedicoSportifPanel member={member} onChange={setMember} />
+                </>
               ) : null}
 
               {activeTab === "current-licenses" ? (

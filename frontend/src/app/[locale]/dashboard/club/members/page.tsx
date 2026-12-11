@@ -33,7 +33,7 @@ import { VerifiedBadge } from "@/components/members/verified-badge";
 import { MediaConsentBadge } from "@/components/members/media-consent-badge";
 import { MemberAccountPanel } from "@/components/members/member-account-panel";
 import { PhotoReviewMark, PictureReviewPanel } from "@/components/members/picture-review-panel";
-import { MedicoListPanel } from "@/components/members/medico-list-panel";
+import { MedicoBadge } from "@/components/members/medico-badge";
 import { useDeskAccess } from "@/components/desk-access";
 import { apiRequest } from "@/lib/api";
 import { clubAdminGrantChoice, grantFailureKind } from "@/lib/club-admin-grant";
@@ -771,10 +771,6 @@ export default function ClubAdminMembersPage() {
           <PageNotice tone="info">{t("memberCreated")}</PageNotice>
         </div>
       ) : null}
-      {(canManageMembers || currentRole === "ltf_admin") && !readOnly && selectedClubId != null ? (
-        <MedicoListPanel clubId={selectedClubId} />
-      ) : null}
-
       <Modal
         isOpen={Boolean(pendingRowStatusMember)}
         onClose={() => setPendingRowStatusMember(null)}
@@ -1125,6 +1121,14 @@ export default function ClubAdminMembersPage() {
                             ? verifyT("verifiedOn", { date: formatDisplayDate(member.card_verified_at) })
                             : verifyT("badge")
                         }
+                      />
+                    ) : null}
+                    {member.is_competing && member.competing_badge ? (
+                      <MedicoBadge
+                        compact
+                        colour={member.competing_badge}
+                        examinedOn={member.examined_on}
+                        reexamYear={member.reexam_year}
                       />
                     ) : null}
                   </span>

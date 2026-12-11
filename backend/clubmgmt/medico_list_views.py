@@ -47,10 +47,23 @@ def _member_for(user, member_id) -> Member | None:
 
 def _preview_body(scope: str, rows: list[dict], unmatched: int, token: str) -> dict:
     today = timezone.localdate()
-    shown = [
-        {"member_id": row["member_id"], "colour": badge_colour(row["digit"], row["reexam_year"], today)}
-        for row in rows
-    ]
+    people = {
+        member.id: member
+        for member in Member.objects.filter(pk__in=[row["member_id"] for row in rows]).only(
+            "id", "last_name", "first_name"
+        )
+    }
+    shown = []
+    for row in rows:
+        person = people.get(row["member_id"])
+        shown.append(
+            {
+                "member_id": row["member_id"],
+                "last_name": person.last_name if person is not None else "",
+                "first_name": person.first_name if person is not None else "",
+                "colour": badge_colour(row["digit"], row["reexam_year"], today),
+            }
+        )
     if scope == "member":
         if shown:
             return {"token": token, "applied": True, "colour": shown[0]["colour"]}
@@ -59,7 +72,7 @@ def _preview_body(scope: str, rows: list[dict], unmatched: int, token: str) -> d
 
 
 class MedicoListSubjectsView(APIView):
-    """Member ids this person may upload a list for. No names from a file."""
+    """People this account may upload a list for. Names come from the member record."""
 
     permission_classes = [IsAuthenticated]
 
@@ -94,7 +107,23 @@ class MedicoListSubjectsView(APIView):
         for member_id in [*own, *sorted(guarded)]:
             if member_id not in ids:
                 ids.append(member_id)
-        return Response({"members": ids})
+        people = {
+            member.id: member
+            for member in Member.objects.filter(pk__in=ids).only("id", "last_name", "first_name")
+        }
+        return Response(
+            {
+                "members": [
+                    {
+                        "id": member_id,
+                        "last_name": people[member_id].last_name if member_id in people else "",
+                        "first_name": people[member_id].first_name if member_id in people else "",
+                    }
+                    for member_id in ids
+                    if member_id in people
+                ]
+            }
+        )
 
 
 class MedicoListPreviewView(APIView):
