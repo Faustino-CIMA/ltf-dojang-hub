@@ -245,7 +245,9 @@
     "fernet_missing": "The application cannot be stored right now.",
     "email_unverified": "Confirm the email code before sending the application.",
     "wizardLanguage": "Language",
-    "wizardLanguageBody": "Choose the language for this form and for emails sent later."
+    "wizardLanguageBody": "Choose the language for this form and for emails sent later.",
+    "requiredLegend": "Fields marked with * are required.",
+    "phoneEither": "At least one phone is required."
   },
   "Common": {
     "languageLabel": "Language",

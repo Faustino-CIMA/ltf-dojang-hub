@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Input } from "@/components/ui/input";
+import { RequiredAsterisk } from "@/components/join/field-label";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { PopoverSelect } from "@/components/ui/popover-select";
@@ -44,6 +45,8 @@ type Props = {
   /** Logged-in forms keep the club lookup. The public join form passes its own. */
   lookupAddress?: AddressLookupFn;
   postalError?: string;
+  /** Join marks street, number, postal code, and locality. Line 2 and country stay unmarked. */
+  markCore?: boolean;
 };
 
 type HouseSuggestion = AddressLookup["houses"][number];
@@ -57,6 +60,7 @@ export function LuAddressFields({
   showCountry = true,
   allowBlankCountry = false,
   postalError = "",
+  markCore = false,
 }: Props) {
   const t = useTranslations("ClubMgmt");
   const locale = useLocale();
@@ -225,7 +229,10 @@ export function LuAddressFields({
         </div>
       ) : null}
       <div>
-        <Label htmlFor={`${idPrefix}-postal`}>{t("postalCode")}</Label>
+        <span className="inline-flex items-baseline">
+          <Label htmlFor={`${idPrefix}-postal`}>{t("postalCode")}</Label>
+          {markCore ? <RequiredAsterisk /> : null}
+        </span>
         <Input
           id={`${idPrefix}-postal`}
           value={value.postal_code}
@@ -252,7 +259,10 @@ export function LuAddressFields({
         {postalError ? <p className="mt-1 text-sm text-destructive">{postalError}</p> : null}
       </div>
       <div>
-        <Label htmlFor={`${idPrefix}-locality`}>{t("locality")}</Label>
+        <span className="inline-flex items-baseline">
+          <Label htmlFor={`${idPrefix}-locality`}>{t("locality")}</Label>
+          {markCore ? <RequiredAsterisk /> : null}
+        </span>
         <Input
           id={`${idPrefix}-locality`}
           className="mt-1"
@@ -267,7 +277,10 @@ export function LuAddressFields({
         </datalist>
       </div>
       <div>
-        <Label htmlFor={`${idPrefix}-street`}>{t("street")}</Label>
+        <span className="inline-flex items-baseline">
+          <Label htmlFor={`${idPrefix}-street`}>{t("street")}</Label>
+          {markCore ? <RequiredAsterisk /> : null}
+        </span>
         <Popover open={streetFocused && suggestions.length > 0}>
           <PopoverAnchor asChild>
             <Input
@@ -312,7 +325,10 @@ export function LuAddressFields({
         </Popover>
       </div>
       <div>
-        <Label htmlFor={`${idPrefix}-number`}>{t("houseNumber")}</Label>
+        <span className="inline-flex items-baseline">
+          <Label htmlFor={`${idPrefix}-number`}>{t("houseNumber")}</Label>
+          {markCore ? <RequiredAsterisk /> : null}
+        </span>
         <Input
           id={`${idPrefix}-number`}
           className="mt-1"

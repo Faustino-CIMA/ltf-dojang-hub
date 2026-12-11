@@ -245,7 +245,9 @@
     "fernet_missing": "D'Umeldung kann elo net gespäichert ginn.",
     "email_unverified": "Confirméiert den E-Mail-Code, ier Dir d'Umeldung schéckt.",
     "wizardLanguage": "Sprooch",
-    "wizardLanguageBody": "Wielt d'Sprooch fir dëse Formulaire an fir E-Mailen, déi méi spéit geschéckt ginn."
+    "wizardLanguageBody": "Wielt d'Sprooch fir dëse Formulaire an fir E-Mailen, déi méi spéit geschéckt ginn.",
+    "requiredLegend": "Felder mat * sinn obligatoresch.",
+    "phoneEither": "Op d'mannst een Telefon ass obligatoresch."
   },
   "Common": {
     "languageLabel": "Sprooch",
