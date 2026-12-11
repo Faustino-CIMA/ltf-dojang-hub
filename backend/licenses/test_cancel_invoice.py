@@ -126,7 +126,7 @@ class CancelUnpaidInvoiceTests(TestCase):
         self.assertEqual(response.data["outstanding"], "0.00")
         note = CreditNote.objects.get(invoice=invoice)
         year = timezone.localdate().year
-        self.assertTrue(note.credit_number.startswith(f"CN-{year}-"))
+        self.assertRegex(note.credit_number, rf"^CN-(?:LTF|C\d+)-{year}-\d+$")
         self.assertEqual(note.amount, Decimal("120.00"))
         self.assertEqual(note.reason, "The family left the club")
         invoice.order.refresh_from_db()

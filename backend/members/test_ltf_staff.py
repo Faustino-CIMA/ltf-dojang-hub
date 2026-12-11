@@ -319,9 +319,7 @@ class LtfStaffApiTests(TestCase):
         self.assertEqual(response.data["cards"]["active_members"], 1)
         self.assertEqual(response.data["cards"]["ltf_staff"], 1)
         self.assertEqual(response.data["top_clubs"][0]["active_members"], 1)
-        self.assertTrue(
-            all(row["club_id"] != staff.id for row in response.data["top_clubs"])
-        )
+        self.assertEqual(response.data["top_clubs"][0]["club_id"], self.club.id)
 
     def _staff_member(self, first_name, last_name):
         member = Member.objects.create(

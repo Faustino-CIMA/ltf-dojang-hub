@@ -98,7 +98,7 @@ class Club(models.Model):
         related_name="clubs_trained",
         blank=True,
     )
-    code = models.CharField(max_length=16, unique=True)
+    code = models.CharField(max_length=16, unique=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
