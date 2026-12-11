@@ -21,6 +21,7 @@ import { useListPage } from "@/components/ui/use-list-page";
 import { CancelInvoiceForm, canCancelInvoice } from "@/components/finance/cancel-invoice-form";
 import { FinanceListFilters } from "@/components/finance/finance-list-filters";
 import { FilterPills } from "@/components/ui/filter-pills";
+import { DocumentCategoryBadges } from "@/components/finance/document-category-badges";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { displayPageSize, readListPage } from "@/lib/list-page";
 import {
@@ -270,6 +271,11 @@ export default function ClubAdminInvoicesPage() {
 
   const columns = [
     { key: "invoice_number", header: t("invoiceNumberLabel"), sortable: true },
+    {
+      key: "categories",
+      header: common("documentCategoryLabel"),
+      render: (row: FinanceInvoice) => <DocumentCategoryBadges categories={row.categories} />,
+    },
     {
       key: "status",
       header: t("statusLabel"),

@@ -8,6 +8,7 @@ import { Check, Copy } from "lucide-react";
 
 import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
 import { ClubFinanceTabs } from "@/components/club-admin/club-finance-tabs";
+import { DocumentCategoryBadges } from "@/components/finance/document-category-badges";
 import { InvoiceCollectionsPanel } from "@/components/finance/invoice-collections-panel";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { EntityTable } from "@/components/club-admin/entity-table";
@@ -318,7 +319,10 @@ export default function ClubInvoiceDetailPage() {
           <div className="flex flex-col gap-1">
             <span className="text-xs text-muted">{t("invoiceNumberLabel")}</span>
             <div className="flex items-center gap-1.5">
-              <span className="font-medium">{invoice.invoice_number}</span>
+              <span className="inline-flex flex-wrap items-center gap-2">
+                <span className="font-medium">{invoice.invoice_number}</span>
+                <DocumentCategoryBadges categories={invoice.categories} />
+              </span>
               <Button
                 type="button"
                 variant="ghost"

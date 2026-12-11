@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/list-page-chrome";
 import { useListPage } from "@/components/ui/use-list-page";
 import { displayPageSize, readListPage } from "@/lib/list-page";
+import { DocumentCategoryBadges } from "@/components/finance/document-category-badges";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDisplayDateTime } from "@/lib/date-display";
 import { toOrderingParam, type TableSort } from "@/lib/table-sort";
@@ -267,6 +268,11 @@ export default function LtfFinanceInvoicesPage() {
   const columns = useMemo(
     () => [
       { key: "invoice_number", header: t("invoiceNumberLabel"), sortable: true },
+      {
+        key: "categories",
+        header: common("documentCategoryLabel"),
+        render: (row: FinanceInvoice) => <DocumentCategoryBadges categories={row.categories} />,
+      },
       {
         key: "club",
         header: t("clubLabel"),

@@ -576,8 +576,11 @@ class OrderViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def _base_queryset(self):
+        from .document_categories import order_items_prefetch
+
         queryset = (
             Order.objects.select_related("club", "member", "invoice")
+            .prefetch_related(order_items_prefetch("items"))
             .annotate(item_quantity=Coalesce(Sum("items__quantity"), 0))
         )
         if self.action != "list":
@@ -977,10 +980,12 @@ class InvoiceViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSet)
             return Invoice.objects.none()
         from accounts.desks import holds_desk
 
+        from .document_categories import order_items_prefetch
+
         if holds_desk(user, "ltf_finance"):
             queryset = (
                 Invoice.objects.select_related("club", "member", "order")
-                .prefetch_related("credit_notes", "payments")
+                .prefetch_related("credit_notes", "payments", order_items_prefetch("order__items"))
                 .annotate(item_quantity=Coalesce(Sum("order__items__quantity"), 0))
                 .filter(federation_q(through_order=True))
             )
@@ -1829,8 +1834,11 @@ class ClubOrderViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSe
     def _base_queryset(self):
         from accounts.desks import scope_to_active_club
 
+        from .document_categories import order_items_prefetch
+
         queryset = (
             Order.objects.select_related("club", "member", "invoice")
+            .prefetch_related(order_items_prefetch("items"))
             .annotate(item_quantity=Coalesce(Sum("items__quantity"), 0))
             .filter(club__admins=self.request.user)
         )
@@ -2599,9 +2607,11 @@ class ClubInvoiceViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelView
             return Invoice.objects.none()
         if user.role != "club_admin":
             return Invoice.objects.none()
+        from .document_categories import order_items_prefetch
+
         queryset = apply_optional_ledger(
             Invoice.objects.select_related("club", "member", "order")
-            .prefetch_related("credit_notes", "payments")
+            .prefetch_related("credit_notes", "payments", order_items_prefetch("order__items"))
             .annotate(item_quantity=Coalesce(Sum("order__items__quantity"), 0))
             .filter(club__admins=user),
             self.request,
@@ -2830,7 +2840,11 @@ class InvoicePdfView(APIView):
     def get(self, request, invoice_id):
         invoice = (
             Invoice.objects.select_related("order", "club", "member")
-            .prefetch_related("order__items__license")
+            .prefetch_related(
+                "order__items__license",
+                "order__items__module_purchase",
+                "order__items__renewal_purchases",
+            )
             .filter(id=invoice_id)
             .first()
         )

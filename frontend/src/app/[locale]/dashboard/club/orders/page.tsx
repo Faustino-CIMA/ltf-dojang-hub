@@ -16,6 +16,7 @@ import { useListPage } from "@/components/ui/use-list-page";
 import { FinanceListFilters } from "@/components/finance/finance-list-filters";
 import { FilterPills } from "@/components/ui/filter-pills";
 import { Input } from "@/components/ui/input";
+import { DocumentCategoryBadges } from "@/components/finance/document-category-badges";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDisplayDateTime } from "@/lib/date-display";
 import { displayPageSize, readListPage } from "@/lib/list-page";
@@ -192,6 +193,11 @@ export default function ClubAdminOrdersPage() {
 
   const columns = [
     { key: "order_number", header: t("orderNumberLabel") },
+    {
+      key: "categories",
+      header: common("documentCategoryLabel"),
+      render: (row: FinanceOrder) => <DocumentCategoryBadges categories={row.categories} />,
+    },
     {
       key: "status",
       header: t("statusLabel"),
