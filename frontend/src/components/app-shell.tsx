@@ -99,6 +99,7 @@ type AppShellProps = {
   subtitle?: string;
   hintSubtitle?: boolean;
   navItems: AppNavItem[];
+  pinnedItem?: AppNavItem;
   children: React.ReactNode;
   variant?: "default" | "workspace";
   tone?: "default" | "brand" | "overview";
@@ -180,7 +181,7 @@ export function resolveActiveId(pathname: string | null, items: AppNavItem[]) {
   return best?.id ?? null;
 }
 
-export function AppShell({ title, subtitle, hintSubtitle = false, navItems, children, variant = "default", tone = "default" }: AppShellProps) {
+export function AppShell({ title, subtitle, hintSubtitle = false, navItems, pinnedItem, children, variant = "default", tone = "default" }: AppShellProps) {
   const t = useTranslations("Common");
   const authCopy = useTranslations("Auth");
   const locale = useLocale();
@@ -219,7 +220,10 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, chil
       ? String(visibleClubId)
       : undefined;
 
-  const activeId = useMemo(() => resolveActiveId(pathname, navItems), [pathname, navItems]);
+  const activeId = useMemo(
+    () => resolveActiveId(pathname, pinnedItem ? [...navItems, pinnedItem] : navItems),
+    [pathname, navItems, pinnedItem],
+  );
 
   useEffect(() => {
     if (allowAllClubs) {
@@ -639,7 +643,35 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, chil
             </div>
           ))}
         </nav>
-        <div className={cn("mt-auto flex border-t border-border", iconOnly ? "flex-col items-center gap-1 px-2 py-2" : "items-center gap-2 px-3 py-3")}>
+        {pinnedItem ? (
+          <div className={cn("mt-auto border-t border-border", iconOnly ? "px-2 py-2" : "px-3 py-2")}>
+            {(() => {
+              const item = pinnedItem;
+              const Icon = item.icon;
+              const isActive = item.id === activeId;
+              return (
+                <SidebarLabelTip text={item.label} force={iconOnly} side={iconOnly ? "right" : "bottom"}>
+                  <Link
+                    href={item.href}
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => setNavOpen(false)}
+                    className={cn(
+                      "sidebar-nav-link relative transition-colors",
+                      iconOnly && "sidebar-nav-link-icon",
+                      isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted hover:bg-secondary hover:text-foreground"
+                    )}
+                  >
+                    <Icon className="sidebar-nav-icon size-4 shrink-0" aria-hidden />
+                    <span data-nav-label className={cn("min-w-0 truncate", iconOnly && "sr-only")}>{item.label}</span>
+                  </Link>
+                </SidebarLabelTip>
+              );
+            })()}
+          </div>
+        ) : null}
+        <div className={cn("flex border-t border-border", pinnedItem ? "" : "mt-auto", iconOnly ? "flex-col items-center gap-1 px-2 py-2" : "items-center gap-2 px-3 py-3")}>
           {showCollapse ? (
             <button
               type="button"

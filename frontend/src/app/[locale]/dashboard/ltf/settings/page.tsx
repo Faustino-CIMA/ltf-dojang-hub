@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Landmark, Printer, Settings, UserCog } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -14,28 +16,37 @@ import { LuAddressFields } from "@/components/clubmgmt/lu-address-fields";
 import { LtfAdminLayout } from "@/components/ltf-admin/ltf-admin-layout";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { InfoHint } from "@/components/ui/info-hint";
-import { LoadingCard } from "@/components/ui/loading-card";
+import { LtfClubAdminsBoard } from "@/components/ltf-admin/ltf-club-admins-board";
+import { LtfPrinterProfilesDesk } from "@/components/ltf-admin/ltf-printer-profiles-desk";
+import { CommitteePage } from "@/components/clubmgmt/committee-page";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { Label } from "@/components/ui/label";
 import { ActionNotices, FormPanel } from "@/components/ui/list-page-chrome";
-import { Modal } from "@/components/ui/modal";
 import { joinStreetLine, splitStreetLine } from "@/lib/address-suggestion";
 import { deriveBankNameFromIban, isValidIban } from "@/lib/iban";
 import { isValidRcsNumber, LBR_SEARCH_URL, normalizeRcsNumber } from "@/lib/rcs-number";
 import {
   BrandingLogo,
-  LtfLicensePrefixRewritePreview,
-  applyLtfLicensePrefixRewrite,
   deleteFederationLogo,
   getFederationLogos,
   getFederationProfile,
-  getLtfLicensePrefixRewritePreview,
   updateFederationLogo,
   updateFederationProfile,
   uploadFederationLogo,
 } from "@/lib/ltf-admin-api";
+import { CLUB_MANAGEMENT_MODULE_ID, getModuleStatus, isInstallEntitled } from "@/lib/modules-api";
+
+const SETTINGS_TABS = ["profile", "printers", "committee", "club-admins"] as const;
+type SettingsTab = (typeof SETTINGS_TABS)[number];
+
+function parseSettingsTab(value: string | null): SettingsTab {
+  if (value && (SETTINGS_TABS as readonly string[]).includes(value)) {
+    return value as SettingsTab;
+  }
+  return "profile";
+}
 
 function optionalEmail(value: string | undefined) {
   const text = (value ?? "").trim();
@@ -88,21 +99,17 @@ type FederationFormValues = z.output<typeof federationSchema>;
 export default function LtfAdminSettingsPage() {
   const t = useTranslations("LtfAdmin");
   const common = useTranslations("Common");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [activeTab, setActiveTabState] = useState<SettingsTab>(parseSettingsTab(searchParams.get("tab")));
+  const [committeeOn, setCommitteeOn] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [logos, setLogos] = useState<BrandingLogo[]>([]);
   const [isLoadingLogos, setIsLoadingLogos] = useState(false);
   const [logosLoadError, setLogosLoadError] = useState<string | null>(null);
-  const [rewriteOnImport, setRewriteOnImport] = useState(false);
-  const [savedRewriteOnImport, setSavedRewriteOnImport] = useState(false);
-  const [importRewriteSuccess, setImportRewriteSuccess] = useState<string | null>(null);
-  const [importRewriteError, setImportRewriteError] = useState<string | null>(null);
-  const [isSavingRewrite, setIsSavingRewrite] = useState(false);
-  const [rewritePreview, setRewritePreview] = useState<LtfLicensePrefixRewritePreview | null>(null);
-  const [isLoadingRewritePreview, setIsLoadingRewritePreview] = useState(false);
-  const [isApplyingRewrite, setIsApplyingRewrite] = useState(false);
-  const [isRewriteConfirmOpen, setIsRewriteConfirmOpen] = useState(false);
 
   const {
     register,
@@ -155,9 +162,6 @@ export default function LtfAdminSettingsPage() {
         club_tourist_transfer_threshold: profile.club_tourist_transfer_threshold ?? 3,
         license_photo_background_color: (profile.license_photo_background_color || "#D9D9D9").toLowerCase(),
       });
-      const rewriteEnabled = Boolean(profile.rewrite_lux_prefix_on_member_import);
-      setRewriteOnImport(rewriteEnabled);
-      setSavedRewriteOnImport(rewriteEnabled);
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : t("federationSettingsLoadError")
@@ -188,65 +192,34 @@ export default function LtfAdminSettingsPage() {
     void loadLogos();
   }, [loadLogos]);
 
-  const loadRewritePreview = useCallback(async () => {
-    setIsLoadingRewritePreview(true);
-    try {
-      const preview = await getLtfLicensePrefixRewritePreview();
-      setRewritePreview(preview);
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : t("existingPrefixRewriteLoadError")
-      );
-    } finally {
-      setIsLoadingRewritePreview(false);
-    }
-  }, [t]);
-
   useEffect(() => {
-    void loadRewritePreview();
-  }, [loadRewritePreview]);
-
-  const handleSaveImportRewrite = async () => {
-    setImportRewriteError(null);
-    setImportRewriteSuccess(null);
-    setIsSavingRewrite(true);
-    try {
-      await updateFederationProfile({
-        rewrite_lux_prefix_on_member_import: rewriteOnImport,
+    let cancelled = false;
+    getModuleStatus()
+      .then((status) => {
+        if (!cancelled) setCommitteeOn(isInstallEntitled(status, CLUB_MANAGEMENT_MODULE_ID));
+      })
+      .catch(() => {
+        if (!cancelled) setCommitteeOn(false);
       });
-      setSavedRewriteOnImport(rewriteOnImport);
-      setImportRewriteSuccess(t("importPrefixRewriteSaved"));
-    } catch (error) {
-      setImportRewriteError(
-        error instanceof Error ? error.message : t("federationSettingsSaveError")
-      );
-    } finally {
-      setIsSavingRewrite(false);
-    }
-  };
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  const handleApplyExistingRewrite = async () => {
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    setIsApplyingRewrite(true);
-    try {
-      const result = await applyLtfLicensePrefixRewrite();
-      setRewritePreview(result);
-      setIsRewriteConfirmOpen(false);
-      setSuccessMessage(
-        t("existingPrefixRewriteSuccess", {
-          rewritten: result.rewritten,
-          skipped: result.conflict_count,
-        })
-      );
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : t("existingPrefixRewriteError")
-      );
-    } finally {
-      setIsApplyingRewrite(false);
-    }
-  };
+  const setActiveTab = useCallback(
+    (tab: SettingsTab) => {
+      setActiveTabState(tab);
+      const next = new URLSearchParams(searchParams.toString());
+      if (tab === "profile") {
+        next.delete("tab");
+      } else {
+        next.set("tab", tab);
+      }
+      const query = next.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
 
   const onSubmit = async (values: FederationFormValues) => {
     setErrorMessage(null);
@@ -294,24 +267,36 @@ export default function LtfAdminSettingsPage() {
   };
 
   return (
-    <LtfAdminLayout
-      title={t("federationSettingsTitle")}
-      subtitle={t("federationSettingsSubtitle")}
-    >
+    <LtfAdminLayout title={common("navSettingsHub")} subtitle={t("federationSettingsSubtitle")}>
       <ActionNotices
-        error={errorMessage || importRewriteError}
-        success={successMessage || importRewriteSuccess}
+        error={errorMessage}
+        success={successMessage}
         onDismiss={() => {
           setErrorMessage(null);
           setSuccessMessage(null);
-          setImportRewriteError(null);
-          setImportRewriteSuccess(null);
         }}
       />
       {isLoading ? (
         <EmptyState title={t("loadingTitle")} description={t("loadingSubtitle")} loading />
       ) : (
         <div className="space-y-3">
+          <UnderlineTabs
+            idPrefix="ltf-settings"
+            ariaLabel={t("ltfSettingsTabsAriaLabel")}
+            value={activeTab === "committee" && !committeeOn ? "profile" : activeTab}
+            onChange={setActiveTab}
+            options={[
+              { value: "profile", label: t("ltfSettingsProfileTab"), icon: Settings },
+              { value: "printers", label: t("navPrinterProfiles"), icon: Printer },
+              ...(committeeOn ? [{ value: "committee" as const, label: t("navCommittee"), icon: Landmark }] : []),
+              { value: "club-admins", label: t("navClubAdmins"), icon: UserCog },
+            ]}
+          />
+          {activeTab === "printers" ? <LtfPrinterProfilesDesk /> : null}
+          {activeTab === "committee" && committeeOn ? <CommitteePage variant="ltf" embed /> : null}
+          {activeTab === "club-admins" ? <LtfClubAdminsBoard /> : null}
+          {activeTab === "profile" || (activeTab === "committee" && !committeeOn) ? (
+          <>
           <FormPanel>
           <h2 className="text-section text-foreground">
             {t("federationSettingsFormTitle")}
@@ -462,72 +447,6 @@ export default function LtfAdminSettingsPage() {
 
           </FormPanel>
 
-          <FormPanel className="space-y-3">
-            <h2 className="text-section text-foreground">{t("importPrefixRewriteTitle")}</h2>
-            <p className="text-sm text-muted">{t("importPrefixRewriteHint")}</p>
-            <label className="flex items-start gap-2 text-sm text-foreground">
-              <Checkbox
-                checked={rewriteOnImport}
-                onCheckedChange={(checked) => {
-                  setRewriteOnImport(checked === true);
-                  setImportRewriteSuccess(null);
-                  setImportRewriteError(null);
-                }}
-              />
-              <span>{t("importPrefixRewriteLabel")}</span>
-            </label>
-            <Button
-              type="button"
-              onClick={() => void handleSaveImportRewrite()}
-              disabled={isSavingRewrite || rewriteOnImport === savedRewriteOnImport}
-            >
-              {isSavingRewrite ? t("savingAction") : t("saveImportPrefixRewrite")}
-            </Button>
-          </FormPanel>
-
-          <FormPanel className="space-y-3">
-            <h2 className="text-section text-foreground">{t("existingPrefixRewriteTitle")}</h2>
-            <p className="text-sm text-muted">{t("existingPrefixRewriteSubtitle")}</p>
-            {isLoadingRewritePreview ? (
-              <LoadingCard title={t("loadingTitle")} description={t("loadingSubtitle")} />
-            ) : rewritePreview ? (
-              <p className="text-sm text-foreground">
-                {t("existingPrefixRewritePreview", {
-                  count: rewritePreview.candidate_count,
-                  conflicts: rewritePreview.conflict_count,
-                })}
-              </p>
-            ) : null}
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!rewritePreview || rewritePreview.candidate_count === 0 || isApplyingRewrite}
-              onClick={() => setIsRewriteConfirmOpen(true)}
-            >
-              {t("existingPrefixRewriteAction")}
-            </Button>
-          </FormPanel>
-
-          <Modal
-            title={t("existingPrefixRewriteAction")}
-            isOpen={isRewriteConfirmOpen}
-            onClose={() => setIsRewriteConfirmOpen(false)}
-          >
-            <p className="text-sm text-muted">
-              {t("existingPrefixRewriteConfirm", {
-                count: rewritePreview?.candidate_count ?? 0,
-              })}
-            </p>
-            <div className="mt-6 flex flex-wrap justify-end gap-3">
-              <Button variant="outline" onClick={() => setIsRewriteConfirmOpen(false)}>
-                {t("existingPrefixRewriteCancel")}
-              </Button>
-              <Button onClick={() => void handleApplyExistingRewrite()} disabled={isApplyingRewrite}>
-                {isApplyingRewrite ? t("savingAction") : t("existingPrefixRewriteAction")}
-              </Button>
-            </div>
-          </Modal>
-
           <BrandingLogosManager
             logos={logos}
             isLoading={isLoadingLogos}
@@ -536,6 +455,8 @@ export default function LtfAdminSettingsPage() {
             onSelect={handleSelectLogo}
             onDelete={handleDeleteLogo}
           />
+          </>
+          ) : null}
         </div>
       )}
     </LtfAdminLayout>

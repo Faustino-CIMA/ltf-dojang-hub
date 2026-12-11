@@ -2059,6 +2059,18 @@ class LtfLicensePrefixRewriteTests(TestCase):
         )
         self.club = Club.objects.create(name="Prefix Club", created_by=self.ltf_admin)
         self.club.admins.add(self.club_admin)
+        self._open_mfa(self.ltf_admin, self.club_admin)
+
+    def _open_mfa(self, *users):
+        from accounts.mfa import get_policy
+        from accounts.models import StaffMfaGrace
+
+        policy = get_policy()
+        if policy is not None:
+            policy.shipped_on = timezone.localdate()
+            policy.grace_days = 14
+            policy.save(update_fields=["shipped_on", "grace_days"])
+        StaffMfaGrace.objects.filter(user_id__in=[user.id for user in users]).delete()
 
     def test_club_admin_cannot_enable_import_rewrite(self):
         from clubs.models import FederationProfile
@@ -2116,6 +2128,33 @@ class LtfLicensePrefixRewriteTests(TestCase):
         self.client.force_authenticate(user=self.club_admin)
         response = self.client.post("/api/members/ltf-license-prefix-rewrite/")
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_ltf_finance_can_preview_and_apply_the_prefix_rewrite(self):
+        from clubs.models import FederationProfile
+
+        finance = User.objects.create_user(
+            username="prefixfinance",
+            password="pass12345",
+            role=User.Roles.LTF_FINANCE,
+        )
+        self._open_mfa(finance)
+        FederationProfile.objects.create(pk=1, rewrite_lux_prefix_on_member_import=False)
+        self.client.force_authenticate(user=finance)
+        preview = self.client.get("/api/members/ltf-license-prefix-rewrite/")
+        self.assertEqual(preview.status_code, status.HTTP_200_OK)
+        saved = self.client.patch(
+            "/api/federation-profile/",
+            {"rewrite_lux_prefix_on_member_import": True},
+            format="json",
+        )
+        self.assertEqual(saved.status_code, status.HTTP_200_OK, saved.data)
+        self.assertTrue(saved.data["rewrite_lux_prefix_on_member_import"])
+        blocked = self.client.patch(
+            "/api/federation-profile/",
+            {"name": "Other federation"},
+            format="json",
+        )
+        self.assertEqual(blocked.status_code, status.HTTP_403_FORBIDDEN)
 
 
 @override_settings(

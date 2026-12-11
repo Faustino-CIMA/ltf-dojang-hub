@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ClipboardList, Landmark, Newspaper, Settings, Shirt, Users } from "lucide-react";
+import { Boxes, ClipboardList, Landmark, Newspaper, Percent, Printer, Settings, Shirt, UserCog, Users } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -35,6 +35,7 @@ import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { ClothingSizesDesk } from "@/components/club-admin/clothing-sizes-desk";
 import { EgearBrandsDesk } from "@/components/club-admin/egear-brands-desk";
 import { ClubAdminsSection } from "@/components/club-admin/club-admins-section";
+import { ClubPrinterProfilesDesk } from "@/components/club-admin/club-printer-profiles-desk";
 import { ClubTrainersPanel } from "@/components/club-admin/club-trainers-panel";
 import { CommitteePage } from "@/components/clubmgmt/committee-page";
 import { ClubModuleOrder } from "@/components/club-admin/club-module-order";
@@ -44,6 +45,8 @@ import { TrainingVenuesSection } from "@/components/clubs/training-venues-sectio
 import { PopoverSelect } from "@/components/ui/popover-select";
 import { isValidRcsNumber, LBR_SEARCH_URL, normalizeRcsNumber } from "@/lib/rcs-number";
 import { ClubOnboardingSettings } from "@/components/clubmgmt/club-onboarding-settings";
+import { MembershipFeePanel } from "@/components/clubmgmt/membership-fee-panel";
+import { apiRequest } from "@/lib/api";
 import { PublicationConsentPanel } from "@/components/clubmgmt/publication-consent-panel";
 import { CLUB_MANAGEMENT_MODULE_ID, COMPETITION_MODULE_ID, getModuleStatus, isClubModuleAssigned } from "@/lib/modules-api";
 import { joinStreetLine, splitStreetLine } from "@/lib/address-suggestion";
@@ -73,7 +76,7 @@ const clubSchema = z.object({
 
 type ClubFormValues = z.infer<typeof clubSchema>;
 
-const SETTINGS_TABS = ["profile", "trainers", "committee", "publication", "onboarding", "equipment"] as const;
+const SETTINGS_TABS = ["profile", "admins", "trainers", "committee", "publication", "onboarding", "fees", "printers", "equipment", "modules"] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 function parseSettingsTab(value: string | null): SettingsTab {
@@ -103,6 +106,7 @@ export default function ClubAdminSettingsPage() {
   const [logosLoadError, setLogosLoadError] = useState<string | null>(null);
   const [clubIsActive, setClubIsActive] = useState(true);
   const [moduleFees, setModuleFees] = useState<ClubModuleFeeQuote | null>(null);
+  const [viewerRole, setViewerRole] = useState<string | null>(null);
   const [languages, setLanguages] = useState<ClubCommunicationLanguage[]>([
     { code: "en", name: "English" },
     { code: "fr", name: "Français" },
@@ -236,6 +240,20 @@ export default function ClubAdminSettingsPage() {
   }, [selectedClubId]);
 
   useEffect(() => {
+    let cancelled = false;
+    apiRequest<{ role: string }>("/api/auth/me/")
+      .then((me) => {
+        if (!cancelled) setViewerRole(me.role);
+      })
+      .catch(() => {
+        if (!cancelled) setViewerRole("");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     void getClubCommunicationLanguages()
       .then(setLanguages)
       .catch(() => undefined);
@@ -288,10 +306,13 @@ export default function ClubAdminSettingsPage() {
   }, [selectedClubId]);
 
   useEffect(() => {
-    if (searchParams.get("tab") === "membership") {
-      router.replace(`/${locale}/dashboard/club/fees`);
+    if (searchParams.get("tab") !== "membership") {
+      return;
     }
-  }, [locale, router, searchParams]);
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("tab", "fees");
+    router.replace(`${pathname}?${next.toString()}`);
+  }, [pathname, router, searchParams]);
 
   const setActiveTab = useCallback(
     (tab: SettingsTab) => {
@@ -365,8 +386,24 @@ export default function ClubAdminSettingsPage() {
   const managementHidden = (activeTab === "committee" || activeTab === "publication" || activeTab === "onboarding") && !clubMgmtOn;
   const equipmentHidden = activeTab === "equipment" && !competitionOn;
 
+  if (viewerRole === null) {
+    return (
+      <ClubAdminLayout title={t("navSettings")}>
+        <EmptyState title={t("loadingTitle")} description={t("loadingSubtitle")} loading />
+      </ClubAdminLayout>
+    );
+  }
+
+  if (viewerRole === "coach") {
+    return (
+      <ClubAdminLayout title={t("navSettings")}>
+        <EmptyState title={t("clubSettingsCoachDeniedTitle")} description={t("clubSettingsCoachDeniedBody")} />
+      </ClubAdminLayout>
+    );
+  }
+
   return (
-    <ClubAdminLayout title={t("clubProfileTitle")} subtitle={t("clubProfileSubtitle")}>
+    <ClubAdminLayout title={t("navSettings")} subtitle={t("clubProfileSubtitle")}>
       <ActionNotices
         error={errorMessage}
         success={successMessage}
@@ -388,6 +425,7 @@ export default function ClubAdminSettingsPage() {
             onChange={setActiveTab}
             options={[
               { value: "profile", label: t("clubSettingsProfileTab"), icon: Settings },
+              { value: "admins", label: t("navAdmins"), icon: UserCog },
               { value: "trainers", label: t("clubSettingsTrainersTab"), icon: Users },
               ...(clubMgmtOn
                 ? [
@@ -396,9 +434,12 @@ export default function ClubAdminSettingsPage() {
                     { value: "onboarding" as const, label: t("clubSettingsOnboardingTab"), icon: ClipboardList },
                   ]
                 : []),
+              { value: "fees", label: t("navMembershipFees"), icon: Percent },
+              { value: "printers", label: t("navPrinterProfiles"), icon: Printer },
               ...(competitionOn
                 ? [{ value: "equipment" as const, label: t("clubSettingsEquipmentTab"), icon: Shirt }]
                 : []),
+              { value: "modules", label: t("clubSettingsModulesTab"), icon: Boxes },
             ]}
           />
 
@@ -412,9 +453,23 @@ export default function ClubAdminSettingsPage() {
             />
           ) : null}
           {activeTab === "equipment" && competitionOn ? (
-            <div className="space-y-6">
+            <div className="space-y-3">
               <EgearBrandsDesk clubId={selectedClubId} />
               <ClothingSizesDesk clubId={selectedClubId} />
+            </div>
+          ) : null}
+          {activeTab === "admins" ? <ClubAdminsSection clubId={selectedClubId} locale={locale} /> : null}
+          {activeTab === "fees" ? (
+            <MembershipFeePanel clubId={selectedClubId} onSuccess={setSuccessMessage} onError={setErrorMessage} />
+          ) : null}
+          {activeTab === "printers" ? <ClubPrinterProfilesDesk /> : null}
+          {activeTab === "modules" ? (
+            <div className="space-y-3">
+              {moduleFees ? <ClubModulePrices quote={moduleFees} /> : null}
+              <ClubModuleOrder
+                clubId={selectedClubId}
+                invoicePath={(invoiceId) => `/${locale}/dashboard/club/invoices/${invoiceId}`}
+              />
             </div>
           ) : null}
 
@@ -563,8 +618,6 @@ export default function ClubAdminSettingsPage() {
             </form>
           </section>
 
-          <ClubAdminsSection clubId={selectedClubId} locale={locale} />
-
           <div id="training-venues">
             <TrainingVenuesSection
               clubId={selectedClubId}
@@ -572,12 +625,6 @@ export default function ClubAdminSettingsPage() {
               onSuccess={setSuccessMessage}
             />
           </div>
-
-          {moduleFees ? <ClubModulePrices quote={moduleFees} /> : null}
-          <ClubModuleOrder
-            clubId={selectedClubId}
-            invoicePath={(invoiceId) => `/${locale}/dashboard/club/invoices/${invoiceId}`}
-          />
 
           <BrandingLogosManager
             logos={clubLogos}

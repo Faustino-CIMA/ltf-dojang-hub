@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { BadgeEuro, Banknote, FileText, HandCoins, Landmark, Percent, Receipt, Scale, Send, ShoppingCart } from "lucide-react";
+import { BadgeEuro, Banknote, FileText, HandCoins, Landmark, Receipt, Scale, Send, ShoppingCart } from "lucide-react";
 
 import { useClubSelection } from "@/components/club-selection-provider";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
@@ -14,7 +14,7 @@ import {
   isClubModuleAssigned,
 } from "@/lib/modules-api";
 
-type FinanceTab = "orders" | "invoices" | "payments" | "billing" | "fees" | "income" | "expenses" | "bank" | "reports" | "subsidies";
+type FinanceTab = "orders" | "invoices" | "payments" | "billing" | "income" | "expenses" | "bank" | "reports" | "subsidies";
 
 export type ClubLedgerFilterValue = "all" | "federation" | "club";
 
@@ -77,9 +77,6 @@ function tabFromPath(pathname: string | null): FinanceTab {
   if (pathname?.includes("/billing")) {
     return "billing";
   }
-  if (pathname?.includes("/fees")) {
-    return "fees";
-  }
   if (pathname?.includes("/orders")) {
     return "orders";
   }
@@ -140,7 +137,6 @@ export function ClubFinanceTabs() {
         { value: "invoices", label: t("navInvoices"), icon: FileText },
         { value: "payments", label: t("navPayments"), icon: Receipt },
         { value: "billing", label: t("navBilling"), icon: Send },
-        { value: "fees", label: t("navMembershipFees"), icon: Percent },
         { value: "income", label: t("navIncome"), icon: HandCoins },
         { value: "expenses", label: t("navExpenses"), icon: Banknote },
         { value: "bank", label: t("navBank"), icon: Landmark },

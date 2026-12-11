@@ -1,7 +1,8 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { CommitteePage } from "@/components/clubmgmt/committee-page";
+type PageProps = { params: Promise<{ locale: string }> };
 
-export default function LtfCommitteeRoute() {
-  return <CommitteePage variant="ltf" />;
+export default async function LtfCommitteeRedirect({ params }: PageProps) {
+  const { locale } = await params;
+  redirect(`/${locale}/dashboard/ltf/settings?tab=committee`);
 }

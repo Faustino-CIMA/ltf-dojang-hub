@@ -5,12 +5,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
-  Boxes,
   GitMerge,
-  KeyRound,
   Database,
-  Languages,
   LayoutDashboard,
+  Settings,
   Printer,
   ScrollText,
   ShieldAlert,
@@ -43,11 +41,8 @@ const OPS_NAV: Array<{
     | "navSecurity"
     | "navUsers"
     | "navQueries"
-    | "navTranslations"
     | "navJobs"
     | "navAudit"
-    | "navModules"
-    | "navDesks"
     | "navMerges";
   matchMode: AppNavItem["matchMode"];
   icon: AppNavItem["icon"];
@@ -56,10 +51,7 @@ const OPS_NAV: Array<{
   { id: "security", href: (l) => `/${l}/dashboard/ops/security`, labelKey: "navSecurity", matchMode: "prefix", icon: ShieldAlert },
   { id: "users", href: (l) => `/${l}/dashboard/ops/users`, labelKey: "navUsers", matchMode: "prefix", icon: Users },
   { id: "queries", href: (l) => `/${l}/dashboard/ops/queries`, labelKey: "navQueries", matchMode: "prefix", icon: Database },
-  { id: "translations", href: (l) => `/${l}/dashboard/ops/translations`, labelKey: "navTranslations", matchMode: "prefix", icon: Languages },
   { id: "jobs", href: (l) => `/${l}/dashboard/ops/jobs`, labelKey: "navJobs", matchMode: "prefix", icon: Printer },
-  { id: "modules", href: (l) => `/${l}/dashboard/ops/modules`, labelKey: "navModules", matchMode: "prefix", icon: Boxes },
-  { id: "desks", href: (l) => `/${l}/dashboard/ops/desks`, labelKey: "navDesks", matchMode: "prefix", icon: KeyRound },
   { id: "merges", href: (l) => `/${l}/dashboard/ops/merges`, labelKey: "navMerges", matchMode: "prefix", icon: GitMerge },
   { id: "audit", href: (l) => `/${l}/dashboard/ops/audit`, labelKey: "navAudit", matchMode: "prefix", icon: ScrollText },
 ];
@@ -143,7 +135,24 @@ export function OpsLayout({ title, subtitle, hintSubtitle, children }: OpsLayout
   }
 
   return (
-    <AppShell title={title} subtitle={subtitle} hintSubtitle={hintSubtitle} navItems={navItems}>
+    <AppShell
+      title={title}
+      subtitle={subtitle}
+      hintSubtitle={hintSubtitle}
+      navItems={navItems}
+      pinnedItem={{
+        id: "settings",
+        href: `/${locale}/dashboard/ops/settings`,
+        label: common("navSettingsHub"),
+        icon: Settings,
+        matchMode: "prefix",
+        extraMatchHrefs: [
+          `/${locale}/dashboard/ops/modules`,
+          `/${locale}/dashboard/ops/desks`,
+          `/${locale}/dashboard/ops/translations`,
+        ],
+      }}
+    >
       <div className="space-y-3">
         {setupOpen ? (
           <Link

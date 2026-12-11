@@ -9,7 +9,7 @@ jest.mock("next/navigation", () => ({
 describe("old club admins address", () => {
   it("opens the club profile section", async () => {
     await expect(ClubAdminsPage({ params: Promise.resolve({ locale: "fr" }) })).rejects.toThrow(
-      "REDIRECT:/fr/dashboard/club/settings#club-admins",
+      "REDIRECT:/fr/dashboard/club/settings?tab=admins",
     );
   });
 });

@@ -1,16 +1,8 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { useEffect } from "react";
-import { useLocale } from "next-intl";
-import { useRouter } from "next/navigation";
+type PageProps = { params: Promise<{ locale: string }> };
 
-export default function ClubCommitteeRoute() {
-  const locale = useLocale();
-  const router = useRouter();
-
-  useEffect(() => {
-    router.replace(`/${locale}/dashboard/club/settings?tab=committee`);
-  }, [locale, router]);
-
-  return null;
+export default async function ClubCommitteeRedirect({ params }: PageProps) {
+  const { locale } = await params;
+  redirect(`/${locale}/dashboard/club/settings?tab=committee`);
 }

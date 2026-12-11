@@ -23,11 +23,9 @@ import {
 
 import { AppShell, resolveActiveId, type AppNavItem } from "@/components/app-shell";
 import { DashboardHeaderSync, DashboardShellContext, useDashboardPageHeader } from "@/components/dashboard-shell-context";
-import { LtfPrintingTabs } from "@/components/ltf-admin/ltf-printing-tabs";
 import { ltfSidebarGroup } from "@/lib/sidebar-groups";
 import { useCalendarAttention } from "@/components/events/use-calendar-attention";
 import {
-  CLUB_MANAGEMENT_MODULE_ID,
   EVENT_CALENDAR_MODULE_ID,
   getModuleStatus,
   isInstallEntitled,
@@ -122,10 +120,6 @@ function LtfAdminShell({ title = "", subtitle, hintSubtitle, children }: LtfAdmi
   const isDesignerWorkspace = /\/dashboard\/ltf\/license-cards\/[^/]+\/designer(?:\/|$)/.test(
     pathname || ""
   );
-  const isPrinting =
-    pathname?.includes("/dashboard/ltf/license-cards/print-jobs") ||
-    pathname?.includes("/dashboard/ltf/printer-profiles");
-
   useEffect(() => {
     let cancelled = false;
     getModuleStatus()
@@ -142,7 +136,6 @@ function LtfAdminShell({ title = "", subtitle, hintSubtitle, children }: LtfAdmi
 
   const previewEntitled = isInstallEntitled(modules, PREVIEW_MODULE_ID);
   const calendarEntitled = isInstallEntitled(modules, EVENT_CALENDAR_MODULE_ID);
-  const clubMgmtEntitled = isInstallEntitled(modules, CLUB_MANAGEMENT_MODULE_ID);
   const calendarAttention = useCalendarAttention({
     enabled: calendarEntitled,
     scope: "federation",
@@ -151,9 +144,9 @@ function LtfAdminShell({ title = "", subtitle, hintSubtitle, children }: LtfAdmi
   const navItems = useMemo<AppNavItem[]>(
     () =>
       LTF_NAV_DEFINITIONS.filter((def) => {
+        if (def.id === "settings" || def.id === "license-types" || def.id === "committee" || def.id === "club-admins") return false;
         if (def.id === "preview") return previewEntitled;
         if (def.id === "calendar") return calendarEntitled;
-        if (def.id === "committee") return clubMgmtEntitled;
         return true;
       }).map((def, index) => ({
         index,
@@ -168,9 +161,6 @@ function LtfAdminShell({ title = "", subtitle, hintSubtitle, children }: LtfAdmi
             label: common(ltfSidebarGroup(def.id).labelKey),
           },
           ...(def.id === "calendar" ? calendarAttention : {}),
-          ...(def.id === "printing"
-            ? { extraMatchHrefs: [`/${locale}/dashboard/ltf/printer-profiles`] }
-            : {}),
         },
       }))
       .sort((left, right) => {
@@ -178,10 +168,27 @@ function LtfAdminShell({ title = "", subtitle, hintSubtitle, children }: LtfAdmi
         return rank(left.item.group?.id ?? "") - rank(right.item.group?.id ?? "") || left.index - right.index;
       })
       .map((entry) => entry.item),
-    [calendarAttention, calendarEntitled, clubMgmtEntitled, common, locale, previewEntitled, t]
+    [calendarAttention, calendarEntitled, common, locale, previewEntitled, t]
   );
 
-  const activeLabel = navItems.find((item) => item.id === resolveActiveId(pathname, navItems))?.label ?? "";
+  const pinnedItem = useMemo<AppNavItem>(
+    () => ({
+      id: "settings",
+      href: `/${locale}/dashboard/ltf/settings`,
+      label: common("navSettingsHub"),
+      icon: Settings,
+      matchMode: "prefix",
+      extraMatchHrefs: [
+        `/${locale}/dashboard/ltf/printer-profiles`,
+        `/${locale}/dashboard/ltf/committee`,
+        `/${locale}/dashboard/ltf/club-admins`,
+      ],
+    }),
+    [common, locale],
+  );
+
+  const activeItems = [...navItems, pinnedItem];
+  const activeLabel = activeItems.find((item) => item.id === resolveActiveId(pathname, activeItems))?.label ?? "";
   const titleText = pageHeader.title || activeLabel;
   const isWelcome = pathname === `/${locale}/dashboard/ltf`;
 
@@ -192,17 +199,11 @@ function LtfAdminShell({ title = "", subtitle, hintSubtitle, children }: LtfAdmi
         subtitle={pageHeader.subtitle}
         hintSubtitle={pageHeader.hintSubtitle}
         navItems={navItems}
+        pinnedItem={pinnedItem}
         variant={isDesignerWorkspace ? "workspace" : "default"}
         tone={isWelcome ? "overview" : "default"}
       >
-        {isPrinting ? (
-          <div className="space-y-3">
-            <LtfPrintingTabs />
-            {children}
-          </div>
-        ) : (
-          children
-        )}
+        {children}
       </AppShell>
     </DashboardShellContext.Provider>
   );

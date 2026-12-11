@@ -134,8 +134,9 @@ describe("sidebar navigation", () => {
     expect(screen.queryByRole("link", { name: "navAdmins" })).not.toBeInTheDocument();
     const documents = await screen.findByRole("link", { name: "navDocuments" });
     expect(documents).toHaveAttribute("href", "/en/dashboard/club/documents");
-    const settings = screen.getByRole("link", { name: "navSettings" });
-    expect(settings.compareDocumentPosition(documents) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const settings = screen.getByRole("link", { name: "navSettingsHub" });
+    expect(settings).toHaveAttribute("href", "/en/dashboard/club/settings");
+    expect(documents.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("gives active, idle, and badge links the same box classes", async () => {
@@ -183,6 +184,21 @@ describe("sidebar navigation", () => {
     expect(screen.queryByRole("button", { name: "navClose" })).not.toBeInTheDocument();
   });
 
+  it("highlights the pinned settings link on the settings page", async () => {
+    (globalThis as { __sidebarPath?: string }).__sidebarPath = "/en/dashboard/club/settings";
+    render(
+      <ClubDashboardLayout>
+        <ClubAdminLayout title="Settings">
+          <p>Settings body</p>
+        </ClubAdminLayout>
+      </ClubDashboardLayout>
+    );
+    const settings = await screen.findByRole("link", { name: "navSettingsHub" });
+    await waitFor(() => {
+      expect(settings).toHaveAttribute("aria-current", "page");
+    });
+  });
+
   it("hides Data from a coach", async () => {
     (apiRequest as jest.Mock).mockImplementation(async (requestPath: string) => {
       if (requestPath === "/api/auth/me/") {
@@ -202,6 +218,7 @@ describe("sidebar navigation", () => {
       expect(screen.queryByRole("link", { name: "navData" })).not.toBeInTheDocument();
     });
     expect(await screen.findByRole("link", { name: "navDocuments" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "navSettingsHub" })).not.toBeInTheDocument();
     (apiRequest as jest.Mock).mockImplementation(async (requestPath: string) => {
       if (requestPath === "/api/auth/me/") {
         return { role: "club_admin", username: "anne.reding", first_name: "Anne", is_superuser: false };
@@ -235,7 +252,7 @@ describe("sidebar navigation", () => {
 
     expect(await screen.findByRole("heading", { name: "LTF overview" })).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByText("navCommittee")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "navSettingsHub" })).toHaveAttribute("href", "/en/dashboard/ltf/settings");
     });
     const nav = screen.getByRole("navigation");
     nav.scrollTop = 36;
@@ -251,9 +268,9 @@ describe("sidebar navigation", () => {
     expect(screen.getByRole("navigation")).toBe(nav);
     expect(nav.scrollTop).toBe(36);
     expect(screen.getByRole("heading", { name: "Clubs" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "navClubAdmins" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "navClubAdmins" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "navCommittee" })).not.toBeInTheDocument();
     expect(screen.getByText("navGroupLtfManagement")).toBeInTheDocument();
-    expect(screen.getByText("navCommittee")).toBeInTheDocument();
     expect(screen.getByText("navGroupCalendar")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "navDocuments" })).not.toBeInTheDocument();
   });

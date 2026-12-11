@@ -33,7 +33,7 @@ from .serializers import (
     MemberSerializer,
     _may_see_member_identity,
 )
-from accounts.permissions import IsLtfAdmin
+from accounts.permissions import IsLtfAdmin, IsLtfFinanceOrLtfAdmin
 from clubs.models import Club
 
 from .verification_views import MemberVerificationActions
@@ -1116,7 +1116,7 @@ class AdminNoticeListView(APIView):
 
 
 class RewriteLtfLicensePrefixView(APIView):
-    permission_classes = [permissions.IsAuthenticated, IsLtfAdmin]
+    permission_classes = [permissions.IsAuthenticated, IsLtfFinanceOrLtfAdmin]
 
     def get(self, request):
         return Response(rewrite_existing_lux_ltf_license_ids(apply=False))

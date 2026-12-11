@@ -4,14 +4,11 @@ import {
   Boxes,
   Building2,
   Camera,
-  CircleDollarSign,
   Database,
   FileText,
   History,
   IdCard,
-  Languages,
   Medal,
-  Layers,
   LayoutDashboard,
   Printer,
   ScrollText,
@@ -21,7 +18,6 @@ import {
   Sparkles,
   Archive,
   ArrowLeftRight,
-  UserCog,
   Users,
   Wallet,
 } from "lucide-react";
@@ -140,14 +136,6 @@ const LTF_ADMIN_NAV: RoleNavDef[] = [
     matchMode: "prefix",
   },
   {
-    id: "club-admins",
-    href: (locale) => `/${locale}/dashboard/ltf/club-admins`,
-    labelKey: "navClubAdmins",
-    namespace: "LtfAdmin",
-    icon: UserCog,
-    matchMode: "prefix",
-  },
-  {
     id: "member-transfers",
     href: (locale) => `/${locale}/dashboard/ltf/member-transfers`,
     labelKey: "navMemberTransfers",
@@ -204,14 +192,6 @@ const LTF_ADMIN_NAV: RoleNavDef[] = [
     matchMode: "prefix",
   },
   {
-    id: "license-types",
-    href: (locale) => `/${locale}/dashboard/ltf/license-types`,
-    labelKey: "navLicenseTypes",
-    namespace: "LtfAdmin",
-    icon: Layers,
-    matchMode: "prefix",
-  },
-  {
     id: "settings",
     href: (locale) => `/${locale}/dashboard/ltf/settings`,
     labelKey: "navSettings",
@@ -263,11 +243,11 @@ const LTF_FINANCE_NAV: RoleNavDef[] = [
     matchMode: "prefix",
   },
   {
-    id: "license-settings",
-    href: (locale) => `/${locale}/dashboard/ltf-finance/license-settings`,
-    labelKey: "navLicenseSettings",
+    id: "settings",
+    href: (locale) => `/${locale}/dashboard/ltf-finance/settings`,
+    labelKey: "navSettings",
     namespace: "LtfFinance",
-    icon: CircleDollarSign,
+    icon: Settings,
     matchMode: "prefix",
   },
   {
@@ -333,11 +313,11 @@ const OPS_NAV: RoleNavDef[] = [
     matchMode: "prefix",
   },
   {
-    id: "translations",
-    href: (locale) => `/${locale}/dashboard/ops/translations`,
-    labelKey: "navTranslations",
+    id: "settings",
+    href: (locale) => `/${locale}/dashboard/ops/settings`,
+    labelKey: "navSettings",
     namespace: "Ops",
-    icon: Languages,
+    icon: Settings,
     matchMode: "prefix",
   },
   {
@@ -372,7 +352,7 @@ export function getRoleNavDefs(role: string, options?: { isSuperuser?: boolean }
     return CLUB_NAV;
   }
   if (role === "coach") {
-    return CLUB_NAV.filter((item) => item.id !== "data");
+    return CLUB_NAV.filter((item) => item.id !== "data" && item.id !== "settings");
   }
   if (role === "member") {
     return MEMBER_NAV;

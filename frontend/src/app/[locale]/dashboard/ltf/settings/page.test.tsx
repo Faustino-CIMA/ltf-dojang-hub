@@ -9,6 +9,12 @@ import {
   updateFederationProfile,
 } from "@/lib/ltf-admin-api";
 
+jest.mock("next/navigation", () => ({
+  usePathname: () => "/en/dashboard/ltf/settings",
+  useRouter: () => ({ replace: jest.fn(), push: jest.fn(), prefetch: jest.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 jest.mock("next-intl", () => {
   const translate = (key: string) => key;
   return {
@@ -23,6 +29,12 @@ jest.mock("@/components/ltf-admin/ltf-admin-layout", () => ({
 
 jest.mock("@/lib/clubmgmt-api", () => ({
   lookupLuAddress: jest.fn(),
+}));
+
+jest.mock("@/lib/modules-api", () => ({
+  CLUB_MANAGEMENT_MODULE_ID: "club_management",
+  getModuleStatus: jest.fn(async () => ({ entitled: [], modules: [] })),
+  isInstallEntitled: () => false,
 }));
 
 jest.mock("@/lib/ltf-admin-api", () => ({

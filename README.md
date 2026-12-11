@@ -217,11 +217,11 @@ docker compose exec backend python manage.py createsuperuser
 - Backend API: `http://localhost:8000/`
 - Swagger docs: `http://localhost:8000/api/docs/`
 - Frontend: `http://localhost:3000/`
-- Ops Modules (superuser): `http://localhost:3000/en/dashboard/ops/modules`
+- Ops Modules (superuser): `http://localhost:3000/en/dashboard/ops/settings`
 
 On startup the backend runs `ensure_module_keys`. If `MODULE_CODE_PUBLIC_KEY` and `MODULE_CODE_PRIVATE_KEY` are unset, that creates one signing key in the database for this install. It does not print the key and it does not replace a key that already exists. Back up the database; that backup is the backup of the key.
 
-Open **Ops → Modules**, mint a code (Club management, Event calendar, or Preview), then redeem that `LTF1.…` value. The install id shown above the field is not a product code. Each code **adds** modules; it does not turn off modules you already have. Then assign per-club modules to a club.
+Open **Ops → Settings → Modules**, mint a code (Club management, Event calendar, or Preview), then redeem that `LTF1.…` value. The install id shown above the field is not a product code. Each code **adds** modules; it does not turn off modules you already have. Then assign per-club modules to a club.
 
 The same mint is available from the shell:
 
@@ -600,7 +600,7 @@ LTF Admin flow:
 1. Open `/{locale}/dashboard/ltf/license-cards`.
 2. Create or select a template, then open the designer.
 3. Build both `front` and `back` sides, run side-aware previews (`preview-data`, live simulation HTML, card/sheet PDF), then publish.
-4. Validate print behavior from the print-jobs page (`execute -> preview or download PDF -> history`). Printing is grouped with printer profiles under one Printing item.
+4. Validate print behavior from the print-jobs page (`execute -> preview or download PDF -> history`). Printer profiles live in Settings.
 
 Club Admin flow:
 1. Open `/{locale}/dashboard/club/print-jobs`.
@@ -608,7 +608,7 @@ Club Admin flow:
 
 v0.3.6 Printer profiles (user-owned) notes:
 - Printer profiles are owner-scoped: each user (LTF Admin or Club Admin) sees and manages only their own profiles.
-- LTF Admin: full CRUD at `/{locale}/dashboard/ltf/printer-profiles`, on the Printing tabs next to card print jobs. Club Admin: manage profiles at `/{locale}/dashboard/club/printer-profiles`.
+- LTF Admin: full CRUD at `/{locale}/dashboard/ltf/settings?tab=printers`. Club Admin: manage profiles at `/{locale}/dashboard/club/settings?tab=printers`. The old addresses redirect there.
 - Offsets (`x_offset_mm`, `y_offset_mm`) are applied only in the final PDF; designer canvas and live simulation are unchanged.
 - Sheet preview and print execution apply the selected `printer_profile` offsets in final PDF rendering.
 - LP798 geometry and sheet-slot placement remain locked (`85.00x55.00`, margins/gaps `15/10/15` and `10/0`) with guide neutrality preserved.
