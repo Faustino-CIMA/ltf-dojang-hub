@@ -132,7 +132,8 @@ describe("ChildJoinForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.queryByRole("checkbox", { name: /rulesAccept/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/Join\.rulesAccept/)).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("signerName"), { target: { value: "Keller Lea" } });
+    expect(screen.queryByRole("textbox", { name: "signerName" })).not.toBeInTheDocument();
+    expect(screen.getByText("KELLER Lea")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.getByText("signature_missing")).toBeInTheDocument();
     const canvas = document.querySelector("canvas");
@@ -147,7 +148,7 @@ describe("ChildJoinForm", () => {
     const sent = (submitChildJoin as jest.Mock).mock.calls[0][1] as FormData;
     expect(sent.get("rules_accepted")).toBeNull();
     expect(sent.get("signature")).toBeTruthy();
-    expect(sent.get("signer_name")).toBe("Keller Lea");
+    expect(sent.get("signer_name")).toBeNull();
   });
 
   it("has the emergency wording in en, fr, de, and lb", () => {

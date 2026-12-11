@@ -94,7 +94,6 @@ class AdultJoinTests(TestCase):
             "medical_summary": SUMMARY,
             "health_consent": "true",
             "rules_accepted": "true",
-            "signer_name": "Keller Lea",
         }
         fields.update(overrides)
         return fields
@@ -146,6 +145,8 @@ class AdultJoinTests(TestCase):
         self.assertFalse(row.medico_file)
         self.assertNotIn("health_consent", row.audit_payload)
         self.assertNotIn("health_codes", json.dumps(row.application))
+        self.assertNotEqual(response.data.get("detail"), "signer_mismatch")
+        self.assertEqual(json.loads(row.audit_payload)["signer_name"], SIGNER)
         self.assertIn(SIGNER, row.audit_payload)
         self.assertEqual(row.application["last_name"], "KELLER")
         self.assertEqual(row.application["first_name"], "Lea")

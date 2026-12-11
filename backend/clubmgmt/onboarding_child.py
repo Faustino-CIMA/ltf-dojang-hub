@@ -16,7 +16,6 @@ from .onboarding_adult import (
     _communication_language,
     _contacts,
     _flag,
-    _names_match,
     _publication,
     _required_signature,
     _years,
@@ -42,11 +41,6 @@ def submit_child(request, token: str) -> OnboardingSubmission:
     _unique_numbers(numbers)
     address = _address(data.get("address"))
     contacts = _contacts(data.get("emergency"))
-    typed = " ".join(str(data.get("signer_name") or "").split())
-    if not typed:
-        raise JoinCodeError("signer_required", 400)
-    if not _names_match(guardian["last_name"], guardian["first_name"], typed):
-        raise JoinCodeError("signer_mismatch", 400)
     signature = _required_signature(request.FILES.get("signature"))
     application = {
         "kind": "child",

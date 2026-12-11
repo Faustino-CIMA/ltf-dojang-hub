@@ -161,7 +161,8 @@ describe("signature hand-off on the rules step", () => {
     await reachRules();
     expect(screen.queryByRole("heading", { name: "signQrTitle" })).not.toBeInTheDocument();
     expect(createSignatureHandoff).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("signerName")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "signerName" })).not.toBeInTheDocument();
+    expect(screen.getByText("KELLER Lea")).toBeInTheDocument();
   });
 
   it("shows a code, a copyable link, and the Luxembourg expiry on a computer", async () => {
@@ -249,7 +250,7 @@ describe("signature hand-off on the rules step", () => {
     renderForm();
     await reachRules();
     expect(await screen.findByRole("img", { name: "signArrived" })).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("signerName"), { target: { value: "Keller Lea" } });
+    expect(screen.getByText("KELLER Lea")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     fireEvent.click(screen.getByRole("button", { name: "submitApplication" }));
     await waitFor(() => expect(submitAdultJoin).toHaveBeenCalled());

@@ -307,7 +307,8 @@ describe("adult join form", () => {
     expect(screen.getByRole("checkbox", { name: "publishPrint" })).toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: "publishFacebook" })).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: /rulesAccept/ })).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("signerName"), { target: { value: "Keller Lea" } });
+    expect(screen.queryByRole("textbox", { name: "signerName" })).not.toBeInTheDocument();
+    expect(screen.getByText("KELLER Lea")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.getByText("signature_missing")).toBeInTheDocument();
     drawSignature();
@@ -318,6 +319,7 @@ describe("adult join form", () => {
     await waitFor(() => expect(submitAdultJoin).toHaveBeenCalled());
     const sent = submitAdultJoin.mock.calls[0][1] as FormData;
     expect(sent.has("photo")).toBe(false);
+    expect(sent.get("signer_name")).toBeNull();
     expect(sent.get("rules_accepted")).toBeNull();
     expect(JSON.parse(String(sent.get("publication")))).toEqual({
       publish_social: false,

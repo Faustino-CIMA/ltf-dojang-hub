@@ -19,6 +19,7 @@ import { FieldLabel, JoinRequiredLegend, RequiredAsterisk } from "@/components/j
 import { Label } from "@/components/ui/label";
 import { cancelSignatureHandoff, lookupJoinAddress, submitChildJoin } from "@/lib/clubmgmt-api";
 import { formatDisplayDate } from "@/lib/date-display";
+import { formatFullName } from "@/lib/person-name";
 import { nationalityOptions } from "@/lib/nationalities";
 import { joinSsnError, ssnInputMode } from "@/lib/ssn-check";
 import { dobCode, nameCode, phoneCode, postalProblem } from "@/lib/person-data";
@@ -44,8 +45,6 @@ const CHILD_ERRORS = [
   "contact_invalid",
   "rules_required",
   "signature_missing",
-  "signer_mismatch",
-  "signer_required",
   "child_required",
   "child_invalid",
   "file_too_large",
@@ -157,7 +156,6 @@ export function ChildJoinForm({
   const [children, setChildren] = useState<Child[]>([emptyChild()]);
   const [address, setAddress] = useState<AddressValue>(emptyAddress);
   const [contacts, setContacts] = useState<Contact[]>([]);
-  const [signerName, setSignerName] = useState("");
   const [signature, setSignature] = useState<Blob | null>(null);
   const [signatureFrom, setSignatureFrom] = useState<"" | "pad" | "phone">("");
   const [phonePreview, setPhonePreview] = useState("");
@@ -191,7 +189,6 @@ export function ChildJoinForm({
       if (Array.isArray(saved.children) && saved.children.length) setChildren(saved.children as Child[]);
       if (saved.address && typeof saved.address === "object") setAddress(saved.address as AddressValue);
       if (Array.isArray(saved.contacts)) setContacts(saved.contacts as Contact[]);
-      setSignerName(String(saved.signerName || ""));
       const ink = saved.signature instanceof Blob ? saved.signature : null;
       setSignature(ink);
       const from = saved.signatureFrom === "phone" || saved.signatureFrom === "pad" ? saved.signatureFrom : "";
@@ -221,7 +218,6 @@ export function ChildJoinForm({
       children,
       address,
       contacts,
-      signerName,
       signature,
       signatureFrom,
     });
@@ -248,7 +244,6 @@ export function ChildJoinForm({
     children,
     address,
     contacts,
-    signerName,
     signature,
     signatureFrom,
     locale,
@@ -325,7 +320,6 @@ export function ChildJoinForm({
   }
 
   function rulesError() {
-    if (!signerName.trim()) return t("signer_required");
     if (!signature) return t("signature_missing");
     return "";
   }
@@ -431,7 +425,6 @@ export function ChildJoinForm({
       ),
     );
     body.set("communication_language", locale);
-    body.set("signer_name", signerName);
     if (signature) body.set("signature", signature, "signature.png");
     setBusy(true);
     setNotice("");
@@ -653,6 +646,8 @@ export function ChildJoinForm({
       </div>
       <div className={step === "rules" ? "space-y-4 rounded-[var(--radius-card)] border border-border bg-card p-3" : "hidden"}>
         <h3 className="text-sm font-semibold text-foreground">{t("signatureTitle")}<RequiredAsterisk /></h3>
+        <p className="text-sm font-medium text-foreground">{formatFullName({ last_name: guardianLast, first_name: guardianFirst })}</p>
+        <p className="text-sm text-muted">{t("signerHint")}</p>
         <SignaturePad
           key={padKey}
           active={step === "rules"}
@@ -681,10 +676,6 @@ export function ChildJoinForm({
         >
           {t("clearSignature")}
         </Button>
-        <div className="space-y-2">
-          <FieldLabel htmlFor="child-signer" required>{t("signerName")}</FieldLabel>
-          <Input id="child-signer" autoComplete="name" value={signerName} onChange={(event) => setSignerName(event.target.value)} />
-        </div>
         <SignatureHandoffDesk
           active={step === "rules" && qrScreen}
           joinToken={token}

@@ -571,7 +571,7 @@ test("an adult join in English and French stops when the signature is missing", 
   await page.getByLabel("House number").fill("12");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await page.getByLabel("Type your name, last name then first name").fill("KELLER Lea");
+  await expect(page.getByText("KELLER Lea")).toBeVisible();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("Draw your signature before sending.")).toBeVisible();
 });
