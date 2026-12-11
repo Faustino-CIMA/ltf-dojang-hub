@@ -22,6 +22,9 @@ const emptySettings: ClubOnboardingSettings = {
   equipment_note: "",
   photo_requirement: "optional",
   medico_requirement: "optional",
+  show_membership_fees: true,
+  show_license_fee: true,
+  fee_preview: { fees: [], license_fee: null },
   rules: [],
   join_url: "",
 };
@@ -49,7 +52,13 @@ export function ClubOnboardingSettings({
     getClubOnboarding(clubId, locale)
       .then((row) => {
         if (!cancelled) {
-          setSettings(row);
+          setSettings({
+            ...emptySettings,
+            ...row,
+            show_membership_fees: row.show_membership_fees !== false,
+            show_license_fee: row.show_license_fee !== false,
+            fee_preview: row.fee_preview ?? emptySettings.fee_preview,
+          });
           setInvitesLive(row.invites_enabled);
           setReady(true);
         }
@@ -70,6 +79,8 @@ export function ClubOnboardingSettings({
         invites_enabled: settings.invites_enabled,
         equipment_note: settings.equipment_note,
         medico_requirement: settings.medico_requirement,
+        show_membership_fees: settings.show_membership_fees,
+        show_license_fee: settings.show_license_fee,
       }, locale);
       setSettings(saved);
       setInvitesLive(saved.invites_enabled);
@@ -221,6 +232,41 @@ export function ClubOnboardingSettings({
           maxLength={1000}
           onChange={(event) => setSettings((current) => ({ ...current, equipment_note: event.target.value }))}
         />
+      </div>
+
+      <div className="space-y-3">
+        <label className="flex items-start gap-2 text-sm text-foreground">
+          <Checkbox
+            checked={settings.show_membership_fees}
+            onCheckedChange={(checked) => setSettings((current) => ({ ...current, show_membership_fees: checked === true }))}
+            aria-label={t("onboardingShowMembershipFees")}
+          />
+          <span className="font-medium">{t("onboardingShowMembershipFees")}</span>
+        </label>
+        <label className="flex items-start gap-2 text-sm text-foreground">
+          <Checkbox
+            checked={settings.show_license_fee}
+            onCheckedChange={(checked) => setSettings((current) => ({ ...current, show_license_fee: checked === true }))}
+            aria-label={t("onboardingShowLicenseFee")}
+          />
+          <span className="font-medium">{t("onboardingShowLicenseFee")}</span>
+        </label>
+        <div className="space-y-2 rounded-[var(--radius-card)] border border-border bg-secondary p-3">
+          <h3 className="text-sm font-semibold text-foreground">{t("onboardingFeePreview")}</h3>
+          <ul className="space-y-1 text-sm text-foreground">
+            {(settings.fee_preview?.fees ?? []).map((fee) => (
+              <li key={fee.name}>
+                {fee.name} · {fee.amount} EUR · {(fee.invoices ?? []).join(", ")} EUR
+              </li>
+            ))}
+            {settings.fee_preview?.license_fee ? (
+              <li>
+                {settings.fee_preview.license_fee.name} · {settings.fee_preview.license_fee.amount} EUR
+              </li>
+            ) : null}
+          </ul>
+          <p className="text-sm text-muted">{t("onboardingFeeNote")}</p>
+        </div>
       </div>
 
       <Button type="button" onClick={() => void saveSettings()} disabled={saving || !ready}>

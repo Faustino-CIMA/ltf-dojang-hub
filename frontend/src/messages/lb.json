@@ -244,7 +244,9 @@
     "wizardLanguage": "Sprooch",
     "wizardLanguageBody": "Wielt d'Sprooch fir dëse Formulaire an fir E-Mailen, déi méi spéit geschéckt ginn.",
     "requiredLegend": "Felder mat * sinn obligatoresch.",
-    "phoneEither": "Op d'mannst een Telefon ass obligatoresch."
+    "phoneEither": "Op d'mannst een Telefon ass obligatoresch.",
+    "feeYearly": "{name} · {amount} EUR d'Joer",
+    "feeInvoices": "{count} Rechnungen: {amounts}"
   },
   "Common": {
     "languageLabel": "Sprooch",
@@ -2925,7 +2927,11 @@
     "accountCreatedCount": "{count} Umeldunge erstallt.",
     "accountInviteReplaces": "Eng Invitatioun ersetzt de Link am gespäicherte Fichier.",
     "communicationLanguage": "Sprooch fir E-Mailen",
-    "communicationLanguageClub": "D'Sprooch vum Veräin benotzen"
+    "communicationLanguageClub": "D'Sprooch vum Veräin benotzen",
+    "onboardingShowMembershipFees": "Membersbeiträg um Opnamformulaire weisen",
+    "onboardingShowLicenseFee": "D'Lizenzkäschten um Opnamformulaire weisen",
+    "onboardingFeePreview": "Wat d'Kandidaten gesinn",
+    "onboardingFeeNote": "Dat gesinn d'Kandidaten. Rechnungen ginn weider iwwer d'Cotisatiounssäiten ausgestallt. Hauteg Rechnungen rechnen nach ëmmer de ganze Joresmontant bei all Ofrechnung."
   },
   "LtfFinance": {
     "navOverview": "Iwwersiicht",

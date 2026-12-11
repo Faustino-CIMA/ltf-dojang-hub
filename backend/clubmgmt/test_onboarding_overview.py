@@ -98,7 +98,10 @@ class OnboardingOverviewTests(TestCase):
         self.assertEqual(body["email"], "club@example.test")
         self.assertEqual(body["iban"], "LU00EXAMPLE")
         self.assertEqual(body["equipment_note"], "Bring a white dobok.")
-        self.assertEqual(body["fees"], [{"name": "Adult", "amount": "180.00"}])
+        self.assertEqual(
+            body["fees"],
+            [{"name": "Adult", "amount": "180.00", "billings": 1, "invoices": ["180.00"]}],
+        )
         self.assertIsNone(body["license_fee"])
         self.assertEqual(body["timetable"][0]["name"], "Kids class")
         self.assertEqual(body["timetable"][0]["weekday"], 0)

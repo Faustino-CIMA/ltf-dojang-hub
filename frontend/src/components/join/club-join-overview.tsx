@@ -150,11 +150,17 @@ export function ClubJoinOverview({ token }: { token: string }) {
         <section className="space-y-2 rounded-[var(--radius-card)] border border-border bg-card p-3">
           <h2 className="text-sm font-semibold text-foreground">{t("feesTitle")}</h2>
           <ul className="space-y-1 text-sm text-foreground">
-            {overview.fees.map((fee) => (
-              <li key={fee.name}>
-                {fee.name} · {fee.amount} EUR
-              </li>
-            ))}
+            {overview.fees.map((fee) => {
+              const invoices = fee.invoices ?? [fee.amount];
+              return (
+                <li key={fee.name}>
+                  <p>{t("feeYearly", { name: fee.name, amount: fee.amount })}</p>
+                  <p className="text-muted">
+                    {t("feeInvoices", { count: fee.billings ?? invoices.length, amounts: invoices.map((amount) => `${amount} EUR`).join(", ") })}
+                  </p>
+                </li>
+              );
+            })}
             {overview.license_fee ? (
               <li>
                 {t("licenseFee")} · {overview.license_fee.amount} EUR

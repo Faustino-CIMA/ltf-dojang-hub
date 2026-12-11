@@ -244,7 +244,9 @@
     "wizardLanguage": "Sprache",
     "wizardLanguageBody": "Wählen Sie die Sprache für dieses Formular und für spätere E-Mails.",
     "requiredLegend": "Felder mit * sind Pflichtfelder.",
-    "phoneEither": "Mindestens ein Telefon ist ein Pflichtfeld."
+    "phoneEither": "Mindestens ein Telefon ist ein Pflichtfeld.",
+    "feeYearly": "{name} · {amount} EUR pro Jahr",
+    "feeInvoices": "{count} Rechnungen: {amounts}"
   },
   "Auth": {
     "loginTitle": "Anmelden",
@@ -2549,7 +2551,11 @@
     "accountCreatedCount": "{count} Anmeldungen erstellt.",
     "accountInviteReplaces": "Eine Einladung ersetzt den Link in der gespeicherten Datei.",
     "communicationLanguage": "Sprache für E-Mails",
-    "communicationLanguageClub": "Die Sprache des Vereins verwenden"
+    "communicationLanguageClub": "Die Sprache des Vereins verwenden",
+    "onboardingShowMembershipFees": "Mitgliedsbeiträge auf dem Aufnahmeformular zeigen",
+    "onboardingShowLicenseFee": "Die Lizenzgebühr auf dem Aufnahmeformular zeigen",
+    "onboardingFeePreview": "Was Bewerber sehen",
+    "onboardingFeeNote": "Das sehen die Bewerber. Rechnungen werden weiterhin über die Beitragsseiten erstellt. Heutige Rechnungen berechnen weiterhin den vollen Jahresbetrag bei jeder Abrechnung."
   },
   "LtfAdmin": {
     "expiresLabel": "Läuft ab",

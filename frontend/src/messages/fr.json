@@ -244,7 +244,9 @@
     "wizardLanguage": "Langue",
     "wizardLanguageBody": "Choisissez la langue de ce formulaire et des e-mails envoyés ensuite.",
     "requiredLegend": "Les champs marqués d'un * sont obligatoires.",
-    "phoneEither": "Au moins un téléphone est obligatoire."
+    "phoneEither": "Au moins un téléphone est obligatoire.",
+    "feeYearly": "{name} · {amount} EUR par an",
+    "feeInvoices": "{count} factures : {amounts}"
   },
   "Auth": {
     "loginTitle": "Connexion",
@@ -2549,7 +2551,11 @@
     "accountCreatedCount": "{count} connexions créées.",
     "accountInviteReplaces": "Envoyer une invitation remplace le lien du fichier enregistré.",
     "communicationLanguage": "Langue des e-mails",
-    "communicationLanguageClub": "Utiliser la langue du club"
+    "communicationLanguageClub": "Utiliser la langue du club",
+    "onboardingShowMembershipFees": "Afficher les cotisations sur le formulaire d'adhésion",
+    "onboardingShowLicenseFee": "Afficher le droit de licence sur le formulaire d'adhésion",
+    "onboardingFeePreview": "Ce que les candidats voient",
+    "onboardingFeeNote": "C'est ce que les candidats voient. Les factures sont toujours émises depuis les écrans des cotisations. Les factures d'aujourd'hui facturent encore le montant annuel complet à chaque échéance."
   },
   "LtfAdmin": {
     "expiresLabel": "Expire le",

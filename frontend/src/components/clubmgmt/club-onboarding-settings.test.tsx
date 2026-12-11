@@ -61,6 +61,8 @@ describe("ClubOnboardingSettings", () => {
     expect(screen.queryByRole("button", { name: "onboardingRulesAdd" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("onboardingMedico")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "https://example.test/rules" })).not.toBeInTheDocument();
+    expect(screen.getByText("onboardingFeeNote")).toBeInTheDocument();
+    expect(screen.queryByText("300.00")).not.toBeInTheDocument();
   });
 
   it("saves the join flags and the equipment note without publishing rules", async () => {
