@@ -11,6 +11,7 @@ import { LtfAdminLayout } from "@/components/ltf-admin/ltf-admin-layout";
 import { LtfStaffPanel, type StaffPanelMode } from "@/components/ltf-admin/ltf-staff-panel";
 import { MemberAccountBadge } from "@/components/members/member-account-badge";
 import { memberVerifyPath, verifyMemberMenuAction } from "@/components/members/verify-member-action";
+import { MedicoBadge } from "@/components/members/medico-badge";
 import { VerifiedBadge } from "@/components/members/verified-badge";
 import { MediaConsentBadge } from "@/components/members/media-consent-badge";
 import { PhotoReviewMark, PictureReviewPanel } from "@/components/members/picture-review-panel";
@@ -393,6 +394,9 @@ export default function LtfAdminMembersPage() {
           <span className="inline-flex flex-wrap items-center gap-2">
             <span>{formatFullName(row)}</span>
             {row.card_verified ? <VerifiedBadge label={verifyT("badge")} /> : null}
+            {row.is_competing && row.competing_badge ? (
+              <MedicoBadge compact colour={row.competing_badge} examinedOn={row.examined_on} reexamYear={row.reexam_year} />
+            ) : null}
             {row.is_ltf_staff ? <StatusBadge label={staffFunctionLabel(t, row)} tone="info" /> : null}
             {row.is_club_tourist ? <StatusBadge label={t("clubTouristBadge")} tone="warning" /> : null}
           </span>

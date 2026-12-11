@@ -6,30 +6,24 @@ import { useTranslations } from "next-intl";
 
 import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
 import { EmptyState } from "@/components/club-admin/empty-state";
+import { EntityTable } from "@/components/club-admin/entity-table";
 import { useClubSelection } from "@/components/club-selection-provider";
 import { useDeskAccess } from "@/components/desk-access";
+import { MedicoBadge, type MedicoColour } from "@/components/members/medico-badge";
 import { ActionNotices } from "@/components/ui/list-page-chrome";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { apiRequest } from "@/lib/api";
 import { formatDisplayDate } from "@/lib/date-display";
 import { formatFullName } from "@/lib/person-name";
-
-type Colour = "outline" | "green" | "amber" | "red";
 
 type Row = {
   id: number;
   last_name: string;
   first_name: string;
-  colour: Colour;
+  colour: MedicoColour;
   reminded_on: string | null;
   selected: boolean;
-};
-
-const COLOUR_CLASS: Record<Colour, string> = {
-  outline: "border-[var(--border)] bg-transparent",
-  green: "badge-success",
-  amber: "badge-warning",
-  red: "badge-danger",
 };
 
 export default function MedicoRemindersPage() {
@@ -72,7 +66,7 @@ export default function MedicoRemindersPage() {
   }
 
   async function send() {
-    if (clubId == null || readOnly) return;
+    if (clubId == null || readOnly || picked.length === 0) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -90,47 +84,53 @@ export default function MedicoRemindersPage() {
 
   return (
     <ClubAdminLayout title={t("medicoReminderTitle")}>
-      <div className="w-full max-w-5xl space-y-3">
+      <div className="w-full space-y-3">
         <ActionNotices error={notice} onDismiss={() => setNotice(null)} />
         <p className="text-sm text-muted">{t("medicoReminderHint")}</p>
         {loading ? (
           <EmptyState title={t("medicoReminderTitle")} description={t("medicoReminderHint")} loading />
         ) : rows.length === 0 ? (
-          <p className="text-sm text-muted">{t("medicoReminderNone")}</p>
+          <EmptyState title={t("medicoReminderNone")} />
         ) : (
-          <ul className="space-y-2">
-            {rows.map((row) => (
-              <li
-                key={row.id}
-                className="flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border border-border bg-card px-3 py-2"
-              >
-                <input
-                  type="checkbox"
-                  className="size-4"
-                  checked={picked.includes(row.id)}
-                  disabled={readOnly}
-                  onChange={() => toggle(row.id)}
-                  aria-label={formatFullName(row)}
-                />
-                <span className="text-sm text-foreground">{formatFullName(row)}</span>
-                <span
-                  className={`inline-flex size-4 rounded-full border ${COLOUR_CLASS[row.colour]}`}
-                  aria-label={t("competingBadge")}
-                />
-                {row.reminded_on ? (
-                  <span className="text-sm text-muted">
-                    {t("medicoReminderLast", { date: formatDisplayDate(row.reminded_on) })}
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <EntityTable
+            rows={rows}
+            columns={[
+              {
+                key: "pick",
+                header: "",
+                render: (row) => (
+                  <Checkbox
+                    checked={picked.includes(row.id)}
+                    disabled={readOnly}
+                    aria-label={formatFullName(row)}
+                    onCheckedChange={() => toggle(row.id)}
+                  />
+                ),
+              },
+              {
+                key: "name",
+                header: t("medicoListMember"),
+                render: (row) => formatFullName(row),
+              },
+              {
+                key: "badge",
+                header: t("medicoBadge"),
+                render: (row) => <MedicoBadge colour={row.colour} />,
+              },
+              {
+                key: "reminded",
+                header: t("medicoReminderColumn"),
+                render: (row) =>
+                  row.reminded_on ? t("medicoReminderLast", { date: formatDisplayDate(row.reminded_on) }) : "",
+              },
+            ]}
+          />
         )}
-        {readOnly ? null : (
-          <Button type="button" disabled={busy || picked.length === 0} onClick={() => void send()}>
+        {!readOnly && picked.length > 0 ? (
+          <Button type="button" disabled={busy} onClick={() => void send()}>
             {t("medicoReminderSend")}
           </Button>
-        )}
+        ) : null}
       </div>
     </ClubAdminLayout>
   );

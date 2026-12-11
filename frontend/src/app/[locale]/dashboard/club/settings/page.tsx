@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Boxes, ClipboardList, Landmark, Newspaper, Percent, Printer, Settings, Shirt, UserCog, Users } from "lucide-react";
+import { Boxes, ClipboardList, HeartPulse, Landmark, Newspaper, Percent, Printer, Settings, Shirt, UserCog, Users } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -27,6 +28,7 @@ import {
   uploadClubLogo,
   type ClubCommunicationLanguage,
 } from "@/lib/club-admin-api";
+import { MedicoListPanel } from "@/components/members/medico-list-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label, RequiredForm } from "@/components/ui/label";
@@ -76,7 +78,7 @@ const clubSchema = z.object({
 
 type ClubFormValues = z.infer<typeof clubSchema>;
 
-const SETTINGS_TABS = ["profile", "admins", "trainers", "committee", "publication", "onboarding", "fees", "printers", "equipment", "modules"] as const;
+const SETTINGS_TABS = ["profile", "admins", "trainers", "committee", "publication", "onboarding", "fees", "printers", "equipment", "medico", "modules"] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 function parseSettingsTab(value: string | null): SettingsTab {
@@ -439,6 +441,8 @@ export default function ClubAdminSettingsPage() {
               ...(competitionOn
                 ? [{ value: "equipment" as const, label: t("clubSettingsEquipmentTab"), icon: Shirt }]
                 : []),
+              { value: "medico", label: t("clubSettingsMedicoTab"), icon: HeartPulse },
+              { value: "medico", label: t("clubSettingsMedicoTab"), icon: HeartPulse },
               { value: "modules", label: t("clubSettingsModulesTab"), icon: Boxes },
             ]}
           />
@@ -463,6 +467,14 @@ export default function ClubAdminSettingsPage() {
             <MembershipFeePanel clubId={selectedClubId} onSuccess={setSuccessMessage} onError={setErrorMessage} />
           ) : null}
           {activeTab === "printers" ? <ClubPrinterProfilesDesk /> : null}
+          {activeTab === "medico" ? (
+            <div className="space-y-3">
+              <Button variant="outline" asChild>
+                <Link href={`/${locale}/dashboard/club/medico-reminders`}>{t("clubSettingsMedicoReminders")}</Link>
+              </Button>
+              <MedicoListPanel clubId={selectedClubId} />
+            </div>
+          ) : null}
           {activeTab === "modules" ? (
             <div className="space-y-3">
               {moduleFees ? <ClubModulePrices quote={moduleFees} /> : null}
