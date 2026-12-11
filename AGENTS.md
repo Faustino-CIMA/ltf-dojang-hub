@@ -68,13 +68,9 @@ These rules are mandatory for every change to this repo. If a rule blocks you, s
 - In the PR body, say what you reused and what you made shared.
 
 ## 8. UI/UX (exceptional UI/UX is mandatory)
-- Side panels have one Close button, in the header.
-- Three-dots menus use icon plus label, with Edit first and Delete last.
-- Use billing-style cards, popovers, and sortable tables; show names as LastName FirstName.
-- All copy is translated in en, fr, de, and lb. No hard-coded strings.
-- Theme tokens only (no hard-coded colours). Mark required fields. Use info badges for explanatory text.
-- Red is only for real errors, never for info or empty states.
-- Every import and every export reuses the LTF member import preview: the same table layout, status badges, columns, filters, and alignment. Do not invent a second preview. Every row shows the related member's name, last name then first name.
+- Read `docs/ui-design-rules.md` before any UI or frontend pull request. It is mandatory. It holds the layout, copy, badge, button, notice, and verification rules, including the decisions of 11 December 2026.
+- The measurements behind the size and spacing rules stay in `docs/ui-sizing-audit.md` and `docs/ui-spacing-consistency.md`.
+- Check desktop and mobile, every state, and every role that sees the screen, with fake data, before the pull request is handed off.
 
 ## 9. PR description checklist
 - What changed and why, in plain words.
