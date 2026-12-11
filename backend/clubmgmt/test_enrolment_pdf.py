@@ -15,7 +15,7 @@ from modules.entitlements import install_id_str, redeem_product_code, set_club_a
 from modules.registry import CLUB_MANAGEMENT_MODULE_ID
 
 from .enrolment_pdf import enrolment_pdf_html
-from .onboarding_models import HealthQuestion, OnboardingSubmission
+from .onboarding_models import ClubOnboardingSettings, ClubRulesVersion, HealthQuestion, OnboardingSubmission
 from .publication import LEGACY_SOCIAL_KEYS, publication_social_allowed
 
 SSN = "1893120105732"
@@ -222,7 +222,8 @@ class EnrolmentPdfTests(TestCase):
         self.assertLess(html.index("KELLER"), html.index("Lea"))
         self.assertIn("01.12.1893", html)
         self.assertIn("03.12.2026 14:05", html)
-        self.assertIn("handed over in person", html)
+        self.assertNotIn("handed over in person", html)
+        self.assertNotIn("Club rules", html)
         self.assertNotIn(">Health<", html)
         self.assertNotIn("Asthma", html)
         self.assertNotIn("Inhaler in the kit bag.", html)
@@ -293,6 +294,34 @@ class EnrolmentPdfTests(TestCase):
         self.assertNotIn(SSN, html)
         empty = enrolment_pdf_html(self._submission(emergency_contacts=[]))
         self.assertIn("None given", empty)
+
+    def test_club_rules_stay_off_the_pdf_until_the_club_turns_them_on(self):
+        rules_sha = "ab" * 32
+        ClubRulesVersion.objects.create(
+            club=self.club,
+            version=4,
+            effective_on=timezone.localdate(),
+            sha256=rules_sha,
+            is_current=True,
+        )
+        settings = ClubOnboardingSettings.objects.create(club=self.club)
+        self.assertFalse(settings.club_rules_enabled)
+        hidden = enrolment_pdf_html(self.row)
+        self.assertNotIn("handed over in person", hidden)
+        self.assertNotIn("Club rules", hidden)
+        self.assertNotIn(rules_sha, hidden)
+        self.assertNotIn("Rules check", hidden)
+        kept = self._submission(rules_accepted=True)
+        historical = enrolment_pdf_html(kept)
+        self.assertIn("Accepted online", historical)
+        self.assertNotIn(rules_sha, historical)
+        settings.club_rules_enabled = True
+        settings.save(update_fields=["club_rules_enabled"])
+        shown = enrolment_pdf_html(self.row)
+        self.assertIn("Club rules", shown)
+        self.assertIn("handed over in person", shown)
+        self.assertIn(rules_sha, shown)
+        self.assertIn("Rules check", shown)
 
     def test_a_french_choice_on_a_german_club_uses_the_french_title(self):
         self.club.communication_language = "de"

@@ -59,6 +59,7 @@ class OnboardingSettingsTests(TestCase):
         self.assertFalse(opened.data["invites_enabled"])
         self.assertEqual(opened.data["photo_requirement"], "optional")
         self.assertEqual(opened.data["medico_requirement"], "optional")
+        self.assertFalse(opened.data["club_rules_enabled"])
         self.assertEqual(opened.data["rules"], [])
 
         saved = self.client.patch(
@@ -69,12 +70,14 @@ class OnboardingSettingsTests(TestCase):
                 "equipment_note": "Bring a white dobok.",
                 "photo_requirement": "required",
                 "medico_requirement": "hidden",
+                "club_rules_enabled": True,
             },
             format="json",
         )
         self.assertEqual(saved.status_code, 200, saved.data)
         self.assertTrue(saved.data["public_link_enabled"])
         self.assertTrue(saved.data["invites_enabled"])
+        self.assertTrue(saved.data["club_rules_enabled"])
         self.assertEqual(saved.data["equipment_note"], "Bring a white dobok.")
         self.assertEqual(saved.data["photo_requirement"], "required")
         self.assertEqual(saved.data["medico_requirement"], "hidden")

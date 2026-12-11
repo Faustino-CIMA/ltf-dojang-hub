@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { AdultJoinForm } from "@/components/join/adult-join-form";
 import { ChildJoinForm } from "@/components/join/child-join-form";
+import { clearJoinDraft, readJoinDraft, writeJoinDraft } from "@/components/join/join-draft";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +60,9 @@ export function ClubJoinOverview({ token }: { token: string }) {
           setEmail(row.bound_email || "");
           setProof(JOIN_RESUME_PROOF);
           setConfirmed(true);
+          const draft = readJoinDraft(token);
+          if (draft?.kind === "adult") setAdultOpen(true);
+          if (draft?.kind === "child") setChildOpen(true);
         }
       })
       .catch((error: unknown) => {
@@ -103,7 +107,10 @@ export function ClubJoinOverview({ token }: { token: string }) {
           proof={proof}
           email={overview.bound_email || email}
           clubName={overview.name}
-          onLeave={() => setAdultOpen(false)}
+          onLeave={() => {
+            clearJoinDraft(token);
+            setAdultOpen(false);
+          }}
         />
       </article>
     );
@@ -123,7 +130,10 @@ export function ClubJoinOverview({ token }: { token: string }) {
           proof={proof}
           email={overview.bound_email || email}
           clubName={overview.name}
-          onLeave={() => setChildOpen(false)}
+          onLeave={() => {
+            clearJoinDraft(token);
+            setChildOpen(false);
+          }}
         />
       </article>
     );
@@ -330,10 +340,23 @@ export function ClubJoinOverview({ token }: { token: string }) {
         <section className="space-y-3 rounded-[var(--radius-card)] border border-border bg-card p-3">
           <h2 className="text-sm font-semibold text-foreground">{t("whoTitle")}</h2>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Button type="button" onClick={() => setAdultOpen(true)}>
+            <Button
+              type="button"
+              onClick={() => {
+                writeJoinDraft(token, { kind: "adult", step: "language" });
+                setAdultOpen(true);
+              }}
+            >
               {t("adultChoice")}
             </Button>
-            <Button type="button" variant="outline" onClick={() => setChildOpen(true)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                writeJoinDraft(token, { kind: "child", step: "language" });
+                setChildOpen(true);
+              }}
+            >
               {t("childChoice")}
             </Button>
           </div>

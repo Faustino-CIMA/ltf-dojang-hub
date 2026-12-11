@@ -80,4 +80,21 @@ describe("ClubOnboardingSettings", () => {
     expect(addClubRulesVersion).not.toHaveBeenCalled();
     expect(onSuccess).toHaveBeenCalledWith("onboardingSettingsSaved");
   });
+
+  it("turns club rules on from the onboarding settings", async () => {
+    saveClubOnboarding.mockResolvedValue({ ...loaded, club_rules_enabled: true });
+    render(<ClubOnboardingSettings clubId={4} onError={jest.fn()} onSuccess={jest.fn()} />);
+    const toggle = await screen.findByRole("switch", { name: "onboardingClubRules" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByText("onboardingClubRulesHint")).toBeInTheDocument();
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: "onboardingSave" }));
+    await waitFor(() =>
+      expect(saveClubOnboarding).toHaveBeenCalledWith(
+        4,
+        expect.objectContaining({ club_rules_enabled: true }),
+        "en",
+      ),
+    );
+  });
 });

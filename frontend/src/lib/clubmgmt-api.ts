@@ -1278,6 +1278,7 @@ export type ClubOnboardingSettings = {
   medico_requirement: OnboardingRequirement;
   show_membership_fees: boolean;
   show_license_fee: boolean;
+  club_rules_enabled: boolean;
   fee_preview: {
     fees: Array<{ name: string; amount: string; billings: number; invoices: string[] }>;
     license_fee: { name: string; amount: string } | null;

@@ -1,7 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { ClubJoinOverview } from "./club-join-overview";
 import { clearJoinDraft } from "./join-draft";
+
+const mockLocale = { current: "en" };
+const mockPush = jest.fn();
 
 const getJoinOverview = jest.fn();
 const requestJoinCode = jest.fn();
@@ -10,12 +13,12 @@ const confirmJoinCode = jest.fn();
 jest.mock("next-intl", () => ({
   useTranslations: () => (key: string, values?: Record<string, string | number>) =>
     values ? `${key} ${Object.values(values).join(" ")}` : key,
-  useLocale: () => "en",
+  useLocale: () => mockLocale.current,
 }));
 
 jest.mock("next/navigation", () => ({
-  usePathname: () => "/en/join/4",
-  useRouter: () => ({ push: jest.fn() }),
+  usePathname: () => `/${mockLocale.current}/join/4`,
+  useRouter: () => ({ push: mockPush }),
 }));
 
 jest.mock("@/lib/clubmgmt-api", () => ({
@@ -62,6 +65,8 @@ const overview = {
 
 describe("ClubJoinOverview", () => {
   beforeEach(() => {
+    mockLocale.current = "en";
+    mockPush.mockReset();
     getJoinOverview.mockReset();
     requestJoinCode.mockReset();
     confirmJoinCode.mockReset();
@@ -123,5 +128,30 @@ describe("ClubJoinOverview", () => {
     fireEvent.click(screen.getByRole("button", { name: "wizardLeave" }));
     expect(await screen.findByRole("heading", { name: "whoTitle" })).toBeInTheDocument();
     expect(screen.getByText("feeYearly Adult 180.00")).toBeInTheDocument();
+  });
+
+  it("keeps the adult step and the typed name when the language changes", async () => {
+    clearJoinDraft("join-token");
+    getJoinOverview.mockResolvedValue({ ...overview, resumed: true, bound_email: "lea.keller@example.test" });
+    const first = render(<ClubJoinOverview token="join-token" />);
+    fireEvent.click(await screen.findByRole("button", { name: "adultChoice" }));
+    fireEvent.click(await screen.findByRole("button", { name: "languageEnglish" }));
+    fireEvent.change(await screen.findByLabelText("lastName"), { target: { value: "Keller" } });
+    fireEvent.click(screen.getByRole("button", { name: "languageLabel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Français" }));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/fr/join/4"));
+    first.unmount();
+    mockLocale.current = "fr";
+    const second = render(<ClubJoinOverview token="join-token" />);
+    expect(await screen.findByLabelText("lastName")).toHaveValue("Keller");
+    expect(screen.queryByRole("heading", { name: "whoTitle" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("emailLabel")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "paginationPrevious" }));
+    fireEvent.click(screen.getByRole("button", { name: "wizardLeave" }));
+    expect(await screen.findByRole("heading", { name: "whoTitle" })).toBeInTheDocument();
+    second.unmount();
+    render(<ClubJoinOverview token="join-token" />);
+    expect(await screen.findByRole("heading", { name: "whoTitle" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("lastName")).not.toBeInTheDocument();
   });
 });

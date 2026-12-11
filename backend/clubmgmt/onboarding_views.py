@@ -93,6 +93,7 @@ def onboarding_payload(club: Club, locale: str = "en") -> dict:
         "medico_requirement": row.medico_requirement,
         "show_membership_fees": row.show_membership_fees,
         "show_license_fee": row.show_license_fee,
+        "club_rules_enabled": row.club_rules_enabled,
         "fee_preview": {"fees": _fees(club, year), "license_fee": _license_fee(club, year)},
         "join_url": join_url(row.link_token, _locale(locale)),
         "rules": [rules_payload(version) for version in versions],
@@ -140,6 +141,8 @@ class ClubOnboardingView(APIView):
             row.show_membership_fees = bool(data.get("show_membership_fees"))
         if "show_license_fee" in data:
             row.show_license_fee = bool(data.get("show_license_fee"))
+        if "club_rules_enabled" in data:
+            row.club_rules_enabled = bool(data.get("club_rules_enabled"))
         row.save()
         return Response(onboarding_payload(club, request.query_params.get("locale")))
 
