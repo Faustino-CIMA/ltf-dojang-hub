@@ -436,7 +436,7 @@ class ChildJoinTests(TestCase):
         self.assertTrue(any("KELLER Ada" in html for html in signed))
         self.assertTrue(any("KELLER Bea" in html for html in signed))
         self.assertTrue(any("PDF check" in html and "KELLER Ada" in html for html in signed))
-        self.assertTrue(all(EMAIL in html and "Rules version" in html for html in signed))
+        self.assertTrue(all(EMAIL in html and "Rules version" not in html for html in signed))
         self.assertRegex(" ".join(signed), r"\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}")
         self.assertNotIn(self.child_number, " ".join(htmls))
         self.assertIn("•" * 13, htmls[-1])
