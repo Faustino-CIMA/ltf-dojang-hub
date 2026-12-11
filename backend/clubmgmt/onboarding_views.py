@@ -7,6 +7,7 @@ from pathlib import Path
 
 from django.db import transaction
 from django.http import FileResponse, HttpResponse
+from django.utils import timezone
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -44,6 +45,7 @@ from .enrolment_pdf import (
     withdraw_enrolment,
 )
 from .onboarding_models import ClubOnboardingSettings, ClubRulesVersion, OnboardingSubmission
+from .onboarding_public import _fees, _license_fee
 from .onboarding_public import current_rules_file, public_overview
 from .onboarding_resume import attach_resume, clear_resume_cookie, read_resume
 from .views import ClubMgmtPermission, _require_club
@@ -80,6 +82,8 @@ def _locale(value: str | None) -> str:
 
 def onboarding_payload(club: Club, locale: str = "en") -> dict:
     row = settings_for(club)
+    club._onboarding_settings = row
+    year = timezone.localdate().year
     versions = ClubRulesVersion.objects.filter(club=club)
     return {
         "public_link_enabled": row.public_link_enabled,
@@ -87,6 +91,9 @@ def onboarding_payload(club: Club, locale: str = "en") -> dict:
         "equipment_note": row.equipment_note,
         "photo_requirement": row.photo_requirement,
         "medico_requirement": row.medico_requirement,
+        "show_membership_fees": row.show_membership_fees,
+        "show_license_fee": row.show_license_fee,
+        "fee_preview": {"fees": _fees(club, year), "license_fee": _license_fee(club, year)},
         "join_url": join_url(row.link_token, _locale(locale)),
         "rules": [rules_payload(version) for version in versions],
     }
@@ -129,6 +136,10 @@ class ClubOnboardingView(APIView):
             row.photo_requirement = _requirement(data.get("photo_requirement"), "photo_requirement")
         if "medico_requirement" in data:
             row.medico_requirement = _requirement(data.get("medico_requirement"), "medico_requirement")
+        if "show_membership_fees" in data:
+            row.show_membership_fees = bool(data.get("show_membership_fees"))
+        if "show_license_fee" in data:
+            row.show_license_fee = bool(data.get("show_license_fee"))
         row.save()
         return Response(onboarding_payload(club, request.query_params.get("locale")))
 

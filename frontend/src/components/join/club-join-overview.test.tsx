@@ -35,7 +35,7 @@ const overview = {
   iban: "LU00EXAMPLE",
   bank_name: "",
   equipment_note: "Bring a white dobok.",
-  fees: [{ name: "Adult", amount: "180.00" }],
+  fees: [{ name: "Adult", amount: "180.00", billings: 1, invoices: ["180.00"] }],
   license_fee: { name: "License fee", amount: "25.00" },
   timetable: [
     {
@@ -74,7 +74,7 @@ describe("ClubJoinOverview", () => {
     render(<ClubJoinOverview token="join-token" />);
     expect(await screen.findByRole("heading", { name: "Example Dojang" })).toBeInTheDocument();
     expect(screen.getByText("Exampleville")).toBeInTheDocument();
-    expect(screen.getByText("Adult · 180.00 EUR")).toBeInTheDocument();
+    expect(screen.getByText("feeYearly Adult 180.00")).toBeInTheDocument();
     expect(screen.getByText("licenseFee · 25.00 EUR")).toBeInTheDocument();
     expect(screen.getByText("weekday0 · 18:00–19:00")).toBeInTheDocument();
     expect(screen.getByText("Kids class · audience_kids · Example Hall")).toBeInTheDocument();
@@ -113,15 +113,15 @@ describe("ClubJoinOverview", () => {
     fireEvent.change(await screen.findByLabelText("emailCode"), { target: { value: "482913" } });
     fireEvent.click(screen.getByRole("button", { name: "emailCheck" }));
     expect(await screen.findByRole("heading", { name: "whoTitle" })).toBeInTheDocument();
-    expect(screen.getByText("Adult · 180.00 EUR")).toBeInTheDocument();
+    expect(screen.getByText("feeYearly Adult 180.00")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "adultChoice" }));
     fireEvent.click(await screen.findByRole("button", { name: "languageEnglish" }));
     expect(screen.getByLabelText("lastName")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "whoTitle" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Adult · 180.00 EUR")).not.toBeInTheDocument();
+    expect(screen.queryByText("feeYearly Adult 180.00")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "paginationPrevious" }));
     fireEvent.click(screen.getByRole("button", { name: "wizardLeave" }));
     expect(await screen.findByRole("heading", { name: "whoTitle" })).toBeInTheDocument();
-    expect(screen.getByText("Adult · 180.00 EUR")).toBeInTheDocument();
+    expect(screen.getByText("feeYearly Adult 180.00")).toBeInTheDocument();
   });
 });

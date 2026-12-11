@@ -1,6 +1,7 @@
 """Public club facts for the join page. No member list and no private numbers."""
 
 from datetime import time
+from decimal import Decimal
 from pathlib import Path
 
 from django.utils import timezone
@@ -12,6 +13,7 @@ from .models import (
     ClubLicenseFeePrice,
     Committee,
     CommitteeMandate,
+    MembershipBilling,
     MembershipFee,
     MembershipFeePrice,
 )
@@ -86,17 +88,47 @@ def _logo_path(club: Club) -> str:
     return f"/api/clubs/{club.id}/logos/{chosen.id}/content/"
 
 
+def _installments(amount, count: int) -> list[str]:
+    """Split a yearly amount into invoice amounts. The remainder sits on the last one."""
+    parts = max(int(count or 1), 1)
+    cents = int((Decimal(amount) * 100).quantize(Decimal("1")))
+    base, extra = divmod(cents, parts)
+    values = [base] * parts
+    values[-1] += extra
+    return [f"{Decimal(value) / Decimal(100):.2f}" for value in values]
+
+
+def _show(club: Club, flag: str) -> bool:
+    settings = getattr(club, "_onboarding_settings", None)
+    if settings is None:
+        return True
+    return bool(getattr(settings, flag, True))
+
+
 def _fees(club: Club, year: int) -> list[dict]:
+    if not _show(club, "show_membership_fees"):
+        return []
+    billings = MembershipBilling.objects.filter(club=club, year=year).count() or 1
     rows = MembershipFee.objects.filter(club=club, is_active=True).order_by("name", "id")
     payload = []
     for fee in rows:
         if fee.year not in (None, year):
             continue
-        payload.append({"name": fee.name, "amount": _money(MembershipFeePrice.amount_for_year(fee, year))})
+        yearly = MembershipFeePrice.amount_for_year(fee, year)
+        payload.append(
+            {
+                "name": fee.name,
+                "amount": _money(yearly),
+                "billings": billings,
+                "invoices": _installments(yearly, billings),
+            }
+        )
     return payload
 
 
 def _license_fee(club: Club, year: int) -> dict | None:
+    if not _show(club, "show_license_fee"):
+        return None
     fee = ClubLicenseFee.objects.filter(club=club).first()
     if fee is None:
         return None

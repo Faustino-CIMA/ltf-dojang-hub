@@ -1276,6 +1276,12 @@ export type ClubOnboardingSettings = {
   equipment_note: string;
   photo_requirement: OnboardingRequirement;
   medico_requirement: OnboardingRequirement;
+  show_membership_fees: boolean;
+  show_license_fee: boolean;
+  fee_preview: {
+    fees: Array<{ name: string; amount: string; billings: number; invoices: string[] }>;
+    license_fee: { name: string; amount: string } | null;
+  };
   rules: OnboardingRulesVersion[];
   join_url: string;
 };
@@ -1375,7 +1381,7 @@ export function getClubOnboarding(clubId: number, locale = "en") {
 
 export function saveClubOnboarding(
   clubId: number,
-  payload: Omit<ClubOnboardingSettings, "rules" | "join_url" | "photo_requirement">,
+  payload: Omit<ClubOnboardingSettings, "rules" | "join_url" | "photo_requirement" | "fee_preview">,
   locale = "en",
 ) {
   return apiRequest<ClubOnboardingSettings>(`/api/club-management/onboarding/?club=${clubId}&locale=${locale}`, {
@@ -1443,7 +1449,7 @@ export type JoinOverview = {
   iban: string;
   bank_name: string;
   equipment_note: string;
-  fees: Array<{ name: string; amount: string }>;
+  fees: Array<{ name: string; amount: string; billings?: number; invoices?: string[] }>;
   license_fee: { name: string; amount: string } | null;
   timetable: Array<{
     name: string;

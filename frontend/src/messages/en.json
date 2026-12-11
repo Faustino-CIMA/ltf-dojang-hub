@@ -244,7 +244,9 @@
     "wizardLanguage": "Language",
     "wizardLanguageBody": "Choose the language for this form and for emails sent later.",
     "requiredLegend": "Fields marked with * are required.",
-    "phoneEither": "At least one phone is required."
+    "phoneEither": "At least one phone is required.",
+    "feeYearly": "{name} · {amount} EUR a year",
+    "feeInvoices": "{count} invoices: {amounts}"
   },
   "Common": {
     "languageLabel": "Language",
@@ -2925,7 +2927,11 @@
     "accountCreatedCount": "{count} logins created.",
     "accountInviteReplaces": "Sending an invitation replaces the link in the saved file.",
     "communicationLanguage": "Language for emails",
-    "communicationLanguageClub": "Use the club's language"
+    "communicationLanguageClub": "Use the club's language",
+    "onboardingShowMembershipFees": "Show membership fees on the join form",
+    "onboardingShowLicenseFee": "Show the license fee on the join form",
+    "onboardingFeePreview": "What applicants see",
+    "onboardingFeeNote": "This is what applicants see. Invoices are still issued from the fee screens. Today's invoices still charge the full yearly amount on each billing."
   },
   "LtfFinance": {
     "navOverview": "Overview",

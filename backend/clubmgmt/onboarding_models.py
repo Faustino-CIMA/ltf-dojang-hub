@@ -35,6 +35,8 @@ class ClubOnboardingSettings(models.Model):
         choices=Requirement.choices,
         default=Requirement.OPTIONAL,
     )
+    show_membership_fees = models.BooleanField(default=True)
+    show_license_fee = models.BooleanField(default=True)
     link_token = models.CharField(max_length=64, unique=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
