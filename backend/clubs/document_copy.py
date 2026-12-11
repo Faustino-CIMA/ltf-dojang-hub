@@ -882,6 +882,7 @@ _ENROLMENT = {
         "social": "Social media",
         "web": "Web page",
         "print": "Print media",
+        "publication_on": "Choice date",
     },
     "fr": {
         "title": "Fiche d'adhésion",
@@ -941,6 +942,7 @@ _ENROLMENT = {
         "social": "Réseaux sociaux",
         "web": "Page web",
         "print": "Presse écrite",
+        "publication_on": "Date du choix",
     },
     "de": {
         "title": "Mitgliedsantrag",
@@ -1000,6 +1002,7 @@ _ENROLMENT = {
         "social": "Soziale Medien",
         "web": "Webseite",
         "print": "Printmedien",
+        "publication_on": "Datum der Wahl",
     },
     "lb": {
         "title": "Memberschaftsdemande",
@@ -1059,6 +1062,7 @@ _ENROLMENT = {
         "social": "Sozial Medien",
         "web": "Websäit",
         "print": "Printmedien",
+        "publication_on": "Datum vun der Wiel",
     },
 }
 

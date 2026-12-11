@@ -11,6 +11,7 @@ import { WizardFooter, WizardStepPills } from "@/components/import/wizard-chrome
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldLabel, JoinRequiredLegend, RequiredAsterisk } from "@/components/join/field-label";
+import { PublicationChoices, publicationBody, publicationComplete } from "@/components/join/publication-choices";
 import { Label } from "@/components/ui/label";
 import { pathWithLocale } from "@/components/language-switcher";
 import { clearJoinDraft, readJoinDraft, writeJoinDraft } from "@/components/join/join-draft";
@@ -46,18 +47,13 @@ const ADULT_ERRORS = [
   "rules_required",
   "rules_missing",
   "signature_missing",
+  "publication_required",
   "rate_address",
   "file_too_large",
   "fernet_missing",
   "email_unverified",
   "rate_submit",
   "form_failed",
-] as const;
-
-const CHANNELS = [
-  ["publish_social", "publishSocial"],
-  ["publish_webpage", "publishWebpage"],
-  ["publish_print", "publishPrint"],
 ] as const;
 
 const RELATIONS = [
@@ -259,7 +255,7 @@ export function AdultJoinForm({
         phoneMobile.trim() ||
         contacts.some((contact) => contact.lastName || contact.firstName || contact.relation || contact.phone) ||
         signature ||
-        Object.values(publication).some(Boolean),
+        Object.keys(publication).length > 0,
     );
   useEffect(() => {
     if (!answersStarted) return;
@@ -311,6 +307,7 @@ export function AdultJoinForm({
   }
 
   function rulesError() {
+    if (!publicationComplete(publication)) return t("publication_required");
     if (!signature) return t("signature_missing");
     return "";
   }
@@ -384,14 +381,7 @@ export function AdultJoinForm({
           })),
       ),
     );
-    body.set(
-      "publication",
-      JSON.stringify({
-        publish_social: Boolean(publication.publish_social),
-        publish_webpage: Boolean(publication.publish_webpage),
-        publish_print: Boolean(publication.publish_print),
-      }),
-    );
+    body.set("publication", JSON.stringify(publicationBody(publication)));
     body.set("communication_language", locale);
     if (signature) body.set("signature", signature, "signature.png");
     setBusy(true);
@@ -568,28 +558,7 @@ export function AdultJoinForm({
         {step === "rules" ? (
           <div className="space-y-4">
             <h2 className="text-lg font-semibold text-foreground">{t("wizardRules")}</h2>
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-foreground">{t("publicationTitle")}</h3>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" onClick={() => setPublication(Object.fromEntries(CHANNELS.map(([field]) => [field, true])))}>
-                  {t("publicationSelectAll")}
-                </Button>
-                <Button type="button" variant="outline" onClick={() => setPublication({})}>
-                  {t("publicationClear")}
-                </Button>
-              </div>
-              {CHANNELS.map(([field, key]) => (
-                <label key={field} className="flex items-start gap-2 text-sm text-foreground">
-                  <input
-                    type="checkbox"
-                    className="mt-1"
-                    checked={Boolean(publication[field])}
-                    onChange={(event) => setPublication((currentPublication) => ({ ...currentPublication, [field]: event.target.checked }))}
-                  />
-                  <span>{t(key)}</span>
-                </label>
-              ))}
-            </div>
+            <PublicationChoices publication={publication} onPublication={setPublication} idPrefix="adult-publication" />
           </div>
         ) : null}
 

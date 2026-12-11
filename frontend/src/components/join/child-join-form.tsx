@@ -16,6 +16,7 @@ import { SignaturePad } from "@/components/join/signature-pad";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldLabel, JoinRequiredLegend, RequiredAsterisk } from "@/components/join/field-label";
+import { PublicationChoices, publicationBody, publicationComplete } from "@/components/join/publication-choices";
 import { Label } from "@/components/ui/label";
 import { cancelSignatureHandoff, lookupJoinAddress, submitChildJoin } from "@/lib/clubmgmt-api";
 import { formatDisplayDate } from "@/lib/date-display";
@@ -45,6 +46,7 @@ const CHILD_ERRORS = [
   "contact_invalid",
   "rules_required",
   "signature_missing",
+  "publication_required",
   "child_required",
   "child_invalid",
   "file_too_large",
@@ -52,12 +54,6 @@ const CHILD_ERRORS = [
   "email_unverified",
   "rate_submit",
   "form_failed",
-] as const;
-
-const CHANNELS = [
-  ["publish_social", "publishSocial"],
-  ["publish_webpage", "publishWebpage"],
-  ["publish_print", "publishPrint"],
 ] as const;
 
 const CHILD_RELATIONS = [
@@ -285,7 +281,10 @@ export function ChildJoinForm({
     if (nameCode(guardianLast) || nameCode(guardianFirst)) return t((nameCode(guardianLast) || nameCode(guardianFirst)) as "name_invalid");
     if (phoneCode(guardianMobile)) return t("phone_invalid");
     if (!alsoJoining) return "";
-    return personError(guardianBirth, guardianSex, guardianNationality, guardianSsnCountry, guardianSsn, true);
+    const problem = personError(guardianBirth, guardianSex, guardianNationality, guardianSsnCountry, guardianSsn, true);
+    if (problem) return problem;
+    if (!publicationComplete(guardianPublication)) return t("publication_required");
+    return "";
   }
 
   function childrenError() {
@@ -297,6 +296,7 @@ export function ChildJoinForm({
       if (nameCode(child.lastName) || nameCode(child.firstName)) return t((nameCode(child.lastName) || nameCode(child.firstName)) as "name_invalid");
       const problem = personError(child.birthDate, child.sex, child.nationality, child.ssnCountry, child.ssn, false);
       if (problem) return problem;
+      if (!publicationComplete(child.publication)) return t("publication_required");
       const key = `${child.ssnCountry}:${child.ssn.replace(/[\s.-]/g, "").toUpperCase()}`;
       if (seen.has(key)) return t("ssn_unaccepted");
       seen.add(key);
@@ -382,14 +382,7 @@ export function ChildJoinForm({
       body.set("guardian_nationality", guardianNationality);
       body.set("guardian_ssn_country", guardianSsnCountry);
       body.set("guardian_social_security_number", guardianSsn);
-      body.set(
-        "guardian_publication",
-        JSON.stringify({
-          publish_social: Boolean(guardianPublication.publish_social),
-          publish_webpage: Boolean(guardianPublication.publish_webpage),
-          publish_print: Boolean(guardianPublication.publish_print),
-        }),
-      );
+      body.set("guardian_publication", JSON.stringify(publicationBody(guardianPublication)));
     }
     body.set(
       "children",
@@ -402,11 +395,7 @@ export function ChildJoinForm({
           nationality: child.nationality,
           ssn_country: child.ssnCountry,
           social_security_number: child.ssn,
-          publication: {
-            publish_social: Boolean(child.publication.publish_social),
-            publish_webpage: Boolean(child.publication.publish_webpage),
-            publish_print: Boolean(child.publication.publish_print),
-          },
+          publication: publicationBody(child.publication),
         })),
       ),
     );
@@ -521,7 +510,7 @@ export function ChildJoinForm({
           </div>
         ) : null}
         {step === "guardian" && alsoJoining ? (
-          <PublicationChoices publication={guardianPublication} onPublication={setGuardianPublication} />
+          <PublicationChoices publication={guardianPublication} onPublication={setGuardianPublication} idPrefix="guardian-publication" />
         ) : null}
         {step === "children"
           ? children.map((child, index) => (
@@ -563,6 +552,8 @@ export function ChildJoinForm({
                 <PublicationChoices
                   publication={child.publication}
                   onPublication={(value) => patchChild(index, { publication: value })}
+                  forChild
+                  idPrefix={`child-${index}-publication`}
                 />
               </div>
             ))
@@ -794,39 +785,5 @@ function PersonFields({
         <Input id={`${idPrefix}-ssn`} autoComplete="off" inputMode={ssnInputMode(ssnCountry)} value={ssn} onChange={(event) => onSsn(event.target.value)} />
       </div>
     </>
-  );
-}
-
-function PublicationChoices({
-  publication,
-  onPublication,
-}: {
-  publication: Publication;
-  onPublication: (value: Publication) => void;
-}) {
-  const t = useTranslations("Join");
-  return (
-    <div className="space-y-3">
-      <h3 className="text-sm font-semibold text-foreground">{t("publicationTitle")}</h3>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" onClick={() => onPublication(Object.fromEntries(CHANNELS.map(([field]) => [field, true])))}>
-          {t("publicationSelectAll")}
-        </Button>
-        <Button type="button" variant="outline" onClick={() => onPublication({})}>
-          {t("publicationClear")}
-        </Button>
-      </div>
-      {CHANNELS.map(([field, key]) => (
-        <label key={field} className="flex items-start gap-2 text-sm text-foreground">
-          <input
-            type="checkbox"
-            className="mt-1"
-            checked={Boolean(publication[field])}
-            onChange={(event) => onPublication({ ...publication, [field]: event.target.checked })}
-          />
-          <span>{t(key)}</span>
-        </label>
-      ))}
-    </div>
   );
 }

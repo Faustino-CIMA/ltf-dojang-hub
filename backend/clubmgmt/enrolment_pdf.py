@@ -479,7 +479,12 @@ def _publication_rows(raw, labels: dict) -> list[dict]:
     ]
     yes = labels["yes"]
     no = labels["no"]
-    return [{"label": labels[key], "value": yes if allowed else no} for key, allowed in rows]
+    result = [{"label": labels[key], "value": yes if allowed else no} for key, allowed in rows]
+    chosen = parse_datetime(str(flags.get("photo_consent_at") or "")) if flags.get("photo_consent_at") else None
+    chosen_on = format_display_date(chosen)
+    if chosen_on:
+        result.append({"label": labels["publication_on"], "value": chosen_on})
+    return result
 
 
 def _signed_at(audit: dict) -> datetime:

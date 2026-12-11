@@ -167,6 +167,28 @@ class EnrolmentPdfTests(TestCase):
         self.row.refresh_from_db()
         self.assertEqual(self.row.status, OnboardingSubmission.Status.PENDING)
 
+    def test_the_choice_date_is_shown_only_when_a_consent_was_recorded(self):
+        from clubs.document_copy import enrolment_labels
+
+        from .enrolment_pdf import _publication_rows
+
+        labels = enrolment_labels("en")
+        dated = _publication_rows(
+            {
+                "publish_social": True,
+                "publish_webpage": False,
+                "publish_print": True,
+                "photo_consent_at": "2026-12-11T09:00:00+00:00",
+            },
+            labels,
+        )
+        self.assertEqual(dated[-1], {"label": "Choice date", "value": "11.12.2026"})
+        plain = _publication_rows(
+            {"publish_social": False, "publish_webpage": True, "publish_print": False},
+            labels,
+        )
+        self.assertEqual([row["label"] for row in plain], ["Social media", "Web page", "Print media"])
+
     def test_approval_writes_one_pdf_and_masks_the_number(self):
         from django.core import mail
 
@@ -180,6 +202,10 @@ class EnrolmentPdfTests(TestCase):
             self.assertTrue(rendered and rendered.startswith(b"%PDF"))
             return rendered
 
+        application = self.row.application
+        application["publication"]["photo_consent_at"] = "2026-12-11T09:00:00+00:00"
+        self.row.application = application
+        self.row.save(update_fields=["application"])
         with patch("clubmgmt.enrolment_pdf.write_pdf", side_effect=capture):
             response = self._approve()
         self.assertEqual(response.status_code, 200, response.data)
@@ -203,6 +229,10 @@ class EnrolmentPdfTests(TestCase):
         self.assertNotIn("Health data processing", html)
         self.assertNotIn("Medical certificate", html)
         self.assertIn("Social media", html)
+        self.assertIn("Choice date", html)
+        self.assertIn("11.12.2026", html)
+        self.assertNotIn("may publish photos", html)
+        self.assertNotIn("cnpd.public.lu", html)
         self.assertIn("Example Dojang", html)
         self.assertIn("WEBER Anna", html)
         self.assertIn("SCHMIT Marc", html)

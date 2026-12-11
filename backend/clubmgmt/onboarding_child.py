@@ -67,6 +67,8 @@ def submit_child(request, token: str) -> OnboardingSubmission:
         "emergency_contacts": contacts,
         "email": proof.email,
         "communication_language": _communication_language(data.get("communication_language")),
+        "photo_consent_at": children[0]["publication"]["photo_consent_at"],
+        "photo_consent_version": children[0]["publication"]["photo_consent_version"],
     }
     if joining is not None:
         application["guardian"].update(
@@ -81,6 +83,8 @@ def submit_child(request, token: str) -> OnboardingSubmission:
         "email": proof.email,
         "signed_at": timezone.now().isoformat(),
         "signer_name": f"{guardian['last_name']} {guardian['first_name']}",
+        "photo_consent_at": application["photo_consent_at"],
+        "photo_consent_version": application["photo_consent_version"],
     }
     with transaction.atomic():
         row = OnboardingSubmission(

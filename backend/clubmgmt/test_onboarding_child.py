@@ -129,6 +129,10 @@ class ChildJoinTests(TestCase):
             "signature": SimpleUploadedFile("signature.png", _png(), content_type="image/png"),
         }
         fields.update(overrides)
+        if str(fields.get("also_joining")).lower() in {"1", "true", "yes", "on"} and "guardian_publication" not in overrides:
+            fields["guardian_publication"] = json.dumps(
+                {"publish_social": False, "publish_webpage": False, "publish_print": True}
+            )
         return self.client.post(
             f"/api/club-management/onboarding/public/{self.settings.link_token}/child/",
             fields,
@@ -169,10 +173,37 @@ class ChildJoinTests(TestCase):
         self.assertNotIn("rules_accepted", json.loads(row.audit_payload))
         self.assertNotEqual(response.data.get("detail"), "signer_mismatch")
         self.assertEqual(json.loads(row.audit_payload)["signer_name"], "KELLER Lea")
+        self.assertEqual(row.application["children"][0]["publication"]["photo_consent_version"], "photo-consent-layered-v1")
+        self.assertTrue(row.application["children"][0]["publication"]["photo_consent_at"])
+        self.assertFalse(row.application["children"][0]["publication"]["publish_social"])
+        self.assertTrue(row.application["children"][0]["publication"]["publish_webpage"])
+        self.assertEqual(row.application["photo_consent_version"], "photo-consent-layered-v1")
+        self.assertEqual(json.loads(row.audit_payload)["photo_consent_version"], "photo-consent-layered-v1")
         self.assertFalse(row.pdf_file)
         with self.assertRaises(EnrolmentPdfError) as caught:
             approve_adult_enrolment(row)
         self.assertEqual(caught.exception.code, "not_adult")
+
+    def test_a_missing_child_photo_channel_stores_nothing(self):
+        incomplete = {"publish_social": True, "publish_webpage": False}
+        response = self._post(children=json.dumps([self._child(publication=incomplete)]))
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertEqual(response.data["detail"], "publication_required")
+        self.assertEqual(response.data["field"], "publish_print")
+        self.assertFalse(OnboardingSubmission.objects.exists())
+        guardian = self._post(
+            also_joining="true",
+            guardian_date_of_birth="1971-10-02",
+            guardian_sex="F",
+            guardian_nationality="LU",
+            guardian_ssn_country="LU",
+            guardian_social_security_number=GUARDIAN_SSN,
+            guardian_publication=json.dumps({"publish_print": True}),
+        )
+        self.assertEqual(guardian.status_code, 400, guardian.data)
+        self.assertEqual(guardian.data["detail"], "publication_required")
+        self.assertEqual(guardian.data["field"], "publish_social")
+        self.assertFalse(OnboardingSubmission.objects.exists())
 
     def test_a_joining_guardian_is_stored_and_an_adult_child_is_refused(self):
         second = _child_ssn("002")
@@ -186,7 +217,7 @@ class ChildJoinTests(TestCase):
             guardian_health_none="true",
             guardian_health_codes="[]",
             guardian_health_consent="true",
-            guardian_publication=json.dumps({"publish_print": True}),
+            guardian_publication=json.dumps({"publish_social": False, "publish_webpage": False, "publish_print": True}),
             children=json.dumps([self._child(), self._child(first_name="Bea", social_security_number=second)]),
         )
         self.assertEqual(response.status_code, 201, response.data)
@@ -277,11 +308,15 @@ class ChildJoinTests(TestCase):
             guardian_health_none="true",
             guardian_health_codes="[]",
             guardian_health_consent="true",
-            guardian_publication=json.dumps({"publish_print": True}),
+            guardian_publication=json.dumps({"publish_social": False, "publish_webpage": False, "publish_print": True}),
             children=json.dumps(
                 [
                     self._child(),
-                    self._child(first_name="Bea", social_security_number=second, publication={"publish_webpage": True}),
+                    self._child(
+                        first_name="Bea",
+                        social_security_number=second,
+                        publication={"publish_social": False, "publish_webpage": True, "publish_print": False},
+                    ),
                 ]
             ),
         )
@@ -312,7 +347,11 @@ class ChildJoinTests(TestCase):
         self.assertEqual(guardian.club_record.ssn_key, ssn_hmac("LU", GUARDIAN_SSN))
         self.assertNotIn(self.child_number, ada.club_record.ssn_key)
         self.assertTrue(bea.club_record.publish_webpage)
+        self.assertIsNotNone(bea.club_record.photo_consent_at)
+        self.assertEqual(bea.club_record.photo_consent_version, "photo-consent-layered-v1")
         self.assertTrue(guardian.club_record.publish_print)
+        self.assertEqual(guardian.club_record.photo_consent_version, "photo-consent-layered-v1")
+        self.assertIsNotNone(guardian.club_record.photo_consent_at)
         self.assertEqual(ada.club_record.medical_notes, "")
         self.assertFalse(MemberHealthNote.objects.filter(member=ada).exists())
         family = Family.objects.get(club=self.club)
@@ -445,6 +484,9 @@ class ChildJoinTests(TestCase):
         guardian_pdf = next(html for html in htmls if "KELLER Ada" not in html)
         self.assertIn("KELLER Lea", guardian_pdf)
         self.assertIn("data:image/png;base64", guardian_pdf)
+        self.assertIn("Choice date", guardian_pdf)
+        self.assertNotIn("may publish photos", guardian_pdf)
+        self.assertNotIn("cnpd.public.lu", guardian_pdf)
         self.assertNotIn(GUARDIAN_SSN, guardian_pdf)
 
     def _approve(self, row, **kwargs):

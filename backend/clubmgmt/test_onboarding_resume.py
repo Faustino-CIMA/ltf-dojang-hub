@@ -79,7 +79,7 @@ class JoinResumeTests(TestCase):
             ),
             "phone_mobile": "621000000",
             "emergency": "[]",
-            "publication": "{}",
+            "publication": json.dumps({"publish_social": False, "publish_webpage": False, "publish_print": False}),
             "health_none": "true",
             "health_codes": "[]",
             "medical_summary": "",
