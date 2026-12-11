@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { ImportSuccessConfetti } from "@/components/import/import-success-confetti";
 
@@ -302,13 +302,29 @@ describe("adult join form", () => {
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.queryByLabelText("photoFile")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "wizardRules" })).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "publishSocial" })).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "publishWebpage" })).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "publishPrint" })).toBeInTheDocument();
+    expect(screen.getByText("publicationSummary")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "publicationSelectAll" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "publicationClear" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "publicationLawLink" })).not.toBeInTheDocument();
+    for (const name of ["publishSocial", "publishWebpage", "publishPrint"]) {
+      const group = screen.getByRole("group", { name });
+      expect(within(group).getByRole("radio", { name: "publicationAgree" })).not.toBeChecked();
+      expect(within(group).getByRole("radio", { name: "publicationDecline" })).not.toBeChecked();
+    }
+    fireEvent.click(screen.getByRole("button", { name: "publicationMore" }));
+    expect(screen.getByRole("link", { name: "publicationLawLink" })).toHaveAttribute(
+      "href",
+      "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32016R0679",
+    );
     expect(screen.queryByRole("checkbox", { name: "publishFacebook" })).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: /rulesAccept/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "signerName" })).not.toBeInTheDocument();
     expect(screen.getByText("KELLER Lea")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.getByText("publication_required")).toBeInTheDocument();
+    for (const name of ["publishSocial", "publishWebpage", "publishPrint"]) {
+      fireEvent.click(within(screen.getByRole("group", { name })).getByRole("radio", { name: "publicationDecline" }));
+    }
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.getByText("signature_missing")).toBeInTheDocument();
     drawSignature();

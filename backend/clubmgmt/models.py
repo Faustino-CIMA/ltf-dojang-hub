@@ -11,6 +11,8 @@ from django.utils.translation import gettext_lazy as _
 from licenses.fields import EncryptedTextField
 from members.age import is_underage_member, member_is_adult as _member_is_adult
 
+PHOTO_CONSENT_VERSION = "photo-consent-layered-v1"
+
 
 def validate_luxembourg_ssn(value: str) -> None:
     raw = str(value or "").strip()
@@ -230,6 +232,9 @@ class MemberRecord(models.Model):
     publish_social = models.BooleanField(default=False)
     publish_webpage = models.BooleanField(default=False)
     publish_print = models.BooleanField(default=False)
+    # Empty until someone records a choice. Existing ticks stay, with no invented date.
+    photo_consent_at = models.DateTimeField(null=True, blank=True)
+    photo_consent_version = models.CharField(max_length=64, blank=True, default="")
     updated_at = models.DateTimeField(auto_now=True)
 
     def is_underage(self, today: date | None = None) -> bool:
@@ -267,6 +272,7 @@ class MemberRecord(models.Model):
                     if name not in fields:
                         fields.append(name)
                 kwargs["update_fields"] = fields
+        self._stamp_photo_consent(kwargs)
         try:
             super().save(*args, **kwargs)
         except IntegrityError as exc:
@@ -275,6 +281,25 @@ class MemberRecord(models.Model):
 
                 raise SsnTaken() from exc
             raise
+
+    def _stamp_photo_consent(self, kwargs):
+        if not self.pk:
+            return
+        watched = ("publish_social", "publish_webpage", "publish_print")
+        updating = kwargs.get("update_fields")
+        if updating is not None and not any(name in updating for name in watched):
+            return
+        previous = type(self).objects.filter(pk=self.pk).values(*watched).first()
+        if previous is None or not any(previous[name] != getattr(self, name) for name in watched):
+            return
+        self.photo_consent_at = timezone.now()
+        self.photo_consent_version = PHOTO_CONSENT_VERSION
+        if updating is not None:
+            fields = list(updating)
+            for name in ("photo_consent_at", "photo_consent_version"):
+                if name not in fields:
+                    fields.append(name)
+            kwargs["update_fields"] = fields
 
     class Meta:
         constraints = [

@@ -88,7 +88,7 @@ class AdultJoinTests(TestCase):
             ),
             "phone_mobile": "621000000",
             "emergency": "[]",
-            "publication": json.dumps({"publish_webpage": True}),
+            "publication": json.dumps({"publish_social": False, "publish_webpage": True, "publish_print": False}),
             "health_none": "false",
             "health_codes": '["other"]',
             "medical_summary": SUMMARY,
@@ -234,7 +234,27 @@ class AdultJoinTests(TestCase):
         self.assertTrue(stored["publish_social"])
         self.assertFalse(stored["publish_webpage"])
         self.assertTrue(stored["publish_print"])
-        self.assertNotIn("rules_version_id", OnboardingSubmission.objects.get().application)
+        self.assertTrue(stored["photo_consent_at"])
+        self.assertEqual(stored["photo_consent_version"], "photo-consent-layered-v1")
+        application = OnboardingSubmission.objects.get().application
+        self.assertEqual(application["photo_consent_version"], "photo-consent-layered-v1")
+        audit = json.loads(OnboardingSubmission.objects.get().audit_payload)
+        self.assertEqual(audit["photo_consent_version"], "photo-consent-layered-v1")
+        self.assertNotIn("rules_version_id", application)
+
+    def test_a_missing_photo_channel_stores_nothing(self):
+        cases = [
+            ({"publish_webpage": True, "publish_print": False}, "publish_social"),
+            ({"publish_social": True, "publish_print": False}, "publish_webpage"),
+            ({"publish_social": False, "publish_webpage": True}, "publish_print"),
+            ({"publish_social": None, "publish_webpage": False, "publish_print": True}, "publish_social"),
+        ]
+        for payload, field in cases:
+            response = self._post(publication=json.dumps(payload))
+            self.assertEqual(response.status_code, 400, response.data)
+            self.assertEqual(response.data["detail"], "publication_required")
+            self.assertEqual(response.data["field"], field)
+            self.assertFalse(OnboardingSubmission.objects.exists())
 
     def test_unverified_email_cannot_submit(self):
         missing = self._post(proof="")

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { submitChildJoin } from "@/lib/clubmgmt-api";
 
@@ -114,12 +114,30 @@ describe("ChildJoinForm", () => {
     fireEvent.change(screen.getByLabelText("guardianMobile"), { target: { value: "621000000" } });
     fireEvent.change(screen.getByLabelText("childRelation"), { target: { value: "mother" } });
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.getByText("publicationSummaryChild")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "publicationSelectAll" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "publicationLawLink" })).not.toBeInTheDocument();
+    for (const name of ["publishSocial", "publishWebpage", "publishPrint"]) {
+      const group = screen.getByRole("group", { name });
+      expect(within(group).getByRole("radio", { name: "publicationAgree" })).not.toBeChecked();
+      expect(within(group).getByRole("radio", { name: "publicationDecline" })).not.toBeChecked();
+    }
+    fireEvent.click(screen.getByRole("button", { name: "publicationMore" }));
+    expect(screen.getByRole("link", { name: "publicationLawLink" })).toHaveAttribute(
+      "href",
+      "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32016R0679",
+    );
     fireEvent.change(screen.getAllByLabelText("lastName")[0], { target: { value: "Keller" } });
     fireEvent.change(screen.getAllByLabelText("firstName")[0], { target: { value: "Ada" } });
     fireEvent.change(screen.getByLabelText("birthDate"), { target: { value: "2015-06-01" } });
     fireEvent.change(screen.getByLabelText("sex"), { target: { value: "F" } });
     fireEvent.change(screen.getByLabelText("nationality"), { target: { value: "LU" } });
     fireEvent.change(screen.getByLabelText("ssnNumber"), { target: { value: "2015060100103" } });
+    fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
+    expect(screen.getByText("publication_required")).toBeInTheDocument();
+    for (const name of ["publishSocial", "publishWebpage", "publishPrint"]) {
+      fireEvent.click(within(screen.getByRole("group", { name })).getByRole("radio", { name: "publicationAgree" }));
+    }
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     expect(screen.getByText("emergencyOther")).toBeInTheDocument();
     expect(screen.getByText("childRelationHint")).toBeInTheDocument();
@@ -149,6 +167,11 @@ describe("ChildJoinForm", () => {
     expect(sent.get("rules_accepted")).toBeNull();
     expect(sent.get("signature")).toBeTruthy();
     expect(sent.get("signer_name")).toBeNull();
+    expect(JSON.parse(String(sent.get("children")))[0].publication).toEqual({
+      publish_social: true,
+      publish_webpage: true,
+      publish_print: true,
+    });
   });
 
   it("has the emergency wording in en, fr, de, and lb", () => {

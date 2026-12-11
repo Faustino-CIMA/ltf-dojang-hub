@@ -21,7 +21,7 @@ from members.models import Member
 from licenses.pdf_utils import _bundled_logo_uri, _club_issuer, _invoice_sans_uris, _short_date
 from licenses.weasyprint_adapter import load_html, write_pdf
 
-from .models import MemberRecord
+from .models import PHOTO_CONSENT_VERSION, MemberRecord
 from .views import ClubMgmtPermission, _require_club
 
 LEGACY_SOCIAL_KEYS = ("publish_facebook", "publish_instagram", "publish_x", "publish_tiktok")
@@ -127,19 +127,34 @@ def update_publication_column(club, field, value) -> list[dict]:
     with transaction.atomic():
         existing = list(MemberRecord.objects.filter(member_id__in=member_ids))
         existing_ids = {record.member_id for record in existing}
-        missing = [
-            MemberRecord(member_id=member_id, updated_at=now, **{column: value for column in columns})
-            for member_id in member_ids
-            if member_id not in existing_ids
-        ]
+        missing = []
+        for member_id in member_ids:
+            if member_id in existing_ids:
+                continue
+            record = MemberRecord(member_id=member_id, updated_at=now, **{column: value for column in columns})
+            if value:
+                record.photo_consent_at = now
+                record.photo_consent_version = PHOTO_CONSENT_VERSION
+            missing.append(record)
         if missing:
             MemberRecord.objects.bulk_create(missing)
         if existing:
+            changed = []
+            unchanged = []
             for record in existing:
-                for column in columns:
-                    setattr(record, column, value)
+                before = getattr(record, field)
+                setattr(record, field, value)
                 record.updated_at = now
-            MemberRecord.objects.bulk_update(existing, [*columns, "updated_at"])
+                if before != value:
+                    record.photo_consent_at = now
+                    record.photo_consent_version = PHOTO_CONSENT_VERSION
+                    changed.append(record)
+                else:
+                    unchanged.append(record)
+            if changed:
+                MemberRecord.objects.bulk_update(changed, [field, "updated_at", "photo_consent_at", "photo_consent_version"])
+            if unchanged:
+                MemberRecord.objects.bulk_update(unchanged, [field, "updated_at"])
     return publication_rows(club)
 
 

@@ -300,7 +300,7 @@ class SignatureHandoffTests(TestCase):
                 ),
                 "phone_mobile": "621000000",
                 "emergency": "[]",
-                "publication": "{}",
+                "publication": json.dumps({"publish_social": False, "publish_webpage": False, "publish_print": False}),
                 "health_none": "false",
                 "health_codes": "[]",
                 "medical_summary": "",

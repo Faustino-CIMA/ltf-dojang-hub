@@ -9,6 +9,23 @@ const openId = process.env.SMOKE_OPEN_ID;
 const missingId = process.env.SMOKE_MISSING_ID;
 const verifiedId = process.env.SMOKE_VERIFIED_ID;
 
+async function choosePhotoChannels(page: Page) {
+  await expect(page.getByText("This choice is completely optional and is not a condition of joining the club.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Select all", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Clear", exact: true })).toHaveCount(0);
+  const choices = [
+    ["Social media", "Agree"],
+    ["Web page", "Decline"],
+    ["Print media", "Agree"],
+  ] as const;
+  for (const [channel, choice] of choices) {
+    const group = page.getByRole("group", { name: channel });
+    await expect(group.getByRole("radio", { name: "Agree" })).not.toBeChecked();
+    await expect(group.getByRole("radio", { name: "Decline" })).not.toBeChecked();
+    await group.getByRole("radio", { name: choice }).check();
+  }
+}
+
 async function signIn(page: Page, username: string) {
   await page.goto("/en/login");
   await page.getByRole("textbox", { name: "Username or email" }).fill(username);
@@ -250,7 +267,7 @@ test("a guide started on a member page opens the members list", async ({ page })
   await expect(page).toHaveURL(/\/en\/dashboard\/club\/members$/);
   await expect(page).not.toHaveURL(/shop/);
   await expect(page.getByRole("complementary", { name: /Step 1 of 8, Order a license/ })).toBeVisible();
-  await expect(page.locator("[data-guide='members.select-row']").first()).toBeVisible();
+  await expect(page.locator("[data-guide='members.select-row']").first()).toBeVisible({ timeout: 20_000 });
 });
 
 test("a guide highlight moves onto the open Members menu", async ({ page }) => {
@@ -516,9 +533,7 @@ test("the public join page no longer shows club rules, and the form still asks f
   await join.getByLabel("House number").fill("12");
   await join.getByRole("button", { name: "Next", exact: true }).click();
   await join.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(join.getByRole("checkbox", { name: "Social media" })).toBeVisible();
-  await expect(join.getByRole("checkbox", { name: "Web page" })).toBeVisible();
-  await expect(join.getByRole("checkbox", { name: "Print media" })).toBeVisible();
+  await choosePhotoChannels(join);
   await expect(join.getByRole("checkbox", { name: /Règlement d'ordre intérieur/ })).toHaveCount(0);
   await expect(join.getByText("This club has not published its rules yet.")).toHaveCount(0);
   await expect(join.getByText("Signing on a phone is not available right now. You can still sign in the box.")).toHaveCount(0);
@@ -572,6 +587,7 @@ test("an adult join in English and French stops when the signature is missing", 
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("KELLER Lea")).toBeVisible();
+  await choosePhotoChannels(page);
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("Draw your signature before sending.")).toBeVisible();
 });

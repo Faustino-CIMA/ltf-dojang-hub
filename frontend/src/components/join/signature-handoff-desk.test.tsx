@@ -1,6 +1,6 @@
 import { TextEncoder } from "node:util";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 if (!global.TextEncoder) {
   global.TextEncoder = TextEncoder as typeof global.TextEncoder;
@@ -251,6 +251,9 @@ describe("signature hand-off on the rules step", () => {
     await reachRules();
     expect(await screen.findByRole("img", { name: "signArrived" })).toBeInTheDocument();
     expect(screen.getByText("KELLER Lea")).toBeInTheDocument();
+    for (const name of ["publishSocial", "publishWebpage", "publishPrint"]) {
+      fireEvent.click(within(screen.getByRole("group", { name })).getByRole("radio", { name: "publicationAgree" }));
+    }
     fireEvent.click(screen.getByRole("button", { name: "paginationNext" }));
     fireEvent.click(screen.getByRole("button", { name: "submitApplication" }));
     await waitFor(() => expect(submitAdultJoin).toHaveBeenCalled());

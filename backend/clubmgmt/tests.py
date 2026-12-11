@@ -210,6 +210,44 @@ class ClubManagementTests(TestCase):
         contact = MemberContact.objects.get(member=self.adult)
         self.assertEqual(contact.relation, MemberContact.Relation.SPOUSE)
 
+    def test_existing_ticks_keep_an_empty_photo_consent_until_they_change(self):
+        record = MemberRecord.objects.create(
+            member=self.member,
+            publish_social=True,
+            publish_webpage=False,
+            publish_print=True,
+        )
+        record.refresh_from_db()
+        self.assertTrue(record.publish_social)
+        self.assertIsNone(record.photo_consent_at)
+        self.assertEqual(record.photo_consent_version, "")
+        record.publish_print = False
+        record.save()
+        record.refresh_from_db()
+        self.assertFalse(record.publish_print)
+        self.assertIsNotNone(record.photo_consent_at)
+        self.assertEqual(record.photo_consent_version, "photo-consent-layered-v1")
+        kept = record.photo_consent_at
+        record.medical_notes = "Kit bag."
+        record.save()
+        record.refresh_from_db()
+        self.assertEqual(record.photo_consent_at, kept)
+        from .publication import update_publication, update_publication_column
+
+        adult = MemberRecord.objects.create(member=self.adult, publish_social=True, publish_webpage=False, publish_print=False)
+        update_publication(self.adult, {"publish_social": True})
+        adult.refresh_from_db()
+        self.assertIsNone(adult.photo_consent_at)
+        update_publication(self.adult, {"publish_print": True})
+        adult.refresh_from_db()
+        self.assertTrue(adult.publish_print)
+        self.assertEqual(adult.photo_consent_version, "photo-consent-layered-v1")
+        self.assertIsNotNone(adult.photo_consent_at)
+        update_publication_column(self.club, "publish_webpage", True)
+        adult.refresh_from_db()
+        self.assertTrue(adult.publish_webpage)
+        self.assertEqual(adult.photo_consent_version, "photo-consent-layered-v1")
+
     def test_publication_consent_lists_active_members_and_exports(self):
         from io import BytesIO
 
@@ -245,6 +283,9 @@ class ClubManagementTests(TestCase):
         adult_record = MemberRecord.objects.get(member=self.adult)
         self.assertTrue(adult_record.publish_social)
         self.assertFalse(adult_record.publish_webpage)
+        self.assertIsNotNone(adult_record.photo_consent_at)
+        self.assertEqual(adult_record.photo_consent_version, "photo-consent-layered-v1")
+        stamped = adult_record.photo_consent_at
         refused = self.client.post(
             f"/api/club-management/publication-consent/?club={self.club.id}",
             {"member": self.adult.id, "publish_social": "yes"},
@@ -260,6 +301,8 @@ class ClubManagementTests(TestCase):
         adult_record.refresh_from_db()
         self.assertTrue(adult_record.publish_social)
         self.assertFalse(adult_record.publish_print)
+        self.assertGreater(adult_record.photo_consent_at, stamped)
+        self.assertEqual(adult_record.photo_consent_version, "photo-consent-layered-v1")
         shown = self.client.get(f"/api/members/{self.adult.id}/")
         self.assertEqual(shown.status_code, 200, shown.data)
         self.assertTrue(shown.data["media_social"])

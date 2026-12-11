@@ -23,8 +23,6 @@ from .onboarding_models import (
     JoinInvite,
     OnboardingSubmission,
 )
-from .publication import publication_social_allowed
-
 SIGNATURE_LIMIT = 2 * 1024 * 1024
 _RELATIONS = {choice for choice, _label in MemberContact.Relation.choices}
 
@@ -198,17 +196,24 @@ def _contacts(raw) -> list[dict]:
 
 
 def _publication(raw) -> dict:
+    from .models import PHOTO_CONSENT_VERSION
+
     try:
-        loaded = raw if isinstance(raw, dict) else _load(raw, {}, "address_required")
-    except JoinCodeError:
+        loaded = raw if isinstance(raw, dict) else _load(raw, {}, "publication_required")
+    except JoinCodeError as exc:
+        if exc.code == "publication_required":
+            raise
         loaded = {}
     if not isinstance(loaded, dict):
         loaded = {}
-    return {
-        "publish_social": publication_social_allowed(loaded),
-        "publish_webpage": _flag(loaded.get("publish_webpage")),
-        "publish_print": _flag(loaded.get("publish_print")),
-    }
+    chosen = {}
+    for key in ("publish_social", "publish_webpage", "publish_print"):
+        if key not in loaded or not isinstance(loaded.get(key), bool):
+            raise JoinCodeError("publication_required", 400, key)
+        chosen[key] = loaded[key]
+    chosen["photo_consent_at"] = timezone.now().isoformat()
+    chosen["photo_consent_version"] = PHOTO_CONSENT_VERSION
+    return chosen
 
 
 def submit_adult(request, token: str) -> OnboardingSubmission:
@@ -284,6 +289,8 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
         "phones": phones,
         "emergency_contacts": contacts,
         "publication": publication,
+        "photo_consent_at": publication["photo_consent_at"],
+        "photo_consent_version": publication["photo_consent_version"],
         "email": proof.email,
         "communication_language": _communication_language(data.get("communication_language")),
     }
@@ -291,6 +298,8 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
         "email": proof.email,
         "signed_at": timezone.now().isoformat(),
         "signer_name": f"{last_name} {first_name}",
+        "photo_consent_at": publication["photo_consent_at"],
+        "photo_consent_version": publication["photo_consent_version"],
     }
     from django.db import IntegrityError
 

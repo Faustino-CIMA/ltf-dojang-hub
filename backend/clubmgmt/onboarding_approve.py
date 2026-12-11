@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from members.models import Member
 from members.ssn_identity import member_ssn_taken
@@ -274,6 +275,9 @@ def _create_member(club, details: dict, applicant: OnboardingApplicant, email: s
         is_active=True,
     )
     ticks = details.get("publication") if isinstance(details.get("publication"), dict) else {}
+    consent_at = parse_datetime(str(ticks.get("photo_consent_at") or "")) if ticks.get("photo_consent_at") else None
+    if consent_at is not None and timezone.is_naive(consent_at):
+        consent_at = timezone.make_aware(consent_at, timezone.get_current_timezone())
     record = MemberRecord(
         member=member,
         social_security_country=applicant.ssn_country,
@@ -284,6 +288,8 @@ def _create_member(club, details: dict, applicant: OnboardingApplicant, email: s
         publish_social=publication_social_allowed(ticks),
         publish_webpage=bool(ticks.get("publish_webpage")),
         publish_print=bool(ticks.get("publish_print")),
+        photo_consent_at=consent_at,
+        photo_consent_version=str(ticks.get("photo_consent_version") or "") if consent_at else "",
     )
     try:
         record.save()
