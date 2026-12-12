@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Boxes, ClipboardList, HeartPulse, Landmark, Newspaper, Percent, Printer, Settings, Shirt, UserCog, Users } from "lucide-react";
+import { Boxes, HeartPulse, Landmark, Printer, Settings, Shirt, UserCog, UserRound, Users } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -46,10 +46,12 @@ import { LuAddressFields } from "@/components/clubmgmt/lu-address-fields";
 import { TrainingVenuesSection } from "@/components/clubs/training-venues-section";
 import { PopoverSelect } from "@/components/ui/popover-select";
 import { isValidRcsNumber, LBR_SEARCH_URL, normalizeRcsNumber } from "@/lib/rcs-number";
-import { ClubOnboardingSettings } from "@/components/clubmgmt/club-onboarding-settings";
-import { MembershipFeePanel } from "@/components/clubmgmt/membership-fee-panel";
+import {
+  ClubMembersSettings,
+  legacyMemberSection,
+  visibleMemberSection,
+} from "@/components/club-admin/club-members-settings";
 import { apiRequest } from "@/lib/api";
-import { PublicationConsentPanel } from "@/components/clubmgmt/publication-consent-panel";
 import { CLUB_MANAGEMENT_MODULE_ID, COMPETITION_MODULE_ID, getModuleStatus, isClubModuleAssigned } from "@/lib/modules-api";
 import { joinStreetLine, splitStreetLine } from "@/lib/address-suggestion";
 import { getClubModuleFees, type ClubModuleFeeQuote } from "@/lib/ltf-finance-api";
@@ -78,10 +80,11 @@ const clubSchema = z.object({
 
 type ClubFormValues = z.infer<typeof clubSchema>;
 
-const SETTINGS_TABS = ["profile", "admins", "trainers", "committee", "publication", "onboarding", "fees", "printers", "equipment", "medico", "modules"] as const;
+const SETTINGS_TABS = ["profile", "admins", "trainers", "committee", "members", "printers", "equipment", "medico", "modules"] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 function parseSettingsTab(value: string | null): SettingsTab {
+  if (legacyMemberSection(value)) return "members";
   if (value && (SETTINGS_TABS as readonly string[]).includes(value)) {
     return value as SettingsTab;
   }
@@ -308,12 +311,12 @@ export default function ClubAdminSettingsPage() {
   }, [selectedClubId]);
 
   useEffect(() => {
-    if (searchParams.get("tab") !== "membership") {
-      return;
-    }
+    const legacy = legacyMemberSection(searchParams.get("tab"));
+    if (!legacy) return;
     const next = new URLSearchParams(searchParams.toString());
-    next.set("tab", "fees");
-    router.replace(`${pathname}?${next.toString()}`);
+    next.set("tab", "members");
+    next.set("section", legacy);
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
   }, [pathname, router, searchParams]);
 
   const setActiveTab = useCallback(
@@ -385,7 +388,8 @@ export default function ClubAdminSettingsPage() {
     await loadLogos();
   };
 
-  const managementHidden = (activeTab === "committee" || activeTab === "publication" || activeTab === "onboarding") && !clubMgmtOn;
+  const managementHidden = activeTab === "committee" && !clubMgmtOn;
+  const memberSection = visibleMemberSection(searchParams.get("section"), clubMgmtOn);
   const equipmentHidden = activeTab === "equipment" && !competitionOn;
 
   if (viewerRole === null) {
@@ -427,31 +431,33 @@ export default function ClubAdminSettingsPage() {
             onChange={setActiveTab}
             options={[
               { value: "profile", label: t("clubSettingsProfileTab"), icon: Settings },
-              { value: "admins", label: t("navAdmins"), icon: UserCog },
+              { value: "admins", label: t("clubSettingsAdminsTab"), icon: UserCog },
               { value: "trainers", label: t("clubSettingsTrainersTab"), icon: Users },
               ...(clubMgmtOn
-                ? [
-                    { value: "committee" as const, label: t("clubSettingsCommitteeTab"), icon: Landmark },
-                    { value: "publication" as const, label: t("clubSettingsPublicationTab"), icon: Newspaper },
-                    { value: "onboarding" as const, label: t("clubSettingsOnboardingTab"), icon: ClipboardList },
-                  ]
+                ? [{ value: "committee" as const, label: t("clubSettingsCommitteeTab"), icon: Landmark }]
                 : []),
-              { value: "fees", label: t("navMembershipFees"), icon: Percent },
-              { value: "printers", label: t("navPrinterProfiles"), icon: Printer },
+              { value: "members", label: t("clubSettingsMembersTab"), icon: UserRound },
+              { value: "printers", label: t("clubSettingsPrintersTab"), icon: Printer },
               ...(competitionOn
                 ? [{ value: "equipment" as const, label: t("clubSettingsEquipmentTab"), icon: Shirt }]
                 : []),
-              { value: "medico", label: t("clubSettingsMedicoTab"), icon: HeartPulse },
               { value: "medico", label: t("clubSettingsMedicoTab"), icon: HeartPulse },
               { value: "modules", label: t("clubSettingsModulesTab"), icon: Boxes },
             ]}
           />
 
           {activeTab === "committee" && clubMgmtOn ? <CommitteePage variant="club" embed /> : null}
-          {activeTab === "publication" && clubMgmtOn ? <PublicationConsentPanel clubId={selectedClubId} /> : null}
-          {activeTab === "onboarding" && clubMgmtOn ? (
-            <ClubOnboardingSettings
+          {activeTab === "members" ? (
+            <ClubMembersSettings
               clubId={selectedClubId}
+              clubMgmtOn={clubMgmtOn}
+              section={memberSection}
+              onSectionChange={(section) => {
+                const next = new URLSearchParams(searchParams.toString());
+                next.set("tab", "members");
+                next.set("section", section);
+                router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+              }}
               onError={setErrorMessage}
               onSuccess={setSuccessMessage}
             />
@@ -463,9 +469,6 @@ export default function ClubAdminSettingsPage() {
             </div>
           ) : null}
           {activeTab === "admins" ? <ClubAdminsSection clubId={selectedClubId} locale={locale} /> : null}
-          {activeTab === "fees" ? (
-            <MembershipFeePanel clubId={selectedClubId} onSuccess={setSuccessMessage} onError={setErrorMessage} />
-          ) : null}
           {activeTab === "printers" ? <ClubPrinterProfilesDesk /> : null}
           {activeTab === "medico" ? (
             <div className="space-y-3">
