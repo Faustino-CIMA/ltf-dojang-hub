@@ -193,8 +193,10 @@ class FinanceEmailTests(TestCase):
 
     def test_credit_note_email_attaches_the_pdf_and_names_the_invoice(self):
         invoice = self._invoice(ledger=Order.Ledger.FEDERATION)
-        with self.captureOnCommitCallbacks(execute=True):
-            note = create_credit_note(invoice, amount=Decimal("40.00"), reason="The family left")
+        # Settling the invoice also queues the invoice mail task. That task is not this email.
+        with patch("licenses.tasks.send_invoice_email.delay"):
+            with self.captureOnCommitCallbacks(execute=True):
+                note = create_credit_note(invoice, amount=Decimal("40.00"), reason="The family left")
         self.assertEqual(len(mail.outbox), 1)
         message = mail.outbox[0]
         self.assertIn(note.credit_number, message.subject)
