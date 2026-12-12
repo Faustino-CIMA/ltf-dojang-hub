@@ -16,6 +16,7 @@ from accounts.mfa_views import (
     WebAuthnLoginView,
     WebAuthnRegisterView,
 )
+from accounts.email_view import EmailWebView
 from accounts.views import (
     AccountSetupView,
     ConsentView,
@@ -275,6 +276,7 @@ urlpatterns = [
         PasswordResetConfirmView.as_view(),
         name="password-reset-confirm",
     ),
+    path("api/mail/<str:token>/", EmailWebView.as_view(), name="email-web-view"),
     path("api/addresses/lu/", LuxembourgAddressLookupView.as_view(), name="lu-address-lookup"),
     path("api/setup/status/", SetupStatusView.as_view(), name="setup-status"),
     path("api/setup/start/", SetupStartView.as_view(), name="setup-start"),

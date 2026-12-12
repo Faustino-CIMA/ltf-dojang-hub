@@ -33,6 +33,11 @@ CHROME = {
         "membership_fee": "Membership fee",
         "license_fee": "License fee",
         "open_link": "Open",
+        "read_in": "Read in",
+        "credited": "Credited",
+        "confirmed": "Confirmed",
+        "total": "Total",
+        "original_invoice": "Original invoice",
     },
     "fr": {
         "federation": "Fédération Luxembourgeoise de Taekwondo",
@@ -56,6 +61,11 @@ CHROME = {
         "membership_fee": "Cotisation",
         "license_fee": "Droit de licence",
         "open_link": "Ouvrir",
+        "read_in": "Lire en",
+        "credited": "Crédité",
+        "confirmed": "Confirmé",
+        "total": "Total",
+        "original_invoice": "Facture d'origine",
     },
     "de": {
         "federation": "Luxemburger Taekwondo-Föderation",
@@ -79,6 +89,11 @@ CHROME = {
         "membership_fee": "Mitgliedsbeitrag",
         "license_fee": "Lizenzgebühr",
         "open_link": "Öffnen",
+        "read_in": "Lesen auf",
+        "credited": "Gutgeschrieben",
+        "confirmed": "Bestätigt",
+        "total": "Gesamt",
+        "original_invoice": "Ursprüngliche Rechnung",
     },
     "lb": {
         "federation": "Lëtzebuerger Taekwondo Federatioun",
@@ -102,6 +117,11 @@ CHROME = {
         "membership_fee": "Memberschaftsbäitrag",
         "license_fee": "Lizenzkäschten",
         "open_link": "Opmaachen",
+        "read_in": "Liesen op",
+        "credited": "Guttgeschriwwen",
+        "confirmed": "Confirméiert",
+        "total": "Total",
+        "original_invoice": "Ursprénglech Rechnung",
     },
 }
 
@@ -182,13 +202,46 @@ def render_system_email(
     invoice: dict | None = None,
     security: bool = False,
     why: str = "security",
+    kind: str = "",
+    sensitive: bool = False,
+    replay: dict | None = None,
+    extra: dict | None = None,
+    publish: bool = True,
+    languages: list | None = None,
 ) -> tuple[str, str]:
     words = chrome(language)
     why_key = {"club": "why_club", "federation": "why_federation"}.get(why, "why_security")
+    language_links = languages
+    if publish and language_links is None:
+        from accounts.email_view import remember_email
+
+        language_links = remember_email(
+            kind=kind or "message",
+            language=language,
+            club=club,
+            federation=federation or club is None,
+            sensitive=sensitive,
+            payload={
+                "subject": subject,
+                "greeting": greeting,
+                "paragraphs": [] if sensitive else list(paragraphs or []),
+                "action_label": action_label,
+                "action_url": "" if sensitive else action_url,
+                "code": "" if sensitive else code,
+                "reminder": reminder,
+                "invoice": invoice,
+                "security": security,
+                "why": why,
+                "replay": replay or {},
+                **(extra or {}),
+            },
+        )
     html = render_to_string(
         "email/base.html",
         {
             "language": str(language or "en").split("-")[0],
+            "read_in": words["read_in"],
+            "languages": language_links or [],
             "subject": subject,
             "preheader": preheader or subject,
             "brand": brand_context(club, federation, language),

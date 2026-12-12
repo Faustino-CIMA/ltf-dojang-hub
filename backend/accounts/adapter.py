@@ -56,6 +56,9 @@ class CustomAccountAdapter(DefaultAccountAdapter):
             action_label=copy.get("action", ""),
             action_url=context["activate_url"],
             security=True,
+            kind="confirm",
+            sensitive=True,
+            replay={"template": "confirm", "values": {}},
         )
         text = render_to_string("account/email/email_confirmation_message.txt", context)
         send_resend_email(emailconfirmation.email_address.email, copy["subject"], html, text)

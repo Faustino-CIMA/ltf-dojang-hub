@@ -46,6 +46,9 @@ def _render(kind: str, locale: str, context: dict) -> tuple[str, str, str]:
         action_label=subject,
         action_url=context.get("url", ""),
         security=True,
+        kind="access_setup" if kind == "setup" else "access_reset",
+        sensitive=True,
+        replay={"template": "", "values": {"name": context.get("name", ""), "clubs": context.get("clubs", "")}},
     )
     return subject, html, text
 

@@ -18,7 +18,9 @@
 </table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f7;border:1px solid #e4e5e7;margin:0 0 12px 0;">
   <tr><td style="padding:12px 14px;font-size:13px;line-height:20px;">
+    {% if invoice.document %}<strong>{{ invoice.document }}</strong><br>{% endif %}
     <strong>{{ invoice.reference_label }}</strong> {{ invoice.reference }}<br>
+    {% if invoice.original_invoice %}<strong>{{ invoice.original_label }}</strong> {{ invoice.original_invoice }}<br>{% endif %}
     {% if invoice.iban %}<strong>IBAN</strong> {{ invoice.iban }}<br>{% endif %}
     {% if invoice.bic %}<strong>BIC</strong> {{ invoice.bic }}<br>{% endif %}
     {% if invoice.beneficiary %}<strong>{{ invoice.beneficiary_label }}</strong> {{ invoice.beneficiary }}<br>{% endif %}
