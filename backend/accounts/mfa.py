@@ -402,15 +402,32 @@ def send_email_code(user) -> None:
         code_hash=_hash_code(user.id, code),
         expires_at=timezone.now() + CODE_TTL,
     )
+    from accounts.email_layout import mfa_copy, render_system_email
+    from clubs.document_copy import resolve_document_language
+
     from .email_utils import send_resend_email
 
-    text = f"Your LTF Dojang Hub sign-in code is {code}. It expires in 10 minutes."
-    send_resend_email(
-        user.email,
-        "Your LTF Dojang Hub sign-in code",
-        f"<p>{text}</p>",
-        text,
+    language = resolve_document_language()
+    try:
+        member = user.member_profile
+    except Exception:
+        member = None
+    if member is not None:
+        language = resolve_document_language(
+            explicit=getattr(member, "communication_language", ""),
+            club=getattr(member, "club", None),
+        )
+    copy = mfa_copy(language)
+    html, text = render_system_email(
+        language=language,
+        federation=True,
+        subject=copy["subject"],
+        greeting=copy["greeting"],
+        paragraphs=[copy["body"]],
+        code=code,
+        security=True,
     )
+    send_resend_email(user.email, copy["subject"], html, text)
 
 
 def consume_email_code(user, code: str) -> bool:

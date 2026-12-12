@@ -106,8 +106,17 @@ def notify_club_admins(today: date | None = None) -> int:
         language = _club_language(club)
         subject, sentence = _ADMIN[language]
         link = _page_url(club, language)
-        html = f"<p>{sentence}</p><p><a href=\"{link}\">{link}</a></p>"
-        text = f"{sentence} {link}"
+        from accounts.email_layout import render_system_email
+
+        html, text = render_system_email(
+            language=language,
+            club=club,
+            subject=subject,
+            paragraphs=[sentence],
+            action_url=link,
+            reminder={"summary": sentence},
+            why="club",
+        )
         for admin in club.admins.all():
             address = str(getattr(admin, "email", "") or "").strip()
             if address:
@@ -190,8 +199,18 @@ def send_reminders(club, member_ids: list[int], actor, today: date | None = None
             continue
         language = _language(member)
         subject, sentence = _MEMBER[language]
-        html = f"<p>{sentence}</p><p><a href=\"https://guichet.public.lu\">https://guichet.public.lu</a></p>"
-        text = f"{sentence} https://guichet.public.lu"
+        from accounts.email_layout import render_system_email
+
+        html, text = render_system_email(
+            language=language,
+            club=club,
+            subject=subject,
+            paragraphs=[sentence],
+            action_label="guichet.public.lu",
+            action_url="https://guichet.public.lu",
+            reminder={"summary": sentence},
+            why="club",
+        )
         age = age_on(member.date_of_birth, today)
         if age is not None and age < 18:
             addresses = _guardian_emails(member)

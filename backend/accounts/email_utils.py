@@ -102,6 +102,40 @@ def build_password_reset_url(user, locale: str) -> str:
     return f"{settings.FRONTEND_BASE_URL}/{locale}/reset-password?{query}"
 
 
+def _account_html(language, subject, copy, url, *, club=None, federation=False):
+    from accounts.email_layout import render_system_email
+
+    paragraphs = [copy.get("body", ""), copy.get("username", ""), copy.get("ignore", "")]
+    return render_system_email(
+        language=language,
+        club=club,
+        federation=federation or club is None,
+        subject=subject,
+        greeting=copy.get("greeting", ""),
+        paragraphs=[part for part in paragraphs if part],
+        action_label=copy.get("action", ""),
+        action_url=url,
+        security=True,
+        why="security" if club is None else "club",
+    )[0]
+
+
+def _notice_html(language, subject, copy, url, *, club=None, federation=False):
+    from accounts.email_layout import render_system_email
+
+    paragraphs = [copy.get(key, "") for key in ("body", "fee", "free", "note", "review") if copy.get(key)]
+    return render_system_email(
+        language=language,
+        club=club,
+        federation=federation,
+        subject=subject,
+        paragraphs=paragraphs,
+        action_label=copy.get("action", ""),
+        action_url=url,
+        why="federation" if federation else "club",
+    )[0]
+
+
 def _email_context(template: str, language: str, context: dict, **values) -> tuple[dict, str]:
     from clubs.document_copy import email_copy
 
@@ -123,7 +157,16 @@ def send_picture_rejected_email(*, to_email: str, language: str, name: str, reas
     )
     if not str(reason or "").strip():
         context["copy"]["reason"] = ""
-    html = render_to_string("account/email/picture_rejected.html", context)
+    from accounts.email_layout import render_system_email
+
+    html, _plain = render_system_email(
+        language=language,
+        federation=True,
+        subject=subject,
+        greeting=context["copy"].get("greeting", ""),
+        paragraphs=[part for part in (context["copy"].get("body", ""), context["copy"].get("reason", "")) if part],
+        why="federation",
+    )
     text = render_to_string("account/email/picture_rejected.txt", context)
     ok, error = send_resend_email(to_email, subject, html, text)
     if not ok:
@@ -141,7 +184,7 @@ def send_minor_invite_email(user, invite_url: str, language: str, child_name: st
         name=shown,
         username=user.username or "",
     )
-    html = render_to_string("account/email/member_invite.html", context)
+    html = _account_html(language, subject, context["copy"], invite_url, club=None)
     text = render_to_string("account/email/member_invite.txt", context)
     return send_resend_email(to_email, subject, html, text)
 
@@ -155,7 +198,7 @@ def send_member_invite_email(user, invite_url: str, language: str, name: str):
         name=shown,
         username=user.username or "",
     )
-    html = render_to_string("account/email/member_invite.html", context)
+    html = _account_html(language, subject, context["copy"], invite_url, club=None)
     text = render_to_string("account/email/member_invite.txt", context)
     return send_resend_email(user.email, subject, html, text)
 
@@ -173,7 +216,7 @@ def send_club_admin_welcome_email(user, club, reset_url):
         club=club.name,
         username=user.username or "",
     )
-    html = render_to_string("account/email/club_admin_welcome.html", context)
+    html = _account_html(language, subject, context["copy"], reset_url, club=club)
     text = render_to_string("account/email/club_admin_welcome.txt", context)
     return send_resend_email(user.email, subject, html, text)
 
@@ -243,7 +286,7 @@ def send_member_transfer_request_email(transfer, locale: str | None = None):
         fee_currency=transfer.fee_currency,
         note=transfer.note or "",
     )
-    html = render_to_string("account/email/member_transfer_request.html", context)
+    html = _notice_html(locale_code, subject, context["copy"], context["action_url"], club=transfer.to_club)
     text = render_to_string("account/email/member_transfer_request.txt", context)
     sent_any = False
     last_error = ""
@@ -277,7 +320,7 @@ def send_member_transfer_fee_notice(transfer, locale: str | None = None):
         fee_amount=transfer.fee_amount,
         fee_currency=transfer.fee_currency,
     )
-    html = render_to_string("account/email/member_transfer_fee_notice.html", context)
+    html = _notice_html(locale_code, subject, context["copy"], context["action_url"], federation=True)
     text = render_to_string("account/email/member_transfer_fee_notice.txt", context)
     sent_any = False
     last_error = ""
@@ -309,7 +352,7 @@ def send_member_transfer_status_email(transfer, *, kind: str, locale: str | None
         to_club=transfer.to_club.name,
         kind=kind,
     )
-    html = render_to_string("account/email/member_transfer_status.html", context)
+    html = _notice_html(locale_code, subject, context["copy"], context["action_url"], club=transfer.to_club)
     text = render_to_string("account/email/member_transfer_status.txt", context)
     recipients = _club_admin_emails(transfer.from_club)
     if kind != "cancelled":
@@ -339,6 +382,6 @@ def send_password_reset_email(user, reset_url, *, to_email: str = ""):
         name=name,
         username=user.username or "",
     )
-    html = render_to_string("account/email/password_reset.html", context)
+    html = _account_html(language, subject, context["copy"], reset_url, federation=True)
     text = render_to_string("account/email/password_reset.txt", context)
     return send_resend_email(to_email or user.email, subject, html, text)

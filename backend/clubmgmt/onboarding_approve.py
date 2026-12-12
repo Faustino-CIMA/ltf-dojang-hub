@@ -241,10 +241,19 @@ def _email_child_pdfs(email: str, pdfs: list[dict], submission: OnboardingSubmis
         "de": ("Ihre Aufnahmeformulare", "Die unterschriebenen Aufnahmeformulare sind beigefügt. Der Verein behält eine Kopie."),
         "lb": ("Är Opnamformulaire", "Déi ënnerschriwwen Opnamformulaire sinn dobäi. De Veräin behält eng Kopie."),
     }.get(language, ("Your enrolment forms", "The signed enrolment forms are attached. The club keeps a copy."))
+    from accounts.email_layout import render_system_email
+
+    html, _plain = render_system_email(
+        language=language,
+        club=submission.club,
+        subject=copy[0],
+        paragraphs=[copy[1]],
+        why="club",
+    )
     send_resend_email(
         email,
         copy[0],
-        f"<p>{copy[1]}</p>",
+        html,
         copy[1],
         attachments=[
             {"filename": item["filename"], "content": item["content"], "mimetype": "application/pdf"}

@@ -264,8 +264,18 @@ def notify_competing_turned_on(member) -> None:
         notice.opened_at = timezone.now()
         notice.save(update_fields=["opened_at"])
     subject, sentence, link = _NOTICE[_language(member)]
-    html = f"<p>{sentence}</p><p><a href=\"{link}\">{link}</a></p>"
-    text = f"{sentence} {link}"
+    from accounts.email_layout import render_system_email
+
+    html, text = render_system_email(
+        language=_language(member),
+        club=member.club,
+        subject=subject,
+        paragraphs=[sentence],
+        action_url=link,
+        reminder={"summary": sentence},
+        why="federation",
+        federation=True,
+    )
     if age < 18:
         addresses = _guardian_emails(member)
         if not addresses:

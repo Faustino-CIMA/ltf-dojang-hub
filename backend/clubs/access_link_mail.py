@@ -27,16 +27,26 @@ def normalize_locale(value: str | None) -> str:
 
 
 def _render(kind: str, locale: str, context: dict) -> tuple[str, str, str]:
+    from accounts.email_layout import render_system_email
+
     locale = normalize_locale(locale)
     subjects = SETUP_SUBJECTS if kind == "setup" else RESET_SUBJECTS
     subject = subjects[locale]
     try:
-        html = render_to_string(f"account/email/access_{kind}_{locale}.html", context)
         text = render_to_string(f"account/email/access_{kind}_{locale}.txt", context)
     except Exception:
-        html = render_to_string(f"account/email/access_{kind}_en.html", context)
         text = render_to_string(f"account/email/access_{kind}_en.txt", context)
         subject = subjects["en"]
+        locale = "en"
+    html, _plain = render_system_email(
+        language=locale,
+        federation=True,
+        subject=subject,
+        paragraphs=[line for line in text.splitlines() if line.strip()],
+        action_label=subject,
+        action_url=context.get("url", ""),
+        security=True,
+    )
     return subject, html, text
 
 

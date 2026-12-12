@@ -1,0 +1,27 @@
+<p style="margin:8px 0 4px 0;font-size:28px;line-height:34px;font-weight:700;">{{ invoice.amount }}</p>
+<p style="margin:0 0 14px 0;">
+  <span style="display:inline-block;padding:2px 8px;border:1px solid #e4e5e7;background:#f5f6f7;font-size:12px;font-weight:700;">{{ invoice.status }}</span>
+</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 12px 0;">
+  {% for line in invoice.lines %}
+  <tr>
+    <td style="padding:8px 0;border-bottom:1px solid #e4e5e7;">
+      {{ line.label }}
+      {% if line.category %}<span style="display:inline-block;margin-left:6px;padding:1px 6px;background:#f5f6f7;border:1px solid #e4e5e7;font-size:11px;">{{ line.category }}</span>{% endif %}
+    </td>
+    <td align="right" style="padding:8px 0;border-bottom:1px solid #e4e5e7;white-space:nowrap;">{{ line.amount }}</td>
+  </tr>
+  {% endfor %}
+  {% if invoice.subtotal %}<tr><td style="padding:8px 0;">{{ invoice.subtotal_label }}</td><td align="right">{{ invoice.subtotal }}</td></tr>{% endif %}
+  {% if invoice.vat %}<tr><td style="padding:4px 0;">{{ invoice.vat_label }}</td><td align="right">{{ invoice.vat }}</td></tr>{% endif %}
+  <tr><td style="padding:8px 0;font-weight:700;">{{ invoice.due_label }}</td><td align="right" style="font-weight:700;">{{ invoice.due }}</td></tr>
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f7;border:1px solid #e4e5e7;margin:0 0 12px 0;">
+  <tr><td style="padding:12px 14px;font-size:13px;line-height:20px;">
+    <strong>{{ invoice.reference_label }}</strong> {{ invoice.reference }}<br>
+    {% if invoice.iban %}<strong>IBAN</strong> {{ invoice.iban }}<br>{% endif %}
+    {% if invoice.bic %}<strong>BIC</strong> {{ invoice.bic }}<br>{% endif %}
+    {% if invoice.beneficiary %}<strong>{{ invoice.beneficiary_label }}</strong> {{ invoice.beneficiary }}<br>{% endif %}
+    {{ invoice.pdf_note }}
+  </td></tr>
+</table>

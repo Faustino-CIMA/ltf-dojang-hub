@@ -371,6 +371,25 @@ def _dispatch_invoice_email(
         "note": copy.get("note") or "",
         "thanks": copy["thanks"],
     }
+    from accounts.email_layout import brand_context, chrome, invoice_email_payload
+
+    language = str(getattr(invoice.club, "communication_language", "") or "en")
+    status_key = "paid" if settled else "open"
+    context["language"] = language
+    context["subject"] = copy["subject"].format(number=invoice.invoice_number)
+    context["preheader"] = context["copy"]["ready"]
+    context["brand"] = brand_context(
+        None if invoice.order.ledger != "club" else invoice.club,
+        invoice.order.ledger != "club",
+        language,
+    )
+    context["invoice"] = invoice_email_payload(invoice, language=language, amount=amount, status_key=status_key)
+    context["footer_issuer"] = chrome(language)["federation"] if invoice.order.ledger != "club" else invoice.club.name
+    context["why"] = chrome(language)["why_federation" if invoice.order.ledger != "club" else "why_club"]
+    context["powered"] = chrome(language)["powered"]
+    context["security"] = False
+    context["paragraphs"] = []
+    context["steps"] = []
     html = render_to_string("finance/invoice_email.html", context)
     text = render_to_string("finance/invoice_email.txt", context)
     attachment = {
