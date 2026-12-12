@@ -17,7 +17,6 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.db import IntegrityError, transaction
 from django.utils import timezone
-from django.utils.html import escape
 
 from accounts.email_utils import send_resend_email
 from clubs.communications import _copy_for
@@ -216,7 +215,18 @@ def _send(club, subject: str, text: str) -> bool:
     recipients = club.notification_emails()
     if not recipients:
         return True
-    html = "<p>" + "</p><p>".join(escape(line) for line in text.splitlines() if line.strip()) + "</p>"
+    from accounts.email_layout import render_system_email
+
+    lines = [line for line in text.splitlines() if line.strip()]
+    html, _plain = render_system_email(
+        language=str(getattr(club, "communication_language", "") or "en"),
+        club=club,
+        subject=subject,
+        paragraphs=lines,
+        reminder={"summary": lines[0] if lines else subject},
+        why="federation",
+        federation=True,
+    )
     for email in recipients:
         success, _error = send_resend_email(email, subject, html, text)
         if not success:

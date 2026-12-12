@@ -45,6 +45,17 @@ class CustomAccountAdapter(DefaultAccountAdapter):
             "user": emailconfirmation.email_address.user,
             "activate_url": self.get_email_confirmation_url(request, emailconfirmation),
         }
-        html = render_to_string("account/email/email_confirmation_message.html", context)
+        from accounts.email_layout import render_system_email
+
+        html, _plain = render_system_email(
+            language=language,
+            federation=True,
+            subject=copy["subject"],
+            greeting=copy.get("greeting", ""),
+            paragraphs=[part for part in (copy.get("body", ""), copy.get("ignore", "")) if part],
+            action_label=copy.get("action", ""),
+            action_url=context["activate_url"],
+            security=True,
+        )
         text = render_to_string("account/email/email_confirmation_message.txt", context)
         send_resend_email(emailconfirmation.email_address.email, copy["subject"], html, text)

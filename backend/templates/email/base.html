@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ subject }}</title>
+  <style>
+    @media only screen and (max-width: 620px) {
+      .email-shell { width: 100% !important; }
+      .hide-mobile { display: none !important; max-height: 0 !important; overflow: hidden !important; }
+      .stack { display: block !important; width: 100% !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background:#f5f6f7;">
+  <div style="display:none;max-height:0;overflow:hidden;">{{ preheader }}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f7;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" class="email-shell" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:600px;background:#ffffff;border:1px solid #e4e5e7;">
+          <tr>
+            <td style="padding:0;line-height:0;font-size:0;">
+              {% if brand.kind == "club" %}
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+                <td width="50%" style="background:#273b73;height:6px;line-height:6px;font-size:0;">&nbsp;</td>
+                <td width="50%" style="background:#e30613;height:6px;line-height:6px;font-size:0;">&nbsp;</td>
+              </tr></table>
+              {% else %}
+              <div style="background:#e30613;height:6px;line-height:6px;font-size:0;">&nbsp;</div>
+              {% endif %}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 24px 8px 24px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td class="stack" style="vertical-align:middle;">
+                    {% if brand.logo_url %}
+                    <img src="{{ brand.logo_url }}" alt="{{ brand.logo_alt }}" width="48" height="48" style="display:inline-block;width:48px;height:48px;border:0;vertical-align:middle;">
+                    {% elif brand.initials %}
+                    <span style="display:inline-block;width:48px;height:48px;line-height:48px;text-align:center;background:#273b73;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:700;vertical-align:middle;">{{ brand.initials }}</span>
+                    {% endif %}
+                    <span style="display:inline-block;padding-left:12px;font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:24px;color:#181a1b;font-weight:700;vertical-align:middle;">{{ brand.title }}</span>
+                  </td>
+                  {% if brand.kind == "club" %}
+                  <td class="hide-mobile" align="right" style="vertical-align:middle;">
+                    <img src="{{ brand.ltf_mark_url }}" alt="{{ brand.ltf_mark_alt }}" width="28" height="28" style="width:28px;height:28px;border:0;">
+                  </td>
+                  {% endif %}
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 24px 24px 24px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;color:#181a1b;">
+              {% block content %}{% endblock %}
+              {% if greeting %}<p style="margin:0 0 12px 0;">{{ greeting }}</p>{% endif %}
+              {% for paragraph in paragraphs %}
+              <p style="margin:0 0 12px 0;">{{ paragraph }}</p>
+              {% endfor %}
+              {% if code %}
+              <p style="margin:16px 0;padding:14px 16px;background:#f5f6f7;border:1px solid #e4e5e7;font-size:28px;letter-spacing:4px;font-weight:700;text-align:center;">{{ code }}</p>
+              {% endif %}
+              {% if steps %}
+              <ol style="margin:0 0 16px 20px;padding:0;">
+                {% for step in steps %}<li style="margin:0 0 6px 0;">{{ step }}</li>{% endfor %}
+              </ol>
+              {% endif %}
+              {% if reminder %}
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 16px 0;border:1px solid #e4e5e7;">
+                <tr>
+                  {% if reminder.date %}<td width="72" style="background:#273b73;color:#ffffff;text-align:center;padding:12px;font-weight:700;">{{ reminder.date }}</td>{% endif %}
+                  <td style="padding:12px 14px;">{{ reminder.summary }}</td>
+                </tr>
+              </table>
+              {% endif %}
+              {% if invoice %}
+              {% include "email/invoice_block.html" %}
+              {% endif %}
+              {% if action_url %}
+              <p style="margin:18px 0;">
+                <a href="{{ action_url }}" style="display:inline-block;background:#e30613;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 18px;">{{ action_label }}</a>
+              </p>
+              {% endif %}
+              {% if security %}
+              <p style="margin:16px 0 0 0;color:#4e5458;font-size:13px;">{{ security_note }}</p>
+              {% endif %}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 24px;background:#f5f6f7;border-top:1px solid #e4e5e7;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#6b7074;">
+              <p style="margin:0 0 6px 0;color:#4e5458;">{{ footer_issuer }}</p>
+              <p style="margin:0 0 6px 0;">{{ why }}</p>
+              <p style="margin:0;">{{ powered }}</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

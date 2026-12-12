@@ -71,9 +71,20 @@ def issue_invite(club, actor, email: str, locale: str) -> dict:
     url = join_url(raw, locale)
     if not address:
         return {"detail": "invite_copied", "url": url, "expires_at": expires.isoformat()}
+    from accounts.email_layout import render_system_email
+
     subject, body = _MAIL.get(locale, _MAIL["en"])
     text = body.format(club=club.name, url=url, when=_when(expires))
-    ok, _error = send_resend_email(address, subject.format(club=club.name), f"<p>{text}</p>", text)
+    html, _plain = render_system_email(
+        language=locale,
+        club=club,
+        subject=subject.format(club=club.name),
+        paragraphs=[text],
+        action_label=subject.format(club=club.name),
+        action_url=url,
+        why="club",
+    )
+    ok, _error = send_resend_email(address, subject.format(club=club.name), html, text)
     if not ok:
         JoinInvite.objects.filter(token_hash=_digest(raw)).update(revoked_at=timezone.now())
         raise JoinCodeError("email_failed", 502)

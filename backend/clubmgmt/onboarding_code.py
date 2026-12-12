@@ -162,8 +162,18 @@ def send_join_code(request, club, email: str, locale: str) -> None:
         code_hash=_digest(code),
         expires_at=now + timedelta(minutes=CODE_MINUTES),
     )
+    from accounts.email_layout import render_system_email
+
     subject, text = _mail(locale, club.name, code)
-    ok, _error = send_resend_email(address, subject, f"<p>{text}</p>", text)
+    html, _plain = render_system_email(
+        language=locale,
+        club=club,
+        subject=subject,
+        paragraphs=[text],
+        code=code,
+        why="club",
+    )
+    ok, _error = send_resend_email(address, subject, html, text)
     if not ok:
         raise JoinCodeError("email_failed", 502)
 
