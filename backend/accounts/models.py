@@ -261,3 +261,20 @@ class EmailMfaCode(models.Model):
         indexes = [
             models.Index(fields=["user", "-created_at"], name="emailmfa_user_created_idx"),
         ]
+
+
+class EmailMessageView(models.Model):
+    """Structured copy for the public mail page. The URL holds only a signed id."""
+
+    kind = models.CharField(max_length=40)
+    sensitive = models.BooleanField(default=False)
+    federation = models.BooleanField(default=False)
+    club = models.ForeignKey(
+        "clubs.Club",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="email_views",
+    )
+    payload = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)

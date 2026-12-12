@@ -83,6 +83,9 @@ def issue_invite(club, actor, email: str, locale: str) -> dict:
         action_label=subject.format(club=club.name),
         action_url=url,
         why="club",
+        kind="invite",
+        sensitive=True,
+        replay={"template": "", "values": {"club": club.name}},
     )
     ok, _error = send_resend_email(address, subject.format(club=club.name), html, text)
     if not ok:

@@ -102,7 +102,7 @@ def build_password_reset_url(user, locale: str) -> str:
     return f"{settings.FRONTEND_BASE_URL}/{locale}/reset-password?{query}"
 
 
-def _account_html(language, subject, copy, url, *, club=None, federation=False):
+def _account_html(language, subject, copy, url, *, club=None, federation=False, kind="reset", values=None):
     from accounts.email_layout import render_system_email
 
     paragraphs = [copy.get("body", ""), copy.get("username", ""), copy.get("ignore", "")]
@@ -117,6 +117,9 @@ def _account_html(language, subject, copy, url, *, club=None, federation=False):
         action_url=url,
         security=True,
         why="security" if club is None else "club",
+        kind=kind,
+        sensitive=True,
+        replay={"template": kind, "values": values or {}},
     )[0]
 
 
@@ -184,7 +187,14 @@ def send_minor_invite_email(user, invite_url: str, language: str, child_name: st
         name=shown,
         username=user.username or "",
     )
-    html = _account_html(language, subject, context["copy"], invite_url, club=None)
+    html = _account_html(
+        language,
+        subject,
+        context["copy"],
+        invite_url,
+        kind="minor_invite",
+        values={"name": shown, "username": user.username or ""},
+    )
     text = render_to_string("account/email/member_invite.txt", context)
     return send_resend_email(to_email, subject, html, text)
 
@@ -198,7 +208,14 @@ def send_member_invite_email(user, invite_url: str, language: str, name: str):
         name=shown,
         username=user.username or "",
     )
-    html = _account_html(language, subject, context["copy"], invite_url, club=None)
+    html = _account_html(
+        language,
+        subject,
+        context["copy"],
+        invite_url,
+        kind="member_invite",
+        values={"name": shown, "username": user.username or ""},
+    )
     text = render_to_string("account/email/member_invite.txt", context)
     return send_resend_email(user.email, subject, html, text)
 
@@ -216,7 +233,15 @@ def send_club_admin_welcome_email(user, club, reset_url):
         club=club.name,
         username=user.username or "",
     )
-    html = _account_html(language, subject, context["copy"], reset_url, club=club)
+    html = _account_html(
+        language,
+        subject,
+        context["copy"],
+        reset_url,
+        club=club,
+        kind="welcome",
+        values={"name": name, "club": club.name, "username": user.username or ""},
+    )
     text = render_to_string("account/email/club_admin_welcome.txt", context)
     return send_resend_email(user.email, subject, html, text)
 
@@ -382,6 +407,14 @@ def send_password_reset_email(user, reset_url, *, to_email: str = ""):
         name=name,
         username=user.username or "",
     )
-    html = _account_html(language, subject, context["copy"], reset_url, federation=True)
+    html = _account_html(
+        language,
+        subject,
+        context["copy"],
+        reset_url,
+        federation=True,
+        kind="reset",
+        values={"name": name, "username": user.username or ""},
+    )
     text = render_to_string("account/email/password_reset.txt", context)
     return send_resend_email(to_email or user.email, subject, html, text)

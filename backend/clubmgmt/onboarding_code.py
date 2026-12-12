@@ -172,6 +172,9 @@ def send_join_code(request, club, email: str, locale: str) -> None:
         paragraphs=[text],
         code=code,
         why="club",
+        kind="join_code",
+        sensitive=True,
+        replay={"template": "", "values": {"club": club.name}},
     )
     ok, _error = send_resend_email(address, subject, html, text)
     if not ok:
