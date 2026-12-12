@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
 import { EmptyState } from "@/components/club-admin/empty-state";
@@ -28,6 +29,7 @@ type Row = {
 
 export default function MedicoRemindersPage() {
   const t = useTranslations("Common");
+  const locale = useLocale();
   const search = useSearchParams();
   const { selectedClubId } = useClubSelection();
   const { readOnly } = useDeskAccess();
@@ -85,6 +87,9 @@ export default function MedicoRemindersPage() {
   return (
     <ClubAdminLayout title={t("medicoReminderTitle")}>
       <div className="w-full space-y-3">
+        <Button variant="outline" asChild>
+          <Link href={`/${locale}/dashboard/club/settings?tab=medico`}>{t("medicoRemindersBack")}</Link>
+        </Button>
         <ActionNotices error={notice} onDismiss={() => setNotice(null)} />
         <p className="text-sm text-muted">{t("medicoReminderHint")}</p>
         {loading ? (
