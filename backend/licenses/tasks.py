@@ -388,8 +388,27 @@ def _dispatch_invoice_email(
     context["why"] = chrome(language)["why_federation" if invoice.order.ledger != "club" else "why_club"]
     context["powered"] = chrome(language)["powered"]
     context["security"] = False
+    from accounts.email_view import remember_email
+
     context["paragraphs"] = []
     context["steps"] = []
+    context["read_in"] = chrome(language)["read_in"]
+    context["languages"] = remember_email(
+        kind="invoice_reminder" if balance else "invoice",
+        language=language,
+        club=None if invoice.order.ledger != "club" else invoice.club,
+        federation=invoice.order.ledger != "club",
+        payload={
+            "subject": context["subject"],
+            "greeting": context["copy"]["hello"],
+            "paragraphs": [context["copy"]["ready"], context["copy"]["total"], context["copy"]["note"]],
+            "invoice": context["invoice"],
+            "invoice_id": invoice.id,
+            "amount": amount,
+            "status_key": status_key,
+            "why": "federation" if invoice.order.ledger != "club" else "club",
+        },
+    )
     html = render_to_string("finance/invoice_email.html", context)
     text = render_to_string("finance/invoice_email.txt", context)
     attachment = {

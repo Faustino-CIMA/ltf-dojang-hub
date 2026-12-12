@@ -426,6 +426,9 @@ def send_email_code(user) -> None:
         paragraphs=[copy["body"]],
         code=code,
         security=True,
+        kind="mfa",
+        sensitive=True,
+        replay={"template": "", "values": {}},
     )
     send_resend_email(user.email, copy["subject"], html, text)
 

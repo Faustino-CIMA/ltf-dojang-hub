@@ -531,6 +531,9 @@ class OrderCreateSerializer(serializers.Serializer):
                 },
             )
 
+        from licenses.finance_mail import queue_order_confirmation
+
+        queue_order_confirmation(order.id)
         return order
 
 

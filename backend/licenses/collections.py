@@ -48,6 +48,9 @@ def create_credit_note(invoice: Invoice, *, amount: Decimal, reason: str, actor=
         },
     )
     _apply_credit_effect(invoice, actor=actor)
+    from licenses.finance_mail import queue_credit_note_email
+
+    queue_credit_note_email(note.id)
     return note
 
 
