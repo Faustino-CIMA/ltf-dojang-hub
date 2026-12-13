@@ -85,20 +85,19 @@ import {
 } from "@/lib/ltf-finance-api";
 import { ClubModuleOrder } from "@/components/club-admin/club-module-order";
 import { ModuleBundlesPanel, ModuleSubscriptionSettingsCard } from "@/components/ltf-finance/module-bundles-panel";
+import { LicensePricesPanel } from "@/components/ltf-finance/license-prices-panel";
 import { ModuleFeesPanel, moduleFeeLabelKey } from "@/components/ltf-finance/module-fees-panel";
 import { Club, getClubs, updateClub } from "@/lib/club-admin-api";
-import { useConsumeSearchParam } from "@/lib/consume-search-param";
 import { formatDisplayDate, formatDisplayDateTime, luxembourgTodayIso } from "@/lib/date-display";
-
-const SETTINGS_TABS = ["license-types", "license-prices", "license-numbering", "club-fees", "module-fees", "billing"] as const;
-type SettingsTab = (typeof SETTINGS_TABS)[number];
-
-function parseSettingsTab(value: string | null): SettingsTab {
-  if (value && (SETTINGS_TABS as readonly string[]).includes(value)) {
-    return value as SettingsTab;
-  }
-  return "license-types";
-}
+import { normalizeLicensePriceAmount } from "@/lib/license-price-rows";
+import {
+  financeSettingsQuery,
+  legacyLicenseSection,
+  parseFinanceSettingsTab,
+  visibleLicenseSection,
+  type FinanceSettingsTab,
+  type LicenseSettingsSection,
+} from "@/lib/ltf-finance-settings-tabs";
 
 function formatWindow(startMonth: number, startDay: number, endMonth: number, endDay: number) {
   return `${String(startDay).padStart(2, "0")}/${String(startMonth).padStart(2, "0")} - ${String(
@@ -119,8 +118,8 @@ export default function LtfFinanceLicenseSettingsPage() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const missingPriceIssue = searchParams.get("issue") === "missing_price";
-  const urlTab = parseSettingsTab(searchParams.get("tab"));
-  const [activeTab, setActiveTabState] = useState<SettingsTab>(urlTab);
+  const activeTab = parseFinanceSettingsTab(searchParams.get("tab"));
+  const licenseSection = visibleLicenseSection(searchParams.get("section"), searchParams.get("tab"));
   const [licenseTypes, setLicenseTypes] = useState<FinanceLicenseType[]>([]);
   const [prices, setPrices] = useState<LicensePrice[]>([]);
   const [clubFeeTypes, setClubFeeTypes] = useState<ClubFeeType[]>([]);
@@ -139,8 +138,6 @@ export default function LtfFinanceLicenseSettingsPage() {
   const [licenseTypeToDelete, setLicenseTypeToDelete] = useState<FinanceLicenseType | null>(null);
   const [feeTypeToDelete, setFeeTypeToDelete] = useState<ClubFeeType | null>(null);
 
-  const [priceDrafts, setPriceDrafts] = useState<Record<number, PriceDraft>>({});
-  const [savingPriceByType, setSavingPriceByType] = useState<Record<number, boolean>>({});
   const [feePriceDrafts, setFeePriceDrafts] = useState<Record<number, PriceDraft>>({});
   const [savingFeePriceByType, setSavingFeePriceByType] = useState<Record<number, boolean>>({});
   const [feeEditor, setFeeEditor] = useState<ClubFeeType | "new" | null>(null);
@@ -158,49 +155,64 @@ export default function LtfFinanceLicenseSettingsPage() {
   const [billingRecurrence, setBillingRecurrence] = useState<"monthly" | "annual">("annual");
   const [isBilling, setIsBilling] = useState(false);
 
-  useEffect(() => {
-    setActiveTabState(urlTab);
-  }, [urlTab]);
-
-  const setActiveTab = useCallback(
-    (tab: SettingsTab) => {
-      setActiveTabState(tab);
-      const nextParams = new URLSearchParams(searchParams.toString());
-      if (tab === "license-types") {
-        nextParams.delete("tab");
-      } else {
-        nextParams.set("tab", tab);
-      }
-      const nextQuery = nextParams.toString();
-      const currentQuery = searchParams.toString();
-      if (nextQuery === currentQuery) {
+  const replaceSettingsQuery = useCallback(
+    (tab: FinanceSettingsTab, section: LicenseSettingsSection) => {
+      const nextQuery = financeSettingsQuery(tab, section, searchParams);
+      if (nextQuery === searchParams.toString()) {
         return;
       }
       router.replace(`${pathname}${nextQuery ? `?${nextQuery}` : ""}`, { scroll: false });
     },
-    [pathname, router, searchParams]
+    [pathname, router, searchParams],
   );
 
-  useConsumeSearchParam("create", () => {
-    setActiveTab("license-types");
-    setTypePanel({ mode: "create" });
-  });
-  useConsumeSearchParam("edit", (value) => {
-    const id = Number(value);
-    if (!Number.isInteger(id) || id <= 0) {
+  useEffect(() => {
+    const legacy = legacyLicenseSection(searchParams.get("tab"));
+    const create = searchParams.get("create");
+    const edit = searchParams.get("edit");
+    const orderingWindow = searchParams.get("window");
+    if (!legacy && !create && !edit && !orderingWindow) {
       return;
     }
-    setActiveTab("license-types");
-    setTypePanel({ mode: "edit", id });
-  });
-  useConsumeSearchParam("window", (value) => {
-    const id = Number(value);
-    if (!Number.isInteger(id) || id <= 0) {
+    if (create) {
+      setTypePanel({ mode: "create" });
+    }
+    const linkedId = Number(edit || orderingWindow);
+    if ((edit || orderingWindow) && Number.isInteger(linkedId) && linkedId > 0) {
+      setTypePanel({ mode: "edit", id: linkedId });
+    }
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete("create");
+    next.delete("edit");
+    next.delete("window");
+    const openType = Boolean(create || edit || orderingWindow);
+    next.delete("tab");
+    if (openType || legacy === "license-types") {
+      next.delete("section");
+    } else if (legacy) {
+      next.set("section", legacy);
+    }
+    const nextQuery = next.toString();
+    if (nextQuery === searchParams.toString()) {
       return;
     }
-    setActiveTab("license-types");
-    setTypePanel({ mode: "edit", id });
-  });
+    router.replace(`${pathname}${nextQuery ? `?${nextQuery}` : ""}`, { scroll: false });
+  }, [pathname, router, searchParams]);
+
+  const setActiveTab = useCallback(
+    (tab: FinanceSettingsTab) => {
+      const section = visibleLicenseSection(searchParams.get("section"), null);
+      replaceSettingsQuery(tab, section);
+    },
+    [replaceSettingsQuery, searchParams],
+  );
+
+  const setLicenseSection = useCallback(
+    (section: LicenseSettingsSection) => {
+      replaceSettingsQuery("licenses", section);
+    },
+    [replaceSettingsQuery],
+  );
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -236,16 +248,6 @@ export default function LtfFinanceLicenseSettingsPage() {
       setBillingCharges(chargesResponse.charges);
       setModuleBundles(bundlesResponse);
       setSubscriptionSettings(subscriptionResponse);
-      setPriceDrafts((previous) => {
-        const next: Record<number, PriceDraft> = {};
-        licenseTypesResponse.forEach((licenseType) => {
-          next[licenseType.id] = previous[licenseType.id] ?? {
-            amount: "",
-            effectiveFrom: "",
-          };
-        });
-        return next;
-      });
       setFeePriceDrafts((previous) => {
         const next: Record<number, PriceDraft> = {};
         feeTypesResponse.forEach((feeType) => {
@@ -289,47 +291,6 @@ export default function LtfFinanceLicenseSettingsPage() {
     });
   }, [licenseTypes, missingPriceIssue, prices, searchQuery]);
 
-  const pricesByLicenseType = useMemo(() => {
-    const grouped: Record<number, LicensePrice[]> = {};
-    licenseTypes.forEach((licenseType) => {
-      grouped[licenseType.id] = [];
-    });
-    prices.forEach((price) => {
-      if (!grouped[price.license_type]) {
-        grouped[price.license_type] = [];
-      }
-      grouped[price.license_type].push(price);
-    });
-    Object.keys(grouped).forEach((licenseTypeId) => {
-      grouped[Number(licenseTypeId)].sort((left, right) => {
-        const byEffectiveDate = right.effective_from.localeCompare(left.effective_from);
-        if (byEffectiveDate !== 0) {
-          return byEffectiveDate;
-        }
-        return right.created_at.localeCompare(left.created_at);
-      });
-    });
-    return grouped;
-  }, [licenseTypes, prices]);
-
-  const retiredPriceGroups = useMemo(() => {
-    const offered = new Set(licenseTypes.map((licenseType) => licenseType.id));
-    const groups = new Map<number, { id: number; name: string; rows: LicensePrice[] }>();
-    prices.forEach((price) => {
-      if (offered.has(price.license_type)) {
-        return;
-      }
-      const current = groups.get(price.license_type) ?? {
-        id: price.license_type,
-        name: price.license_type_name || String(price.license_type),
-        rows: [],
-      };
-      current.rows.push(price);
-      groups.set(price.license_type, current);
-    });
-    return [...groups.values()];
-  }, [licenseTypes, prices]);
-
   const openDeleteTypeModal = (licenseType: FinanceLicenseType) => {
     setFeeTypeToDelete(null);
     setLicenseTypeToDelete(licenseType);
@@ -358,47 +319,24 @@ export default function LtfFinanceLicenseSettingsPage() {
     }
   };
 
-  const updatePriceDraft = (licenseTypeId: number, patch: Partial<PriceDraft>) => {
-    setPriceDrafts((previous) => ({
-      ...previous,
-      [licenseTypeId]: {
-        amount: previous[licenseTypeId]?.amount ?? "",
-        effectiveFrom: previous[licenseTypeId]?.effectiveFrom ?? "",
-        ...patch,
-      },
-    }));
-  };
-
-  const savePrice = async (licenseTypeId: number) => {
-    const draft = priceDrafts[licenseTypeId] ?? { amount: "", effectiveFrom: "" };
-    if (!draft.amount.trim()) {
-      setErrorMessage(t("priceAmountRequiredError"));
-      return;
-    }
-    const currentPrice = pricesByLicenseType[licenseTypeId]?.[0] ?? null;
+  const savePrice = async (
+    licenseTypeId: number,
+    draft: { amount: string; effectiveFrom: string; currency: string },
+  ) => {
     setErrorMessage(null);
     setSuccessMessage(null);
-    setSavingPriceByType((previous) => ({
-      ...previous,
-      [licenseTypeId]: true,
-    }));
     try {
       await createLicensePrice({
         license_type: licenseTypeId,
-        amount: draft.amount,
-        currency: currentPrice?.currency ?? "EUR",
+        amount: normalizeLicensePriceAmount(draft.amount),
+        currency: draft.currency,
         effective_from: draft.effectiveFrom || undefined,
       });
-      updatePriceDraft(licenseTypeId, { amount: "", effectiveFrom: "" });
       setSuccessMessage(t("priceSaved"));
       await loadData();
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : t("priceSaveError"));
-    } finally {
-      setSavingPriceByType((previous) => ({
-        ...previous,
-        [licenseTypeId]: false,
-      }));
+      throw error;
     }
   };
 
@@ -645,18 +583,30 @@ export default function LtfFinanceLicenseSettingsPage() {
         value={activeTab}
         onChange={setActiveTab}
         options={[
-          { value: "license-types", label: t("settingsTabLicenseTypes"), icon: IdCard },
-          { value: "license-prices", label: t("settingsTabLicensePrices"), icon: CircleDollarSign },
-          { value: "license-numbering", label: t("settingsTabLicenseNumbering"), icon: Hash },
+          { value: "licenses", label: t("settingsTabLicenses"), icon: IdCard },
           { value: "club-fees", label: t("settingsTabClubFees"), icon: Receipt },
           { value: "module-fees", label: t("settingsTabModuleFees"), icon: Boxes },
           { value: "billing", label: t("settingsTabBilling"), icon: ScrollText },
         ]}
       />
 
-      {activeTab === "license-numbering" ? <LicenseNumberingPanel /> : null}
+      {activeTab === "licenses" ? (
+      <div className="space-y-3">
+      <UnderlineTabs
+        idPrefix="finance-license-settings"
+        ariaLabel={t("settingsLicensesTabsAriaLabel")}
+        value={licenseSection}
+        onChange={setLicenseSection}
+        options={[
+          { value: "license-types", label: t("settingsTabLicenseTypes"), icon: IdCard },
+          { value: "license-prices", label: t("settingsTabLicensePrices"), icon: CircleDollarSign },
+          { value: "license-numbering", label: t("settingsTabLicenseNumbering"), icon: Hash },
+        ]}
+      />
 
-      {activeTab === "license-types" ? (
+      {licenseSection === "license-numbering" ? <LicenseNumberingPanel /> : null}
+
+      {licenseSection === "license-types" ? (
       <div className="space-y-3">
       <div className="flex flex-col gap-3">
         <ListToolbarPanel
@@ -787,125 +737,16 @@ export default function LtfFinanceLicenseSettingsPage() {
       </div>
       ) : null}
 
-      {activeTab === "license-prices" ? (
-      <FormPanel>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-section text-foreground">{t("priceHistoryTitle")}</h2>
-            <p className="mt-1 text-sm text-muted">{t("priceModalSubtitle")}</p>
-          </div>
-        </div>
-
-        {licenseTypes.length === 0 && retiredPriceGroups.length === 0 ? (
-          <EmptyState title={t("priceHistoryEmptyTitle")} description={t("priceHistoryEmptySubtitle")} />
-        ) : (
-          <div className="space-y-3">
-            {licenseTypes.map((licenseType) => {
-              const rows = pricesByLicenseType[licenseType.id] ?? [];
-              const draft = priceDrafts[licenseType.id] ?? { amount: "", effectiveFrom: "" };
-              const currentPrice = rows[0] ?? null;
-              const isSavingPrice = Boolean(savingPriceByType[licenseType.id]);
-              return (
-                <article key={licenseType.id} className="overflow-hidden rounded-[var(--radius-card)] border border-border">
-                  <div className="space-y-1 border-b border-border bg-secondary px-3 py-2">
-                    <h3 className="text-sm font-semibold text-foreground">{licenseType.name}</h3>
-                    <p className="text-xs text-muted">
-                      {currentPrice
-                        ? `${t("licensePriceLabel")}: ${currentPrice.amount} ${currentPrice.currency}`
-                        : t("noPriceLabel")}
-                    </p>
-                  </div>
-                  {rows.length === 0 ? (
-                    <p className="px-4 py-4 text-sm text-muted">{t("priceHistoryEmptySubtitle")}</p>
-                  ) : (
-                    <EntityTable
-                      columns={[
-                        {
-                          key: "amount",
-                          header: t("priceAmountLabel"),
-                          render: (row: LicensePrice) => `${row.amount} ${row.currency}`,
-                        },
-                        {
-                          key: "effective_from",
-                          header: t("priceEffectiveFromLabel"),
-                          render: (row: LicensePrice) => formatDisplayDate(row.effective_from),
-                        },
-                        {
-                          key: "created_at",
-                          header: t("createdAtLabel"),
-                          render: (row: LicensePrice) => formatDisplayDateTime(row.created_at),
-                        },
-                      ]}
-                      rows={rows}
-                    />
-                  )}
-                  <div className="border-t border-border bg-secondary px-4 py-4">
-                    <div className="grid gap-3 md:grid-cols-3">
-                      <div className="space-y-2">
-                        <label className="text-xs font-medium text-foreground">{t("priceAmountLabel")}</label>
-                        <Input
-                          value={draft.amount}
-                          onChange={(event) =>
-                            updatePriceDraft(licenseType.id, { amount: event.target.value })
-                          }
-                          placeholder="30.00"
-                          inputMode="decimal"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-xs font-medium text-foreground">
-                          {t("priceEffectiveFromLabel")}
-                        </label>
-                        <Input
-                          type="date"
-                          value={draft.effectiveFrom}
-                          onChange={(event) =>
-                            updatePriceDraft(licenseType.id, { effectiveFrom: event.target.value })
-                          }
-                        />
-                        <p className="text-xs text-muted">{t("priceEffectiveFromHint")}</p>
-                      </div>
-                      <div className="flex items-end">
-                        <Button onClick={() => savePrice(licenseType.id)} disabled={isSavingPrice}>
-                          {isSavingPrice ? t("priceSaving") : t("priceSaveButton")}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-            {retiredPriceGroups.map((group) => (
-              <article key={group.id} className="overflow-hidden rounded-[var(--radius-card)] border border-border">
-                <div className="space-y-1 border-b border-border bg-secondary px-3 py-2">
-                  <h3 className="text-sm font-semibold text-foreground">{group.name}</h3>
-                  <p className="text-xs text-muted">{t("licenseTypeRetiredLabel")}</p>
-                </div>
-                <EntityTable
-                  columns={[
-                    {
-                      key: "amount",
-                      header: t("priceAmountLabel"),
-                      render: (row: LicensePrice) => `${row.amount} ${row.currency}`,
-                    },
-                    {
-                      key: "effective_from",
-                      header: t("priceEffectiveFromLabel"),
-                      render: (row: LicensePrice) => formatDisplayDate(row.effective_from),
-                    },
-                    {
-                      key: "created_at",
-                      header: t("createdAtLabel"),
-                      render: (row: LicensePrice) => formatDisplayDateTime(row.created_at),
-                    },
-                  ]}
-                  rows={group.rows}
-                />
-              </article>
-            ))}
-          </div>
-        )}
-      </FormPanel>
+      {licenseSection === "license-prices" ? (
+        <LicensePricesPanel
+          licenseTypes={licenseTypes}
+          prices={prices}
+          today={luxembourgTodayIso()}
+          onlyWithoutActivePrice={missingPriceIssue}
+          onSave={savePrice}
+        />
+      ) : null}
+      </div>
       ) : null}
 
       {activeTab === "club-fees" ? (
