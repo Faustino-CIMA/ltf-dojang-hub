@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { EmptyState } from "@/components/club-admin/empty-state";
+import { LicenseStatusMark } from "@/components/licenses/license-status-mark";
 import { EntityTable } from "@/components/club-admin/entity-table";
 import { LtfAdminLayout } from "@/components/ltf-admin/ltf-admin-layout";
 import { LtfStaffPanel, type StaffPanelMode } from "@/components/ltf-admin/ltf-staff-panel";
@@ -476,14 +477,20 @@ export default function LtfAdminMembersPage() {
           if (!current) {
             return "-";
           }
-          const meta = getLicenseStatusMeta(current.status);
+          const meta = getLicenseStatusMeta(current.display_status === "scheduled" ? "pending" : current.status);
           const extra = (row.current_licenses?.length ?? 0) > 1
             ? ` +${(row.current_licenses?.length ?? 0) - 1}`
             : "";
           return (
             <span className="inline-flex flex-wrap items-center gap-2">
               <span className="text-sm">{current.year}</span>
-              <StatusBadge label={`${meta.label}${extra}`} tone={meta.tone} />
+              <LicenseStatusMark
+                status={current.status}
+                displayStatus={current.display_status}
+                scheduledOn={current.scheduled_activation_date}
+                label={`${meta.label}${extra}`}
+                tone={meta.tone}
+              />
             </span>
           );
         },

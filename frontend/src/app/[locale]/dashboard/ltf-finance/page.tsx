@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { ActionQueue } from "@/components/club-admin/action-queue";
+import { ScheduledLicensesNote } from "@/components/ltf-finance/scheduled-licenses-note";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { EntityTable } from "@/components/club-admin/entity-table";
 import { StatBreakdown } from "@/components/club-admin/stat-breakdown";
@@ -246,6 +247,11 @@ export default function LtfFinanceDashboardPage() {
               tone={overview.cards.pricing_coverage.missing_active_price > 0 ? "warning" : "success"}
             />
           </section>
+
+          <ScheduledLicensesNote
+            years={overview.scheduled_licenses?.by_year ?? []}
+            href={`/${locale}${overview.scheduled_licenses?.path ?? "/dashboard/ltf/licenses?display=scheduled"}`}
+          />
 
           <ActionQueue
             title={t("actionQueueTitle")}

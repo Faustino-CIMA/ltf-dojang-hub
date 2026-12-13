@@ -230,10 +230,9 @@ def _apply_invoice_issue_filter(queryset, issue):
 def _apply_order_issue_filter(queryset, issue):
     if (issue or "").strip() != "paid_pending_licenses":
         return queryset
-    return queryset.filter(
-        status=Order.Status.PAID,
-        items__license__status=License.Status.PENDING,
-    ).distinct()
+    from .display_status import stuck_paid_pending_orders
+
+    return stuck_paid_pending_orders(queryset)
 
 
 INVOICE_LIST_ORDERING = {
@@ -322,16 +321,15 @@ class LicenseViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
 
         from accounts.desks import holds_desk
 
+        license_base = License.objects.select_related("member", "club", "license_type").prefetch_related(
+            "order_items__order"
+        )
         if holds_desk(user, "ltf_admin") or user.role == "ltf_admin":
-            queryset = License.objects.select_related("member", "club", "license_type").all()
+            queryset = license_base.all()
         elif user.role in ["club_admin", "coach"]:
-            queryset = License.objects.select_related("member", "club", "license_type").filter(
-                club__admins=user
-            )
+            queryset = license_base.filter(club__admins=user)
         else:
-            queryset = License.objects.select_related("member", "club", "license_type").filter(
-                member__user=user
-            )
+            queryset = license_base.filter(member__user=user)
 
         club_id = self.request.query_params.get("club_id")
         if club_id:
@@ -370,6 +368,11 @@ class LicenseViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
         if status_param:
             statuses = [value.strip() for value in status_param.split(",") if value.strip()]
             queryset = queryset.filter(status__in=statuses)
+
+        if (self.request.query_params.get("display_status") or "").strip() == "scheduled":
+            from .display_status import scheduled_license_queryset
+
+            queryset = queryset.filter(pk__in=scheduled_license_queryset())
 
         search_value = self.request.query_params.get("q", "").strip()
         if search_value:
@@ -1442,7 +1445,7 @@ class LtfFinanceOverviewView(APIView):
     permission_classes = [IsLtfFinance]
 
     def get(self, request):
-        cache_key = "dashboard:overview:ltf_finance:v7"
+        cache_key = "dashboard:overview:ltf_finance:v8"
         cached_payload = cache.get(cache_key)
         if cached_payload is not None:
             return Response(cached_payload, status=status.HTTP_200_OK)
@@ -1478,14 +1481,17 @@ class LtfFinanceOverviewView(APIView):
             Q(issued_at__lte=overdue_cutoff)
             | Q(issued_at__isnull=True, created_at__lte=overdue_cutoff)
         )
-        paid_orders_with_pending_licenses = (
-            federation_orders.filter(
-                status=Order.Status.PAID,
-                items__license__status=License.Status.PENDING,
-            )
-            .distinct()
-            .count()
+        from .display_status import scheduled_license_queryset, stuck_paid_pending_orders
+
+        paid_orders_with_pending_licenses = stuck_paid_pending_orders(federation_orders, today).count()
+        scheduled_rows = list(
+            scheduled_license_queryset(today).values("year").annotate(count=Count("id", distinct=True)).order_by("year")
         )
+        scheduled_licenses = {
+            "count": sum(int(row["count"]) for row in scheduled_rows),
+            "by_year": [{"year": int(row["year"]), "count": int(row["count"])} for row in scheduled_rows],
+            "path": "/dashboard/ltf/licenses?display=scheduled",
+        }
         failed_or_cancelled_payments_30d = federation_payments.filter(
             status__in=[Payment.Status.FAILED, Payment.Status.CANCELLED],
             created_at__gte=thirty_days_ago,
@@ -1589,6 +1595,7 @@ class LtfFinanceOverviewView(APIView):
                 },
             },
             "aging": aging,
+            "scheduled_licenses": scheduled_licenses,
             "action_queue": [
                 {
                     "key": "issued_invoices_overdue_7d",

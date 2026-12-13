@@ -125,6 +125,8 @@ export type CurrentLicense = {
   id: number;
   year: number;
   status: "pending" | "active" | "expired" | "revoked";
+  display_status?: string | null;
+  scheduled_activation_date?: string | null;
   license_type: number;
   license_type_name: string;
 };
@@ -160,6 +162,8 @@ export type License = {
   start_date: string;
   end_date: string;
   status: "pending" | "active" | "expired" | "revoked";
+  display_status?: string | null;
+  scheduled_activation_date?: string | null;
   issued_at: string | null;
   created_at: string;
   updated_at: string;

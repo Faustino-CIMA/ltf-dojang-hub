@@ -2,6 +2,10 @@ import { render, screen } from "@testing-library/react";
 
 import { CurrentLicensesPanel } from "@/components/member/current-licenses-panel";
 
+jest.mock("next-intl", () => ({
+  useTranslations: () => (key: string) => key,
+}));
+
 jest.mock("@/components/member/published-license-card-preview", () => ({
   PublishedLicenseCardPreview: () => <div>card preview</div>,
 }));

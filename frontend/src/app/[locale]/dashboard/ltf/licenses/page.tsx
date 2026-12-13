@@ -8,13 +8,14 @@ import {
   useRef,
   useState,
 } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { PrintLicenceCardsPanel } from "@/components/club-admin/print-licence-cards-panel";
+import { LicenseStatusMark } from "@/components/licenses/license-status-mark";
 import { LtfAdminLayout } from "@/components/ltf-admin/ltf-admin-layout";
 import { LtfLicenseRowActions } from "@/components/ltf-admin/ltf-license-row-actions";
 import { EmptyState } from "@/components/club-admin/empty-state";
@@ -39,7 +40,6 @@ import {
 import { useListPage } from "@/components/ui/use-list-page";
 import { useStaleWhileLoading } from "@/components/ui/use-stale-list";
 import { displayPageSize, readListPage } from "@/lib/list-page";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { useClubSelection } from "@/components/club-selection-provider";
 import { AuthApiError } from "@/lib/auth-errors";
 import {
@@ -81,6 +81,8 @@ export default function LtfAdminLicensesPage() {
   const t = useTranslations("LtfAdmin");
   const common = useTranslations("Common");
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const displayScheduled = searchParams.get("display") === "scheduled";
   const locale = pathname?.split("/")[1] || "en";
   const [clubs, setClubs] = useState<Club[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
@@ -117,9 +119,10 @@ export default function LtfAdminLicensesPage() {
   const { selectedClubId: headerClubId } = useClubSelection();
 
   const licensesListPageSize = displayPageSize(pageSize, totalCount);
-  const statusFilterParam = licenseStatusFilter === "all" ? undefined : licenseStatusFilter;
+  const statusFilterParam = licenseStatusFilter === "all" || displayScheduled ? undefined : licenseStatusFilter;
+  const displayStatus = displayScheduled ? "scheduled" : undefined;
   const [currentPage, setCurrentPage] = useListPage(
-    [headerClubId ?? "", searchQuery, pageSize, statusFilterParam ?? "", tableSort?.key ?? "", tableSort?.direction ?? ""].join("|"),
+    [headerClubId ?? "", searchQuery, pageSize, statusFilterParam ?? "", displayStatus ?? "", tableSort?.key ?? "", tableSort?.direction ?? ""].join("|"),
   );
 
   const {
@@ -164,6 +167,7 @@ export default function LtfAdminLicensesPage() {
             q,
             clubId,
             status: statusFilterParam,
+            displayStatus,
             ordering,
           }),
         ),
@@ -203,7 +207,7 @@ export default function LtfAdminLicensesPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, getValues, headerClubId, ordering, pageSize, searchQuery, setValue, statusFilterParam]);
+  }, [currentPage, displayStatus, getValues, headerClubId, ordering, pageSize, searchQuery, setValue, statusFilterParam]);
 
   useEffect(() => {
     void loadData();
@@ -578,7 +582,13 @@ export default function LtfAdminLicensesPage() {
       header: t("statusLabel"),
       sortable: true,
       render: (license: License) => (
-        <StatusBadge label={getStatusLabel(license.status)} tone={getStatusTone(license.status)} />
+        <LicenseStatusMark
+          status={license.status}
+          displayStatus={license.display_status}
+          scheduledOn={license.scheduled_activation_date}
+          label={getStatusLabel(license.status)}
+          tone={getStatusTone(license.status)}
+        />
       ),
     },
     {

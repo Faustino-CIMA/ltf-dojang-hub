@@ -104,6 +104,8 @@ export type CurrentLicense = {
   id: number;
   year: number;
   status: "pending" | "active" | "expired" | "revoked";
+  display_status?: string | null;
+  scheduled_activation_date?: string | null;
   license_type: number;
   license_type_name: string;
 };
@@ -140,6 +142,8 @@ export type License = {
   start_date: string;
   end_date: string;
   status: "pending" | "active" | "expired" | "revoked";
+  display_status?: string | null;
+  scheduled_activation_date?: string | null;
   issued_at: string | null;
   created_at: string;
   updated_at: string;
@@ -166,6 +170,8 @@ export type LicenseHistoryEvent = {
   license_year: number;
   status_before: string;
   status_after: string;
+  display_status?: string | null;
+  scheduled_activation_date?: string | null;
   club_name_snapshot: string;
   license_type_name?: string;
   created_at: string;
@@ -898,6 +904,7 @@ export function deleteMemberGrade(memberId: number, historyId: number) {
 type LicenseListQueryParams = {
   q?: string;
   status?: string;
+  displayStatus?: string;
   year?: number;
   memberId?: number;
   memberIds?: number[];
@@ -918,6 +925,9 @@ function buildLicenseListQuery(params?: LicenseListQueryParams) {
   }
   if (params?.status) {
     search.set("status", params.status);
+  }
+  if (params?.displayStatus) {
+    search.set("display_status", params.displayStatus);
   }
   if (typeof params?.year === "number") {
     search.set("year", String(params.year));
