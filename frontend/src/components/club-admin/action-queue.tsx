@@ -40,12 +40,14 @@ const severitySurface: Record<ActionQueueSeverity, string> = {
 export function AttentionRow({
   label,
   detail,
+  note,
   href,
   actionLabel,
   severity,
 }: {
   label: string;
   detail?: string;
+  note?: string;
   href: string;
   actionLabel: string;
   severity: ActionQueueSeverity;
@@ -63,6 +65,7 @@ export function AttentionRow({
         <div className="min-w-0">
           <p className="text-sm font-medium">{label}</p>
           {detail ? <p className="text-meta">{detail}</p> : null}
+          {note ? <p className="text-meta">{note}</p> : null}
         </div>
       </div>
       <Button variant="outline" size="default" asChild>

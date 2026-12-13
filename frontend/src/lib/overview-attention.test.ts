@@ -20,6 +20,6 @@ describe("Overview attention severities", () => {
 
   it("names receivables older than 90 days instead of leaving the raw key", () => {
     expect(financeQueueLabelKey("receivables_90_plus")).toBe("overviewActionReceivables90Plus");
-    expect(financeQueueLabelKey("receivables_90_plus")).not.toBe("receivables_90_plus");
+    expect(financeQueueLabelKey("unknown_queue_key")).toBe("");
   });
 });
