@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/club-admin/empty-state";
 import { EntityTable } from "@/components/club-admin/entity-table";
 import { SummaryCard } from "@/components/club-admin/summary-card";
 import { LtfAdminLayout } from "@/components/ltf-admin/ltf-admin-layout";
-import { Button } from "@/components/ui/button";
+import { OverviewRefresh } from "@/components/club-admin/action-queue";
 import {
   formatWelcomeDate,
   formatWelcomeShortDate,
@@ -16,6 +16,7 @@ import {
   type WelcomeAttention,
   type WelcomeTile,
 } from "@/components/welcome-overview";
+import { ltfAdminItemSeverity } from "@/lib/overview-attention";
 import { apiRequest } from "@/lib/api";
 import { formatDisplayDateTime } from "@/lib/date-display";
 import { formatFullName } from "@/lib/person-name";
@@ -115,6 +116,7 @@ export default function LtfAdminOverviewPage() {
       label: home("welcomeExpiring", { count: cards.expiring_in_30_days }),
       detail: next ? formatFullName(next) : undefined,
       href: `/${locale}/dashboard/ltf/licenses`,
+      severity: ltfAdminItemSeverity("expiring"),
     });
   }
   overview?.action_queue.forEach((item) => {
@@ -125,6 +127,7 @@ export default function LtfAdminOverviewPage() {
       id: item.key,
       label: attentionLabel(home, item.key, item.count),
       href: `/${locale}${item.link.path}`,
+      severity: ltfAdminItemSeverity(item.key, item.severity),
     });
   });
 
@@ -148,21 +151,25 @@ export default function LtfAdminOverviewPage() {
           isLoading={isLoading}
           errorMessage={errorMessage}
           onDismissError={() => setErrorMessage(null)}
+          footer={
+            isLoading || !cards ? null : (
+              <OverviewRefresh
+                label={
+                  lastRefreshAt
+                    ? t("lastRefreshLabel", { time: formatDisplayDateTime(lastRefreshAt) })
+                    : t("lastRefreshNever")
+                }
+                action={t("refreshAction")}
+                busyLabel={t("refreshingAction")}
+                busy={isRefreshing}
+                onRefresh={() => void loadOverview({ silent: true })}
+              />
+            )
+          }
         />
 
         {isLoading || !cards ? null : (
           <>
-            <section className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-meta">
-                {lastRefreshAt
-                  ? t("lastRefreshLabel", { time: formatDisplayDateTime(lastRefreshAt) })
-                  : t("lastRefreshNever")}
-              </p>
-              <Button variant="outline" onClick={() => void loadOverview({ silent: true })} disabled={isRefreshing}>
-                {isRefreshing ? t("refreshingAction") : t("refreshAction")}
-              </Button>
-            </section>
-
             <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               <SummaryCard title={t("activeMembers")} value={String(cards.active_members)} icon={Users} tone="success" />
               <SummaryCard title={t("ltfStaffCount")} value={String(cards.ltf_staff)} icon={Users} tone="accent" />

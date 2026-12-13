@@ -54,6 +54,10 @@ The LTF red primary button is the single main action of a section. Every other a
 
 A primary button that cannot be used yet is hidden, or it is an outline button, until the action is ready. It does not sit on the page faded and disabled.
 
+Overview row actions and the footer action use the shared `Button` with `variant="outline"` and the default size: `--control-height` (32px), `text-sm`, and `font-medium`. That covers `Open`, `View scheduled licenses`, and `Refresh` on LTF Admin, Club Admin, and LTF Finance. A link that acts as a button is `Button` with `asChild` around the link. It is not a hand-built button class.
+
+Those row buttons and the `Refresh` button under them share one right edge. The attention card uses `p-3`. `Refresh` sits in the footer of that card, under Needs your attention, the action queue, and the scheduled-licenses row, on every desk.
+
 ## 6. Density, layout, and shared controls
 
 Desktop and laptop use the same content width as the member import wizard. A desk page is not a narrow phone column with a wider layout added later.
@@ -86,6 +90,8 @@ Every import and every export uses the LTF member import preview: the same table
 An explanation uses an info badge.
 
 An error or a failure uses `danger` or `warning`, and the sentence says what failed. An error is not an `info` notice.
+
+Desk overviews use the same severity row. Info is blue (`badge-info` and a `bg-link` bar). Warning is amber (`badge-warning` and a `bg-warning` bar). Critical is red (`badge-danger` and a `bg-destructive` bar). The bar is 4px wide. LTF Admin, Club Admin, and LTF Finance all use it. A prepaid future license stays an info row. It is not a warning in the action queue.
 
 ## 8. Manual fallbacks
 

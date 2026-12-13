@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
+import { AttentionRow, type ActionQueueSeverity } from "@/components/club-admin/action-queue";
 import { ActionNotices } from "@/components/ui/list-page-chrome";
 
 export type WelcomeTile = {
@@ -19,6 +20,7 @@ export type WelcomeAttention = {
   label: string;
   detail?: string;
   href: string;
+  severity: ActionQueueSeverity;
 };
 
 type WelcomeOverviewProps = {
@@ -30,6 +32,7 @@ type WelcomeOverviewProps = {
   isLoading: boolean;
   errorMessage: string | null;
   onDismissError: () => void;
+  footer?: ReactNode;
 };
 
 export function WelcomeOverview({
@@ -41,6 +44,7 @@ export function WelcomeOverview({
   isLoading,
   errorMessage,
   onDismissError,
+  footer,
 }: WelcomeOverviewProps) {
   const t = useTranslations("Home");
   const common = useTranslations("Common");
@@ -97,28 +101,25 @@ export function WelcomeOverview({
             </section>
           ) : null}
 
-          <section className="rounded-[var(--radius-card)] border border-border bg-surface p-4">
-            <h2 className="text-base font-semibold text-foreground">{t("welcomeAttention")}</h2>
+          <section className="app-panel space-y-3 p-3">
+            <h2 className="text-section text-foreground">{t("welcomeAttention")}</h2>
             {attention.length === 0 ? (
-              <p className="mt-3 text-sm text-muted">{t("welcomeAllClear")}</p>
+              <p className="text-sm text-muted">{t("welcomeAllClear")}</p>
             ) : (
-              <ul className="mt-3 divide-y divide-border">
+              <div className="space-y-2">
                 {attention.map((item) => (
-                  <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-foreground">{item.label}</p>
-                      {item.detail ? <p className="mt-1 text-sm text-muted">{item.detail}</p> : null}
-                    </div>
-                    <Link
-                      href={item.href}
-                      className="inline-flex h-[var(--control-height)] items-center rounded-[var(--radius-control)] border border-border px-3 text-sm font-semibold text-foreground"
-                    >
-                      {t("welcomeOpen")}
-                    </Link>
-                  </li>
+                  <AttentionRow
+                    key={item.id}
+                    label={item.label}
+                    detail={item.detail}
+                    href={item.href}
+                    actionLabel={t("welcomeOpen")}
+                    severity={item.severity}
+                  />
                 ))}
-              </ul>
+              </div>
             )}
+            {footer}
           </section>
         </>
       )}

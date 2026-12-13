@@ -5,14 +5,13 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { BadgeEuro, Clock3, IdCard, Users } from "lucide-react";
 
-import { ActionQueue } from "@/components/club-admin/action-queue";
+import { OverviewRefresh } from "@/components/club-admin/action-queue";
 import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { EntityTable } from "@/components/club-admin/entity-table";
 import { StatBreakdown } from "@/components/club-admin/stat-breakdown";
 import { SummaryCard } from "@/components/club-admin/summary-card";
 import { resolveAssignedClubId, useClubSelection } from "@/components/club-selection-provider";
-import { Button } from "@/components/ui/button";
 import {
   formatWelcomeDate,
   formatWelcomeShortDate,
@@ -35,6 +34,7 @@ import { getClubInvoices, getClubOrders } from "@/lib/club-finance-api";
 import { getClubTeams } from "@/lib/club-teams-api";
 import { formatDisplayDateTime } from "@/lib/date-display";
 import { COMPETITION_MODULE_ID, getModuleStatus, isClubModuleAssigned } from "@/lib/modules-api";
+import { clubAttentionSeverity } from "@/lib/overview-attention";
 import { formatFullName } from "@/lib/person-name";
 import type { TableSort } from "@/lib/table-sort";
 import type { FinanceInvoice, FinanceOrder } from "@/lib/ltf-finance-api";
@@ -353,6 +353,24 @@ export default function ClubAdminOverviewPage() {
       label: home("welcomeExpiring", { count: expiring.length }),
       detail: nameList(expiring.map((license) => memberById.get(license.member)).filter(isMember)),
       href: `/${locale}/dashboard/club/licenses`,
+      severity: clubAttentionSeverity("expiring"),
+    });
+  }
+  if (issuedInvoicesOverdue7d > 0) {
+    attention.push({
+      id: "overdue",
+      label: t("overviewActionIssuedInvoicesOverdue7d"),
+      detail: t("actionQueueCountLabel", { count: issuedInvoicesOverdue7d }),
+      href: `/${locale}/dashboard/club/invoices?issue=overdue_7d`,
+      severity: clubAttentionSeverity("overdue"),
+    });
+  }
+  if (incomingTransferCount > 0) {
+    attention.push({
+      id: "transfers",
+      label: home("welcomeTransfers", { count: incomingTransferCount }),
+      href: `/${locale}/dashboard/club/transfers?focus=requests#requests`,
+      severity: clubAttentionSeverity("transfers"),
     });
   }
   if (missingId.length > 0) {
@@ -361,6 +379,7 @@ export default function ClubAdminOverviewPage() {
       label: home("welcomeMissingId", { count: missingId.length }),
       detail: nameList(missingId),
       href: `/${locale}/dashboard/club/members?issue=missing_ltf_licenseid`,
+      severity: clubAttentionSeverity("missing-id"),
     });
   }
   if (missingDob.length > 0) {
@@ -369,6 +388,7 @@ export default function ClubAdminOverviewPage() {
       label: home("welcomeMissingDob", { count: missingDob.length }),
       detail: nameList(missingDob),
       href: `/${locale}/dashboard/club/members`,
+      severity: clubAttentionSeverity("missing-dob"),
     });
   }
   if (noLicence.length > 0) {
@@ -377,28 +397,9 @@ export default function ClubAdminOverviewPage() {
       label: home("welcomeNoLicence", { count: noLicence.length }),
       detail: nameList(noLicence),
       href: `/${locale}/dashboard/club/members?issue=no_valid_license`,
+      severity: clubAttentionSeverity("no-licence"),
     });
   }
-  if (incomingTransferCount > 0) {
-    attention.push({
-      id: "transfers",
-      label: home("welcomeTransfers", { count: incomingTransferCount }),
-      href: `/${locale}/dashboard/club/transfers?focus=requests#requests`,
-    });
-  }
-
-  const overdueItems =
-    issuedInvoicesOverdue7d > 0
-      ? [
-          {
-            id: "issued_invoices_overdue_7d",
-            label: t("overviewActionIssuedInvoicesOverdue7d"),
-            count: issuedInvoicesOverdue7d,
-            severity: "warning" as const,
-            href: `/${locale}/dashboard/club/invoices?issue=overdue_7d`,
-          },
-        ]
-      : [];
 
   return (
     <ClubAdminLayout
@@ -415,21 +416,25 @@ export default function ClubAdminOverviewPage() {
           isLoading={isLoading}
           errorMessage={errorMessage}
           onDismissError={() => setErrorMessage(null)}
+          footer={
+            isLoading ? null : (
+              <OverviewRefresh
+                label={
+                  lastRefreshAt
+                    ? t("lastRefreshLabel", { time: formatDisplayDateTime(lastRefreshAt) })
+                    : t("lastRefreshNever")
+                }
+                action={t("refreshAction")}
+                busyLabel={t("refreshingAction")}
+                busy={isRefreshing}
+                onRefresh={() => void loadOverview({ silent: true })}
+              />
+            )
+          }
         />
 
         {isLoading ? null : (
           <>
-            <section className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-meta">
-                {lastRefreshAt
-                  ? t("lastRefreshLabel", { time: formatDisplayDateTime(lastRefreshAt) })
-                  : t("lastRefreshNever")}
-              </p>
-              <Button variant="outline" onClick={() => void loadOverview({ silent: true })} disabled={isRefreshing}>
-                {isRefreshing ? t("refreshingAction") : t("refreshAction")}
-              </Button>
-            </section>
-
             <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               <SummaryCard title={t("totalMembers")} value={String(filteredMembers.length)} icon={Users} tone="accent" />
               <SummaryCard title={t("totalLicenses")} value={String(filteredLicenses.length)} icon={IdCard} tone="accent" />
@@ -448,14 +453,6 @@ export default function ClubAdminOverviewPage() {
                 tone="danger"
               />
             </section>
-
-            <ActionQueue
-              title={t("actionQueueTitle")}
-              emptyLabel={t("actionQueueAllClear")}
-              countLabel={(count) => t("actionQueueCountLabel", { count })}
-              openLabel={t("openAction")}
-              items={overdueItems}
-            />
 
             <section className="grid gap-3 xl:grid-cols-2">
               <StatBreakdown

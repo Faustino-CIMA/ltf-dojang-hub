@@ -17,16 +17,16 @@ import {
   ShoppingCart,
 } from "lucide-react";
 
-import { ActionQueue } from "@/components/club-admin/action-queue";
+import { ActionQueue, OverviewRefresh } from "@/components/club-admin/action-queue";
 import { ScheduledLicensesNote } from "@/components/ltf-finance/scheduled-licenses-note";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { EntityTable } from "@/components/club-admin/entity-table";
 import { StatBreakdown } from "@/components/club-admin/stat-breakdown";
 import { SummaryCard } from "@/components/club-admin/summary-card";
 import { LtfFinanceLayout } from "@/components/ltf-finance/ltf-finance-layout";
-import { Button } from "@/components/ui/button";
 import { ActionNotices } from "@/components/ui/list-page-chrome";
 import { formatDisplayDateTime } from "@/lib/date-display";
+import { financeQueueLabelKey } from "@/lib/overview-attention";
 import {
   LtfFinanceOverviewResponse,
   getLtfFinanceOverview,
@@ -173,19 +173,9 @@ export default function LtfFinanceDashboardPage() {
     }
   };
 
-  const actionLabelByKey = (key: LtfFinanceOverviewResponse["action_queue"][number]["key"]) => {
-    switch (key) {
-      case "issued_invoices_overdue_7d":
-        return t("overviewActionIssuedInvoicesOverdue7d");
-      case "license_types_without_active_price":
-        return t("overviewActionMissingActivePrice");
-      case "paid_orders_with_pending_licenses":
-        return t("overviewActionPaidOrdersPendingLicenses");
-      case "failed_or_cancelled_payments_30d":
-        return t("overviewActionFailedOrCancelledPayments30d");
-      default:
-        return key;
-    }
+  const actionLabelByKey = (key: string) => {
+    const labelKey = financeQueueLabelKey(key);
+    return labelKey ? t(labelKey) : key;
   };
 
   return (
@@ -198,21 +188,6 @@ export default function LtfFinanceDashboardPage() {
         <EmptyState title={t("overviewEmptyTitle")} description={t("overviewEmptySubtitle")} />
       ) : (
         <>
-          <section className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
-            <p className="text-meta">
-              {lastRefreshAt
-                ? t("lastRefreshLabel", { time: formatDisplayDateTime(lastRefreshAt) })
-                : t("lastRefreshNever")}
-            </p>
-            <Button
-              variant="outline"
-              onClick={() => void loadOverview({ mode: "manual" })}
-              disabled={isRefreshing}
-            >
-              {isRefreshing ? t("refreshingAction") : t("refreshAction")}
-            </Button>
-          </section>
-
           <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             <SummaryCard title={t("ordersReceivedCountLabel")} value={String(overview.cards.received_orders)} icon={ShoppingCart} tone="accent" />
             <SummaryCard title={t("ordersDeliveredCountLabel")} value={String(overview.cards.delivered_orders)} icon={ShoppingCart} tone="success" />
@@ -248,16 +223,19 @@ export default function LtfFinanceDashboardPage() {
             />
           </section>
 
-          <ScheduledLicensesNote
-            years={overview.scheduled_licenses?.by_year ?? []}
-            href={`/${locale}${overview.scheduled_licenses?.path ?? "/dashboard/ltf-finance/orders?issue=scheduled_licenses"}`}
-          />
-
           <ActionQueue
             title={t("actionQueueTitle")}
             emptyLabel={t("actionQueueAllClear")}
             countLabel={(count) => t("actionQueueCountLabel", { count })}
             openLabel={t("openAction")}
+            preface={
+              (overview.scheduled_licenses?.by_year ?? []).some((row) => row.count > 0) ? (
+                <ScheduledLicensesNote
+                  years={overview.scheduled_licenses?.by_year ?? []}
+                  href={`/${locale}${overview.scheduled_licenses?.path ?? "/dashboard/ltf-finance/orders?issue=scheduled_licenses"}`}
+                />
+              ) : null
+            }
             items={queueWithFindings.map((item) => ({
               id: item.key,
               label: actionLabelByKey(item.key),
@@ -265,6 +243,19 @@ export default function LtfFinanceDashboardPage() {
               severity: item.severity,
               href: `/${locale}${item.link.path}`,
             }))}
+            footer={
+              <OverviewRefresh
+                label={
+                  lastRefreshAt
+                    ? t("lastRefreshLabel", { time: formatDisplayDateTime(lastRefreshAt) })
+                    : t("lastRefreshNever")
+                }
+                action={t("refreshAction")}
+                busyLabel={t("refreshingAction")}
+                busy={isRefreshing}
+                onRefresh={() => void loadOverview({ mode: "manual" })}
+              />
+            }
           />
 
           <section className="grid gap-3 lg:grid-cols-2">

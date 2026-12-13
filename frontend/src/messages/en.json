@@ -3284,6 +3284,7 @@
     "actionQueueCountLabel": "{count} item(s)",
     "openAction": "Open",
     "overviewActionIssuedInvoicesOverdue7d": "Issued invoices overdue by more than 7 days",
+    "overviewActionReceivables90Plus": "Invoices overdue by more than 90 days",
     "overviewActionMissingActivePrice": "License types without active price",
     "overviewActionPaidOrdersPendingLicenses": "Paid orders with pending licenses",
     "scheduledLicensesLine": "Prepaid licenses scheduled for {year}: {count}",
