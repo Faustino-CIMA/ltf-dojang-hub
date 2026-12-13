@@ -34,7 +34,6 @@ const createSchema = z
     last_name: z.string().trim().min(1, "Last name is required"),
     sex: z.enum(["M", "F"]),
     wt_licenseid: z.string().max(20, "WT license ID must be at most 20 characters."),
-    ltf_license_prefix: z.enum(["LTF", "LUX"]),
     date_of_birth: z.string().optional().refine(
       (value) => !String(value ?? "").trim() || parseDisplayDateToIso(String(value)) !== null,
       "dobFormatError",
@@ -75,7 +74,6 @@ const editSchema = z.object({
   sex: z.enum(["M", "F"]),
   email: z.union([z.literal(""), z.string().email("Please enter a valid email address.")]),
   wt_licenseid: z.string().max(32, "WT license ID must be at most 32 characters."),
-  ltf_licenseid: z.string().max(20, "LTF license ID must be at most 20 characters."),
   date_of_birth: z.string().refine(
     (value) => !String(value ?? "").trim() || parseDisplayDateToIso(value) !== null,
     "dobFormatError",
@@ -161,6 +159,7 @@ export function MemberFormPanel({
   onSaved: () => void | Promise<void>;
 }) {
   const t = useTranslations("ClubAdmin");
+  const home = useTranslations("Home");
   const locale = useLocale();
   const verifyT = useTranslations("Verification");
   const clubT = useTranslations("ClubMgmt");
@@ -232,7 +231,6 @@ export function MemberFormPanel({
       last_name: "",
       sex: "M",
       wt_licenseid: "",
-      ltf_license_prefix: "LTF",
       date_of_birth: "",
       primary_license_role: "",
       secondary_license_role: "",
@@ -250,7 +248,6 @@ export function MemberFormPanel({
       sex: "M",
       email: "",
       wt_licenseid: "",
-      ltf_licenseid: "",
       date_of_birth: "",
       primary_license_role: "",
       secondary_license_role: "",
@@ -301,7 +298,6 @@ export function MemberFormPanel({
       last_name: "",
       sex: "M",
       wt_licenseid: "",
-      ltf_license_prefix: "LTF",
       date_of_birth: "",
       primary_license_role: "",
       secondary_license_role: "",
@@ -323,7 +319,6 @@ export function MemberFormPanel({
       sex: normalizeSex(member.sex),
       email: member.email ?? "",
       wt_licenseid: member.wt_licenseid ?? "",
-      ltf_licenseid: member.ltf_licenseid ?? "",
       date_of_birth: formatDateInputValue(member.date_of_birth),
       primary_license_role: canonicalizeLicenseRole(member.primary_license_role),
       secondary_license_role: canonicalizeLicenseRole(member.secondary_license_role),
@@ -355,7 +350,6 @@ export function MemberFormPanel({
         last_name: values.last_name.trim(),
         sex: values.sex,
         wt_licenseid: values.wt_licenseid.trim() || undefined,
-        ltf_license_prefix: values.ltf_license_prefix,
         date_of_birth: parseDisplayDateToIso(values.date_of_birth),
         primary_license_role: (values.primary_license_role ?? "") as LicenseRoleValue | "",
         secondary_license_role: (values.secondary_license_role ?? "") as LicenseRoleValue | "",
@@ -407,7 +401,6 @@ export function MemberFormPanel({
         nationality_2: values.nationality_2 ?? "",
         email: values.email.trim(),
         wt_licenseid: values.wt_licenseid.trim(),
-        ltf_licenseid: values.ltf_licenseid.trim(),
         primary_license_role: values.primary_license_role,
         secondary_license_role: values.secondary_license_role,
         is_active: values.is_active,
@@ -432,7 +425,6 @@ export function MemberFormPanel({
   const createSex = useWatch({ control: createForm.control, name: "sex" });
   const editSex = useWatch({ control: editForm.control, name: "sex" });
   const editLanguage = useWatch({ control: editForm.control, name: "communication_language" });
-  const createLtfLicensePrefix = useWatch({ control: createForm.control, name: "ltf_license_prefix" });
   const createPrimary = useWatch({ control: createForm.control, name: "primary_license_role" }) || "";
   const editPrimary = useWatch({ control: editForm.control, name: "primary_license_role" }) || "";
   const createSecondary = useWatch({ control: createForm.control, name: "secondary_license_role" }) || "";
@@ -609,24 +601,11 @@ export function MemberFormPanel({
             ) : null}
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2" data-guide="member.prefix">
             <div className="flex items-center sm:min-h-[var(--control-height)]">
-              <Label>{t("ltfLicensePrefixLabel")}</Label>
+              <Label>{t("ltfLicenseLabel")}</Label>
             </div>
-            <PopoverSelect
-              ariaLabel={t("ltfLicensePrefixLabel")}
-              className="w-full"
-              guide="member.prefix"
-              value={createLtfLicensePrefix}
-              onValueChange={(value) =>
-                createForm.setValue("ltf_license_prefix", value as "LTF" | "LUX", { shouldValidate: true })
-              }
-              options={[
-                { value: "LTF", label: t("ltfLicensePrefixLtf") },
-                { value: "LUX", label: t("ltfLicensePrefixLux") },
-              ]}
-            />
-            <p className="text-xs text-muted">{t("ltfLicensePrefixHint")}</p>
+            <p className="text-xs text-muted">{home("welcomeMissingIdNote")}</p>
           </div>
         )}
         <div className="space-y-2">
@@ -642,9 +621,15 @@ export function MemberFormPanel({
         {editing ? (
           <div className="space-y-2">
             <div className="flex items-center sm:min-h-[var(--control-height)]">
-              <Label htmlFor="member-panel-ltf">{t("ltfLicenseLabel")}</Label>
+              <Label>{t("ltfLicenseLabel")}</Label>
             </div>
-            <Input id="member-panel-ltf" className="w-full" {...editForm.register("ltf_licenseid")} />
+            {member?.ltf_licenseid ? (
+              <p className="text-sm font-medium text-foreground sm:flex sm:min-h-[var(--control-height)] sm:items-center">
+                {member.ltf_licenseid}
+              </p>
+            ) : (
+              <p className="text-xs text-muted">{home("welcomeMissingIdNote")}</p>
+            )}
           </div>
         ) : (
           <div className="space-y-2">

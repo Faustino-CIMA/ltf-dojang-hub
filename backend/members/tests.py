@@ -499,7 +499,7 @@ class MemberApiTests(TestCase):
         )
         self.assertEqual(created.status_code, status.HTTP_201_CREATED, created.data)
         self.assertEqual(created.data["wt_licenseid"], "LUX-555")
-        self.assertEqual(created.data["ltf_licenseid"], "LTF-0008")
+        self.assertEqual(created.data["ltf_licenseid"], "")
 
         clash = Member(
             club=self.club,
@@ -534,23 +534,38 @@ class MemberApiTests(TestCase):
             self.assertIn("wt_licenseid", response.data)
             self.assertNotIn("IntegrityError", json.dumps(response.data))
 
-    def test_member_create_rejects_duplicate_ltf_licenseid(self):
-        self.member.ltf_licenseid = "LTF-000001"
+    def test_a_typed_ltf_license_id_is_ignored_on_create_and_update(self):
+        from members.test_verification import _open_grace
+
+        _open_grace(self.club_admin)
+        self.member.ltf_licenseid = "LTF-0042"
         self.member.save(update_fields=["ltf_licenseid", "updated_at"])
         self.client.force_authenticate(user=self.club_admin)
-        response = self.client.post(
+        created = self.client.post(
             "/api/members/",
             {
                 "club": self.club.id,
                 "first_name": "Nina",
                 "last_name": "Park",
                 "sex": "F",
-                "ltf_licenseid": "ltf-000001",
+                "ltf_licenseid": "LTF-9999",
+                "wt_licenseid": " lux-8 ",
             },
             format="json",
         )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("ltf_licenseid", response.data)
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED, created.data)
+        self.assertEqual(created.data["ltf_licenseid"], "")
+        self.assertEqual(created.data["wt_licenseid"], "LUX-8")
+        self.assertEqual(Member.objects.get(pk=self.member.pk).ltf_licenseid, "LTF-0042")
+        updated = self.client.patch(
+            f"/api/members/{self.member.id}/",
+            {"ltf_licenseid": "LTF-0001", "wt_licenseid": " wt-42 "},
+            format="json",
+        )
+        self.assertEqual(updated.status_code, status.HTTP_200_OK, updated.data)
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.ltf_licenseid, "LTF-0042")
+        self.assertEqual(self.member.wt_licenseid, "WT-42")
 
     def test_ltf_admin_cannot_update_member(self):
         self.client.force_authenticate(user=self.ltf_admin)

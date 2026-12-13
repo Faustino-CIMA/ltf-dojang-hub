@@ -72,6 +72,47 @@ function nationalitySelects() {
   return Array.from(document.querySelectorAll("select"));
 }
 
+describe("Member form license numbers", () => {
+  beforeEach(() => {
+    updateMember.mockReset();
+  });
+
+  it("shows the LTF license number as text and keeps the WT license ID editable", async () => {
+    renderEdit();
+    const form = document.getElementById("member-edit-form");
+    expect(form).toHaveTextContent("LTF-1001");
+    expect(document.getElementById("member-panel-ltf")).toBeNull();
+    expect(screen.queryByText("welcomeMissingIdNote")).not.toBeInTheDocument();
+    const wt = screen.getByLabelText("wtLicenseLabel");
+    expect(wt.tagName).toBe("INPUT");
+    expect(wt).not.toHaveAttribute("readOnly");
+    fireEvent.change(wt, { target: { value: " lux-8 " } });
+    fireEvent.click(screen.getByRole("button", { name: "updateMember" }));
+    await waitFor(() => expect(updateMember).toHaveBeenCalledTimes(1));
+    const payload = updateMember.mock.calls[0][1] as Record<string, unknown>;
+    expect(payload.wt_licenseid).toBe("lux-8");
+    expect(payload).not.toHaveProperty("ltf_licenseid");
+  });
+
+  it("explains an empty LTF license number instead of offering an input", () => {
+    updateMember.mockResolvedValue(member);
+    render(
+      <MemberFormPanel
+        open
+        mode="edit"
+        member={{ ...member, ltf_licenseid: "" }}
+        clubs={[]}
+        selectedClubId={3}
+        onClose={() => undefined}
+        onSaved={() => undefined}
+      />,
+    );
+    expect(screen.getByText("welcomeMissingIdNote")).toBeInTheDocument();
+    expect(document.getElementById("member-panel-ltf")).toBeNull();
+    expect(screen.getByLabelText("wtLicenseLabel")).toBeEnabled();
+  });
+});
+
 describe("MemberFormPanel nationality", () => {
   beforeEach(() => {
     updateMember.mockReset();
