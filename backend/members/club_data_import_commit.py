@@ -234,8 +234,8 @@ def _apply_member(club_id, item, row, refs, validate_ssn, SsnError, MemberRecord
             last_name=row["last_name"].strip(),
             sex=sex,
             email=row["email"].strip(),
-            ltf_licenseid=row["ltf_licenseid"].strip(),
-            wt_licenseid=row["wt_licenseid"].strip(),
+            ltf_licenseid=Member.normalize_license_id(row["ltf_licenseid"]),
+            wt_licenseid=Member.normalize_license_id(row["wt_licenseid"]),
             belt_rank=row["belt_rank"].strip(),
             date_of_birth=born,
             is_active=_as_bool(row["is_active"], default=True),
@@ -269,9 +269,9 @@ def _apply_member(club_id, item, row, refs, validate_ssn, SsnError, MemberRecord
     if row["belt_rank"].strip():
         person.belt_rank = row["belt_rank"].strip()
     if row["ltf_licenseid"].strip():
-        person.ltf_licenseid = row["ltf_licenseid"].strip()
+        person.ltf_licenseid = Member.normalize_license_id(row["ltf_licenseid"])
     if row["wt_licenseid"].strip():
-        person.wt_licenseid = row["wt_licenseid"].strip()
+        person.wt_licenseid = Member.normalize_license_id(row["wt_licenseid"])
     if row["is_active"].strip():
         person.is_active = _as_bool(row["is_active"], default=person.is_active)
     if row["primary_license_role"].strip():
@@ -341,7 +341,7 @@ def _find_member(club_id, row, refs, member_id):
         found = Member.objects.filter(pk=member_id).first()
         if found is not None and (club_id is None or found.club_id == club_id):
             return found
-    license_id = (row.get("ltf_licenseid") or ref).strip()
+    license_id = Member.normalize_license_id(row.get("ltf_licenseid") or ref)
     if license_id:
         query = Member.objects.filter(ltf_licenseid__iexact=license_id)
         if club_id is not None:
@@ -355,7 +355,7 @@ def _remember(refs, row, person):
     if ref:
         refs[ref] = person
         refs[ref.upper()] = person
-    license_id = row["ltf_licenseid"].strip()
+    license_id = Member.normalize_license_id(row["ltf_licenseid"])
     if license_id:
         refs[license_id] = person
         refs[license_id.upper()] = person

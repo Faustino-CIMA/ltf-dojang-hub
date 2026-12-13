@@ -160,8 +160,8 @@ def upsert_parked_member(
     member.is_active = False
     member.import_status = Member.ImportStatus.PARKED
     member.club_id = club_id
-    member.ltf_licenseid = (ltf_licenseid or member.ltf_licenseid or "").strip().upper()
-    member.wt_licenseid = (wt_licenseid or member.wt_licenseid or "").strip().upper()
+    member.ltf_licenseid = Member.normalize_license_id(ltf_licenseid or member.ltf_licenseid)
+    member.wt_licenseid = Member.normalize_license_id(wt_licenseid or member.wt_licenseid)
     member.park_reason = encode_reasons(reasons)
     member.park_club_text = (club_text or "")[:255]
     member.park_detail = detail or {}

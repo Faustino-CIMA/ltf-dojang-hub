@@ -19,7 +19,7 @@ class MemberAdmin(admin.ModelAdmin):
     )
     list_filter = ("sex", "primary_license_role", "secondary_license_role", "is_active", "import_status", "club")
     search_fields = ("first_name", "last_name", "wt_licenseid", "ltf_licenseid")
-    readonly_fields = ("photo_consent_attested_at", "photo_consent_attested_by")
+    readonly_fields = ("ltf_licenseid", "photo_consent_attested_at", "photo_consent_attested_by")
 
     def get_queryset(self, request):
         return Member.all_objects.all()

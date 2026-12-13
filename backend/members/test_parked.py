@@ -518,8 +518,10 @@ class RegularImportParkingTests(TestCase):
                 "ltf_licenseid": "LTF-0001",
             }
         )
-        self.assertFalse(duplicate_ltf.is_valid())
-        self.assertIn("ltf_licenseid", duplicate_ltf.errors)
+        self.assertTrue(duplicate_ltf.is_valid(), duplicate_ltf.errors)
+        saved = duplicate_ltf.save()
+        self.assertEqual(saved.ltf_licenseid, "")
+        self.assertEqual(Member.all_objects.filter(ltf_licenseid="LTF-0001").count(), 1)
         duplicate_wt = MemberSerializer(
             data={
                 "club": self.club.id,

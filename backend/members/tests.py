@@ -412,6 +412,30 @@ class MemberApiTests(TestCase):
         again = generate_next_ltf_license_id(prefix="LTF")
         self.assertEqual(again, "LTF-0044")
 
+    def test_generated_ltf_licenseid_skips_imported_gaps_and_a_cleared_number(self):
+        Member.objects.create(club=self.club, first_name="Imported", last_name="Gap", ltf_licenseid="LTF-0010")
+        MemberLicenseIdCounter.objects.create(prefix="LTF", next_value=1)
+        issued = generate_next_ltf_license_id(prefix="LTF")
+        self.assertEqual(issued, "LTF-0011")
+        holder = Member.objects.create(club=self.club, first_name="Issued", last_name="High", ltf_licenseid=issued)
+        holder.ltf_licenseid = ""
+        holder.save(update_fields=["ltf_licenseid", "updated_at"])
+        self.assertEqual(generate_next_ltf_license_id(prefix="LTF"), "LTF-0012")
+        self.assertGreaterEqual(MemberLicenseIdCounter.objects.get(prefix="LTF").next_value, 13)
+
+    def test_generated_ltf_licenseid_is_not_reused_after_the_holder_is_deleted(self):
+        Member.objects.create(club=self.club, first_name="Imported", last_name="Gap", ltf_licenseid="LTF-0010")
+        MemberLicenseIdCounter.objects.create(prefix="LTF", next_value=1)
+        issued = generate_next_ltf_license_id(prefix="LTF")
+        holder = Member.objects.create(club=self.club, first_name="Issued", last_name="High", ltf_licenseid=issued)
+        holder.delete()
+        self.assertEqual(generate_next_ltf_license_id(prefix="LTF"), "LTF-0012")
+        from members.services import _bump_ltf_counter_after_prefix_rewrite
+
+        before = MemberLicenseIdCounter.objects.get(prefix="LTF").next_value
+        _bump_ltf_counter_after_prefix_rewrite(["LTF-0003"])
+        self.assertGreaterEqual(MemberLicenseIdCounter.objects.get(prefix="LTF").next_value, before)
+
     def test_generated_ltf_licenseid_skips_existing_six_digit_equivalent(self):
         Member.objects.create(
             club=self.club,
@@ -441,23 +465,107 @@ class MemberApiTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("wt_licenseid", response.data)
 
-    def test_member_create_rejects_duplicate_ltf_licenseid(self):
-        self.member.ltf_licenseid = "LTF-000001"
+    def test_wt_licenseid_is_trimmed_and_uppercased_without_changing_its_prefix(self):
+        from members.test_verification import _open_grace
+
+        _open_grace(self.club_admin)
+        stored = Member.objects.create(
+            club=self.club,
+            first_name="Lea",
+            last_name="Keller",
+            sex="F",
+            wt_licenseid=" lux-1234 ",
+            ltf_licenseid=" ltf-0007 ",
+        )
+        self.assertEqual(stored.wt_licenseid, "LUX-1234")
+        self.assertEqual(stored.ltf_licenseid, "LTF-0007")
+        stored.wt_licenseid = " lux-99 "
+        stored.save(update_fields=["wt_licenseid", "updated_at"])
+        stored.refresh_from_db()
+        self.assertEqual(stored.wt_licenseid, "LUX-99")
+
+        self.client.force_authenticate(user=self.club_admin)
+        created = self.client.post(
+            "/api/members/",
+            {
+                "club": self.club.id,
+                "first_name": "Noa",
+                "last_name": "Keller",
+                "sex": "M",
+                "wt_licenseid": " lux-555 ",
+                "ltf_licenseid": " ltf-0008 ",
+            },
+            format="json",
+        )
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED, created.data)
+        self.assertEqual(created.data["wt_licenseid"], "LUX-555")
+        self.assertEqual(created.data["ltf_licenseid"], "")
+
+        clash = Member(
+            club=self.club,
+            first_name="Ida",
+            last_name="Keller",
+            sex="F",
+            wt_licenseid=" lux-99 ",
+        )
+        with self.assertRaises(ValidationError):
+            clash.full_clean()
+
+    def test_member_create_rejects_wt_licenseid_that_differs_only_by_case_or_space(self):
+        from members.test_verification import _open_grace
+
+        _open_grace(self.club_admin)
+        self.member.wt_licenseid = "LUX-1234"
+        self.member.save(update_fields=["wt_licenseid", "updated_at"])
+        self.client.force_authenticate(user=self.club_admin)
+        for variant in ("lux-1234", " LUX-1234 "):
+            response = self.client.post(
+                "/api/members/",
+                {
+                    "club": self.club.id,
+                    "first_name": "Nina",
+                    "last_name": "Park",
+                    "sex": "F",
+                    "wt_licenseid": variant,
+                },
+                format="json",
+            )
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, response.data)
+            self.assertIn("wt_licenseid", response.data)
+            self.assertNotIn("IntegrityError", json.dumps(response.data))
+
+    def test_a_typed_ltf_license_id_is_ignored_on_create_and_update(self):
+        from members.test_verification import _open_grace
+
+        _open_grace(self.club_admin)
+        self.member.ltf_licenseid = "LTF-0042"
         self.member.save(update_fields=["ltf_licenseid", "updated_at"])
         self.client.force_authenticate(user=self.club_admin)
-        response = self.client.post(
+        created = self.client.post(
             "/api/members/",
             {
                 "club": self.club.id,
                 "first_name": "Nina",
                 "last_name": "Park",
                 "sex": "F",
-                "ltf_licenseid": "ltf-000001",
+                "ltf_licenseid": "LTF-9999",
+                "wt_licenseid": " lux-8 ",
             },
             format="json",
         )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn("ltf_licenseid", response.data)
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED, created.data)
+        self.assertEqual(created.data["ltf_licenseid"], "")
+        self.assertEqual(created.data["wt_licenseid"], "LUX-8")
+        self.assertEqual(Member.objects.get(pk=self.member.pk).ltf_licenseid, "LTF-0042")
+        updated = self.client.patch(
+            f"/api/members/{self.member.id}/",
+            {"ltf_licenseid": "LTF-0001", "wt_licenseid": " wt-42 "},
+            format="json",
+        )
+        self.assertEqual(updated.status_code, status.HTTP_200_OK, updated.data)
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.ltf_licenseid, "LTF-0042")
+        self.assertEqual(self.member.wt_licenseid, "WT-42")
 
     def test_ltf_admin_cannot_update_member(self):
         self.client.force_authenticate(user=self.ltf_admin)
@@ -2042,6 +2150,74 @@ class MemberImportTests(TestCase):
         ada.refresh_from_db()
         self.assertEqual(ada.email, "ada@old.test")
         self.assertEqual(ada.wt_licenseid, "WT-1")
+
+    def test_import_trims_a_wt_license_id_and_does_not_rewrite_its_prefix(self):
+        from clubs.models import FederationProfile
+
+        FederationProfile.objects.create(pk=1, rewrite_lux_prefix_on_member_import=True)
+        self.client.force_authenticate(user=self.ltf_admin)
+        csv_data = "first_name,last_name,member_id\nLea,Keller, lux-1234 \n"
+        file_obj = BytesIO(csv_data.encode("utf-8"))
+        file_obj.name = "members-wt-space.csv"
+        mapping = {
+            "first_name": "first_name",
+            "last_name": "last_name",
+            "wt_licenseid": "member_id",
+            "ltf_licenseid": "member_id",
+        }
+        response = self.client.post(
+            "/api/imports/members/confirm/",
+            {
+                "file": file_obj,
+                "mapping": json.dumps(mapping),
+                "club_id": self.club.id,
+            },
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(response.data["created"], 1)
+        member = Member.objects.get(first_name="Lea", last_name="KELLER")
+        self.assertEqual(member.wt_licenseid, "LUX-1234")
+        self.assertEqual(member.ltf_licenseid, "LTF-1234")
+
+    def test_import_rejects_a_wt_license_id_that_differs_only_by_space(self):
+        Member.objects.create(
+            club=self.club,
+            first_name="Ada",
+            last_name="Ng",
+            ltf_licenseid="LTF-1",
+            wt_licenseid="WT-1",
+            email="ada@old.test",
+        )
+        Member.objects.create(
+            club=self.club,
+            first_name="Ben",
+            last_name="Kay",
+            ltf_licenseid="LTF-2",
+            wt_licenseid="WT-2",
+        )
+        self.client.force_authenticate(user=self.ltf_admin)
+        csv_data = "first_name,last_name,email,ltf_id,wt_id\nAda,Ng,ada@new.test,LTF-1, WT-2 \n"
+        mapping = {
+            "first_name": "first_name",
+            "last_name": "last_name",
+            "email": "email",
+            "ltf_licenseid": "ltf_id",
+            "wt_licenseid": "wt_id",
+        }
+        response = self.client.post(
+            "/api/imports/members/confirm/",
+            {
+                "file": self._member_file(csv_data, "members-wt-space-conflict.csv"),
+                "mapping": json.dumps(mapping),
+                "club_id": self.club.id,
+                "update_mode": "create_and_update",
+            },
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(response.data["updated"], 0)
+        self.assertIn("wt_licenseid must be unique", response.data["errors"][0]["errors"])
 
 
 class LtfLicensePrefixRewriteTests(TestCase):

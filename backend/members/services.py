@@ -613,12 +613,11 @@ def generate_next_ltf_license_id(*, prefix: str) -> str:
                     defaults={"next_value": 1},
                 )
             )
-            candidate, next_value = _next_available_ltf_license_id(
+            candidate, issued = _next_available_ltf_license_id(
                 prefix=normalized_prefix,
-                start_value=_highest_ltf_license_serial(normalized_prefix) + 1,
+                start_value=int(counter.next_value),
             )
-            counter.next_value = next_value + 1
-            counter.save(update_fields=["next_value", "updated_at"])
+            _advance_ltf_counter(counter, issued + 1)
         return candidate
     except (ProgrammingError, OperationalError):
         # Fallback for environments where the counter table migration is not yet applied.
@@ -636,7 +635,7 @@ LTF_LICENSE_IMPORT_TARGET_PREFIX = "LTF-"
 
 def apply_ltf_license_id_import_prefix(value: str, *, enabled: bool) -> tuple[str, bool]:
     """Rewrite LUX- to LTF- on LTF license IDs only. WT IDs must not use this helper."""
-    normalized = str(value or "").strip().upper()
+    normalized = Member.normalize_license_id(value)
     if not enabled or not normalized:
         return normalized, False
     if not normalized.startswith(LTF_LICENSE_IMPORT_SOURCE_PREFIX):
@@ -661,6 +660,14 @@ def ltf_license_prefix_rewrite_policy(*, rewritten_count: int = 0) -> dict[str, 
     }
 
 
+def _advance_ltf_counter(counter: MemberLicenseIdCounter, at_least: int) -> None:
+    """Move the high-water mark forward. A deleted or edited id must not pull it back."""
+    target = max(int(counter.next_value), int(at_least), 1)
+    if int(counter.next_value) < target:
+        counter.next_value = target
+        counter.save(update_fields=["next_value", "updated_at"])
+
+
 def _bump_ltf_counter_after_prefix_rewrite(rewritten_ids: list[str]) -> None:
     pattern = re.compile(rf"^{re.escape(LTF_LICENSE_IMPORT_TARGET_PREFIX[:-1])}-(\d+)$")
     max_seen = 0
@@ -677,9 +684,7 @@ def _bump_ltf_counter_after_prefix_rewrite(rewritten_ids: list[str]) -> None:
                 prefix=MemberLicenseIdCounter.Prefix.LTF,
                 defaults={"next_value": 1},
             )
-            if int(counter.next_value) <= max_seen:
-                counter.next_value = max_seen + 1
-                counter.save(update_fields=["next_value", "updated_at"])
+            _advance_ltf_counter(counter, max_seen + 1)
     except (ProgrammingError, OperationalError):
         return
 

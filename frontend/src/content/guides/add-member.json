@@ -61,7 +61,7 @@
       "route": "/dashboard/club/members",
       "titleKey": "Guide.addMemberPrefixTitle",
       "bodyKey": "Guide.addMemberPrefixBody",
-      "advance": "value"
+      "advance": "manual"
     },
     {
       "id": "save",

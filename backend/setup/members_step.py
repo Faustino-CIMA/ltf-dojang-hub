@@ -448,8 +448,8 @@ def _licence_owners():
     by_ltf = {}
     by_wt = {}
     for member in Member.all_objects.all().only("id", "ltf_licenseid", "wt_licenseid", "import_status"):
-        ltf = str(member.ltf_licenseid or "").strip().upper()
-        wt = str(member.wt_licenseid or "").strip().upper()
+        ltf = Member.normalize_license_id(member.ltf_licenseid)
+        wt = Member.normalize_license_id(member.wt_licenseid)
         if ltf:
             by_ltf[ltf] = member
         if wt and wt not in by_wt:
@@ -461,8 +461,8 @@ def _annotate_parking(rows: list[dict], requested: set[int]) -> None:
     by_ltf, by_wt = _licence_owners()
     for row in rows:
         reasons = _park_reasons_for(row)
-        ident = str(row.get("member_id") or "").strip().upper()
-        wt = str(row.get("wt_license_id") or "").strip().upper()
+        ident = Member.normalize_license_id(row.get("member_id"))
+        wt = Member.normalize_license_id(row.get("wt_license_id"))
         existing = by_ltf.get(ident) or (by_wt.get(wt) if wt else None)
         existing_active = existing is not None and not is_parked(existing)
         row["park_reasons"] = reasons
@@ -495,8 +495,8 @@ def _row_blocking(row: dict) -> bool:
 
 def _save_parked_row(row: dict, index: MemberMatchIndex, actor, audited: set[int]) -> str:
     member, _match_by = index.match(
-        ltf_licenseid=row["member_id"],
-        wt_licenseid=row.get("wt_license_id") or "",
+        ltf_licenseid=Member.normalize_license_id(row["member_id"]),
+        wt_licenseid=Member.normalize_license_id(row.get("wt_license_id")),
         first_name=row["first_name"],
         last_name=row["last_name"],
         date_of_birth=date.fromisoformat(row["date_of_birth"]) if row["date_of_birth"] else None,
@@ -514,8 +514,8 @@ def _save_parked_row(row: dict, index: MemberMatchIndex, actor, audited: set[int
         first_name=row["first_name"],
         last_name=row["last_name"],
         sex=row["sex"] if row["sex"] in {"M", "F"} else "",
-        ltf_licenseid=row["member_id"],
-        wt_licenseid=row.get("wt_license_id") or "",
+        ltf_licenseid=Member.normalize_license_id(row["member_id"]),
+        wt_licenseid=Member.normalize_license_id(row.get("wt_license_id")),
         reasons=row.get("park_reasons") or [],
         club_text=row.get("conflict_clubs") or row.get("club_name") or "",
         detail={
@@ -564,7 +564,9 @@ def apply_members(headers, rows, options: dict, *, rewrite_enabled: bool, actor)
                 skipped += 1
             continue
         if row["member_id"] and row["member_id"] in seen_ids and row["resolution"]["kind"] == "staff" and not row.get("also_staff"):
-            member = Member.all_objects.filter(ltf_licenseid=row["member_id"]).first()
+            member = Member.all_objects.filter(
+                ltf_licenseid=Member.normalize_license_id(row["member_id"])
+            ).first()
             if member is not None and row["staff_function"]:
                 _apply_function(member, function=row["staff_function"], started_on=None, ended_on=None, actor=actor)
                 staff_ids.add(member.id)
@@ -573,8 +575,8 @@ def apply_members(headers, rows, options: dict, *, rewrite_enabled: bool, actor)
         target_club_id = row["resolution"]["club_id"]
         wants_staff = row["resolution"]["kind"] == "staff" or row.get("also_staff")
         member, match_by = index.match(
-            ltf_licenseid=row["member_id"],
-            wt_licenseid=row.get("wt_license_id") or "",
+            ltf_licenseid=Member.normalize_license_id(row["member_id"]),
+            wt_licenseid=Member.normalize_license_id(row.get("wt_license_id")),
             first_name=row["first_name"],
             last_name=row["last_name"],
             date_of_birth=date.fromisoformat(row["date_of_birth"]) if row["date_of_birth"] else None,
@@ -590,8 +592,8 @@ def apply_members(headers, rows, options: dict, *, rewrite_enabled: bool, actor)
                 last_name=row["last_name"] or "UNKNOWN",
                 sex=row["sex"],
                 club_id=target_club_id,
-                ltf_licenseid=row["member_id"],
-                wt_licenseid=row.get("wt_license_id") or "",
+                ltf_licenseid=Member.normalize_license_id(row["member_id"]),
+                wt_licenseid=Member.normalize_license_id(row.get("wt_license_id")),
                 email="",
                 is_active=bool(row["is_active"]),
                 primary_license_role=row["primary_license_role"],
@@ -614,9 +616,9 @@ def apply_members(headers, rows, options: dict, *, rewrite_enabled: bool, actor)
             if row["date_of_birth"]:
                 member.date_of_birth = date.fromisoformat(row["date_of_birth"])
             if row["member_id"]:
-                member.ltf_licenseid = row["member_id"]
+                member.ltf_licenseid = Member.normalize_license_id(row["member_id"])
             if row.get("wt_license_id"):
-                member.wt_licenseid = row["wt_license_id"]
+                member.wt_licenseid = Member.normalize_license_id(row["wt_license_id"])
             member.email = member.email or ""
             was_parked = is_parked(member)
             if was_parked and row["sex"] in {"M", "F"} and row["resolution"]["kind"] in {"club", "staff"}:

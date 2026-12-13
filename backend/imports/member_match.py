@@ -89,8 +89,8 @@ class MemberMatchIndex:
         return pk
 
     def register(self, member):
-        ltf = str(getattr(member, "ltf_licenseid", "") or "").strip().upper()
-        wt = str(getattr(member, "wt_licenseid", "") or "").strip().upper()
+        ltf = Member.normalize_license_id(getattr(member, "ltf_licenseid", ""))
+        wt = Member.normalize_license_id(getattr(member, "wt_licenseid", ""))
         if ltf:
             self.by_ltf[ltf] = member
         if wt:
@@ -122,8 +122,8 @@ class MemberMatchIndex:
         date_of_birth,
         club_id=_MISSING_CLUB,
     ):
-        ltf = str(ltf_licenseid or "").strip().upper()
-        wt = str(wt_licenseid or "").strip().upper()
+        ltf = Member.normalize_license_id(ltf_licenseid)
+        wt = Member.normalize_license_id(wt_licenseid)
         if ltf and ltf in self.by_ltf:
             return self.by_ltf[ltf], "ltf_licenseid"
         if wt and wt in self.by_wt:
@@ -138,8 +138,8 @@ class MemberMatchIndex:
 
     def foreign_id_errors(self, member, ltf_licenseid: str, wt_licenseid: str) -> list[str]:
         errors = []
-        ltf = str(ltf_licenseid or "").strip().upper()
-        wt = str(wt_licenseid or "").strip().upper()
+        ltf = Member.normalize_license_id(ltf_licenseid)
+        wt = Member.normalize_license_id(wt_licenseid)
         if ltf:
             owner = self.by_ltf.get(ltf)
             if owner is not None and owner is not member and getattr(owner, "pk", None) != getattr(member, "pk", None):
@@ -195,8 +195,8 @@ def member_field_changes(member, parsed: dict, mapping) -> dict:
     for field in ("wt_licenseid", "ltf_licenseid"):
         if not field_is_mapped(mapping, field):
             continue
-        new_value = str(parsed.get(field) or "").strip().upper()
-        if new_value and new_value != str(_stored(member, field) or "").strip().upper():
+        new_value = Member.normalize_license_id(parsed.get(field))
+        if new_value and new_value != Member.normalize_license_id(_stored(member, field)):
             changes[field] = new_value
 
     if field_is_mapped(mapping, "date_of_birth") and parsed.get("date_of_birth"):
@@ -390,8 +390,8 @@ def remember_planned_member(match_index: MemberMatchIndex, *, club_id: int, pars
             date_of_birth=parsed.get("date_of_birth"),
             belt_rank=str(parsed.get("belt_rank") or "").strip(),
             email=str(parsed.get("email") or "").strip(),
-            wt_licenseid=str(parsed.get("wt_licenseid") or "").strip().upper(),
-            ltf_licenseid=str(parsed.get("ltf_licenseid") or "").strip().upper(),
+            wt_licenseid=Member.normalize_license_id(parsed.get("wt_licenseid")),
+            ltf_licenseid=Member.normalize_license_id(parsed.get("ltf_licenseid")),
             sex=sex,
             is_active=True if is_active is None else is_active,
             import_status=Member.ImportStatus.ACTIVE,
