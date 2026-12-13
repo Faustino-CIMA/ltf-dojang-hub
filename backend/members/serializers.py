@@ -1,3 +1,4 @@
+from django.db import IntegrityError
 from rest_framework import serializers
 
 from licenses.models import License, LicenseHistoryEvent
@@ -354,10 +355,10 @@ class MemberSerializer(serializers.ModelSerializer):
         attrs = super().validate(attrs)
         wt_licenseid = attrs.get("wt_licenseid")
         if wt_licenseid is not None:
-            attrs["wt_licenseid"] = str(wt_licenseid).strip().upper()
+            attrs["wt_licenseid"] = Member.normalize_license_id(wt_licenseid)
         ltf_licenseid = attrs.get("ltf_licenseid")
         if ltf_licenseid is not None:
-            attrs["ltf_licenseid"] = str(ltf_licenseid).strip().upper()
+            attrs["ltf_licenseid"] = Member.normalize_license_id(ltf_licenseid)
 
         primary_role = attrs.get(
             "primary_license_role",
@@ -479,7 +480,7 @@ class MemberSerializer(serializers.ModelSerializer):
         return attrs
 
     def validate_wt_licenseid(self, value):
-        normalized_value = str(value or "").strip().upper()
+        normalized_value = Member.normalize_license_id(value)
         if not normalized_value:
             return ""
         queryset = Member.all_objects.filter(wt_licenseid=normalized_value)
@@ -490,7 +491,7 @@ class MemberSerializer(serializers.ModelSerializer):
         return normalized_value
 
     def validate_ltf_licenseid(self, value):
-        normalized_value = str(value or "").strip().upper()
+        normalized_value = Member.normalize_license_id(value)
         if not normalized_value:
             return ""
         queryset = Member.all_objects.filter(ltf_licenseid=normalized_value)
@@ -499,6 +500,14 @@ class MemberSerializer(serializers.ModelSerializer):
         if queryset.exists():
             raise serializers.ValidationError("LTF license ID must be unique.")
         return normalized_value
+
+    def _raise_license_conflict(self, exc: IntegrityError):
+        text = str(exc)
+        if "wt_licenseid" in text:
+            raise serializers.ValidationError({"wt_licenseid": "WT license ID must be unique."}) from exc
+        if "ltf_licenseid" in text:
+            raise serializers.ValidationError({"ltf_licenseid": "LTF license ID must be unique."}) from exc
+        raise exc
 
     def validate_belt_rank(self, value):
         normalized = str(value or "").strip()
@@ -518,8 +527,13 @@ class MemberSerializer(serializers.ModelSerializer):
         if not str(validated_data.get("belt_rank", "")).strip():
             validated_data["belt_rank"] = OFFICIAL_GRADES[0]
         # The licence number is assigned with the first licence request, not here.
-        validated_data["ltf_licenseid"] = str(validated_data.get("ltf_licenseid", "") or "").strip()
-        member = super().create(validated_data)
+        validated_data["ltf_licenseid"] = Member.normalize_license_id(validated_data.get("ltf_licenseid", ""))
+        if "wt_licenseid" in validated_data:
+            validated_data["wt_licenseid"] = Member.normalize_license_id(validated_data.get("wt_licenseid"))
+        try:
+            member = super().create(validated_data)
+        except IntegrityError as exc:
+            self._raise_license_conflict(exc)
         request = self.context.get("request")
         user = getattr(request, "user", None)
         write_ssn, write_nationality = _identity_writes(
@@ -549,7 +563,10 @@ class MemberSerializer(serializers.ModelSerializer):
         nationality_1 = validated_data.pop("nationality_1", None)
         nationality_2 = validated_data.pop("nationality_2", None)
         previous_belt_rank = str(instance.belt_rank or "").strip()
-        updated_member = super().update(instance, validated_data)
+        try:
+            updated_member = super().update(instance, validated_data)
+        except IntegrityError as exc:
+            self._raise_license_conflict(exc)
         new_belt_rank = str(updated_member.belt_rank or "").strip()
 
         if new_belt_rank and new_belt_rank != previous_belt_rank:

@@ -317,6 +317,67 @@ class ClubDataImportTests(TestCase):
         self.assertNotIn(number, audit.message)
 
 
+    @override_settings(CELERY_TASK_ALWAYS_EAGER=True, CELERY_TASK_EAGER_PROPAGATES=True)
+    def test_commit_trims_a_wt_license_id_and_rejects_the_same_id_again(self):
+        self.client.force_authenticate(user=self.admin)
+        book = Workbook()
+        members = book.active
+        members.title = "members"
+        members.append(["Last name", "First name", "WT license ID"])
+        members.append(["last_name", "first_name", "wt_licenseid"])
+        members.append(["Keller", "Lea", " lux-1234 "])
+        payload = io.BytesIO()
+        book.save(payload)
+        uploaded = SimpleUploadedFile(
+            "wt.xlsx",
+            payload.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        stored = self.client.post("/api/club-data/import/", {"file": uploaded}, format="multipart", **self.header)
+        self.assertEqual(stored.status_code, 201, stored.content[:400])
+        committed = self.client.post(
+            f"/api/club-data/import/{stored.data['id']}/commit/",
+            {"mapping": {}},
+            format="json",
+            **self.header,
+        )
+        self.assertEqual(committed.status_code, 202, committed.content[:800])
+        self.assertEqual(committed.data["status"], "succeeded", committed.data)
+        person = Member.objects.get(last_name="KELLER")
+        self.assertEqual(person.wt_licenseid, "LUX-1234")
+
+        again = Workbook()
+        sheet = again.active
+        sheet.title = "members"
+        sheet.append(["Last name", "First name", "WT license ID"])
+        sheet.append(["last_name", "first_name", "wt_licenseid"])
+        sheet.append(["Keller", "Noa", "LUX-1234"])
+        second = io.BytesIO()
+        again.save(second)
+        uploaded_again = SimpleUploadedFile(
+            "wt-again.xlsx",
+            second.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        stored_again = self.client.post(
+            "/api/club-data/import/",
+            {"file": uploaded_again},
+            format="multipart",
+            **self.header,
+        )
+        self.assertEqual(stored_again.status_code, 201, stored_again.content[:400])
+        clash = self.client.post(
+            f"/api/club-data/import/{stored_again.data['id']}/commit/",
+            {"mapping": {}},
+            format="json",
+            **self.header,
+        )
+        self.assertEqual(clash.status_code, 202, clash.content[:500])
+        self.assertGreaterEqual(clash.data["counts"]["errors"], 1)
+        self.assertEqual(Member.objects.filter(wt_licenseid="LUX-1234").count(), 1)
+        self.assertFalse(Member.objects.filter(first_name="Noa").exists())
+
+
 class ClubDataDateGoldenTests(SimpleTestCase):
     def test_the_golden_club_data_date_table(self):
         from members.club_data_import import _parse_date

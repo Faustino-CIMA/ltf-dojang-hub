@@ -226,10 +226,46 @@ class Member(models.Model):
                 formatted_words.append(word.upper())
         return " ".join(formatted_words)
 
+    @staticmethod
+    def normalize_license_id(value) -> str:
+        """Trim and uppercase a license id. The prefix and the rest of the id stay as written."""
+        return str(value or "").strip().upper()
+
     def clean(self):
         from members.person_data import member_identity_errors, raise_if
 
+        self.wt_licenseid = self.normalize_license_id(self.wt_licenseid)
+        self.ltf_licenseid = self.normalize_license_id(self.ltf_licenseid)
+        errors = {}
+        if self.wt_licenseid and self._license_id_taken("wt_licenseid", self.wt_licenseid):
+            errors["wt_licenseid"] = _("WT license ID must be unique.")
+        if self.ltf_licenseid and self._license_id_taken("ltf_licenseid", self.ltf_licenseid):
+            errors["ltf_licenseid"] = _("LTF license ID must be unique.")
+        if errors:
+            raise ValidationError(errors)
         raise_if(member_identity_errors(self))
+
+    def _license_id_taken(self, field: str, value: str) -> bool:
+        queryset = Member.all_objects.filter(**{field: value})
+        if self.pk:
+            queryset = queryset.exclude(pk=self.pk)
+        return queryset.exists()
+
+    def _normalized_license_update_fields(self, update_fields):
+        extra = []
+        for name in ("wt_licenseid", "ltf_licenseid"):
+            current = getattr(self, name, "") or ""
+            normalized = self.normalize_license_id(current)
+            if normalized != current:
+                setattr(self, name, normalized)
+                extra.append(name)
+        if update_fields is None or not extra:
+            return update_fields
+        fields = list(update_fields)
+        for name in extra:
+            if name not in fields:
+                fields.append(name)
+        return fields
 
     def save(self, *args, **kwargs):
         from members.person_data import member_contact_errors, raise_if, should_check
@@ -237,6 +273,7 @@ class Member(models.Model):
         # Normalize names for consistent display/searching.
         self.first_name = self.normalize_first_name(self.first_name)
         self.last_name = self.normalize_last_name(self.last_name)
+        kwargs["update_fields"] = self._normalized_license_update_fields(kwargs.get("update_fields"))
         identity = ("first_name", "last_name", "usual_name", "email")
         if should_check(self, identity, kwargs.get("update_fields")):
             raise_if(member_contact_errors(self))

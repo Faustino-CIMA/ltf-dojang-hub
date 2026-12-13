@@ -35,8 +35,8 @@ from .serializers import (
 
 
 def resolve_import_license_ids(row_data, mapping, rewrite_enabled: bool):
-    wt_licenseid = row_data.get(mapping.get("wt_licenseid", ""), "").strip().upper()
-    raw_ltf_licenseid = row_data.get(mapping.get("ltf_licenseid", ""), "").strip().upper()
+    wt_licenseid = Member.normalize_license_id(row_data.get(mapping.get("wt_licenseid", ""), ""))
+    raw_ltf_licenseid = Member.normalize_license_id(row_data.get(mapping.get("ltf_licenseid", ""), ""))
     ltf_licenseid, rewritten = apply_ltf_license_id_import_prefix(
         raw_ltf_licenseid,
         enabled=rewrite_enabled,
