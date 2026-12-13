@@ -57,7 +57,10 @@ export default function LtfFinanceOrdersPage() {
   const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const pendingLicenseIssue = searchParams.get("issue") === "paid_pending_licenses";
+  const orderIssue = searchParams.get("issue");
+  const pendingLicenseIssue = orderIssue === "paid_pending_licenses";
+  const scheduledLicenseIssue = orderIssue === "scheduled_licenses";
+  const issueFilter = pendingLicenseIssue || scheduledLicenseIssue ? orderIssue : null;
   const [orders, setOrders] = useState<FinanceOrder[]>([]);
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -77,7 +80,7 @@ export default function LtfFinanceOrdersPage() {
   const requestAbortRef = useRef<AbortController | null>(null);
   const { selectedClubId } = useClubSelection();
   const [currentPage, setCurrentPage] = useListPage(
-    [selectedClubId ?? "", searchQuery, pageSize, statusFilter, pendingLicenseIssue ? "issue" : ""].join("|"),
+    [selectedClubId ?? "", searchQuery, pageSize, statusFilter, issueFilter ?? ""].join("|"),
   );
 
   const loadOrders = useCallback(
@@ -105,9 +108,9 @@ export default function LtfFinanceOrdersPage() {
               page,
               pageSize: size,
               q: searchQuery || undefined,
-              status: pendingLicenseIssue ? undefined : orderStatusQuery(statusFilter),
+              status: issueFilter ? undefined : orderStatusQuery(statusFilter),
               clubId: selectedClubId ?? undefined,
-              issue: pendingLicenseIssue ? "paid_pending_licenses" : undefined,
+              issue: issueFilter ?? undefined,
             },
             { signal: controller.signal },
           ),
@@ -160,7 +163,7 @@ export default function LtfFinanceOrdersPage() {
         }
       }
     },
-    [currentPage, pageSize, pendingLicenseIssue, searchQuery, selectedClubId, statusFilter, t]
+    [currentPage, issueFilter, pageSize, searchQuery, selectedClubId, statusFilter, t]
   );
 
   useEffect(() => {
@@ -277,6 +280,9 @@ export default function LtfFinanceOrdersPage() {
       {pendingLicenseIssue ? (
         <PageNotice tone="info">{t("paidOrdersPendingLicensesFilterMessage")}</PageNotice>
       ) : null}
+      {scheduledLicenseIssue ? (
+        <PageNotice tone="info">{t("scheduledOrdersFilterMessage")}</PageNotice>
+      ) : null}
 
       <section className="grid gap-4 md:grid-cols-3">
         <SummaryCard title={t("ordersReceivedCountLabel")} value={String(orderFacetCounts.received)} />
@@ -311,10 +317,10 @@ export default function LtfFinanceOrdersPage() {
           }
           filters={
             <FinanceListFilters
-              statusActive={!pendingLicenseIssue && statusFilter !== "all"}
+              statusActive={!issueFilter && statusFilter !== "all"}
               onResetStatus={() => {
                 setStatusFilter("all");
-                if (pendingLicenseIssue) {
+                if (issueFilter) {
                   router.replace(`/${locale}/dashboard/ltf-finance/orders`);
                 }
               }}

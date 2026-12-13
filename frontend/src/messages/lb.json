@@ -3291,6 +3291,7 @@
     "overviewActionFailedOrCancelledPayments30d": "Feelgeschloen oder annuléiert Bezuelungen an de leschten 30 Deeg",
     "issuedInvoicesOverdueFilterMessage": "Nëmmen ausgestallt Rechnungen, déi méi wéi 7 Deeg iwwerfälleg sinn, ginn ugewisen.",
     "paidOrdersPendingLicensesFilterMessage": "Nëmmen bezuelt Commanden mat ofhängege Lizenzen ginn ugewisen.",
+    "scheduledOrdersFilterMessage": "Nëmmen virausbezuelt Commande mat enger Lizenz, déi fir e spéidert Joer geplangt ass, ginn ugewisen.",
     "failedOrCancelledPaymentsFilterMessage": "Nëmmen feelgeschloen oder annuléiert Bezuelungen aus de leschten 30 Deeg ginn ugewisen.",
     "missingActivePriceFilterMessage": "Nëmmen Lizenztypen ouni aktive Präis ginn ugewisen.",
     "ordersDistributionTitle": "Verdeelung vun de Commanden",

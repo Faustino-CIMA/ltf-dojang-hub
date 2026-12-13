@@ -4823,6 +4823,7 @@
     "overviewActionFailedOrCancelledPayments30d": "Paiements échoués ou annulés des 30 derniers jours",
     "issuedInvoicesOverdueFilterMessage": "Seules les factures émises en retard de plus de 7 jours sont affichées.",
     "paidOrdersPendingLicensesFilterMessage": "Seules les commandes payées qui ont encore des licences en attente sont affichées.",
+    "scheduledOrdersFilterMessage": "Seules les commandes prépayées avec une licence prévue pour une année ultérieure sont affichées.",
     "failedOrCancelledPaymentsFilterMessage": "Seuls les paiements échoués ou annulés des 30 derniers jours sont affichés.",
     "missingActivePriceFilterMessage": "Seuls les types de licence sans prix actif sont affichés.",
     "ordersDistributionTitle": "Répartition des commandes",

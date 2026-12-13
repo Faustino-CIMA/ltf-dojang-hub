@@ -250,7 +250,7 @@ export default function LtfFinanceDashboardPage() {
 
           <ScheduledLicensesNote
             years={overview.scheduled_licenses?.by_year ?? []}
-            href={`/${locale}${overview.scheduled_licenses?.path ?? "/dashboard/ltf/licenses?display=scheduled"}`}
+            href={`/${locale}${overview.scheduled_licenses?.path ?? "/dashboard/ltf-finance/orders?issue=scheduled_licenses"}`}
           />
 
           <ActionQueue

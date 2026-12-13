@@ -12,16 +12,17 @@ describe("Scheduled licenses note", () => {
     render(
       <ScheduledLicensesNote
         years={[{ year: 2027, count: 3 }]}
-        href="/en/dashboard/ltf/licenses?display=scheduled"
+        href="/en/dashboard/ltf-finance/orders?issue=scheduled_licenses"
       />,
     );
     const note = screen.getByText(/scheduledLicensesLine 2027 3/);
     expect(note.closest("p")?.className).toContain("banner-info");
     expect(note.closest("p")?.className).not.toContain("banner-warning");
-    expect(screen.getByRole("link", { name: "scheduledLicensesLink" })).toHaveAttribute(
-      "href",
-      "/en/dashboard/ltf/licenses?display=scheduled",
-    );
+    const link = screen.getByRole("link", { name: "scheduledLicensesLink" });
+    expect(link).toHaveAttribute("href", "/en/dashboard/ltf-finance/orders?issue=scheduled_licenses");
+    expect(link.className).toContain("border");
+    expect(link.className).toContain("h-[var(--control-height)]");
+    expect(link.className).toContain("text-xs");
   });
 
   it("stays hidden when the count is zero", () => {
