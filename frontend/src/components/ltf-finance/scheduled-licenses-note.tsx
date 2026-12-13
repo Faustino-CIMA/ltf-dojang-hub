@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { PageNotice } from "@/components/ui/list-page-chrome";
+import { AttentionRow } from "@/components/club-admin/action-queue";
 
 export function ScheduledLicensesNote({
   years,
@@ -18,14 +17,11 @@ export function ScheduledLicensesNote({
     return null;
   }
   return (
-    <PageNotice tone="info">
-      {shown.map((row) => t("scheduledLicensesLine", { year: row.year, count: row.count })).join(" ")}{" "}
-      <Link
-        href={href}
-        className="ml-2 inline-flex h-[var(--control-height)] min-h-[var(--control-height)] items-center justify-center rounded-[var(--radius-chip)] border border-current px-4 text-xs font-semibold"
-      >
-        {t("scheduledLicensesLink")}
-      </Link>
-    </PageNotice>
+    <AttentionRow
+      label={shown.map((row) => t("scheduledLicensesLine", { year: row.year, count: row.count })).join(" ")}
+      href={href}
+      actionLabel={t("scheduledLicensesLink")}
+      severity="info"
+    />
   );
 }

@@ -3284,6 +3284,7 @@
     "actionQueueCountLabel": "{count} Element(er)",
     "openAction": "Opmaachen",
     "overviewActionIssuedInvoicesOverdue7d": "Ausgestallt Rechnungen méi wéi 7 Deeg iwwerfälleg",
+    "overviewActionReceivables90Plus": "Rechnungen méi wéi 90 Deeg iwwerfälleg",
     "overviewActionMissingActivePrice": "Lizenztypen ouni aktive Präis",
     "overviewActionPaidOrdersPendingLicenses": "Bezuelt Commande mat ofhängege Lizenzen",
     "scheduledLicensesLine": "Virausbezuelt Lizenzen geplangt fir {year}: {count}",

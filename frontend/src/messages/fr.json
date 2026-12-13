@@ -4816,6 +4816,7 @@
     "actionQueueCountLabel": "{count} élément(s)",
     "openAction": "Ouvrir",
     "overviewActionIssuedInvoicesOverdue7d": "Factures émises en retard de plus de 7 jours",
+    "overviewActionReceivables90Plus": "Factures en retard de plus de 90 jours",
     "overviewActionMissingActivePrice": "Types de licence sans prix actif",
     "overviewActionPaidOrdersPendingLicenses": "Commandes payées avec des licences en attente",
     "scheduledLicensesLine": "Licences prépayées prévues pour {year} : {count}",

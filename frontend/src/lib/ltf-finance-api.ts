@@ -436,6 +436,7 @@ export type LtfFinanceOverviewResponse = {
   action_queue: Array<{
     key:
       | "issued_invoices_overdue_7d"
+      | "receivables_90_plus"
       | "license_types_without_active_price"
       | "paid_orders_with_pending_licenses"
       | "failed_or_cancelled_payments_30d";

@@ -16,13 +16,15 @@ describe("Scheduled licenses note", () => {
       />,
     );
     const note = screen.getByText(/scheduledLicensesLine 2027 3/);
-    expect(note.closest("p")?.className).toContain("banner-info");
-    expect(note.closest("p")?.className).not.toContain("banner-warning");
+    expect(note.closest("[data-severity]")?.className).toContain("badge-info");
+    expect(note.closest("[data-severity]")?.className).not.toContain("badge-warning");
     const link = screen.getByRole("link", { name: "scheduledLicensesLink" });
     expect(link).toHaveAttribute("href", "/en/dashboard/ltf-finance/orders?issue=scheduled_licenses");
-    expect(link.className).toContain("border");
-    expect(link.className).toContain("h-[var(--control-height)]");
-    expect(link.className).toContain("text-xs");
+    expect(link).toHaveAttribute("data-variant", "outline");
+    expect(link).toHaveAttribute("data-size", "default");
+    expect(link.className).toContain("text-sm");
+    expect(link.className).toContain("font-medium");
+    expect(link.className).toContain("bg-surface");
   });
 
   it("stays hidden when the count is zero", () => {

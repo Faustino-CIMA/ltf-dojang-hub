@@ -4816,6 +4816,7 @@
     "actionQueueCountLabel": "{count} Eintrag/Einträge",
     "openAction": "Öffnen",
     "overviewActionIssuedInvoicesOverdue7d": "Ausgestellte Rechnungen mit mehr als 7 Tagen Verzug",
+    "overviewActionReceivables90Plus": "Rechnungen mit mehr als 90 Tagen Verzug",
     "overviewActionMissingActivePrice": "Lizenzarten ohne aktiven Preis",
     "overviewActionPaidOrdersPendingLicenses": "Bezahlte Bestellungen mit ausstehenden Lizenzen",
     "scheduledLicensesLine": "Vorausbezahlte Lizenzen für {year} geplant: {count}",
