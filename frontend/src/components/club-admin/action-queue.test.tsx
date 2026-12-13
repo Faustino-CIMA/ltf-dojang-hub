@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import { ActionQueue, OverviewRefresh } from "@/components/club-admin/action-queue";
+import { ActionQueue, AttentionRow, OverviewRefresh } from "@/components/club-admin/action-queue";
 import { WelcomeOverview } from "@/components/welcome-overview";
 
 jest.mock("next-intl", () => ({
@@ -44,6 +44,23 @@ describe("Overview attention rows", () => {
     expect(refresh).toHaveAttribute("data-variant", "outline");
     expect(card?.contains(refresh)).toBe(true);
     expect(open[0].compareDocumentPosition(refresh) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("Missing license number note", () => {
+  it("keeps the member names and adds the generation note", () => {
+    render(
+      <AttentionRow
+        label="2 members are missing an LTF license number"
+        detail="KELLER Lea"
+        note="Assigned automatically when a license is ordered."
+        href="/members"
+        actionLabel="Open"
+        severity="info"
+      />,
+    );
+    expect(screen.getByText("KELLER Lea")).toBeInTheDocument();
+    expect(screen.getByText("Assigned automatically when a license is ordered.")).toBeInTheDocument();
   });
 });
 

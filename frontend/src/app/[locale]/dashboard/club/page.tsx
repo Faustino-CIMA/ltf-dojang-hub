@@ -359,8 +359,7 @@ export default function ClubAdminOverviewPage() {
   if (issuedInvoicesOverdue7d > 0) {
     attention.push({
       id: "overdue",
-      label: t("overviewActionIssuedInvoicesOverdue7d"),
-      detail: t("actionQueueCountLabel", { count: issuedInvoicesOverdue7d }),
+      label: t("overviewActionIssuedInvoicesOverdue7d", { count: issuedInvoicesOverdue7d }),
       href: `/${locale}/dashboard/club/invoices?issue=overdue_7d`,
       severity: clubAttentionSeverity("overdue"),
     });
@@ -378,6 +377,7 @@ export default function ClubAdminOverviewPage() {
       id: "missing-id",
       label: home("welcomeMissingId", { count: missingId.length }),
       detail: nameList(missingId),
+      note: home("welcomeMissingIdNote"),
       href: `/${locale}/dashboard/club/members?issue=missing_ltf_licenseid`,
       severity: clubAttentionSeverity("missing-id"),
     });

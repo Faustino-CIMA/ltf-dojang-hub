@@ -126,6 +126,7 @@ export default function LtfAdminOverviewPage() {
     attention.push({
       id: item.key,
       label: attentionLabel(home, item.key, item.count),
+      note: item.key === "members_missing_ltf_licenseid" ? home("welcomeMissingIdNote") : undefined,
       href: `/${locale}${item.link.path}`,
       severity: ltfAdminItemSeverity(item.key, item.severity),
     });

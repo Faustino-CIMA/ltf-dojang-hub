@@ -19,6 +19,7 @@ export type WelcomeAttention = {
   id: string;
   label: string;
   detail?: string;
+  note?: string;
   href: string;
   severity: ActionQueueSeverity;
 };
@@ -112,6 +113,7 @@ export function WelcomeOverview({
                     key={item.id}
                     label={item.label}
                     detail={item.detail}
+                    note={item.note}
                     href={item.href}
                     actionLabel={t("welcomeOpen")}
                     severity={item.severity}

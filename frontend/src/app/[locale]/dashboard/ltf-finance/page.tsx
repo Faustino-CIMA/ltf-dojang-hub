@@ -173,11 +173,6 @@ export default function LtfFinanceDashboardPage() {
     }
   };
 
-  const actionLabelByKey = (key: string) => {
-    const labelKey = financeQueueLabelKey(key);
-    return labelKey ? t(labelKey) : key;
-  };
-
   return (
     <LtfFinanceLayout title={t("overviewTitle")} subtitle={t("overviewSubtitle")} hintSubtitle>
       <ActionNotices error={errorMessage} onDismiss={() => setErrorMessage(null)} />
@@ -226,7 +221,6 @@ export default function LtfFinanceDashboardPage() {
           <ActionQueue
             title={t("actionQueueTitle")}
             emptyLabel={t("actionQueueAllClear")}
-            countLabel={(count) => t("actionQueueCountLabel", { count })}
             openLabel={t("openAction")}
             preface={
               (overview.scheduled_licenses?.by_year ?? []).some((row) => row.count > 0) ? (
@@ -236,13 +230,16 @@ export default function LtfFinanceDashboardPage() {
                 />
               ) : null
             }
-            items={queueWithFindings.map((item) => ({
-              id: item.key,
-              label: actionLabelByKey(item.key),
-              count: item.count,
-              severity: item.severity,
-              href: `/${locale}${item.link.path}`,
-            }))}
+            items={queueWithFindings.map((item) => {
+              const labelKey = financeQueueLabelKey(item.key);
+              return {
+                id: item.key,
+                label: labelKey ? t(labelKey, { count: item.count }) : item.key,
+                detail: labelKey ? undefined : String(item.count),
+                severity: item.severity,
+                href: `/${locale}${item.link.path}`,
+              };
+            })}
             footer={
               <OverviewRefresh
                 label={
