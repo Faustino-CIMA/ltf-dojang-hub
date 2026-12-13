@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
+import { LicenseStatusMark } from "@/components/licenses/license-status-mark";
 import { PrintLicenceCardsPanel } from "@/components/club-admin/print-licence-cards-panel";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { EntityTable } from "@/components/club-admin/entity-table";
@@ -32,7 +33,6 @@ import { toOrderingParam, type TableSort } from "@/lib/table-sort";
 import { offPageSelectedCount, togglePageSelection, visibleHeaderCheck } from "@/lib/row-selection";
 import { Button } from "@/components/ui/button";
 import { FilterPills } from "@/components/ui/filter-pills";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { Input } from "@/components/ui/input";
 
 type LicenseStatusFilter = "all" | "active" | "pending" | "expired";
@@ -315,7 +315,13 @@ export default function ClubAdminLicensesPage() {
       header: t("statusLabel"),
       sortable: true,
       render: (license: License) => (
-        <StatusBadge label={getStatusLabel(license.status)} tone={getStatusTone(license.status)} />
+        <LicenseStatusMark
+          status={license.status}
+          displayStatus={license.display_status}
+          scheduledOn={license.scheduled_activation_date}
+          label={getStatusLabel(license.status)}
+          tone={getStatusTone(license.status)}
+        />
       ),
     },
     {

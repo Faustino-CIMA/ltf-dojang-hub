@@ -4,12 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 
+import { LicenseStatusMark } from "@/components/licenses/license-status-mark";
 import { ActionNotices } from "@/components/ui/list-page-chrome";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DeleteConfirmModal } from "@/components/ui/delete-confirm-modal";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PopoverSelect } from "@/components/ui/popover-select";
@@ -97,27 +97,6 @@ function humanizeStatus(value: string): string {
     return "-";
   }
   return value.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-function renderLicenseStatusBadge(status: string) {
-  const normalized = status.trim().toLowerCase();
-  const label = humanizeStatus(status);
-  if (!normalized) {
-    return "-";
-  }
-  if (normalized === "active") {
-    return <StatusBadge label={label} tone="success" />;
-  }
-  if (normalized === "pending") {
-    return <StatusBadge label={label} tone="warning" />;
-  }
-  if (normalized === "revoked") {
-    return <StatusBadge label={label} tone="danger" />;
-  }
-  if (normalized === "expired") {
-    return <StatusBadge label={label} tone="neutral" />;
-  }
-  return <StatusBadge label={label} tone="neutral" />;
 }
 
 function parseIssuedBy(createdBy: string): { option: IssuedByOption; otherText: string } {
@@ -665,7 +644,23 @@ export function MemberHistoryTimeline({
                 {
                   key: "status",
                   header: licenseStatusLabel,
-                  render: (row) => renderLicenseStatusBadge(row.status_after),
+                  render: (row) => (
+                    <LicenseStatusMark
+                      status={row.status_after}
+                      displayStatus={row.display_status}
+                      scheduledOn={row.scheduled_activation_date}
+                      label={humanizeStatus(row.status_after)}
+                      tone={
+                        row.status_after.trim().toLowerCase() === "active"
+                          ? "success"
+                          : row.status_after.trim().toLowerCase() === "pending"
+                            ? "warning"
+                            : row.status_after.trim().toLowerCase() === "revoked"
+                              ? "danger"
+                              : "neutral"
+                      }
+                    />
+                  ),
                 },
                 {
                   key: "issued",

@@ -106,17 +106,23 @@ def serialize_transfer(transfer: MemberTransfer) -> dict:
         license_rows = []
         member_payload = None
     else:
-        license_rows = [
-            {
-                "id": license.id,
-                "year": license.year,
-                "status": license.status,
-                "license_type_name": license.license_type.name,
-            }
-            for license in member.licenses.filter(
-                status__in=[License.Status.ACTIVE, License.Status.PENDING]
-            ).select_related("license_type")
-        ]
+        from licenses.display_status import license_display
+
+        license_rows = []
+        for license in member.licenses.filter(
+            status__in=[License.Status.ACTIVE, License.Status.PENDING]
+        ).select_related("license_type").prefetch_related("order_items__order"):
+            shown, day = license_display(license)
+            license_rows.append(
+                {
+                    "id": license.id,
+                    "year": license.year,
+                    "status": license.status,
+                    "display_status": shown,
+                    "scheduled_activation_date": day.isoformat() if day else None,
+                    "license_type_name": license.license_type.name,
+                }
+            )
         member_payload = {
             "id": member.id,
             "first_name": member.first_name,

@@ -141,6 +141,8 @@ export type FinanceLicense = {
   license_type: number;
   year: number;
   status: string;
+  display_status?: string | null;
+  scheduled_activation_date?: string | null;
   issued_at: string | null;
   created_at: string;
   updated_at: string;
@@ -425,6 +427,11 @@ export type LtfFinanceOverviewResponse = {
       with_active_price: number;
       missing_active_price: number;
     };
+  };
+  scheduled_licenses?: {
+    count: number;
+    by_year: Array<{ year: number; count: number }>;
+    path: string;
   };
   action_queue: Array<{
     key:

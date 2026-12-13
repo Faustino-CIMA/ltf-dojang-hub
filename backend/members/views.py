@@ -274,6 +274,7 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
                     status__in=[License.Status.PENDING, License.Status.ACTIVE]
                 )
                 .select_related("license_type")
+                .prefetch_related("order_items__order")
                 .order_by("-year", "id"),
                 to_attr="current_licenses_prefetched",
             ),
@@ -680,7 +681,7 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
                 "order",
                 "payment",
                 "actor",
-            )
+            ).prefetch_related("license__order_items__order")
             .filter(member=member)
             .order_by("-event_at", "-id")
         )
@@ -723,7 +724,7 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
                 "order",
                 "payment",
                 "actor",
-            )
+            ).prefetch_related("license__order_items__order")
             .filter(member=member)
             .order_by("-event_at", "-id")
         )

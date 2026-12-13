@@ -1,0 +1,37 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+
+import { LicenseStatusMark } from "@/components/licenses/license-status-mark";
+
+jest.mock("next-intl", () => ({
+  useTranslations: () => (key: string, values?: { date?: string }) =>
+    values?.date ? `${key} ${values.date}` : key,
+}));
+
+describe("Scheduled license badge", () => {
+  it("shows Scheduled and the activation date on hover and click", () => {
+    render(
+      <LicenseStatusMark
+        status="pending"
+        displayStatus="scheduled"
+        scheduledOn="2027-01-01"
+        label="Pending"
+        tone="warning"
+      />,
+    );
+    expect(screen.getByText("statusScheduled")).toBeInTheDocument();
+    expect(screen.queryByText("Pending")).not.toBeInTheDocument();
+    const about = screen.getByRole("button", { name: "licenseAutoActivates 01.01.2027" });
+    fireEvent.mouseEnter(about);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("licenseAutoActivates 01.01.2027");
+    fireEvent.click(about);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("licenseAutoActivates 01.01.2027");
+  });
+
+  it("keeps a pending license that is not scheduled as Pending", () => {
+    render(
+      <LicenseStatusMark status="pending" displayStatus="pending" label="Pending" tone="warning" />,
+    );
+    expect(screen.getByText("Pending")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /licenseAutoActivates/ })).not.toBeInTheDocument();
+  });
+});

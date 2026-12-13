@@ -1,5 +1,6 @@
 "use client";
 
+import { LicenseStatusMark } from "@/components/licenses/license-status-mark";
 import { PublishedLicenseCardPreview } from "@/components/member/published-license-card-preview";
 import { InfoHint } from "@/components/ui/info-hint";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -8,6 +9,8 @@ export type CurrentLicense = {
   id: number;
   year: number;
   status: string;
+  display_status?: string | null;
+  scheduled_activation_date?: string | null;
   license_type: number;
   license_type_name: string;
 };
@@ -89,7 +92,9 @@ export function CurrentLicensesPanel({
   photoWaitingNote,
   photoWaitingInfoLabel,
 }: CurrentLicensesPanelProps) {
-  const hasPending = licenses.some((license) => license.status === "pending");
+  const hasPending = licenses.some(
+    (license) => license.status === "pending" && license.display_status !== "scheduled",
+  );
   const previewLicense =
     licenses.find((license) => license.status === "active") ?? licenses[0] ?? null;
   return (
@@ -137,7 +142,10 @@ export function CurrentLicensesPanel({
                   <td className="px-[var(--control-padding-x)] py-1">{license.year}</td>
                   <td className="px-[var(--control-padding-x)] py-1">{license.license_type_name}</td>
                   <td className="px-[var(--control-padding-x)] py-1">
-                    <StatusBadge
+                    <LicenseStatusMark
+                      status={license.status}
+                      displayStatus={license.display_status}
+                      scheduledOn={license.scheduled_activation_date}
                       label={statusLabelFor(license.status, {
                         pendingLabel,
                         activeLabel,

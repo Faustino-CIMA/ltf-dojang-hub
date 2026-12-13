@@ -790,16 +790,23 @@ class MemberSerializer(serializers.ModelSerializer):
             )
         else:
             licenses = list(prefetched)
-        return [
-            {
-                "id": license_record.id,
-                "year": license_record.year,
-                "status": license_record.status,
-                "license_type": license_record.license_type_id,
-                "license_type_name": license_record.license_type.name,
-            }
-            for license_record in licenses
-        ]
+        from licenses.display_status import license_display
+
+        rows = []
+        for license_record in licenses:
+            shown, day = license_display(license_record)
+            rows.append(
+                {
+                    "id": license_record.id,
+                    "year": license_record.year,
+                    "status": license_record.status,
+                    "display_status": shown,
+                    "scheduled_activation_date": day.isoformat() if day else None,
+                    "license_type": license_record.license_type_id,
+                    "license_type_name": license_record.license_type.name,
+                }
+            )
+        return rows
 
 
 class GradePromotionHistorySerializer(serializers.ModelSerializer):
@@ -851,6 +858,8 @@ class GradePromotionUpdateSerializer(serializers.Serializer):
 
 class LicenseHistoryEventSerializer(serializers.ModelSerializer):
     license_type_name = serializers.SerializerMethodField()
+    display_status = serializers.SerializerMethodField()
+    scheduled_activation_date = serializers.SerializerMethodField()
 
     class Meta:
         model = LicenseHistoryEvent
@@ -869,10 +878,30 @@ class LicenseHistoryEventSerializer(serializers.ModelSerializer):
             "license_year",
             "status_before",
             "status_after",
+            "display_status",
+            "scheduled_activation_date",
             "club_name_snapshot",
             "license_type_name",
             "created_at",
         ]
+
+    def _shown(self, obj: LicenseHistoryEvent) -> tuple[str, str | None]:
+        from licenses.display_status import license_display
+
+        if obj.status_after != "pending" or not obj.license_id:
+            return obj.status_after, None
+        shown, day = license_display(obj.license)
+        if shown != "scheduled":
+            return obj.status_after, None
+        return shown, day.isoformat() if day else None
+
+    def get_display_status(self, obj: LicenseHistoryEvent) -> str:
+        shown, _day = self._shown(obj)
+        return shown
+
+    def get_scheduled_activation_date(self, obj: LicenseHistoryEvent) -> str | None:
+        _shown, day = self._shown(obj)
+        return day
 
     def get_license_type_name(self, obj: LicenseHistoryEvent) -> str:
         license_record = getattr(obj, "license", None)

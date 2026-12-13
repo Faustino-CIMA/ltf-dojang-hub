@@ -13,6 +13,7 @@ import { ActionNotices, PageNotice } from "@/components/ui/list-page-chrome";
 import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
 import { MemberFormPanel } from "@/components/club-admin/member-form-panel";
 import { EmptyState } from "@/components/club-admin/empty-state";
+import { LicenseStatusMark } from "@/components/licenses/license-status-mark";
 import { EntityTable } from "@/components/club-admin/entity-table";
 import { TeamFilter } from "@/components/club-admin/club-teams-desk";
 import { resolveAssignedClubId, useClubSelection } from "@/components/club-selection-provider";
@@ -1185,8 +1186,11 @@ export default function ClubAdminMembersPage() {
                   return (
                     <div className="flex flex-wrap gap-1">
                       {licenses.map((license) => (
-                        <StatusBadge
+                        <LicenseStatusMark
                           key={license.id}
+                          status={license.status}
+                          displayStatus={license.display_status}
+                          scheduledOn={license.scheduled_activation_date}
                           label={`${license.license_type_name} ${license.year}`}
                           tone={license.status === "active" ? "success" : "warning"}
                         />

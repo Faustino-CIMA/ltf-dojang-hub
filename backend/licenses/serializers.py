@@ -39,6 +39,8 @@ from .policy import get_or_create_license_type_policy, validate_member_license_o
 
 class LicenseSerializer(serializers.ModelSerializer):
     license_type_name = serializers.CharField(source="license_type.name", read_only=True)
+    display_status = serializers.SerializerMethodField()
+    scheduled_activation_date = serializers.SerializerMethodField()
 
     class Meta:
         model = License
@@ -52,11 +54,32 @@ class LicenseSerializer(serializers.ModelSerializer):
             "start_date",
             "end_date",
             "status",
+            "display_status",
+            "scheduled_activation_date",
             "issued_at",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["start_date", "end_date", "created_at", "updated_at"]
+        read_only_fields = [
+            "start_date",
+            "end_date",
+            "display_status",
+            "scheduled_activation_date",
+            "created_at",
+            "updated_at",
+        ]
+
+    def get_display_status(self, obj: License) -> str:
+        from .display_status import license_display
+
+        status, _day = license_display(obj)
+        return status
+
+    def get_scheduled_activation_date(self, obj: License) -> str | None:
+        from .display_status import license_display
+
+        _status, day = license_display(obj)
+        return day.isoformat() if day else None
 
     def validate_license_type(self, value):
         if value.archived_at and (
