@@ -20,7 +20,10 @@ export function ScheduledLicensesNote({
   return (
     <PageNotice tone="info">
       {shown.map((row) => t("scheduledLicensesLine", { year: row.year, count: row.count })).join(" ")}{" "}
-      <Link href={href} className="font-medium text-link underline-offset-4 hover:underline">
+      <Link
+        href={href}
+        className="ml-2 inline-flex h-[var(--control-height)] min-h-[var(--control-height)] items-center justify-center rounded-[var(--radius-chip)] border border-current px-4 text-xs font-semibold"
+      >
         {t("scheduledLicensesLink")}
       </Link>
     </PageNotice>

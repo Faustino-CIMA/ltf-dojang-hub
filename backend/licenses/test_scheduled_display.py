@@ -103,7 +103,31 @@ class ScheduledLicenseDisplayTests(TestCase):
         scheduled = overview.data["scheduled_licenses"]
         self.assertEqual(scheduled["count"], 1)
         self.assertEqual(scheduled["by_year"], [{"year": future_year, "count": 1}])
-        self.assertEqual(scheduled["path"], "/dashboard/ltf/licenses?display=scheduled")
+        self.assertEqual(scheduled["path"], "/dashboard/ltf-finance/orders?issue=scheduled_licenses")
+
+        scheduled_orders = self.client.get(
+            "/api/orders/?issue=scheduled_licenses",
+            HTTP_X_DESK="ltf_finance",
+        )
+        self.assertEqual(scheduled_orders.status_code, 200)
+        scheduled_ids = (
+            {row["id"] for row in scheduled_orders.data["results"]}
+            if isinstance(scheduled_orders.data, dict)
+            else {row["id"] for row in scheduled_orders.data}
+        )
+        self.assertEqual(scheduled_ids, {future_order.id})
+
+        finance_licenses = self.client.get(
+            "/api/licenses/?display_status=scheduled",
+            HTTP_X_DESK="ltf_finance",
+        )
+        self.assertEqual(finance_licenses.status_code, 200)
+        finance_rows = (
+            finance_licenses.data["results"]
+            if isinstance(finance_licenses.data, dict)
+            else finance_licenses.data
+        )
+        self.assertEqual([row["id"] for row in finance_rows], [future_license.id])
 
         self.client.force_authenticate(self.owner)
         only_scheduled = self.client.get("/api/licenses/?display_status=scheduled")

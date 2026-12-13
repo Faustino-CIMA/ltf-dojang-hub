@@ -228,11 +228,19 @@ def _apply_invoice_issue_filter(queryset, issue):
 
 
 def _apply_order_issue_filter(queryset, issue):
-    if (issue or "").strip() != "paid_pending_licenses":
-        return queryset
-    from .display_status import stuck_paid_pending_orders
+    raw = (issue or "").strip()
+    if raw == "paid_pending_licenses":
+        from .display_status import stuck_paid_pending_orders
 
-    return stuck_paid_pending_orders(queryset)
+        return stuck_paid_pending_orders(queryset)
+    if raw == "scheduled_licenses":
+        from .display_status import scheduled_license_queryset
+
+        return queryset.filter(
+            status=Order.Status.PAID,
+            items__license__in=scheduled_license_queryset(),
+        ).distinct()
+    return queryset
 
 
 INVOICE_LIST_ORDERING = {
@@ -324,7 +332,7 @@ class LicenseViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
         license_base = License.objects.select_related("member", "club", "license_type").prefetch_related(
             "order_items__order"
         )
-        if holds_desk(user, "ltf_admin") or user.role == "ltf_admin":
+        if holds_desk(user, "ltf_admin") or holds_desk(user, "ltf_finance") or user.role == "ltf_admin":
             queryset = license_base.all()
         elif user.role in ["club_admin", "coach"]:
             queryset = license_base.filter(club__admins=user)
@@ -1490,7 +1498,7 @@ class LtfFinanceOverviewView(APIView):
         scheduled_licenses = {
             "count": sum(int(row["count"]) for row in scheduled_rows),
             "by_year": [{"year": int(row["year"]), "count": int(row["count"])} for row in scheduled_rows],
-            "path": "/dashboard/ltf/licenses?display=scheduled",
+            "path": "/dashboard/ltf-finance/orders?issue=scheduled_licenses",
         }
         failed_or_cancelled_payments_30d = federation_payments.filter(
             status__in=[Payment.Status.FAILED, Payment.Status.CANCELLED],
