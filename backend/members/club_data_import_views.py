@@ -8,12 +8,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.desks import current_active_club, current_desk
+from clubs.document_copy import document_language
 from clubs.models import Club
 from members.models import ClubDataImportBatch, ClubDataImportUpload, ClubDataSavedMapping
 from members.tasks import commit_club_data_import
 from ops.request_utils import write_ops_audit
 
-from .club_data_export import normalize_locale
 from .club_data_import import (
     ALLOWED_SHEETS,
     ImportFileError,
@@ -77,7 +77,7 @@ class ClubDataImportTemplateView(APIView):
         file_format = str(request.query_params.get("file_format") or "xlsx")
         if file_format not in _FORMATS:
             return Response({"detail": "Choose CSV or XLSX."}, status=400)
-        locale = normalize_locale(request.query_params.get("locale"))
+        locale = document_language(request.query_params.get("locale"))
         from modules.entitlements import is_club_assigned
         from modules.registry import CLUB_MANAGEMENT_MODULE_ID
 

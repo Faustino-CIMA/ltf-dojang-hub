@@ -973,13 +973,13 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
             raise DRFValidationError(getattr(exc, "messages", None) or str(exc)) from exc
         notice = resolve_picture_notice(member, request.user, decision, reason)
         if decision == "reject":
-            from .notices import open_picture_rejected_notice
             from accounts.email_utils import send_picture_rejected_email
+            from clubs.document_copy import document_language
+
+            from .notices import open_picture_rejected_notice
 
             open_picture_rejected_notice(member, notice.reason)
-            locale = str(request.data.get("locale") or "").strip().lower()
-            if locale not in {"en", "fr", "de", "lb"}:
-                locale = "en"
+            locale = document_language(request.data.get("locale"))
             child = member.user if getattr(member, "user_id", None) else None
             guardian = str(getattr(child, "guardian_notice_email", "") or "").strip()
             child_name = f"{member.first_name} {member.last_name}".strip()

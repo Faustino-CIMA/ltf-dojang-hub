@@ -327,10 +327,9 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
 
 
 def _communication_language(value) -> str:
-    code = _clip(value, 8).lower()
-    if code in {"en", "fr", "de", "lb"}:
-        return code
-    return ""
+    from members.member_language import clean_language
+
+    return clean_language(value)
 
 
 def _required_signature(upload) -> bytes:

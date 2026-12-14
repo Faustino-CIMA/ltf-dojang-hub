@@ -413,10 +413,7 @@ def send_email_code(user) -> None:
     except Exception:
         member = None
     if member is not None:
-        language = resolve_document_language(
-            explicit=getattr(member, "communication_language", ""),
-            club=getattr(member, "club", None),
-        )
+        language = resolve_document_language(member=member, club=getattr(member, "club", None))
     copy = mfa_copy(language)
     html, text = render_system_email(
         language=language,

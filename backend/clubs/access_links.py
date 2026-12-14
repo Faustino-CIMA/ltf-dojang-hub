@@ -18,10 +18,11 @@ from rest_framework.views import APIView
 from accounts.email_utils import build_password_reset_url
 from accounts.models import User
 from accounts.setup_invites import issue_setup_invite, setup_link
+from clubs.document_copy import document_language
 from members.models import Member
 from ops.request_utils import write_ops_audit
 
-from .access_link_mail import normalize_locale, send_access_email
+from .access_link_mail import send_access_email
 from .admin_assignment import assignment_scope
 
 RATE_LIMIT = 30
@@ -143,7 +144,7 @@ def issue_for_user(request, user, *, delivery: str, email: str | None, locale: s
     if delivery in {"email", "both"} and not resulting:
         raise AccessLinkError("email_required", 400)
     _reserve(request.user.id, 1)
-    locale_code = normalize_locale(locale)
+    locale_code = document_language(locale)
     email_sent = False
     email_error = None
     expires_at = None
@@ -218,7 +219,7 @@ def issue_csv(request, user_ids, locale: str) -> HttpResponse:
             continue
         eligible.append(user)
     _reserve(request.user.id, len(eligible))
-    locale_code = normalize_locale(locale)
+    locale_code = document_language(locale)
     buffer = io.StringIO()
     writer = csv.writer(buffer)
     writer.writerow(["username", "last_name", "first_name", "email", "clubs", "link", "expires_at", "kind"])

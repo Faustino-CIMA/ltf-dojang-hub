@@ -1,4 +1,4 @@
-from .languages import DEFAULT_CLUB_LANGUAGE, normalize_club_language
+from .document_copy import resolve_document_language
 
 INVOICE_COPY = {
     "en": {
@@ -49,11 +49,8 @@ INVOICE_COPY = {
 
 
 def _copy_for(table: dict[str, dict[str, str]], club) -> dict[str, str]:
-    raw = str(getattr(club, "communication_language", "") or "").strip().lower()
-    if raw in table:
-        return table[raw]
-    language = normalize_club_language(raw)
-    return table.get(language) or table[DEFAULT_CLUB_LANGUAGE]
+    code = resolve_document_language(club=club)
+    return dict(table.get(code) or table["en"])
 
 
 def invoice_copy_for_club(club) -> dict[str, str]:

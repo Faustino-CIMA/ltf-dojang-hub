@@ -10,6 +10,7 @@ from django.db import transaction
 
 from accounts.email_layout import chrome, render_system_email
 from accounts.email_utils import send_resend_email
+from clubs.document_copy import document_language, resolve_document_language
 
 logger = logging.getLogger(__name__)
 
@@ -43,11 +44,6 @@ COPY = {
         "view_order": "Bestellung weisen",
     },
 }
-
-
-def _language(club) -> str:
-    code = str(getattr(club, "communication_language", "") or "en").split("-")[0].lower()
-    return code if code in COPY else "en"
 
 
 def _words(language: str) -> dict:
@@ -100,7 +96,7 @@ def credit_note_context(note_id: int, language: str | None = None) -> dict | Non
         return None
     invoice = note.invoice
     club = invoice.club
-    language = _language(club) if language is None else (language if language in COPY else "en")
+    language = resolve_document_language(club=club) if language is None else document_language(language)
     words = _words(language)
     federation = invoice.order.ledger != "club"
     amount = f"{note.amount:.2f} {invoice.currency}"
@@ -131,7 +127,7 @@ def order_context(order_id: int, language: str | None = None) -> dict | None:
     if order is None:
         return None
     club = order.club
-    language = _language(club) if language is None else (language if language in COPY else "en")
+    language = resolve_document_language(club=club) if language is None else document_language(language)
     words = _words(language)
     federation = order.ledger != "club"
     amount = f"{order.total:.2f} {order.currency}"

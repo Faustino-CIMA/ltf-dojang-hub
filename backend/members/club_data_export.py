@@ -14,12 +14,11 @@ from django.utils import timezone
 from django.utils.text import slugify
 from openpyxl import Workbook
 
+from clubs.document_copy import document_language
 from licenses.models import License
 from members.models import GradePromotionHistory, Member
 
 PREPARE_ROW_LIMIT = 500
-
-LOCALES = ("en", "fr", "de", "lb")
 
 MEMBER_KEYS = (
     "member_ref",
@@ -328,12 +327,6 @@ _TITLES = {
 }
 
 
-def normalize_locale(value: str | None) -> str:
-    raw = (value or "en").strip().lower().replace("_", "-")
-    code = raw.split("-", 1)[0]
-    return code if code in LOCALES else "en"
-
-
 def safe_cell(value) -> str:
     text = "" if value is None else str(value)
     if text[:1] in {"=", "+", "-", "@"}:
@@ -482,7 +475,7 @@ def member_refs(club_id: int) -> dict[int, str]:
 
 
 def _titles(locale: str, keys: tuple[str, ...]) -> list[str]:
-    words = _TITLES[normalize_locale(locale)]
+    words = _TITLES[document_language(locale)]
     return [words[key] for key in keys]
 
 
@@ -812,7 +805,7 @@ def build_pdf(
     from licenses.pdf_utils import club_pdf_header_html
     from licenses.weasyprint_adapter import write_pdf
 
-    code = normalize_locale(locale)
+    code = document_language(locale)
     words = _PDF_COPY[code]
     grouped = json.loads(build_json(tables, club_name).decode("utf-8"))
     parts = [
@@ -1019,7 +1012,7 @@ def build_own_file(member, file_format: str, locale: str, *, reveal_number: bool
 
     tables, number, country = tables_for_member(member)
     ref = tables["members"][0]["member_ref"]
-    locale = normalize_locale(locale)
+    locale = document_language(locale)
     show_full = file_format != "pdf" if reveal_number is None else bool(reveal_number)
     if file_format == "pdf":
         names = {ref: f"{member.first_name} {member.last_name}".strip()}

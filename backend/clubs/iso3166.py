@@ -1179,11 +1179,13 @@ _LOCAL_COUNTRY_NAMES = {
 
 def country_name(value: str, language: str = "en") -> str:
     """Full country name for a stored code, in en, fr, de, or lb."""
+    from .document_copy import document_language
+
     text = str(value or "").strip()
     if not text:
         return ""
     code = normalize_country_code(text)
-    lang = str(language or "en").split("-")[0].lower()
+    lang = document_language(language)
     if lang != "en":
         local = _LOCAL_COUNTRY_NAMES.get(lang, {}).get(code)
         if local:

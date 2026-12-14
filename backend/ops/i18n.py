@@ -8,9 +8,11 @@ from pathlib import Path
 from django.conf import settings
 from django.core.cache import cache
 
+from clubs.document_copy import DOCUMENT_LANGUAGES
+
 from .models import TranslationOverride
 
-SUPPORTED_LOCALES = ("en", "fr", "de", "lb")
+SUPPORTED_LOCALES = DOCUMENT_LANGUAGES
 I18N_CACHE_TTL = 15
 PLACEHOLDER_RE = re.compile(r"\{[a-zA-Z0-9_]+\}")
 SECTION_RE = re.compile(r"^([a-z]+)")

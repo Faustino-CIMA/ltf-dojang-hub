@@ -16,14 +16,13 @@ from datetime import date, datetime, timedelta
 from django.utils import timezone
 from openpyxl import Workbook, load_workbook
 
+from clubs.document_copy import DOCUMENT_LANGUAGES, document_language
 from clubs.iso3166 import normalize_country_code
 from licenses.models import License
 from members.club_data_export import (
     GRADE_KEYS,
     LICENSE_KEYS,
-    LOCALES,
     _TITLES,
-    normalize_locale,
     safe_cell,
 )
 from members.grades import OFFICIAL_GRADE_SET
@@ -138,8 +137,8 @@ def expire_uploads(club_id: int) -> None:
 
 
 def _titles(locale: str) -> dict[str, str]:
-    words = dict(_TITLES[normalize_locale(locale)])
-    words.update(_EXTRA_TITLES[normalize_locale(locale)])
+    words = dict(_TITLES[document_language(locale)])
+    words.update(_EXTRA_TITLES[document_language(locale)])
     return words
 
 
@@ -239,7 +238,7 @@ def build_template_xlsx(locale: str, *, household: bool = False) -> bytes:
     book = Workbook()
     default = book.active
     book.remove(default)
-    code = normalize_locale(locale)
+    code = document_language(locale)
     write_instructions(book, code)
     tables = _sample_tables()
     words = _titles(code)
@@ -487,7 +486,7 @@ def _numbers_included(sheets: list[dict]) -> bool:
 
 def _title_index() -> dict[str, str]:
     found = {}
-    for locale in LOCALES:
+    for locale in DOCUMENT_LANGUAGES:
         for key, label in _titles(locale).items():
             found.setdefault(label.casefold(), key)
     return found

@@ -9,6 +9,7 @@ from django.template.loader import render_to_string
 from django.utils.html import strip_tags
 
 from accounts.email_brand import club_logo, federation_logo, public_origin
+from clubs.document_copy import document_language
 
 CHROME = {
     "en": {
@@ -150,13 +151,11 @@ MFA_COPY = {
 
 
 def chrome(language: str | None) -> dict:
-    code = str(language or "en").split("-")[0].lower()
-    return CHROME.get(code) or CHROME["en"]
+    return CHROME[document_language(language)]
 
 
 def mfa_copy(language: str | None) -> dict:
-    code = str(language or "en").split("-")[0].lower()
-    return MFA_COPY.get(code) or MFA_COPY["en"]
+    return MFA_COPY[document_language(language)]
 
 
 def brand_context(club, federation: bool, language: str) -> dict:
@@ -239,7 +238,7 @@ def render_system_email(
     html = render_to_string(
         "email/base.html",
         {
-            "language": str(language or "en").split("-")[0],
+            "language": document_language(language),
             "read_in": words["read_in"],
             "languages": language_links or [],
             "subject": subject,

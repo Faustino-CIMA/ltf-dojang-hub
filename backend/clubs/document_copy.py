@@ -19,6 +19,10 @@ def normalize_document_language(value: str | None) -> str | None:
     return None
 
 
+def document_language(value: str | None) -> str:
+    return normalize_document_language(value) or "en"
+
+
 def resolve_document_language(*, explicit: str | None = None, club=None, member=None, prefer_club: bool = False) -> str:
     """A member's language wins when it is set, then a chosen locale, then the club, then English.
 
