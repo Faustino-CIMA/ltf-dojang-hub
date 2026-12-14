@@ -13,6 +13,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from clubs.document_copy import document_language
 from clubs.models import Club
 from licenses.fields import MissingFernetKey
 
@@ -75,11 +76,6 @@ def rules_payload(row: ClubRulesVersion) -> dict:
     }
 
 
-def _locale(value: str | None) -> str:
-    chosen = str(value or "").strip().lower()
-    return chosen if chosen in {"en", "fr", "de", "lb"} else "en"
-
-
 def onboarding_payload(club: Club, locale: str = "en") -> dict:
     row = settings_for(club)
     club._onboarding_settings = row
@@ -95,7 +91,7 @@ def onboarding_payload(club: Club, locale: str = "en") -> dict:
         "show_license_fee": row.show_license_fee,
         "club_rules_enabled": row.club_rules_enabled,
         "fee_preview": {"fees": _fees(club, year), "license_fee": _license_fee(club, year)},
-        "join_url": join_url(row.link_token, _locale(locale)),
+        "join_url": join_url(row.link_token, document_language(locale)),
         "rules": [rules_payload(version) for version in versions],
     }
 
@@ -466,7 +462,7 @@ class ClubOnboardingQrView(APIView):
         row = settings_for(club)
         import qrcode
 
-        image = qrcode.make(join_url(row.link_token, _locale(request.query_params.get("locale"))))
+        image = qrcode.make(join_url(row.link_token, document_language(request.query_params.get("locale"))))
         buffer = BytesIO()
         image.save(buffer, format="PNG")
         encoded = base64.b64encode(buffer.getvalue()).decode("ascii")

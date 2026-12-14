@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import tempfile
 from datetime import date, datetime, timezone as dt_timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,6 +9,8 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
+from clubs.document_copy import document_language
+from config.email_hygiene import find_email_helper_shortcuts
 from members.age import age_on, is_adult, is_underage_member, member_is_adult
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent
@@ -93,3 +96,56 @@ class LocalDateHygieneTests(SimpleTestCase):
             [],
             "Naive date/datetime clock calls found in production code:\n" + "\n".join(violations),
         )
+
+
+OLD_EMAIL_SHORTCUTS = """
+LOCALES = ("en", "fr", "de", "lb")
+
+def normalize_locale(value):
+    code = str(value or "en").split("-")[0].lower()
+    return code if code in LOCALES else "en"
+
+def _language(club):
+    code = str(getattr(club, "communication_language", "") or "en").split("-")[0].lower()
+    return code
+
+def _dispatch():
+    from accounts.email_layout import brand_context
+    from accounts.email_view import remember_email
+    from django.template.loader import render_to_string
+    brand_context(None, True, "en")
+    remember_email(kind="invoice", language="en")
+    render_to_string("finance/invoice_email.html", {})
+    render_to_string("finance/invoice_email.txt", {})
+"""
+
+
+class EmailHelperHygieneTests(SimpleTestCase):
+    def test_region_tags_use_the_shared_language(self):
+        self.assertEqual(document_language("fr-LU"), "fr")
+        self.assertEqual(document_language("de_AT"), "de")
+        self.assertEqual(document_language("zz"), "en")
+        self.assertEqual(document_language(None), "en")
+
+    def test_no_second_language_list_or_hand_built_system_email(self):
+        violations = find_email_helper_shortcuts()
+        self.assertEqual(
+            violations,
+            [],
+            "Email helper shortcuts found:\n" + "\n".join(violations),
+        )
+
+    def test_the_old_invoice_mail_and_locale_split_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sample = Path(tmp) / "old_mail.py"
+            sample.write_text(OLD_EMAIL_SHORTCUTS, encoding="utf-8")
+            violations = find_email_helper_shortcuts(Path(tmp))
+        text = "\n".join(violations)
+        self.assertIn("normalize_locale() — use clubs.document_copy.document_language", text)
+        self.assertIn("copied en/fr/de/lb list — use clubs.document_copy.DOCUMENT_LANGUAGES", text)
+        self.assertIn("splitting a language code — use clubs.document_copy.document_language", text)
+        self.assertIn("reading communication_language — use clubs.document_copy.resolve_document_language", text)
+        self.assertIn("brand_context() builds a system email by hand — call accounts.email_layout.render_system_email", text)
+        self.assertIn("remember_email() builds a system email by hand — call accounts.email_layout.render_system_email", text)
+        self.assertIn("rendering finance/invoice_email.html — call accounts.email_layout.render_system_email", text)
+        self.assertIn("rendering finance/invoice_email.txt — call accounts.email_layout.render_system_email", text)

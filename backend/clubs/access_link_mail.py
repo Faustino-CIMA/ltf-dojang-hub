@@ -3,8 +3,7 @@
 from django.template.loader import render_to_string
 
 from accounts.email_utils import send_resend_email
-
-LOCALES = ("en", "fr", "de", "lb")
+from clubs.document_copy import document_language
 
 SETUP_SUBJECTS = {
     "en": "Set your LTF Dojang Hub password",
@@ -21,15 +20,10 @@ RESET_SUBJECTS = {
 }
 
 
-def normalize_locale(value: str | None) -> str:
-    code = str(value or "en").strip().lower().replace("_", "-").split("-", 1)[0]
-    return code if code in LOCALES else "en"
-
-
 def _render(kind: str, locale: str, context: dict) -> tuple[str, str, str]:
     from accounts.email_layout import render_system_email
 
-    locale = normalize_locale(locale)
+    locale = document_language(locale)
     subjects = SETUP_SUBJECTS if kind == "setup" else RESET_SUBJECTS
     subject = subjects[locale]
     try:

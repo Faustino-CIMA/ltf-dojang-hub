@@ -216,10 +216,11 @@ def _send(club, subject: str, text: str) -> bool:
     if not recipients:
         return True
     from accounts.email_layout import render_system_email
+    from clubs.document_copy import resolve_document_language
 
     lines = [line for line in text.splitlines() if line.strip()]
     html, _plain = render_system_email(
-        language=str(getattr(club, "communication_language", "") or "en"),
+        language=resolve_document_language(club=club),
         club=club,
         subject=subject,
         paragraphs=lines,

@@ -4,6 +4,8 @@ from typing import Any
 
 from django.utils import timezone
 
+from clubs.document_copy import document_language
+
 from .models import License, LicenseHistoryEvent
 
 NO_CLUB_LABELS = {
@@ -15,8 +17,7 @@ NO_CLUB_LABELS = {
 
 
 def no_club_label(locale: str | None) -> str:
-    code = str(locale or "en").replace("_", "-").split("-")[0].lower()
-    return NO_CLUB_LABELS.get(code, NO_CLUB_LABELS["en"])
+    return NO_CLUB_LABELS[document_language(locale)]
 
 
 def create_license_history_event(

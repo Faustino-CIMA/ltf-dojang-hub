@@ -1,9 +1,0 @@
-{{ copy.hello }}
-
-{{ copy.ready }}
-{{ copy.total }}
-
-{{ copy.pdf }}
-{% if copy.note %}{{ copy.note }}
-
-{% endif %}{{ copy.thanks }}

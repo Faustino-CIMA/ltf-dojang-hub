@@ -76,10 +76,9 @@ def needs_exam(outcome: int | None, reexam_year: int | None, today: date) -> boo
 
 
 def _club_language(club) -> str:
-    code = str(getattr(club, "communication_language", "") or "").strip().lower()
-    if code in _ADMIN:
-        return code
-    return "en"
+    from clubs.document_copy import resolve_document_language
+
+    return resolve_document_language(club=club)
 
 
 def _page_url(club, language: str) -> str:

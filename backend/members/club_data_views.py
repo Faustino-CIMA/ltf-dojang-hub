@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.desks import current_active_club, current_desk
+from clubs.document_copy import document_language
 from clubs.models import Club
 from licenses.models import License
 from members.club_data_household import household_counts
@@ -25,7 +26,6 @@ from .club_data_export import (
     build_xlsx,
     download_name,
     export_tables,
-    normalize_locale,
 )
 from .tasks import build_club_data_pdf
 
@@ -92,7 +92,7 @@ class ClubDataExportView(APIView):
         household = sheets & _HOUSEHOLD
         if household and not is_club_assigned(CLUB_MANAGEMENT_MODULE_ID, club.id):
             return Response({"detail": "Club management is not on for this club."}, status=403)
-        locale = normalize_locale(request.data.get("locale"))
+        locale = document_language(request.data.get("locale"))
         counts = {
             "member_rows": Member.objects.filter(club_id=club.id).count() if "members" in sheets else 0,
             "license_rows": License.objects.filter(club_id=club.id, member__club_id=club.id).count()

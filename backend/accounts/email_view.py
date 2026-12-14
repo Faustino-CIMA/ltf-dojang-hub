@@ -9,9 +9,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.email_layout import render_system_email
+from clubs.document_copy import DOCUMENT_LANGUAGES, document_language, email_copy
 
 MAX_AGE_SECONDS = 30 * 24 * 60 * 60
-LOCALES = ("en", "fr", "de", "lb")
 _SECRET_KEYS = {"code", "url", "token", "reset_url", "invite_url", "otp", "action_url"}
 _SIGNER = TimestampSigner(salt="email-web-view")
 
@@ -41,11 +41,6 @@ REQUEST_BUTTON = {
 }
 
 
-def normalize_locale(value: str | None) -> str:
-    code = str(value or "en").split("-")[0].lower()
-    return code if code in LOCALES else "en"
-
-
 def sign_email_view(record_id: int) -> str:
     return _SIGNER.sign(str(record_id))
 
@@ -57,7 +52,7 @@ def unsign_email_view(token: str) -> int:
 
 def mail_page_url(language: str, token: str) -> str:
     origin = str(getattr(settings, "FRONTEND_BASE_URL", "") or "").rstrip("/")
-    return f"{origin}/{normalize_locale(language)}/mail/{token}"
+    return f"{origin}/{document_language(language)}/mail/{token}"
 
 
 def _safe_values(values: dict | None) -> dict:
@@ -91,28 +86,27 @@ def remember_email(
         payload=stored,
     )
     token = sign_email_view(row.pk)
-    current = normalize_locale(language)
+    current = document_language(language)
     return [
         {
             "label": code.upper(),
             "url": mail_page_url(code, token),
             "current": code == current,
         }
-        for code in LOCALES
+        for code in DOCUMENT_LANGUAGES
     ]
 
 
 def _replacement_url(kind: str, language: str) -> str:
     origin = str(getattr(settings, "FRONTEND_BASE_URL", "") or "").rstrip("/")
     page = "forgot-password" if kind in {"reset", "access_reset", "access_setup", "welcome"} else "login"
-    return f"{origin}/{normalize_locale(language)}/{page}"
+    return f"{origin}/{document_language(language)}/{page}"
 
 
 def render_email_view(token: str, language: str | None) -> dict:
     from accounts.models import EmailMessageView
-    from clubs.document_copy import email_copy
 
-    language = normalize_locale(language)
+    language = document_language(language)
     try:
         record_id = unsign_email_view(token)
     except SignatureExpired:
@@ -193,10 +187,10 @@ def render_email_view(token: str, language: str | None) -> dict:
 
 def _links_for_existing(record_id: int, language: str) -> list[dict]:
     token = sign_email_view(record_id)
-    current = normalize_locale(language)
+    current = document_language(language)
     return [
         {"label": code.upper(), "url": mail_page_url(code, token), "current": code == current}
-        for code in LOCALES
+        for code in DOCUMENT_LANGUAGES
     ]
 
 

@@ -7,7 +7,6 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import IntegrityError
 from django.db.models import Q
-from django.template.loader import render_to_string
 from django.utils import timezone
 
 from accounts.email_utils import send_resend_email
@@ -351,8 +350,6 @@ def _dispatch_invoice_email(
         return False
 
     context = build_invoice_context(invoice)
-    # The invoice PDF prints total_amount. outstanding() is already 0 when a
-    # license invoice is mailed in the same step that records the payment.
     amount = invoice_balance_due_text(invoice) if balance else context["total_amount"]
     settled = (not balance) and (
         invoice.status == Invoice.Status.PAID or (invoice.outstanding() <= 0 and invoice.total > 0)
@@ -363,54 +360,34 @@ def _dispatch_invoice_email(
         amount_line = copy["paid"]
     else:
         amount_line = copy["due"]
-    context["copy"] = {
-        "hello": copy["hello"],
-        "ready": copy["ready"].format(number=invoice.invoice_number),
-        "total": amount_line.format(total=amount),
-        "pdf": copy["pdf"],
-        "note": copy.get("note") or "",
-        "thanks": copy["thanks"],
-    }
-    from accounts.email_layout import brand_context, chrome, invoice_email_payload
+    from accounts.email_layout import invoice_email_payload, render_system_email
+    from clubs.document_copy import resolve_document_language
 
-    language = str(getattr(invoice.club, "communication_language", "") or "en")
+    federation = invoice.order.ledger != Order.Ledger.CLUB
+    language = resolve_document_language(club=invoice.club)
     status_key = "paid" if settled else "open"
-    context["language"] = language
-    context["subject"] = copy["subject"].format(number=invoice.invoice_number)
-    context["preheader"] = context["copy"]["ready"]
-    context["brand"] = brand_context(
-        None if invoice.order.ledger != "club" else invoice.club,
-        invoice.order.ledger != "club",
-        language,
-    )
-    context["invoice"] = invoice_email_payload(invoice, language=language, amount=amount, status_key=status_key)
-    context["footer_issuer"] = chrome(language)["federation"] if invoice.order.ledger != "club" else invoice.club.name
-    context["why"] = chrome(language)["why_federation" if invoice.order.ledger != "club" else "why_club"]
-    context["powered"] = chrome(language)["powered"]
-    context["security"] = False
-    from accounts.email_view import remember_email
-
-    context["paragraphs"] = []
-    context["steps"] = []
-    context["read_in"] = chrome(language)["read_in"]
-    context["languages"] = remember_email(
-        kind="invoice_reminder" if balance else "invoice",
+    ready = copy["ready"].format(number=invoice.invoice_number)
+    subject = copy["subject"].format(number=invoice.invoice_number)
+    paragraphs = [
+        ready,
+        amount_line.format(total=amount),
+        copy["pdf"],
+        copy.get("note") or "",
+        copy["thanks"],
+    ]
+    html, text = render_system_email(
         language=language,
-        club=None if invoice.order.ledger != "club" else invoice.club,
-        federation=invoice.order.ledger != "club",
-        payload={
-            "subject": context["subject"],
-            "greeting": context["copy"]["hello"],
-            "paragraphs": [context["copy"]["ready"], context["copy"]["total"], context["copy"]["note"]],
-            "invoice": context["invoice"],
-            "invoice_id": invoice.id,
-            "amount": amount,
-            "status_key": status_key,
-            "why": "federation" if invoice.order.ledger != "club" else "club",
-        },
+        club=None if federation else invoice.club,
+        federation=federation,
+        subject=subject,
+        preheader=ready,
+        greeting=copy["hello"],
+        paragraphs=[part for part in paragraphs if str(part).strip()],
+        invoice=invoice_email_payload(invoice, language=language, amount=amount, status_key=status_key),
+        why="federation" if federation else "club",
+        kind="invoice_reminder" if balance else "invoice",
+        extra={"invoice_id": invoice.id, "amount": amount, "status_key": status_key},
     )
-    html = render_to_string("finance/invoice_email.html", context)
-    text = render_to_string("finance/invoice_email.txt", context)
     attachment = {
         "filename": f"invoice_{invoice.invoice_number}.pdf",
         "content": base64.b64encode(pdf_bytes).decode("ascii"),
@@ -419,7 +396,7 @@ def _dispatch_invoice_email(
     for recipient in recipient_list:
         success, error = send_resend_email(
             recipient,
-            copy["subject"].format(number=invoice.invoice_number),
+            subject,
             html,
             text,
             attachments=[attachment],

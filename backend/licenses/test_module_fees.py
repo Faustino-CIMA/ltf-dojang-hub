@@ -243,7 +243,6 @@ class ModuleFeeBillingTests(APITestCase):
         import base64
         from io import BytesIO
 
-        from django.template.loader import render_to_string
         from pypdf import PdfReader
 
         from licenses.pdf_utils import render_invoice_pdf
@@ -275,24 +274,11 @@ class ModuleFeeBillingTests(APITestCase):
         self.assertIn("100,00 €", text)
         self.assertNotIn("LTF Dojang Hub", text)
         self.assertNotIn("License ID", text)
-        html = render_to_string(
-            "finance/invoice_email.html",
-            {
-                **context,
-                "copy": {
-                    "hello": "Hello",
-                    "ready": f"Invoice {invoice.invoice_number} is ready.",
-                    "total": f"Amount due: {context['total_amount']}",
-                    "pdf": "The PDF is attached.",
-                    "note": "",
-                    "thanks": "Thank you",
-                },
-            },
-        )
-        self.assertIn(invoice.invoice_number, html)
-        self.assertIn("100,00 €", html)
         with patch("licenses.tasks.send_resend_email", return_value=(True, "")) as send:
             send_invoice_email(invoice.id)
+        html = send.call_args.args[2]
+        self.assertIn(invoice.invoice_number, html)
+        self.assertIn("100,00 €", html)
         attachment = send.call_args.kwargs["attachments"][0]
         mailed = "\n".join(
             (page.extract_text() or "")
