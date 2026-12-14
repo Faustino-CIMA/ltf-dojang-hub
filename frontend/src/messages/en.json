@@ -2981,6 +2981,8 @@
   "LtfFinance": {
     "navOverview": "Overview",
     "navOrders": "Orders",
+    "navBillClubs": "Bill clubs",
+    "billClubsSubtitle": "Create this year's club invoices and send them.",
     "overviewTitle": "Finance overview",
     "overviewSubtitle": "Operational finance metrics and action queue.",
     "lastRefreshLabel": "Last refresh: {time}",

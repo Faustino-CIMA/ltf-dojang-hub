@@ -4524,6 +4524,8 @@
     "roleDeniedBody": "Die Verbandsfinanzen sind der Finanzrolle vorbehalten. Dieses Konto bleibt am LTF-Schreibtisch.",
     "navOverview": "Übersicht",
     "navOrders": "Bestellungen",
+    "navBillClubs": "Vereine abrechnen",
+    "billClubsSubtitle": "Die Vereinsrechnungen für dieses Jahr erstellen und versenden.",
     "overviewTitle": "Finanzübersicht",
     "overviewSubtitle": "Kennzahlen des Tagesgeschäfts und die Aufgabenliste.",
     "lastRefreshLabel": "Letzte Aktualisierung: {time}",

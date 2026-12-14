@@ -12,7 +12,7 @@ describe("LTF finance settings tabs", () => {
     expect(legacyLicenseSection("license-numbering")).toBe("license-numbering");
     expect(legacyLicenseSection("club-fees")).toBeNull();
     expect(parseFinanceSettingsTab("license-prices")).toBe("licenses");
-    expect(parseFinanceSettingsTab("billing")).toBe("billing");
+    expect(parseFinanceSettingsTab("billing")).toBe("licenses");
     expect(parseFinanceSettingsTab(null)).toBe("licenses");
     expect(visibleLicenseSection(null, "license-prices")).toBe("license-prices");
     expect(visibleLicenseSection("license-numbering", null)).toBe("license-numbering");

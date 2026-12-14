@@ -7,6 +7,7 @@ import {
   Database,
   FileText,
   History,
+  Receipt,
   IdCard,
   Medal,
   LayoutDashboard,
@@ -216,6 +217,14 @@ const LTF_FINANCE_NAV: RoleNavDef[] = [
     labelKey: "navOrders",
     namespace: "LtfFinance",
     icon: Wallet,
+    matchMode: "prefix",
+  },
+  {
+    id: "club-billing",
+    href: (locale) => `/${locale}/dashboard/ltf-finance/club-billing`,
+    labelKey: "navBillClubs",
+    namespace: "LtfFinance",
+    icon: Receipt,
     matchMode: "prefix",
   },
   {

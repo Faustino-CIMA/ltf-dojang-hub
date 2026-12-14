@@ -1183,7 +1183,7 @@ De Finanzmenü enthält [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[
 
 ## Käschte fir d'Veräiner {#club-fees}
 
-[[settingsTabClubFees]] weist, wat d'LTF de Veräiner rechent (Affiliatioun, Versécherung…): [[clubFeeCadenceAnnual]], [[clubFeeCadencePerMember]], [[clubFeeCadencePerEvent]] oder [[clubFeeCadenceOneOff]]. Wielt am Onglet [[settingsTabBilling]] d'[[clubFeeBillingYearLabel]], d'Käschten an d'Veräiner a klickt op [[clubFeeBillingSubmitYear|year=2026]]. E Veräin, deen fir dat Joer schonn eng Rechnung huet, gëtt iwwersprongen – Dir kënnt d'Ronn also ouni Risiko nach eng Kéier maachen. [[clubFeeBillingRecurringLabel]] widderhëlt d'Facturatioun all Mount oder all Joer.
+[[settingsTabClubFees]] weist, wat d'LTF de Veräiner rechent (Affiliatioun, Versécherung…): [[clubFeeCadenceAnnual]], [[clubFeeCadencePerMember]], [[clubFeeCadencePerEvent]] oder [[clubFeeCadenceOneOff]]. Maacht [[navBillClubs]] op, wielt d'[[clubFeeBillingYearLabel]], d'Käschten an d'Veräiner a klickt op [[clubFeeBillingSubmitYear|year=2026]]. E Veräin, deen fir dat Joer schonn eng Rechnung huet, gëtt iwwersprongen – Dir kënnt d'Ronn also ouni Risiko nach eng Kéier maachen. [[clubFeeBillingRecurringLabel]] widderhëlt d'Facturatioun all Mount oder all Joer.
 
 [[settingsTabModuleFees]] ass de Jorespräis fir [[moduleClubManagement]] an den Evenementskalenner. [[moduleFeesTitle]]
 

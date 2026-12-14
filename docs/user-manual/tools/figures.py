@@ -140,7 +140,7 @@ dict(id="record-payment", user="demo_club_admin", path="dashboard/club/payments/
  dict(id="fin-overview", user="demo_ltf_finance", path="dashboard/ltf-finance", h=1000, ann=[]),
  dict(id="fin-invoice", user="demo_ltf_finance", path="dashboard/ltf-finance/invoices/4", h=1100, clip_main=True, ann=[]),
  dict(id="fin-settings", user="demo_ltf_finance", path="dashboard/ltf-finance/license-settings", h=760, clip_main=True, ann=[]),
- dict(id="fin-billing", user="demo_ltf_finance", path="dashboard/ltf-finance/license-settings?tab=billing", h=1000, clip_main=True, ann=[]),
+ dict(id="fin-billing", user="demo_ltf_finance", path="dashboard/ltf-finance/club-billing", h=1000, clip_main=True, ann=[]),
  dict(id="fin-reports", user="demo_ltf_finance", path="dashboard/ltf-finance/reports", h=1000, w=1600, clip_main=True, ann=[]),
  dict(id="ops-modules", user="demo_ops", path="dashboard/ops/modules", h=1100, clip_main=True, ann=[]),
  dict(id="ops-desks", user="demo_ops", path="dashboard/ops/modules", h=720, clip_main=True,

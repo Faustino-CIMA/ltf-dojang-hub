@@ -1,4 +1,4 @@
-export const FINANCE_SETTINGS_TABS = ["licenses", "club-fees", "module-fees", "billing"] as const;
+export const FINANCE_SETTINGS_TABS = ["licenses", "club-fees", "module-fees"] as const;
 export type FinanceSettingsTab = (typeof FINANCE_SETTINGS_TABS)[number];
 
 export const LICENSE_SETTINGS_SECTIONS = ["license-types", "license-prices", "license-numbering"] as const;
@@ -21,7 +21,7 @@ export function parseFinanceSettingsTab(tab: string | null): FinanceSettingsTab 
   if (!tab || tab === "licenses" || legacyLicenseSection(tab)) {
     return "licenses";
   }
-  if (tab === "club-fees" || tab === "module-fees" || tab === "billing") {
+  if (tab === "club-fees" || tab === "module-fees") {
     return tab;
   }
   return "licenses";

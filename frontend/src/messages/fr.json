@@ -4524,6 +4524,8 @@
     "roleDeniedBody": "La finance de la fédération est réservée au rôle finance. Ce compte reste sur le bureau LTF.",
     "navOverview": "Aperçu",
     "navOrders": "Commandes",
+    "navBillClubs": "Facturer les clubs",
+    "billClubsSubtitle": "Créer les factures des clubs pour cette année et les envoyer.",
     "overviewTitle": "Aperçu financier",
     "overviewSubtitle": "Indicateurs financiers du quotidien et file des actions.",
     "lastRefreshLabel": "Dernière actualisation : {time}",
