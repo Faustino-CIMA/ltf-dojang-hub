@@ -117,3 +117,14 @@ A green build, lint, or mocked unit test is not enough. In the same pull request
 - When CI cannot run the real path (camera capture, reading a real ID card, physical printing), put a short step-by-step manual check in the pull request body, and say the pull request needs that check before release.
 - Say how to revert cleanly. If an asset format changed, say how to clear the client or worker cache.
 - At a boundary library (OCR, PDF, Stripe, email, auth), show that a runtime or startup failure has its own clear message.
+
+## 12. Shared helpers (do not re-implement)
+
+Use the helper that already owns the rule. Do not copy it, and do not hand-write a second list or a second layout beside it.
+
+- System emails go through `render_system_email` in `backend/accounts/email_layout.py`. Callers do not build their own templates, and they do not call `brand_context` or `remember_email` to assemble a message.
+- Language codes come from `document_language`, `resolve_document_language`, and `DOCUMENT_LANGUAGES` in `backend/clubs/document_copy.py`. Do not write an `en` / `fr` / `de` / `lb` list, do not split a locale string, and do not read `communication_language` outside the field files `backend/config/email_hygiene.py` already allows. Store a member's language with `clean_language` in `backend/members/member_language.py`.
+- Scheduled and paid-pending license status comes from `backend/licenses/display_status.py`.
+- Desk overview attention rows take their severities and labels from `frontend/src/lib/overview-attention.ts`. Each desk still builds its own rows from its own data. The row layout is in `docs/ui-design-rules.md` (Notices). Do not repeat that layout here.
+- A new `eslint-disable`, `noqa`, or `type: ignore` needs a one-line reason. A comment that only restates the code does not. Do not copy a helper into a second file.
+- When a repeated shortcut shows up, add a check that fails and names the helper to use. `config.test_code_hygiene` does this, including `EmailHelperHygieneTests` and `backend/config/email_hygiene.py`. The frontend i18n parity check (`npm run check:i18n`) already runs in CI.
