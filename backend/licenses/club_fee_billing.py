@@ -69,11 +69,12 @@ def period_key_for(year: int, month: int | None) -> str:
     return str(year)
 
 
-def existing_charge(*, club: Club, fee_type: ClubFeeType, year: int, month: int | None):
+def existing_charge(*, club: Club, fee_type: ClubFeeType, year: int, month: int | None, lock: bool = False):
+    queryset = OrderItem.objects.select_related("order")
+    if lock:
+        queryset = queryset.select_for_update(of=("self",))
     return (
-        OrderItem.objects.select_for_update(of=("self",))
-        .select_related("order")
-        .filter(
+        queryset.filter(
             charge_active=True,
             fee_type=fee_type,
             billing_club=club,
@@ -187,6 +188,112 @@ def _plan_line(fee_type: ClubFeeType, club: Club, billed_on: date, period_year: 
     )
 
 
+def _inactive_skip(club: Club) -> dict:
+    return {
+        "club_id": club.id,
+        "club_name": club.name,
+        "fee_type_id": None,
+        "fee_name": "",
+        "reason": "inactive",
+        "invoice_number": "",
+    }
+
+
+def collect_club_fee_plan(
+    *,
+    club: Club,
+    fee_types: list[ClubFeeType],
+    billed_on: date,
+    period_year: int,
+    rebill: bool,
+    recurrence: str | None,
+    lock: bool,
+) -> tuple[dict[int, PlannedLine], dict[int, Invoice], list[dict]]:
+    """Decide what one club would be billed. Writes nothing except clearing a charge with no invoice."""
+    planned: dict[int, PlannedLine] = {}
+    to_void: dict[int, Invoice] = {}
+    skipped: list[dict] = []
+    from .module_orders import active_purchase_module_ids
+
+    covered_modules = (
+        active_purchase_module_ids(club)
+        if any(fee_type.module_id for fee_type in fee_types)
+        else set()
+    )
+    for fee_type in fee_types:
+        if not fee_type.is_active:
+            continue
+        if fee_type.module_id and fee_type.module_id in covered_modules:
+            skipped.append(
+                _skip_row(club=club, fee_type=fee_type, reason="covered", invoice_number="")
+            )
+            continue
+        month = None if fee_type.module_id else period_month_for(fee_type, billed_on, recurrence)
+        existing = existing_charge(club=club, fee_type=fee_type, year=period_year, month=month, lock=lock)
+        invoice = None
+        if existing is not None:
+            try:
+                invoice = existing.order.invoice
+            except Invoice.DoesNotExist:
+                if lock:
+                    existing.charge_active = False
+                    existing.save(update_fields=["charge_active"])
+                existing = None
+        if existing is not None and invoice is not None:
+            if invoice.status == Invoice.Status.PAID:
+                skipped.append(
+                    _skip_row(
+                        club=club,
+                        fee_type=fee_type,
+                        reason="paid",
+                        invoice_number=invoice.invoice_number,
+                    )
+                )
+                continue
+            if not rebill:
+                skipped.append(
+                    _skip_row(
+                        club=club,
+                        fee_type=fee_type,
+                        reason="already_billed",
+                        invoice_number=invoice.invoice_number,
+                    )
+                )
+                continue
+            line = _plan_line(fee_type, club, billed_on, period_year, month)
+            if line is None:
+                skipped.append(
+                    _skip_row(
+                        club=club,
+                        fee_type=fee_type,
+                        reason="already_billed",
+                        invoice_number=invoice.invoice_number,
+                    )
+                )
+                continue
+            to_void[invoice.id] = invoice
+            planned[fee_type.id] = line
+        else:
+            line = _plan_line(fee_type, club, billed_on, period_year, month)
+            if line is not None:
+                planned[fee_type.id] = line
+
+    if rebill and to_void:
+        for invoice in to_void.values():
+            sibling_items = invoice.order.items.filter(fee_type__isnull=False).select_related("fee_type")
+            for item in sibling_items:
+                if item.fee_type_id in planned:
+                    continue
+                fee_type = item.fee_type
+                if fee_type is None or not fee_type.is_active:
+                    continue
+                month = item.billing_month
+                line = _plan_line(fee_type, club, billed_on, period_year, month)
+                if line is not None:
+                    planned[fee_type.id] = line
+    return planned, to_void, skipped
+
+
 def bill_club_fees(
     *,
     fee_types: list[ClubFeeType],
@@ -207,101 +314,20 @@ def bill_club_fees(
     with transaction.atomic():
         for club in clubs:
             if not club.is_active:
+                skipped.append(_inactive_skip(club))
                 continue
             try:
                 with transaction.atomic():
-                    planned: dict[int, PlannedLine] = {}
-                    to_void: dict[int, Invoice] = {}
-                    from .module_orders import active_purchase_module_ids
-
-                    covered_modules = (
-                        active_purchase_module_ids(club)
-                        if any(fee_type.module_id for fee_type in fee_types)
-                        else set()
+                    planned, to_void, club_skipped = collect_club_fee_plan(
+                        club=club,
+                        fee_types=fee_types,
+                        billed_on=billed_on,
+                        period_year=period_year,
+                        rebill=rebill,
+                        recurrence=recurrence,
+                        lock=True,
                     )
-                    for fee_type in fee_types:
-                        if not fee_type.is_active:
-                            continue
-                        if fee_type.module_id and fee_type.module_id in covered_modules:
-                            skipped.append(
-                                _skip_row(
-                                    club=club,
-                                    fee_type=fee_type,
-                                    reason="covered",
-                                    invoice_number="",
-                                )
-                            )
-                            continue
-                        month = (
-                            None
-                            if fee_type.module_id
-                            else period_month_for(fee_type, billed_on, recurrence)
-                        )
-                        existing = existing_charge(
-                            club=club, fee_type=fee_type, year=period_year, month=month
-                        )
-                        if existing is not None:
-                            try:
-                                invoice = existing.order.invoice
-                            except Invoice.DoesNotExist:
-                                existing.charge_active = False
-                                existing.save(update_fields=["charge_active"])
-                                existing = None
-                        if existing is not None:
-                            if invoice.status == Invoice.Status.PAID:
-                                skipped.append(
-                                    _skip_row(
-                                        club=club,
-                                        fee_type=fee_type,
-                                        reason="paid",
-                                        invoice_number=invoice.invoice_number,
-                                    )
-                                )
-                                continue
-                            if not rebill:
-                                skipped.append(
-                                    _skip_row(
-                                        club=club,
-                                        fee_type=fee_type,
-                                        reason="already_billed",
-                                        invoice_number=invoice.invoice_number,
-                                    )
-                                )
-                                continue
-                            line = _plan_line(fee_type, club, billed_on, period_year, month)
-                            if line is None:
-                                skipped.append(
-                                    _skip_row(
-                                        club=club,
-                                        fee_type=fee_type,
-                                        reason="already_billed",
-                                        invoice_number=invoice.invoice_number,
-                                    )
-                                )
-                                continue
-                            to_void[invoice.id] = invoice
-                            planned[fee_type.id] = line
-                        else:
-                            line = _plan_line(fee_type, club, billed_on, period_year, month)
-                            if line is not None:
-                                planned[fee_type.id] = line
-
-                    if rebill and to_void:
-                        for invoice in to_void.values():
-                            sibling_items = invoice.order.items.filter(
-                                fee_type__isnull=False
-                            ).select_related("fee_type")
-                            for item in sibling_items:
-                                if item.fee_type_id in planned:
-                                    continue
-                                fee_type = item.fee_type
-                                if fee_type is None or not fee_type.is_active:
-                                    continue
-                                month = item.billing_month
-                                line = _plan_line(fee_type, club, billed_on, period_year, month)
-                                if line is not None:
-                                    planned[fee_type.id] = line
-
+                    skipped.extend(club_skipped)
                     if not planned:
                         continue
 
@@ -396,6 +422,102 @@ def bill_club_fees(
     }
 
 
+def load_billing_selection(*, fee_type_ids: list[int], club_ids: list[int] | None):
+    fee_types = list(ClubFeeType.objects.filter(id__in=fee_type_ids, is_active=True))
+    if not fee_types:
+        raise ClubFeeBillingError("Select at least one active club fee.")
+    if club_ids:
+        clubs = list(Club.objects.filter(id__in=club_ids))
+        all_active = False
+    else:
+        clubs = list(Club.objects.filter(is_active=True))
+        all_active = True
+    if not clubs:
+        raise ClubFeeBillingError("No active clubs to bill.")
+    return fee_types, clubs, all_active
+
+
+def _invoice_preview(club: Club, planned: dict[int, PlannedLine], to_void: dict[int, Invoice]) -> dict | None:
+    if not planned:
+        return None
+    items = list(planned.values())
+    currency = items[0].price.currency
+    subtotal = sum((line.charged_amount for line in items), Decimal("0.00"))
+    return {
+        "club_id": club.id,
+        "club_name": club.name,
+        "currency": currency,
+        "amount": str(subtotal),
+        "fees": [
+            {
+                "fee_type_id": line.fee_type.id,
+                "fee_name": line.fee_type.name,
+                "description": line.description,
+                "amount": str(line.charged_amount),
+            }
+            for line in items
+        ],
+        "voids": [
+            {
+                "club_id": club.id,
+                "club_name": club.name,
+                "invoice_number": invoice.invoice_number,
+            }
+            for invoice in to_void.values()
+        ],
+    }
+
+
+def preview_billing_run(
+    *,
+    fee_type_ids: list[int],
+    club_ids: list[int] | None,
+    billed_on: date,
+    period_year: int | None = None,
+    rebill: bool = False,
+    recurrence: str | None = None,
+) -> dict:
+    """Same choices as a billing run, without invoices, voids, schedules, or email."""
+    fee_types, clubs, _all_active = load_billing_selection(fee_type_ids=fee_type_ids, club_ids=club_ids)
+    year = period_year or billed_on.year
+    skipped: list[dict] = []
+    invoices: list[dict] = []
+    voids: list[dict] = []
+    for club in clubs:
+        if not club.is_active:
+            skipped.append(_inactive_skip(club))
+            continue
+        planned, to_void, club_skipped = collect_club_fee_plan(
+            club=club,
+            fee_types=fee_types,
+            billed_on=billed_on,
+            period_year=year,
+            rebill=rebill,
+            recurrence=recurrence,
+            lock=False,
+        )
+        skipped.extend(club_skipped)
+        preview = _invoice_preview(club, planned, to_void)
+        if preview is None:
+            continue
+        voids.extend(preview.pop("voids"))
+        invoices.append(preview)
+    total = sum((Decimal(row["amount"]) for row in invoices), Decimal("0.00"))
+    currency = invoices[0]["currency"] if invoices else "EUR"
+    return {
+        "invoices": invoices,
+        "invoice_count": len(invoices),
+        "total": str(total),
+        "currency": currency,
+        "skipped": skipped,
+        "void_count": len(voids),
+        "voids": voids,
+        "email_count": len(invoices),
+        "billed_on": billed_on.isoformat(),
+        "period_year": year,
+    }
+
+
 def create_billing_run(
     *,
     fee_type_ids: list[int],
@@ -407,17 +529,7 @@ def create_billing_run(
     period_year: int | None = None,
     rebill: bool = False,
 ) -> dict:
-    fee_types = list(ClubFeeType.objects.filter(id__in=fee_type_ids, is_active=True))
-    if not fee_types:
-        raise ClubFeeBillingError("Select at least one active club fee.")
-    if club_ids:
-        clubs = list(Club.objects.filter(id__in=club_ids, is_active=True))
-        all_active = False
-    else:
-        clubs = list(Club.objects.filter(is_active=True))
-        all_active = True
-    if not clubs:
-        raise ClubFeeBillingError("No active clubs to bill.")
+    fee_types, clubs, all_active = load_billing_selection(fee_type_ids=fee_type_ids, club_ids=club_ids)
 
     year = period_year or billed_on.year
     billed = bill_club_fees(
@@ -448,7 +560,7 @@ def create_billing_run(
                 created_by=actor if getattr(actor, "is_authenticated", False) else None,
             )
             if not all_active:
-                schedule.clubs.set(clubs)
+                schedule.clubs.set([club for club in clubs if club.is_active])
             schedules.append(schedule)
 
     return {

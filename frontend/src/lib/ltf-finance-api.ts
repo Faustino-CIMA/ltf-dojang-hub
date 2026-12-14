@@ -1186,6 +1186,54 @@ export function getClubFeeBillingStatus(year: number) {
   );
 }
 
+export type ClubFeeBillingPreviewInvoice = {
+  club_id: number;
+  club_name: string;
+  currency: string;
+  amount: string;
+  fees: Array<{
+    fee_type_id: number;
+    fee_name: string;
+    description: string;
+    amount: string;
+  }>;
+};
+
+export type ClubFeeBillingPreview = {
+  invoices: ClubFeeBillingPreviewInvoice[];
+  invoice_count: number;
+  total: string;
+  currency: string;
+  skipped: Array<{
+    club_id: number;
+    club_name: string;
+    fee_type_id: number | null;
+    fee_name: string;
+    reason: string;
+    invoice_number: string;
+  }>;
+  void_count: number;
+  voids: Array<{ club_id: number; club_name: string; invoice_number: string }>;
+  email_count: number;
+  billed_on: string;
+  period_year: number;
+};
+
+export function previewClubFeeBilling(input: {
+  fee_type_ids: number[];
+  club_ids?: number[];
+  billed_on: string;
+  period_year?: number;
+  rebill?: boolean;
+  recurring?: boolean;
+  recurrence?: "monthly" | "annual" | null;
+}) {
+  return apiRequest<ClubFeeBillingPreview>("/api/club-fee-billings/preview/", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
 export function createClubFeeBilling(input: {
   fee_type_ids: number[];
   club_ids?: number[];
