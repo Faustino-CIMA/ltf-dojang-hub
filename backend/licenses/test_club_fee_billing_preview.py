@@ -69,6 +69,8 @@ class ClubFeeBillingPreviewTests(TestCase):
         self.assertEqual(created.data["invoice_count"], preview.data["invoice_count"])
         invoice = Invoice.objects.get(club=self.active)
         self.assertEqual(str(invoice.total), preview.data["invoices"][0]["amount"])
+        status_response = self.client.get("/api/club-fee-billings/", {"year": timezone.localdate().year})
+        self.assertEqual(status_response.data["charges"][0]["invoice_id"], invoice.id)
         self.assertEqual(Invoice.objects.filter(club=self.inactive).count(), 0)
 
     def test_preview_names_unpaid_invoices_bill_again_would_void(self):

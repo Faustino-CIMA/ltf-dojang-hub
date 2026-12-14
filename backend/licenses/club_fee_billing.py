@@ -601,6 +601,7 @@ def billing_status(*, year: int, month: int | None = None) -> list[dict]:
                 "club_name": club.name,
                 "fee_type_id": item.fee_type_id,
                 "fee_name": item.fee_type.name,
+                "invoice_id": invoice.id,
                 "invoice_number": invoice.invoice_number,
                 "invoice_status": invoice.status,
                 "period_year": item.billing_year,

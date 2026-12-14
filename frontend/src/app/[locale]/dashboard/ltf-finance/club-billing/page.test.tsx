@@ -1,10 +1,20 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import ClubBillingPage from "@/app/[locale]/dashboard/ltf-finance/club-billing/page";
-import { getClubFeeTypes, previewClubFeeBilling } from "@/lib/ltf-finance-api";
+import { getClubs } from "@/lib/club-admin-api";
+import {
+  deleteClubFeeBillingSchedule,
+  getClubFeeBillingSchedules,
+  getClubFeeTypes,
+  previewClubFeeBilling,
+  updateClubFeeBillingSchedule,
+} from "@/lib/ltf-finance-api";
 import { getRoleNavDefs } from "@/lib/role-nav";
 
-const mockBillingStatus = jest.fn(async (year: number) => ({ year, charges: [] as never[] }));
+const mockBillingStatus = jest.fn(async (year: number) => ({
+  year,
+  charges: [] as Array<Record<string, unknown>>,
+}));
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
@@ -45,11 +55,16 @@ jest.mock("@/lib/ltf-finance-api", () => ({
   createClubFeeBilling: jest.fn(),
   previewClubFeeBilling: jest.fn(),
   updateClubFeeBillingSchedule: jest.fn(),
+  deleteClubFeeBillingSchedule: jest.fn(),
 }));
 
 describe("Bill clubs page", () => {
   beforeEach(() => {
-    mockBillingStatus.mockClear();
+    mockBillingStatus.mockReset();
+    mockBillingStatus.mockImplementation(async (year: number) => ({ year, charges: [] }));
+    (getClubs as jest.Mock).mockResolvedValue([]);
+    (getClubFeeTypes as jest.Mock).mockResolvedValue([]);
+    (getClubFeeBillingSchedules as jest.Mock).mockResolvedValue([]);
   });
 
   it("sits between Orders and Invoices for the finance role", () => {
@@ -63,6 +78,13 @@ describe("Bill clubs page", () => {
   it("shows Bill clubs and loads charges only for a four-digit year", async () => {
     render(<ClubBillingPage />);
     expect(await screen.findByRole("heading", { name: "navBillClubs" })).toBeInTheDocument();
+    expect(screen.getByText("billClubsFeesSelected")).toBeInTheDocument();
+    expect(screen.getAllByText("clubFeeBillingRecurringLabel")).toHaveLength(1);
+    expect(screen.queryByText("clubFeeAlreadyBilledTitle")).not.toBeInTheDocument();
+    expect(screen.queryByText("clubFeeBillingFeeSelected")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "clubFeeBillingClubsLabel" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "billClubsEditClubs" })).toHaveAttribute("href", "/en/dashboard/ltf/clubs");
+    expect(screen.getByRole("button", { name: "moduleOrderFinanceTitle" })).toHaveAttribute("data-variant", "outline");
     expect(screen.getByText("billClubsSubtitle")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "navBillClubs" })).toHaveAttribute(
       "href",
@@ -113,7 +135,7 @@ describe("Bill clubs page", () => {
       period_year: 2026,
     });
     render(<ClubBillingPage />);
-    fireEvent.click(await screen.findByRole("button", { name: /Affiliation/ }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Affiliation/ }));
     fireEvent.click(screen.getByRole("button", { name: "clubFeeBillingReview" }));
     expect(await screen.findByText("billClubsPreviewSummary")).toBeInTheDocument();
     expect(screen.getByText("Example Dojang")).toBeInTheDocument();
@@ -123,5 +145,61 @@ describe("Bill clubs page", () => {
     fireEvent.click(create);
     expect(await screen.findByRole("heading", { name: "billClubsConfirmTitle" })).toBeInTheDocument();
     expect(screen.getByText("billClubsVoidWarning")).toBeInTheDocument();
+  });
+
+  it("links a billed invoice and leaves inactive clubs unchecked", async () => {
+    mockBillingStatus.mockImplementation(async (year: number) => ({
+      year,
+      charges: [
+        {
+          club_id: 1,
+          club_name: "Example Dojang",
+          fee_type_id: 4,
+          fee_name: "Affiliation",
+          invoice_id: 9,
+          invoice_number: "2026-0009",
+          invoice_status: "issued",
+          period_year: year,
+        },
+      ],
+    }));
+    (getClubs as jest.Mock).mockResolvedValue([
+      { id: 1, name: "Example Dojang", is_active: true },
+      { id: 2, name: "Closed Dojang", is_active: false },
+    ]);
+    render(<ClubBillingPage />);
+    const invoice = await screen.findByRole("link", { name: "2026-0009" });
+    expect(invoice).toHaveAttribute("href", "/en/dashboard/ltf-finance/invoices/9");
+    expect(screen.getByText("clubFeeInvoiceIssued")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "clubFeeBillingAllActiveClubs" }));
+    expect(screen.getByRole("checkbox", { name: /Closed Dojang/ })).toBeDisabled();
+    expect(screen.getByText("clubStatusInactive")).toBeInTheDocument();
+  });
+
+  it("pauses and deletes a recurring schedule from the row menu", async () => {
+    (getClubFeeBillingSchedules as jest.Mock).mockResolvedValue([
+      {
+        id: 3,
+        fee_type: 4,
+        fee_type_name: "Affiliation",
+        recurrence: "annual",
+        next_run_on: "2027-01-01",
+        end_on: null,
+        last_run_on: null,
+        all_active_clubs: true,
+        is_active: true,
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+      },
+    ]);
+    render(<ClubBillingPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "rowActionsLabel" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "clubFeeSchedulePause" }));
+    await waitFor(() => expect(updateClubFeeBillingSchedule).toHaveBeenCalledWith(3, { is_active: false }));
+    fireEvent.click(screen.getByRole("button", { name: "rowActionsLabel" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "clubFeeScheduleDelete" }));
+    expect(await screen.findByText("clubFeeScheduleDeleteConfirm")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "clubFeeScheduleDelete" }));
+    await waitFor(() => expect(deleteClubFeeBillingSchedule).toHaveBeenCalledWith(3));
   });
 });
