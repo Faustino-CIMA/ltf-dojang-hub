@@ -130,6 +130,7 @@ export default function LtfFinanceLicenseSettingsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [typePanel, setTypePanel] = useState<{ mode: "create" } | { mode: "edit"; id: number } | null>(null);
   const [typeSort, setTypeSort] = useState<TableSort | null>(null);
+  const [feePriceSorts, setFeePriceSorts] = useState<Record<number, TableSort | null>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -753,11 +754,8 @@ export default function LtfFinanceLicenseSettingsPage() {
         <div className="space-y-3">
           <FormPanel>
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <h2 className="text-section text-foreground">{t("clubFeesTitle")}</h2>
-                <p className="mt-1 text-sm text-muted">{t("clubFeesSubtitle")}</p>
-              </div>
-              <Button type="button" onClick={() => setFeeEditor("new")}>
+              <p className="text-sm text-muted">{t("clubFeesSubtitle")}</p>
+              <Button type="button" variant="primary" onClick={() => setFeeEditor("new")}>
                 {t("clubFeeCreateAction")}
               </Button>
             </div>
@@ -771,83 +769,97 @@ export default function LtfFinanceLicenseSettingsPage() {
                 const rows = pricesByFeeType[feeType.id] ?? [];
                 const draft = feePriceDrafts[feeType.id] ?? { amount: "", effectiveFrom: "" };
                 const isSavingFeePrice = Boolean(savingFeePriceByType[feeType.id]);
+                const amountId = `club-fee-price-amount-${feeType.id}`;
+                const effectiveFromId = `club-fee-price-from-${feeType.id}`;
                 return (
-                  <article
-                    key={feeType.id}
-                    className="overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border bg-secondary px-3 py-2">
+                  <FormPanel key={feeType.id} className="space-y-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1">
-                        <h3 className="text-sm font-semibold text-foreground">{feeType.name}</h3>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-sm font-semibold text-foreground">{feeType.name}</h3>
+                          {feeType.is_active ? null : (
+                            <StatusBadge label={t("clubFeeInactiveLabel")} tone="neutral" />
+                          )}
+                        </div>
                         <p className="text-xs text-muted">
                           {cadenceLabel(feeType.cadence)}
                           {" · "}
                           {feeType.current_amount
                             ? `${feeType.current_amount} ${feeType.current_currency ?? "EUR"}`
                             : t("clubFeeNoAmountLabel")}
-                          {feeType.is_active ? "" : ` · ${t("clubFeeInactiveLabel")}`}
                         </p>
                         {feeType.description ? (
                           <p className="text-xs text-muted">{feeType.description}</p>
                         ) : null}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon-sm"
-                          aria-label={t("clubFeeEditAction")}
-                          onClick={() => setFeeEditor(feeType)}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="icon-sm"
-                          aria-label={t("deleteAction")}
-                          onClick={() => {
-                            setFeeTypeToDelete(feeType);
-                            setLicenseTypeToDelete(null);
-                            setIsDeleteOpen(true);
-                          }}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                      <div onClick={(event) => event.stopPropagation()}>
+                        <RowActionMenu
+                          label={common("rowActionsLabel")}
+                          actions={[
+                            {
+                              key: "edit",
+                              icon: <Pencil aria-hidden />,
+                              label: t("clubFeeEditAction"),
+                              onSelect: () => setFeeEditor(feeType),
+                            },
+                            {
+                              key: "delete",
+                              icon: <Trash2 aria-hidden />,
+                              label: t("deleteAction"),
+                              destructive: true,
+                              onSelect: () => {
+                                setFeeTypeToDelete(feeType);
+                                setLicenseTypeToDelete(null);
+                                setIsDeleteOpen(true);
+                              },
+                            },
+                          ]}
+                        />
                       </div>
                     </div>
                     {rows.length === 0 ? (
-                      <p className="px-4 py-4 text-sm text-muted">{t("priceHistoryEmptySubtitle")}</p>
+                      <p className="p-3 text-sm text-muted">{t("priceHistoryEmptySubtitle")}</p>
                     ) : (
                       <EntityTable
+                        embedded
+                        clientSort
+                        sort={feePriceSorts[feeType.id] ?? null}
+                        onSortChange={(sort) =>
+                          setFeePriceSorts((current) => ({ ...current, [feeType.id]: sort }))
+                        }
                         columns={[
                           {
                             key: "amount",
                             header: t("clubFeeAmountLabel"),
+                            sortable: true,
+                            sortValue: (row: ClubFeePrice) => Number(row.amount),
                             render: (row: ClubFeePrice) => `${row.amount} ${row.currency}`,
                           },
                           {
                             key: "effective_from",
                             header: t("priceEffectiveFromLabel"),
+                            sortable: true,
+                            sortValue: (row: ClubFeePrice) => row.effective_from,
                             render: (row: ClubFeePrice) => formatDisplayDate(row.effective_from),
                           },
                           {
                             key: "created_at",
                             header: t("createdAtLabel"),
+                            sortable: true,
+                            sortValue: (row: ClubFeePrice) => row.created_at,
                             render: (row: ClubFeePrice) => formatDisplayDateTime(row.created_at),
                           },
                         ]}
                         rows={rows}
                       />
                     )}
-                    <div className="border-t border-border bg-secondary px-4 py-4">
+                    <div className="border-t border-border p-3">
                       <p className="mb-3 text-xs text-muted">{t("clubFeeNewPriceHint")}</p>
                       <div className="grid gap-3 md:grid-cols-3">
                         <div className="space-y-2">
-                          <label className="text-xs font-medium text-foreground">
-                            {t("clubFeeAmountLabel")}
-                          </label>
+                          <Label htmlFor={amountId}>{t("clubFeeAmountLabel")}</Label>
                           <Input
+                            id={amountId}
                             value={draft.amount}
                             onChange={(event) =>
                               updateFeePriceDraft(feeType.id, { amount: event.target.value })
@@ -857,10 +869,9 @@ export default function LtfFinanceLicenseSettingsPage() {
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="text-xs font-medium text-foreground">
-                            {t("priceEffectiveFromLabel")}
-                          </label>
+                          <Label htmlFor={effectiveFromId}>{t("priceEffectiveFromLabel")}</Label>
                           <Input
+                            id={effectiveFromId}
                             type="date"
                             value={draft.effectiveFrom}
                             onChange={(event) =>
@@ -870,6 +881,8 @@ export default function LtfFinanceLicenseSettingsPage() {
                         </div>
                         <div className="flex items-end">
                           <Button
+                            type="button"
+                            variant="outline"
                             onClick={() => void saveFeePrice(feeType.id)}
                             disabled={isSavingFeePrice}
                           >
@@ -878,7 +891,7 @@ export default function LtfFinanceLicenseSettingsPage() {
                         </div>
                       </div>
                     </div>
-                  </article>
+                  </FormPanel>
                 );
               })}
             </div>

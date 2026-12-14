@@ -95,12 +95,12 @@ function ClubFeeFormBody({
           />
         </div>
         <div className="space-y-2">
-          <Label>{t("clubFeeCadenceLabel")}</Label>
+          <Label htmlFor="club-fee-cadence">{t("clubFeeCadenceLabel")}</Label>
           <Select
             value={draft.cadence}
             onValueChange={(value) => setDraft((previous) => ({ ...previous, cadence: value as ClubFeeCadence }))}
           >
-            <SelectTrigger aria-label={t("clubFeeCadenceLabel")}>
+            <SelectTrigger id="club-fee-cadence" aria-label={t("clubFeeCadenceLabel")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
