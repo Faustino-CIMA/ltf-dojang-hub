@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Building2, CalendarDays, Pause, Play, Receipt, Trash2, TriangleAlert } from "lucide-react";
 
 import { ClubModuleOrder } from "@/components/club-admin/club-module-order";
+import { EmptyState } from "@/components/club-admin/empty-state";
 import { EntityTable } from "@/components/club-admin/entity-table";
 import { SummaryCard } from "@/components/club-admin/summary-card";
 import { ModulePriceBounds } from "@/components/finance/module-price-bounds";
@@ -22,7 +23,8 @@ import { RowActionMenu } from "@/components/ui/row-action-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SidePanel } from "@/components/ui/side-panel";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { Club, getClubs } from "@/lib/club-admin-api";
+import { Switch } from "@/components/ui/switch";
+import { Club, getClubs, updateClub } from "@/lib/club-admin-api";
 import { formatDisplayDate, luxembourgTodayIso } from "@/lib/date-display";
 import {
   ClubFeeBillingSchedule,
@@ -66,6 +68,7 @@ export function ClubBillingScreen() {
   const [preview, setPreview] = useState<ClubFeeBillingPreview | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [moduleOrderOpen, setModuleOrderOpen] = useState(false);
+  const [clubStatusOpen, setClubStatusOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -250,6 +253,24 @@ export function ClubBillingScreen() {
     }
   };
 
+  const toggleClubActive = async (club: Club, nextActive: boolean) => {
+    setErrorMessage(null);
+    try {
+      const updated = await updateClub(club.id, { is_active: nextActive });
+      setClubs((current) => current.map((item) => (item.id === club.id ? { ...item, ...updated } : item)));
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : t("clubFeeBillingError"));
+    }
+  };
+
+  const reviewAndBill = async () => {
+    if (preview) {
+      setConfirmOpen(true);
+      return;
+    }
+    await reviewBilling();
+  };
+
   const toggleSchedule = async (schedule: ClubFeeBillingSchedule) => {
     setErrorMessage(null);
     try {
@@ -294,9 +315,14 @@ export function ClubBillingScreen() {
               <h2 className="text-section text-foreground">{t("clubFeeBillingTitle")}</h2>
               <p className="mt-1 max-w-2xl text-sm text-muted">{t("clubFeeBillingSubtitle")}</p>
             </div>
-            <Button type="button" variant="outline" onClick={() => void reviewBilling()} disabled={isReviewing}>
-              {isReviewing ? t("refreshingAction") : t("clubFeeBillingReview")}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" onClick={() => setClubStatusOpen(true)}>
+                {t("billClubsClubStatus")}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setModuleOrderOpen(true)}>
+                {clubAdmin("moduleOrderFinanceTitle")}
+              </Button>
+            </div>
           </div>
 
           <div className="grid gap-3 rounded-[var(--radius-card)] border border-border bg-secondary/50 p-3 md:grid-cols-3">
@@ -337,15 +363,15 @@ export function ClubBillingScreen() {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <p className="inline-flex items-center gap-1 text-sm font-medium text-foreground">
+          <section className="space-y-2">
+            <h3 className="inline-flex items-center gap-1 text-sm font-medium text-foreground">
               {t("clubFeeBillingFeesLabel")}
               {activeFees.some((fee) => fee.current_pricing_type === "per_active_member") ? (
                 <InfoHint size="compact" ariaLabel={common("aboutTitle", { title: t("moduleFeePricingPerMember") })}>
                   {t("moduleFeePerMemberHint")}
                 </InfoHint>
               ) : null}
-            </p>
+            </h3>
             {activeFees.length === 0 ? (
               <p className="text-sm text-muted">{t("clubFeeEmptySubtitle")}</p>
             ) : (
@@ -356,16 +382,16 @@ export function ClubBillingScreen() {
                   const feeId = `billing-fee-${fee.id}`;
                   return (
                     <li key={fee.id}>
-                      <label htmlFor={feeId} className="flex items-start gap-2 text-sm">
-                        <Checkbox
-                          id={feeId}
-                          className="mt-0.5"
-                          checked={selected}
-                          onCheckedChange={() => toggleFeeId(fee.id)}
-                        />
-                        <span>
-                          <span className="font-medium text-foreground">{feeDisplayName(fee)}</span>
-                          <span className="mt-1 block text-foreground">
+                      <label
+                        htmlFor={feeId}
+                        className="flex items-center justify-between gap-3 rounded-[var(--radius-form)] border border-border px-3 py-2 text-sm"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <Checkbox id={feeId} checked={selected} onCheckedChange={() => toggleFeeId(fee.id)} />
+                          <span className="truncate font-medium text-foreground">{feeDisplayName(fee)}</span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2 text-muted">
+                          <span>
                             {hasAmount ? (
                               fee.current_pricing_type === "per_active_member" ? (
                                 <ModulePriceText
@@ -382,18 +408,16 @@ export function ClubBillingScreen() {
                               t("clubFeeNoAmountLabel")
                             )}
                           </span>
-                          {fee.current_pricing_type === "per_active_member" ? null : (
-                            <span className="mt-1 block text-xs text-muted">{cadenceLabel(fee.cadence)}</span>
-                          )}
-                          <ModulePriceBounds
-                            pricingType={fee.current_pricing_type}
-                            amount={fee.current_amount}
-                            currency={fee.current_currency}
-                            minimumAmount={fee.current_pricing_type === "per_active_member" ? null : fee.current_minimum_amount}
-                            maximumAmount={fee.current_maximum_amount}
-                          />
+                          <StatusBadge label={cadenceLabel(fee.cadence)} tone="neutral" />
                         </span>
                       </label>
+                      <ModulePriceBounds
+                        pricingType={fee.current_pricing_type}
+                        amount={fee.current_amount}
+                        currency={fee.current_currency}
+                        minimumAmount={fee.current_pricing_type === "per_active_member" ? null : fee.current_minimum_amount}
+                        maximumAmount={fee.current_maximum_amount}
+                      />
                     </li>
                   );
                 })}
@@ -402,16 +426,31 @@ export function ClubBillingScreen() {
             {activeFees.some((fee) => selectedFeeIds.includes(fee.id) && fee.module_id) ? (
               <p className="text-sm text-muted">{t("moduleFeeBillingHint")}</p>
             ) : null}
-          </div>
+          </section>
 
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="billing-all-clubs"
-                checked={billAllActiveClubs}
-                onCheckedChange={(value) => setBillAllActiveClubs(Boolean(value))}
-              />
-              <Label htmlFor="billing-all-clubs">{t("clubFeeBillingAllActiveClubs")}</Label>
+          <section className="space-y-2">
+            <h3 className="text-sm font-medium text-foreground">{t("billClubsClubsSection")}</h3>
+            <div className="flex flex-wrap gap-3" role="radiogroup" aria-label={t("billClubsClubsSection")}>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="billing-clubs"
+                  className="size-4 accent-primary"
+                  checked={billAllActiveClubs}
+                  onChange={() => setBillAllActiveClubs(true)}
+                />
+                {t("clubFeeBillingAllActiveClubs")}
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="billing-clubs"
+                  className="size-4 accent-primary"
+                  checked={!billAllActiveClubs}
+                  onChange={() => setBillAllActiveClubs(false)}
+                />
+                {t("clubFeeBillingPickClubs")}
+              </label>
             </div>
             {!billAllActiveClubs ? (
               <ul className="grid gap-2 sm:grid-cols-2">
@@ -441,7 +480,7 @@ export function ClubBillingScreen() {
                 })}
               </ul>
             ) : null}
-          </div>
+          </section>
 
           <div
             className={cn(
@@ -463,20 +502,15 @@ export function ClubBillingScreen() {
 
           {preview ? (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <p className="text-sm text-foreground">
-                  {t("billClubsPreviewSummary", {
-                    invoices: preview.invoice_count,
-                    total: preview.total,
-                    currency: preview.currency,
-                    skipped: preview.skipped.length,
-                    emails: preview.email_count,
-                  })}
-                </p>
-                <Button type="button" variant="primary" onClick={() => setConfirmOpen(true)} disabled={isBilling}>
-                  {t("clubFeeBillingSubmit")}
-                </Button>
-              </div>
+              <p className="text-sm text-foreground">
+                {t("billClubsPreviewSummary", {
+                  invoices: preview.invoice_count,
+                  total: preview.total,
+                  currency: preview.currency,
+                  skipped: preview.skipped.length,
+                  emails: preview.email_count,
+                })}
+              </p>
               <div>
                 <p className="mb-2 text-sm font-medium text-foreground">{t("billClubsPreviewInvoices")}</p>
                 {preview.invoices.length === 0 ? (
@@ -525,12 +559,22 @@ export function ClubBillingScreen() {
             </div>
           ) : null}
 
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-foreground">{t("clubFeeBillingSummaryBilled")}</p>
-            {billingCharges.length === 0 ? (
-              <p className="text-sm text-muted">{t("clubFeeBillingNoneYet")}</p>
-            ) : (
+          <div className="flex justify-end">
+            <Button type="button" variant="primary" onClick={() => void reviewAndBill()} disabled={isReviewing || isBilling}>
+              {isReviewing ? t("refreshingAction") : t("billClubsReviewAndBill")}
+            </Button>
+          </div>
+          </div>
+        </FormPanel>
+
+        {billingCharges.length === 0 ? (
+          <EmptyState title={t("clubFeeBillingSummaryBilled")} description={t("clubFeeBillingNoneYet")} />
+        ) : (
+          <FormPanel>
+            <div className="space-y-3">
+              <h2 className="text-section text-foreground">{t("clubFeeBillingSummaryBilled")}</h2>
               <EntityTable
+                embedded
                 columns={[
                   { key: "club_name", header: t("clubLabel") },
                   { key: "fee_name", header: t("invoiceItemLabel") },
@@ -562,25 +606,16 @@ export function ClubBillingScreen() {
                   id: `${row.invoice_number}-${row.fee_type_id}-${row.club_id}`,
                 }))}
               />
-            )}
-          </div>
-          </div>
-        </FormPanel>
+            </div>
+          </FormPanel>
+        )}
 
-        <Button variant="outline" asChild>
-          <Link href={`/${locale}/dashboard/ltf/clubs`}>{t("billClubsEditClubs")}</Link>
-        </Button>
-
-        <Button type="button" variant="outline" onClick={() => setModuleOrderOpen(true)}>
-          {clubAdmin("moduleOrderFinanceTitle")}
-        </Button>
-
+        {schedules.length === 0 ? (
+          <EmptyState title={t("clubFeeSchedulesTitle")} description={t("clubFeeSchedulesEmpty")} />
+        ) : (
         <FormPanel>
           <div className="space-y-3">
             <h2 className="text-section text-foreground">{t("clubFeeSchedulesTitle")}</h2>
-            {schedules.length === 0 ? (
-              <p className="text-sm text-muted">{t("clubFeeSchedulesEmpty")}</p>
-            ) : (
               <EntityTable
                 embedded
                 columns={[
@@ -636,10 +671,41 @@ export function ClubBillingScreen() {
                 ]}
                 rows={schedules}
               />
-            )}
           </div>
         </FormPanel>
+        )}
       </div>
+      <SidePanel
+        open={clubStatusOpen}
+        title={t("billClubsClubStatus")}
+        description={t("billClubsClubStatusHint")}
+        closeLabel={common("modalClose")}
+        onClose={() => setClubStatusOpen(false)}
+      >
+        {clubs.length === 0 ? (
+          <p className="text-sm text-muted">{t("clubFeeBillingPickClubs")}</p>
+        ) : (
+          <ul className="space-y-2">
+            {clubs.map((club) => (
+              <li key={club.id} className="flex items-center justify-between gap-3">
+                <span className="min-w-0 truncate text-sm font-medium text-foreground">{club.name}</span>
+                <span className="flex shrink-0 items-center gap-2">
+                  <StatusBadge
+                    label={club.is_active ? t("clubStatusActive") : t("clubStatusInactive")}
+                    tone={club.is_active ? "success" : "neutral"}
+                  />
+                  <Switch
+                    id={`club-active-${club.id}`}
+                    checked={club.is_active}
+                    label={<span className="sr-only">{club.is_active ? t("clubStatusActive") : t("clubStatusInactive")}</span>}
+                    onCheckedChange={(next) => void toggleClubActive(club, next)}
+                  />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SidePanel>
       <SidePanel
         open={moduleOrderOpen}
         title={clubAdmin("moduleOrderFinanceTitle")}
