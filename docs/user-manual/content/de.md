@@ -1189,7 +1189,7 @@ Unter [[LtfFinance.navLicenseSettings]] definiert der Reiter [[settingsTabLicens
 
 ## Vereinsgebühren {#club-fees}
 
-[[settingsTabClubFees]] listet, was die LTF den Vereinen berechnet (Mitgliedschaft im Verband, Versicherung …): [[clubFeeCadenceAnnual]], [[clubFeeCadencePerMember]], [[clubFeeCadencePerEvent]] oder [[clubFeeCadenceOneOff]]. Wählen Sie im Reiter [[settingsTabBilling]] das [[clubFeeBillingYearLabel]], die Gebühren und die Vereine und klicken Sie auf [[clubFeeBillingSubmitYear|year=2026]]. Ein Verein, der für dieses Jahr schon eine Rechnung hat, wird übersprungen – Sie können den Lauf also gefahrlos wiederholen. [[clubFeeBillingRecurringLabel]] wiederholt die Abrechnung monatlich oder jährlich.
+[[settingsTabClubFees]] listet, was die LTF den Vereinen berechnet (Mitgliedschaft im Verband, Versicherung …): [[clubFeeCadenceAnnual]], [[clubFeeCadencePerMember]], [[clubFeeCadencePerEvent]] oder [[clubFeeCadenceOneOff]]. Öffnen Sie [[navBillClubs]], wählen Sie das [[clubFeeBillingYearLabel]], die Gebühren und die Vereine und klicken Sie auf [[clubFeeBillingSubmitYear|year=2026]]. Ein Verein, der für dieses Jahr schon eine Rechnung hat, wird übersprungen – Sie können den Lauf also gefahrlos wiederholen. [[clubFeeBillingRecurringLabel]] wiederholt die Abrechnung monatlich oder jährlich.
 
 [[settingsTabModuleFees]] ist der Jahrespreis für [[moduleClubManagement]] und den Veranstaltungskalender. [[moduleFeesTitle]]
 

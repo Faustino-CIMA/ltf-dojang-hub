@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
-import LtfFinanceLicenseSettingsPage from "@/app/[locale]/dashboard/ltf-finance/settings/page";
+import LtfFinanceLicenseSettingsPage from "@/app/[locale]/dashboard/ltf-finance/settings/settings-screen";
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),

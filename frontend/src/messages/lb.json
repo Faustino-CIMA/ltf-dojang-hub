@@ -2981,6 +2981,8 @@
   "LtfFinance": {
     "navOverview": "Iwwersiicht",
     "navOrders": "Commanden",
+    "navBillClubs": "Vereiner facturéieren",
+    "billClubsSubtitle": "D'Rechnunge vun de Vereiner fir dëst Joer uleeën an erausschécken.",
     "overviewTitle": "Finanz-Iwwersiicht",
     "overviewSubtitle": "Operativ Finanz-Metriken an Aktiouns-Lëscht.",
     "lastRefreshLabel": "Lescht Aktualiséierung: {time}",
