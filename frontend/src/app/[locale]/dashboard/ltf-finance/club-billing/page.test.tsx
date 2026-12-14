@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import ClubBillingPage from "@/app/[locale]/dashboard/ltf-finance/club-billing/page";
-import { getClubs } from "@/lib/club-admin-api";
+import { getClubs, updateClub } from "@/lib/club-admin-api";
 import {
   deleteClubFeeBillingSchedule,
   getClubFeeBillingSchedules,
@@ -82,9 +82,14 @@ describe("Bill clubs page", () => {
     expect(screen.getAllByText("clubFeeBillingRecurringLabel")).toHaveLength(1);
     expect(screen.queryByText("clubFeeAlreadyBilledTitle")).not.toBeInTheDocument();
     expect(screen.queryByText("clubFeeBillingFeeSelected")).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "clubFeeBillingClubsLabel" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "billClubsEditClubs" })).toHaveAttribute("href", "/en/dashboard/ltf/clubs");
+    expect(screen.getByRole("heading", { name: "billClubsClubsSection" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "billClubsEditClubs" })).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link").some((link) => /\/dashboard\/ltf(\/|$)/.test(link.getAttribute("href") ?? "")),
+    ).toBe(false);
+    expect(screen.getByRole("button", { name: "billClubsClubStatus" })).toHaveAttribute("data-variant", "outline");
     expect(screen.getByRole("button", { name: "moduleOrderFinanceTitle" })).toHaveAttribute("data-variant", "outline");
+    expect(screen.getByRole("button", { name: "billClubsReviewAndBill" })).toHaveAttribute("data-variant", "primary");
     expect(screen.getByText("billClubsSubtitle")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "navBillClubs" })).toHaveAttribute(
       "href",
@@ -136,15 +141,14 @@ describe("Bill clubs page", () => {
     });
     render(<ClubBillingPage />);
     fireEvent.click(await screen.findByRole("checkbox", { name: /Affiliation/ }));
-    fireEvent.click(screen.getByRole("button", { name: "clubFeeBillingReview" }));
+    fireEvent.click(screen.getByRole("button", { name: "billClubsReviewAndBill" }));
     expect(await screen.findByText("billClubsPreviewSummary")).toBeInTheDocument();
     expect(screen.getByText("Example Dojang")).toBeInTheDocument();
     expect(screen.getByText("Closed Dojang")).toBeInTheDocument();
-    const create = screen.getByRole("button", { name: "clubFeeBillingSubmit" });
-    expect(create).toHaveAttribute("data-variant", "primary");
-    fireEvent.click(create);
+    fireEvent.click(screen.getByRole("button", { name: "billClubsReviewAndBill" }));
     expect(await screen.findByRole("heading", { name: "billClubsConfirmTitle" })).toBeInTheDocument();
     expect(screen.getByText("billClubsVoidWarning")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "clubFeeBillingSubmit" })).toHaveAttribute("data-variant", "primary");
   });
 
   it("links a billed invoice and leaves inactive clubs unchecked", async () => {
@@ -171,9 +175,13 @@ describe("Bill clubs page", () => {
     const invoice = await screen.findByRole("link", { name: "2026-0009" });
     expect(invoice).toHaveAttribute("href", "/en/dashboard/ltf-finance/invoices/9");
     expect(screen.getByText("clubFeeInvoiceIssued")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox", { name: "clubFeeBillingAllActiveClubs" }));
+    fireEvent.click(screen.getByRole("radio", { name: "clubFeeBillingPickClubs" }));
     expect(screen.getByRole("checkbox", { name: /Closed Dojang/ })).toBeDisabled();
     expect(screen.getByText("clubStatusInactive")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "billClubsClubStatus" }));
+    const switches = await screen.findAllByRole("switch");
+    fireEvent.click(switches[1]);
+    await waitFor(() => expect(updateClub).toHaveBeenCalledWith(2, { is_active: true }));
   });
 
   it("pauses and deletes a recurring schedule from the row menu", async () => {
