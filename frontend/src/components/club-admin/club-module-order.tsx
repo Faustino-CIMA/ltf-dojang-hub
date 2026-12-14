@@ -56,6 +56,7 @@ export function ClubModuleOrderPanel({
   allowUnentitled = false,
   title,
   subtitle,
+  showHeading = true,
   onOrder,
   onChoose,
 }: {
@@ -64,6 +65,7 @@ export function ClubModuleOrderPanel({
   allowUnentitled?: boolean;
   title?: string;
   subtitle?: string;
+  showHeading?: boolean;
   onOrder: (input: { modules: string[]; bundles: number[] }) => Promise<ModuleOrderResult>;
   onChoose?: (purchaseId: number, choice: "continue" | "stop") => Promise<void>;
 }) {
@@ -122,10 +124,14 @@ export function ClubModuleOrderPanel({
   return (
     <FormPanel>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-section text-foreground">{title ?? t("moduleOrderTitle")}</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted">{subtitle ?? t("moduleOrderSubtitle")}</p>
-        </div>
+        {showHeading ? (
+          <div>
+            <h2 className="text-section text-foreground">{title ?? t("moduleOrderTitle")}</h2>
+            <p className="mt-1 max-w-2xl text-sm text-muted">{subtitle ?? t("moduleOrderSubtitle")}</p>
+          </div>
+        ) : (
+          <span className="sr-only">{title ?? t("moduleOrderTitle")}</span>
+        )}
         <Button type="button" variant="primary" onClick={() => setReviewOpen(true)} disabled={charge.length === 0 || shared}>
           {t("moduleOrderReview")}
         </Button>
@@ -473,6 +479,7 @@ export function ClubModuleOrder({
   allowUnentitled = false,
   title,
   subtitle,
+  showHeading = true,
 }: {
   clubId?: number;
   clubs?: { id: number; name: string }[];
@@ -480,6 +487,7 @@ export function ClubModuleOrder({
   allowUnentitled?: boolean;
   title?: string;
   subtitle?: string;
+  showHeading?: boolean;
 }) {
   const t = useTranslations("ClubAdmin");
   const [pickedClubId, setPickedClubId] = useState<string>(clubId ? String(clubId) : "");
@@ -528,6 +536,7 @@ export function ClubModuleOrder({
           allowUnentitled={allowUnentitled}
           title={title ?? (clubs ? t("moduleOrderFinanceTitle") : undefined)}
           subtitle={subtitle ?? (clubs ? t("moduleOrderFinanceHint") : undefined)}
+          showHeading={showHeading}
           onChoose={
             clubs
               ? undefined

@@ -1175,6 +1175,7 @@ export type ClubFeeChargeStatus = {
   club_name: string;
   fee_type_id: number;
   fee_name: string;
+  invoice_id: number;
   invoice_number: string;
   invoice_status: string;
   period_year: number;
@@ -1253,6 +1254,10 @@ export function getClubFeeBillingSchedules(options?: ApiCallOptions) {
   return apiRequest<ClubFeeBillingSchedule[]>("/api/club-fee-billing-schedules/", {
     signal: options?.signal,
   });
+}
+
+export function deleteClubFeeBillingSchedule(id: number) {
+  return apiRequest<void>(`/api/club-fee-billing-schedules/${id}/`, { method: "DELETE" });
 }
 
 export function updateClubFeeBillingSchedule(
