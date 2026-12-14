@@ -11,6 +11,7 @@ import { ModulePriceText } from "@/components/finance/module-price-text";
 import { moduleFeeLabelKey } from "@/components/ltf-finance/module-fees-panel";
 import { ActionNotices, FormPanel } from "@/components/ui/list-page-chrome";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { Checkbox } from "@/components/ui/checkbox";
 import { InfoHint } from "@/components/ui/info-hint";
 import { Input } from "@/components/ui/input";
@@ -25,7 +26,9 @@ import {
   ClubFeeChargeStatus,
   ClubFeeType,
   createClubFeeBilling,
+  previewClubFeeBilling,
   getClubFeeBillingSchedules,
+  type ClubFeeBillingPreview,
   getClubFeeBillingStatus,
   getClubFeeTypes,
   updateClubFeeBillingSchedule,
@@ -53,6 +56,9 @@ export function ClubBillingScreen() {
   const [billingRecurring, setBillingRecurring] = useState(false);
   const [billingRecurrence, setBillingRecurrence] = useState<"monthly" | "annual">("annual");
   const [isBilling, setIsBilling] = useState(false);
+  const [isReviewing, setIsReviewing] = useState(false);
+  const [preview, setPreview] = useState<ClubFeeBillingPreview | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -129,6 +135,55 @@ export function ClubBillingScreen() {
   const selectedClubCount = billAllActiveClubs ? activeClubCount : selectedClubIds.length;
   const billedCount = billingCharges.length;
 
+  const billingRequest = () => ({
+    fee_type_ids: selectedFeeIds,
+    club_ids: billAllActiveClubs ? undefined : selectedClubIds,
+    billed_on: billingDate,
+    period_year: chargesYear ?? new Date().getFullYear(),
+    rebill: billingRebill,
+    recurring: billingRecurring,
+    recurrence: billingRecurring ? billingRecurrence : null,
+  });
+
+  useEffect(() => {
+    setPreview(null);
+  }, [
+    selectedFeeIds,
+    selectedClubIds,
+    billAllActiveClubs,
+    billingDate,
+    billingYear,
+    billingRebill,
+    billingRecurring,
+    billingRecurrence,
+  ]);
+
+  const reviewBilling = async () => {
+    if (selectedFeeIds.length === 0) {
+      setErrorMessage(t("clubFeeBillingNoFees"));
+      return;
+    }
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setIsReviewing(true);
+    try {
+      setPreview(await previewClubFeeBilling(billingRequest()));
+    } catch (error) {
+      setPreview(null);
+      setErrorMessage(error instanceof Error ? error.message : t("clubFeeBillingError"));
+    } finally {
+      setIsReviewing(false);
+    }
+  };
+
+  const skipReason = (reason: string) => {
+    if (reason === "inactive") return t("billClubsSkipInactive");
+    if (reason === "already_billed") return t("billClubsSkipAlreadyBilled");
+    if (reason === "paid") return t("billClubsSkipPaid");
+    if (reason === "covered") return t("billClubsSkipCovered");
+    return reason;
+  };
+
   const toggleFeeId = (feeId: number) => {
     setSelectedFeeIds((current) => (current.includes(feeId) ? current.filter((id) => id !== feeId) : [...current, feeId]));
   };
@@ -175,6 +230,8 @@ export function ClubBillingScreen() {
         const status = await getClubFeeBillingStatus(chargesYear);
         setBillingCharges(status.charges);
       }
+      setPreview(null);
+      setConfirmOpen(false);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : t("clubFeeBillingError"));
     } finally {
@@ -248,8 +305,8 @@ export function ClubBillingScreen() {
               <h2 className="text-section text-foreground">{t("clubFeeBillingTitle")}</h2>
               <p className="mt-1 max-w-2xl text-sm text-muted">{t("clubFeeBillingSubtitle")}</p>
             </div>
-            <Button variant="primary" onClick={() => void submitBilling()} disabled={isBilling}>
-              {t("clubFeeBillingSubmitYear", { year: billingYear || new Date().getFullYear() })}
+            <Button type="button" variant="outline" onClick={() => void reviewBilling()} disabled={isReviewing}>
+              {isReviewing ? t("refreshingAction") : t("clubFeeBillingReview")}
             </Button>
           </div>
 
@@ -415,6 +472,70 @@ export function ClubBillingScreen() {
             </label>
           </div>
 
+          {preview ? (
+            <div className="mt-6 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <p className="text-sm text-foreground">
+                  {t("billClubsPreviewSummary", {
+                    invoices: preview.invoice_count,
+                    total: preview.total,
+                    currency: preview.currency,
+                    skipped: preview.skipped.length,
+                    emails: preview.email_count,
+                  })}
+                </p>
+                <Button type="button" variant="primary" onClick={() => setConfirmOpen(true)} disabled={isBilling}>
+                  {t("clubFeeBillingSubmit")}
+                </Button>
+              </div>
+              <div>
+                <p className="mb-2 text-sm font-medium text-foreground">{t("billClubsPreviewInvoices")}</p>
+                {preview.invoices.length === 0 ? (
+                  <p className="text-sm text-muted">{t("billClubsPreviewEmpty")}</p>
+                ) : (
+                  <EntityTable
+                    embedded
+                    columns={[
+                      { key: "club_name", header: t("clubLabel") },
+                      {
+                        key: "fees",
+                        header: t("billClubsPreviewFees"),
+                        render: (row) => row.fees.map((fee) => fee.fee_name).join(", "),
+                      },
+                      {
+                        key: "amount",
+                        header: t("billClubsPreviewAmount"),
+                        render: (row) => `${row.amount} ${row.currency}`,
+                      },
+                    ]}
+                    rows={preview.invoices.map((row) => ({ ...row, id: row.club_id }))}
+                  />
+                )}
+              </div>
+              {preview.skipped.length > 0 ? (
+                <div>
+                  <p className="mb-2 text-sm font-medium text-foreground">{t("billClubsPreviewSkipped")}</p>
+                  <EntityTable
+                    embedded
+                    columns={[
+                      { key: "club_name", header: t("clubLabel") },
+                      { key: "fee_name", header: t("billClubsPreviewFees") },
+                      {
+                        key: "reason",
+                        header: t("statusLabel"),
+                        render: (row) => <StatusBadge label={skipReason(row.reason)} tone="neutral" />,
+                      },
+                    ]}
+                    rows={preview.skipped.map((row, index) => ({
+                      ...row,
+                      id: `${row.club_id}-${row.fee_type_id ?? "club"}-${row.reason}-${index}`,
+                    }))}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
           <div className="mt-6">
             <p className="mb-3 text-sm font-medium text-foreground">{t("clubFeeAlreadyBilledTitle", { year: billingYear || "—" })}</p>
             {billingCharges.length === 0 ? (
@@ -517,6 +638,34 @@ export function ClubBillingScreen() {
           )}
         </FormPanel>
       </div>
+      {preview ? (
+        <Modal
+          isOpen={confirmOpen}
+          onClose={() => setConfirmOpen(false)}
+          title={t("billClubsConfirmTitle")}
+          description={t("billClubsPreviewSummary", {
+            invoices: preview.invoice_count,
+            total: preview.total,
+            currency: preview.currency,
+            skipped: preview.skipped.length,
+            emails: preview.email_count,
+          })}
+        >
+          {preview.void_count > 0 ? (
+            <p className="rounded-[var(--radius-card)] border border-[var(--warning)] bg-[var(--badge-warning-bg)] px-3 py-2 text-sm text-foreground">
+              {t("billClubsVoidWarning", { count: preview.void_count })}
+            </p>
+          ) : null}
+          <div className="mt-6 flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setConfirmOpen(false)}>
+              {t("billClubsCancel")}
+            </Button>
+            <Button type="button" variant="primary" onClick={() => void submitBilling()} disabled={isBilling}>
+              {t("clubFeeBillingSubmit")}
+            </Button>
+          </div>
+        </Modal>
+      ) : null}
     </>
   );
 }

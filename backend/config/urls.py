@@ -129,6 +129,7 @@ from licenses.views import (
     CreditNotePdfView,
     InvoicePdfView,
     ClubFeeBillingScheduleViewSet,
+    ClubFeeBillingPreviewView,
     ClubFeeBillingView,
     ClubFeePriceViewSet,
     ClubFeeTypeViewSet,
@@ -316,6 +317,11 @@ urlpatterns = [
         name="license-photo-background",
     ),
     path("api/club-fee-billings/", ClubFeeBillingView.as_view(), name="club-fee-billings"),
+    path(
+        "api/club-fee-billings/preview/",
+        ClubFeeBillingPreviewView.as_view(),
+        name="club-fee-billings-preview",
+    ),
     path(
         "api/module-subscription-settings/",
         ModuleSubscriptionSettingsView.as_view(),

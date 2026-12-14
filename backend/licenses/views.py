@@ -2610,6 +2610,29 @@ class ClubFeeBillingView(APIView):
         return Response(result, status=status.HTTP_201_CREATED)
 
 
+class ClubFeeBillingPreviewView(APIView):
+    permission_classes = [IsLtfFinanceOrLtfAdmin]
+
+    def post(self, request):
+        from .club_fee_billing import preview_billing_run
+
+        serializer = ClubFeeBillingRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            result = preview_billing_run(
+                fee_type_ids=data["fee_type_ids"],
+                club_ids=data.get("club_ids") or None,
+                billed_on=data["billed_on"],
+                period_year=data.get("period_year"),
+                rebill=bool(data.get("rebill")),
+                recurrence=data.get("recurrence"),
+            )
+        except ClubFeeBillingError as error:
+            return Response({"detail": error.detail}, status=error.status_code)
+        return Response(result)
+
+
 class ClubInvoiceViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSet):
     serializer_class = InvoiceSerializer
     permission_classes = [permissions.IsAuthenticated]
