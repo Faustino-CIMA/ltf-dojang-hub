@@ -192,6 +192,56 @@ class ModuleOrderTests(APITestCase):
             first_end,
         )
 
+    def _set_competition_minimum(self, minimum: str):
+        from .models import ClubFeePrice, ClubFeeType
+
+        fee = ClubFeeType.objects.get(module_id=COMPETITION_MODULE_ID)
+        price = ClubFeePrice.objects.filter(fee_type=fee).order_by("id").first()
+        price.minimum_amount = Decimal(minimum)
+        price.save(update_fields=["minimum_amount"])
+
+    def test_a_small_club_pays_the_minimum_not_the_headcount(self):
+        self._set_competition_minimum("20.00")
+        self._member()
+        self.client.force_authenticate(user=self.club_admin)
+        ordered = self.client.post(
+            f"/api/clubs/{self.club.id}/module-orders/",
+            {"modules": [COMPETITION_MODULE_ID], "bundles": []},
+            format="json",
+        )
+        self.assertEqual(ordered.status_code, status.HTTP_201_CREATED, ordered.content)
+        self.assertEqual(Decimal(ordered.data["total"]), Decimal("20.00"))
+        item = Invoice.objects.get().order.items.get()
+        self.assertTrue(item.minimum_applied)
+        self.assertEqual(item.active_member_count, 1)
+
+    def test_a_larger_club_pays_the_headcount_above_the_minimum(self):
+        self._set_competition_minimum("20.00")
+        for index in range(11):
+            member = Member.objects.create(
+                club=self.club,
+                first_name="Anne",
+                last_name="Reding" + "abcdefghijk"[index],
+            )
+            License.objects.create(
+                member=member,
+                club=self.club,
+                license_type=self.license_type,
+                year=self.year,
+                status=License.Status.ACTIVE,
+            )
+        self.client.force_authenticate(user=self.club_admin)
+        ordered = self.client.post(
+            f"/api/clubs/{self.club.id}/module-orders/",
+            {"modules": [COMPETITION_MODULE_ID], "bundles": []},
+            format="json",
+        )
+        self.assertEqual(ordered.status_code, status.HTTP_201_CREATED, ordered.content)
+        self.assertEqual(Decimal(ordered.data["total"]), Decimal("22.00"))
+        item = Invoice.objects.get().order.items.get()
+        self.assertFalse(item.minimum_applied)
+        self.assertEqual(item.active_member_count, 11)
+
     def test_a_per_member_price_is_frozen_on_the_invoice(self):
         self._member()
         self.client.force_authenticate(user=self.club_admin)
