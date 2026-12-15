@@ -38,9 +38,18 @@ class CompetitionModulePermission(IsClubModuleAssigned):
             return False
         if not getattr(view, "module_id", None):
             view.module_id = COMPETITION_MODULE_ID
-        if _request_club_id(request) is None:
+        club_id = _request_club_id(request)
+        if club_id is None:
+            allowed = True
+        else:
+            allowed = super().has_permission(request, view)
+        if not allowed or request.method in {"GET", "HEAD", "OPTIONS"}:
+            return allowed
+        if club_id is None:
             return True
-        return super().has_permission(request, view)
+        from licenses.module_policy import module_writes_allowed
+
+        return module_writes_allowed(request.user, club_id, COMPETITION_MODULE_ID)
 
 
 def is_ltf_manager(user) -> bool:
@@ -80,9 +89,9 @@ def club_management_writable(user, club_id: int | None) -> bool:
         return False
     if is_ltf_manager(user) or club_id is None:
         return True
-    from licenses.module_policy import module_access_for_club
+    from licenses.module_policy import module_writes_allowed
 
-    return module_access_for_club(club_id, CLUB_MANAGEMENT_MODULE_ID) != "readonly"
+    return module_writes_allowed(user, club_id, CLUB_MANAGEMENT_MODULE_ID)
 
 
 def current_bank_access_mandate(user, club_id: int | None):

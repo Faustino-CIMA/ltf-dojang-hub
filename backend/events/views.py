@@ -229,6 +229,11 @@ class EventViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
         if owner_scope == Event.OwnerScope.CLUB:
             if not club_calendar_assigned(club_id) or not is_club_manager(user, club_id):
                 raise PermissionDenied(detail="This module is not available.")
+            from licenses.module_policy import module_writes_allowed
+            from modules.registry import EVENT_CALENDAR_MODULE_ID
+
+            if not module_writes_allowed(user, club_id, EVENT_CALENDAR_MODULE_ID):
+                raise PermissionDenied(detail="This module is read-only.")
             return
         raise ValidationError({"owner_scope": "Choose federation or club."})
 

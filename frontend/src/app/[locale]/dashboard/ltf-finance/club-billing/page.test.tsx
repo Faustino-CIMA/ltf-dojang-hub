@@ -67,17 +67,19 @@ describe("Bill clubs page", () => {
     (getClubFeeBillingSchedules as jest.Mock).mockResolvedValue([]);
   });
 
-  it("sits between Orders and Invoices for the finance role", () => {
+  it("keeps manual invoice as the fallback after the module list", () => {
     const ids = getRoleNavDefs("ltf_finance").map((item) => item.id);
-    expect(ids[ids.indexOf("orders") + 1]).toBe("club-billing");
-    expect(ids[ids.indexOf("club-billing") + 1]).toBe("invoices");
+    expect(ids[ids.indexOf("orders") + 1]).toBe("modules");
+    expect(ids[ids.indexOf("modules") + 1]).toBe("invoices");
+    expect(ids[ids.indexOf("invoices") + 1]).toBe("club-billing");
     const entry = getRoleNavDefs("ltf_finance").find((item) => item.id === "club-billing");
+    expect(entry?.labelKey).toBe("navManualInvoice");
     expect(entry?.href("de")).toBe("/de/dashboard/ltf-finance/club-billing");
   });
 
   it("shows Bill clubs and loads charges only for a four-digit year", async () => {
     render(<ClubBillingPage />);
-    expect(await screen.findByRole("heading", { name: "navBillClubs" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "navManualInvoice" })).toBeInTheDocument();
     expect(screen.getByText("billClubsFeesSelected")).toBeInTheDocument();
     expect(screen.getAllByText("clubFeeBillingRecurringLabel")).toHaveLength(1);
     expect(screen.queryByText("clubFeeAlreadyBilledTitle")).not.toBeInTheDocument();
@@ -90,10 +92,14 @@ describe("Bill clubs page", () => {
     expect(screen.getByRole("button", { name: "billClubsClubStatus" })).toHaveAttribute("data-variant", "outline");
     expect(screen.getByRole("button", { name: "moduleOrderFinanceTitle" })).toHaveAttribute("data-variant", "outline");
     expect(screen.getByRole("button", { name: "billClubsReviewAndBill" })).toHaveAttribute("data-variant", "primary");
-    expect(screen.getByText("billClubsSubtitle")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "navBillClubs" })).toHaveAttribute(
+    expect(screen.getByText("manualInvoiceSubtitle")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "navManualInvoice" })).toHaveAttribute(
       "href",
       "/en/dashboard/ltf-finance/club-billing",
+    );
+    expect(screen.getByRole("link", { name: "modulesOpenMonitor" })).toHaveAttribute(
+      "href",
+      "/en/dashboard/ltf-finance/modules",
     );
     await waitFor(() => expect(mockBillingStatus).toHaveBeenCalledWith(new Date().getFullYear()));
     const callsAfterReadyYear = mockBillingStatus.mock.calls.length;

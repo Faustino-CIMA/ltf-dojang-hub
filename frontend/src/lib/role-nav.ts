@@ -228,11 +228,11 @@ const LTF_FINANCE_NAV: RoleNavDef[] = [
     matchMode: "prefix",
   },
   {
-    id: "club-billing",
-    href: (locale) => `/${locale}/dashboard/ltf-finance/club-billing`,
-    labelKey: "navBillClubs",
+    id: "modules",
+    href: (locale) => `/${locale}/dashboard/ltf-finance/modules`,
+    labelKey: "navModules",
     namespace: "LtfFinance",
-    icon: Receipt,
+    icon: Boxes,
     matchMode: "prefix",
   },
   {
@@ -241,6 +241,14 @@ const LTF_FINANCE_NAV: RoleNavDef[] = [
     labelKey: "navInvoices",
     namespace: "LtfFinance",
     icon: FileText,
+    matchMode: "prefix",
+  },
+  {
+    id: "club-billing",
+    href: (locale) => `/${locale}/dashboard/ltf-finance/club-billing`,
+    labelKey: "navManualInvoice",
+    namespace: "LtfFinance",
+    icon: Receipt,
     matchMode: "prefix",
   },
   {

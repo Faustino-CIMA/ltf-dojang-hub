@@ -1902,3 +1902,73 @@ export function saveFinanceBudget(year: number, lines: Array<{ kind: string; cat
     body: JSON.stringify({ year, lines }),
   });
 }
+
+export type ModuleMonitorStatus = "active" | "renewal_window" | "grace" | "readonly" | "unpaid";
+
+export type ModuleMonitorCounts = {
+  active: number;
+  renewing: number;
+  grace: number;
+  readonly: number;
+  unpaid: number;
+};
+
+export type ModuleMonitorRow = {
+  purchase_id: number;
+  club_id: number;
+  club_name: string;
+  name: string;
+  module_ids: string[];
+  status: ModuleMonitorStatus;
+  ends_at: string | null;
+  days_left: number | null;
+  next_amount: string | null;
+  unit_amount: string | null;
+  minimum_amount: string | null;
+  currency: string;
+  invoice_id: number | null;
+  invoice_number: string | null;
+  invoice_age_days: number | null;
+  invoice_status: string | null;
+  refund_invoice_id: number | null;
+  refund_invoice_number: string | null;
+};
+
+export type ModuleMonitorPayload = {
+  counts: ModuleMonitorCounts;
+  rows: ModuleMonitorRow[];
+};
+
+export function getModuleMonitor(params: { status?: string; q?: string } = {}) {
+  const search = new URLSearchParams();
+  if (params.status) search.set("status", params.status);
+  if (params.q) search.set("q", params.q);
+  const query = search.toString();
+  return apiRequest<ModuleMonitorPayload>(`/api/module-monitor/${query ? `?${query}` : ""}`);
+}
+
+export function markModuleInvoicePaid(invoiceId: number, reason: string) {
+  return apiRequest<{ invoice_id: number; status: string }>("/api/module-monitor/mark-paid/", {
+    method: "POST",
+    body: JSON.stringify({ invoice_id: invoiceId, reason }),
+  });
+}
+
+export function grantModule(input: { clubId: number; moduleId: string; months?: number | null; reason: string }) {
+  return apiRequest<{ purchase_id: number; ends_at: string | null }>("/api/module-monitor/grant/", {
+    method: "POST",
+    body: JSON.stringify({
+      club_id: input.clubId,
+      module_id: input.moduleId,
+      months: input.months ?? null,
+      reason: input.reason,
+    }),
+  });
+}
+
+export function cancelOrRefundModuleInvoice(invoiceId: number, reason: string) {
+  return apiRequest<{ invoice_id: number; status: string }>("/api/module-monitor/cancel/", {
+    method: "POST",
+    body: JSON.stringify({ invoice_id: invoiceId, reason }),
+  });
+}
