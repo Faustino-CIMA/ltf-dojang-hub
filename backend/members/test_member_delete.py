@@ -19,6 +19,7 @@ from licenses.models import (
     License,
     LicenseType,
     Order,
+    OrderItem,
     Payment,
     PrintJob,
     PrintJobItem,
@@ -106,6 +107,19 @@ class MemberDeleteTests(TestCase):
         self.assertEqual(blocks["transfers"], 0)
         self.assertEqual(blocks["print_jobs"], 0)
         self.assertEqual(blocks["grade_history"], 0)
+        self.assertEqual(blocks["order_lines"], [])
+        invoice.refresh_from_db()
+        self.assertEqual(
+            blocks["open_invoices"],
+            [
+                {
+                    "id": invoice.id,
+                    "number": invoice.invoice_number,
+                    "outstanding": "80.00",
+                    "currency": "EUR",
+                }
+            ],
+        )
         self.assertTrue(Member.objects.filter(id=self.child.id).exists())
         invoice.refresh_from_db()
         self.assertEqual(invoice.member_id, self.child.id)
@@ -217,6 +231,7 @@ class MemberDeleteTests(TestCase):
         printed = self._delete()
         self.assertEqual(printed.status_code, 409)
         self.assertEqual(printed.data["blocks"]["print_jobs"], 1)
+        self.assertEqual(printed.data["blocks"]["print_lines"], [{"id": line.id, "job_number": job.job_number}])
         self.assertEqual(printed.data["blocks"]["transfers"], 0)
         self.assertTrue(Member.objects.filter(id=self.child.id).exists())
 
@@ -272,3 +287,38 @@ class MemberDeleteTests(TestCase):
         self.assertIsNone(line.license_id)
         self.assertTrue(PrintJob.objects.filter(id=job.id).exists())
         self.assertEqual(job.job_number, PrintJob.objects.get(id=job.id).job_number)
+
+    def test_a_protected_order_line_is_named_when_the_counts_are_empty(self):
+        licence = License.objects.create(
+            member=self.child,
+            club=self.club,
+            license_type=self.license_type,
+            year=2024,
+            status=License.Status.EXPIRED,
+        )
+        order = Order.objects.create(
+            club=self.club,
+            member=self.child,
+            ledger=Order.Ledger.CLUB,
+            status=Order.Status.PAID,
+            currency="EUR",
+            subtotal=Decimal("0.00"),
+            total=Decimal("0.00"),
+        )
+        OrderItem.objects.create(
+            order=order,
+            license=licence,
+            description="Year licence 2024",
+            price_snapshot=Decimal("0.00"),
+        )
+        response = self._delete()
+        self.assertEqual(response.status_code, 409)
+        blocks = response.data["blocks"]
+        self.assertEqual(blocks["licenses"], 0)
+        self.assertEqual(blocks["invoices"], 0)
+        self.assertEqual(blocks["open_invoices"], [])
+        self.assertEqual(
+            blocks["order_lines"],
+            [{"id": OrderItem.objects.get().id, "order_number": order.order_number, "description": "Year licence 2024"}],
+        )
+        self.assertTrue(Member.objects.filter(id=self.child.id).exists())

@@ -4,18 +4,24 @@ An open invoice, an active licence, a pending transfer, or a print line still in
 Closed invoices stay, with the member link cleared and the bill-to snapshot kept.
 """
 
+from decimal import Decimal
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 
-from licenses.models import CreditNote, Invoice, License, Payment, PrintJob, PrintJobItem, Refund
+from licenses.models import CreditNote, Invoice, License, OrderItem, Payment, PrintJob, PrintJobItem, Refund
 from members.models import GradePromotionHistory, Member, MemberTransfer
 
 class MemberDeleteBlocked(Exception):
     def __init__(self, blocks: dict[str, int]):
         self.blocks = blocks
         super().__init__("member_delete_blocked")
+
+
+def _money(value) -> str:
+    return f"{Decimal(value).quantize(Decimal('0.01'))}"
 
 
 def invoice_blocks_member_delete(invoice: Invoice) -> bool:
@@ -41,26 +47,46 @@ def member_delete_blocks(member: Member) -> dict[str, int]:
         payments = 0
         credit_notes = 0
         refunds = 0
+    pending_transfers = MemberTransfer.objects.filter(
+        member=member, status=MemberTransfer.Status.PENDING
+    ).select_related("from_club", "to_club")
+    print_lines = PrintJobItem.objects.filter(
+        member=member,
+        status=PrintJobItem.Status.PENDING,
+        print_job__status__in=[
+            PrintJob.Status.DRAFT,
+            PrintJob.Status.QUEUED,
+            PrintJob.Status.RUNNING,
+        ],
+    ).select_related("print_job")
     return {
         "licenses": License.objects.filter(member=member, status=License.Status.ACTIVE).count(),
         "invoices": len(open_invoices),
+        "open_invoices": [
+            {
+                "id": invoice.id,
+                "number": invoice.invoice_number or "",
+                "outstanding": _money(invoice.outstanding()),
+                "currency": invoice.currency or "EUR",
+            }
+            for invoice in open_invoices
+        ],
         "orders": len(order_ids),
         "payments": payments,
         "credit_notes": credit_notes,
         "refunds": refunds,
-        "transfers": MemberTransfer.objects.filter(
-            member=member, status=MemberTransfer.Status.PENDING
-        ).count(),
-        "print_jobs": PrintJobItem.objects.filter(
-            member=member,
-            status=PrintJobItem.Status.PENDING,
-            print_job__status__in=[
-                PrintJob.Status.DRAFT,
-                PrintJob.Status.QUEUED,
-                PrintJob.Status.RUNNING,
-            ],
-        ).count(),
+        "transfers": pending_transfers.count(),
+        "pending_transfers": [
+            {"id": transfer.id, "from_club": transfer.from_club.name, "to_club": transfer.to_club.name}
+            for transfer in pending_transfers
+        ],
+        "print_jobs": print_lines.count(),
+        "print_lines": [
+            {"id": line.id, "job_number": line.print_job.job_number}
+            for line in print_lines
+        ],
         "grade_history": GradePromotionHistory.objects.filter(member=member).count(),
+        "order_lines": [],
     }
 
 
@@ -68,20 +94,41 @@ def _blocked(blocks: dict[str, int]) -> bool:
     return any(blocks[key] for key in ("licenses", "invoices", "transfers", "print_jobs"))
 
 
+def _order_lines(member: Member) -> list[dict]:
+    """Order lines that protect a licence, so a refused delete can name them."""
+    return [
+        {
+            "id": item.id,
+            "order_number": item.order.order_number,
+            "description": item.description,
+        }
+        for item in OrderItem.objects.filter(license__member=member).select_related("order")
+    ]
+
+
+def _blocked_payload(member: Member, *, include_order_lines: bool) -> dict:
+    blocks = member_delete_blocks(member)
+    if include_order_lines:
+        blocks["order_lines"] = _order_lines(member)
+    return blocks
+
+
 def delete_member_if_allowed(member: Member) -> None:
     """Delete the member, or raise MemberDeleteBlocked. Grade rows go with the member."""
-    blocks = member_delete_blocks(member)
+    blocks = _blocked_payload(member, include_order_lines=False)
     if _blocked(blocks):
         raise MemberDeleteBlocked(blocks)
     try:
         _delete_member_row(member)
+    except ProtectedError as exc:
+        raise MemberDeleteBlocked(_blocked_payload(member, include_order_lines=True)) from exc
     except ValidationError:
         try:
             _delete_member_row(member)
+        except ProtectedError as exc:
+            raise MemberDeleteBlocked(_blocked_payload(member, include_order_lines=True)) from exc
         except (ValidationError, ProtectedError) as exc:
-            raise MemberDeleteBlocked(member_delete_blocks(member)) from exc
-    except ProtectedError as exc:
-        raise MemberDeleteBlocked(member_delete_blocks(member)) from exc
+            raise MemberDeleteBlocked(_blocked_payload(member, include_order_lines=False)) from exc
 
 
 _PROFILE_FILES = (
