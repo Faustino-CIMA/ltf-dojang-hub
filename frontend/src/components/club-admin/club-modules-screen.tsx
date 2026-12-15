@@ -22,6 +22,7 @@ import { rememberCheckoutReturn } from "@/lib/checkout-return";
 import {
   createModuleOrder,
   getModuleOrderCatalog,
+  renewModulePurchase,
   type ModuleOrderCatalog,
   type ModuleOrderOffer,
   type ModuleOrderResult,
@@ -106,6 +107,22 @@ export function ClubModulesScreen() {
     }
   };
 
+  const renew = async (purchaseId: number) => {
+    if (!selectedClubId) return;
+    setIsOrdering(true);
+    setErrorMessage(null);
+    try {
+      const result = await renewModulePurchase(selectedClubId, purchaseId);
+      setCreated(result);
+      setPayconiqPayment(null);
+      await load(selectedClubId);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : t("moduleOrderError"));
+    } finally {
+      setIsOrdering(false);
+    }
+  };
+
   const payNow = async () => {
     if (!created) return;
     setIsPaying(true);
@@ -144,6 +161,59 @@ export function ClubModulesScreen() {
             {" · "}
             {t("moduleOrderMembers", { count: String(catalog.active_member_count) })}
           </p>
+          {(catalog.counters ?? []).some((row) => row.access === "grace") ? (
+            <p className="rounded-[var(--radius-card)] border border-[var(--warning)] bg-[var(--badge-warning-bg)] px-3 py-2 text-sm text-foreground">
+              {t("moduleGraceBanner")}
+            </p>
+          ) : null}
+          {(catalog.counters ?? []).some((row) => row.access === "readonly") ? (
+            <p className="rounded-[var(--radius-card)] border border-border bg-secondary px-3 py-2 text-sm text-foreground">
+              {t("moduleReadonlyBanner")}
+            </p>
+          ) : null}
+          {(catalog.counters ?? []).length > 0 ? (
+            <ul className="space-y-2">
+              {(catalog.counters ?? []).map((row) => (
+                <li key={row.purchase_id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                  <div>
+                    <p className="font-medium text-foreground">{row.name}</p>
+                    <p className="text-muted">
+                      {formatDisplayDate(row.ends_at)}
+                      {" · "}
+                      {row.days_left >= 0
+                        ? t("moduleRenewDays", { days: String(row.days_left) })
+                        : t("moduleRenewEnded", { days: String(Math.abs(row.days_left)) })}
+                      {row.active_member_count != null
+                        ? ` · ${t("moduleOrderMembers", { count: String(row.active_member_count) })}`
+                        : ""}
+                    </p>
+                    {row.next_amount ? (
+                      <p className="text-muted">
+                        {t("moduleRenewToday", { amount: row.next_amount, currency: row.currency })}
+                        {row.pricing_type === "per_active_member" && row.unit_amount
+                          ? ` · ${t("moduleOrderPerActive", { amount: row.unit_amount, currency: row.currency })}`
+                          : ""}
+                        {row.minimum_amount
+                          ? ` · ${t("moduleOrderMinimum", { amount: row.minimum_amount, currency: row.currency })}`
+                          : ""}
+                      </p>
+                    ) : null}
+                  </div>
+                  {row.invoice_id ? (
+                    <Button variant="outline" asChild>
+                      <Link href={invoicePath(row.invoice_id)}>
+                        {t("moduleOrderOpenInvoice", { number: row.invoice_number ?? "" })}
+                      </Link>
+                    </Button>
+                  ) : row.can_renew ? (
+                    <Button type="button" variant="outline" onClick={() => void renew(row.purchase_id)}>
+                      {t("moduleRenewAction")}
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {catalog.offers.length === 0 ? (
             <p className="text-sm text-muted">{t("moduleOrderEmpty")}</p>
           ) : (
@@ -254,5 +324,52 @@ export function ClubModulesScreen() {
         </Modal>
       ) : null}
     </div>
+  );
+}
+
+export function ClubModuleRenewalCard({ clubId }: { clubId: number }) {
+  const t = useTranslations("ClubAdmin");
+  const locale = useLocale();
+  const [catalog, setCatalog] = useState<ModuleOrderCatalog | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getModuleOrderCatalog(clubId)
+      .then((next) => {
+        if (!cancelled) setCatalog(next);
+      })
+      .catch(() => {
+        if (!cancelled) setCatalog(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [clubId]);
+
+  const rows = catalog?.counters ?? [];
+  if (rows.length === 0) {
+    return null;
+  }
+  return (
+    <FormPanel>
+      <div className="space-y-2">
+        {rows.map((row) => (
+          <div key={row.purchase_id} className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+            <p className="font-medium text-foreground">{row.name}</p>
+            <p className="text-muted">
+              {formatDisplayDate(row.ends_at)}
+              {" · "}
+              {row.days_left >= 0
+                ? t("moduleRenewDays", { days: String(row.days_left) })
+                : t("moduleRenewEnded", { days: String(Math.abs(row.days_left)) })}
+              {row.next_amount ? ` · ${t("moduleRenewToday", { amount: row.next_amount, currency: row.currency })}` : ""}
+            </p>
+          </div>
+        ))}
+        <Button variant="outline" asChild>
+          <Link href={`/${locale}/dashboard/club/modules`}>{t("navModules")}</Link>
+        </Button>
+      </div>
+    </FormPanel>
   );
 }

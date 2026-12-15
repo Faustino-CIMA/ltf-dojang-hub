@@ -10,6 +10,7 @@ import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { EntityTable } from "@/components/club-admin/entity-table";
 import { StatBreakdown } from "@/components/club-admin/stat-breakdown";
+import { ClubModuleRenewalCard } from "@/components/club-admin/club-modules-screen";
 import { SummaryCard } from "@/components/club-admin/summary-card";
 import { resolveAssignedClubId, useClubSelection } from "@/components/club-selection-provider";
 import {
@@ -453,6 +454,8 @@ export default function ClubAdminOverviewPage() {
                 tone="danger"
               />
             </section>
+
+            {activeClubId ? <ClubModuleRenewalCard clubId={activeClubId} /> : null}
 
             <section className="grid gap-3 xl:grid-cols-2">
               <StatBreakdown

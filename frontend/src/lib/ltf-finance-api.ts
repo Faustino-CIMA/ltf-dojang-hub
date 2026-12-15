@@ -1057,6 +1057,25 @@ export type ModuleOrderCatalog = {
   subscription_months: number;
   offers: ModuleOrderOffer[];
   renewals?: ModuleRenewalRow[];
+  counters?: ModuleRenewalCounter[];
+};
+
+export type ModuleRenewalCounter = {
+  purchase_id: number;
+  name: string;
+  module_ids: string[];
+  ends_at: string;
+  days_left: number;
+  active_member_count: number | null;
+  unit_amount: string | null;
+  minimum_amount: string | null;
+  pricing_type: string | null;
+  next_amount: string | null;
+  currency: string;
+  can_renew: boolean;
+  invoice_id: number | null;
+  invoice_number: string | null;
+  access: "active" | "grace" | "readonly" | "off";
 };
 
 export type ModuleOrderResult = {
@@ -1102,6 +1121,13 @@ export function confirmModuleRenewal(token: string) {
     done: boolean;
     closed: boolean;
   }>("/api/module-renewals/", { method: "POST", body: JSON.stringify({ token }) });
+}
+
+export function renewModulePurchase(clubId: number, purchaseId: number) {
+  return apiRequest<ModuleOrderResult & { created: boolean }>(
+    `/api/clubs/${clubId}/module-purchases/${purchaseId}/renew/`,
+    { method: "POST", body: JSON.stringify({}) },
+  );
 }
 
 export function createModuleOrder(clubId: number, input: { modules: string[]; bundles: number[] }) {

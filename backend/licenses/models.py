@@ -426,6 +426,7 @@ class ModuleRenewalJournal(models.Model):
         PAYMENT_WARNING = "payment_warning", "Payment warning"
         SWITCHED_OFF = "switched_off", "Switched off"
         STOPPED_AT_END = "stopped_at_end", "Stopped at end"
+        EXPIRY_REMINDER = "expiry_reminder", "Expiry reminder"
         STOP_CONFIRMED = "stop_confirmed", "Stop confirmed"
         LATE_REACTIVATED = "late_reactivated", "Late reactivated"
 

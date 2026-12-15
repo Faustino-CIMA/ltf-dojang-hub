@@ -34,6 +34,7 @@ from .models import (
 )
 from .module_fees import BILLABLE_MODULE_IDS
 from .module_orders import _money, build_renewal_line, module_label
+from .module_policy import reminder_offsets
 
 BATCH_LIMIT = 100
 TOKEN_SALT = "module-renewal-choice-v1"
@@ -42,6 +43,7 @@ logger = logging.getLogger(__name__)
 
 NOTICE = ModuleRenewalJournal.Stage.RENEWAL_NOTICE
 REMINDER = ModuleRenewalJournal.Stage.NOTICE_REMINDER
+EXPIRY = ModuleRenewalJournal.Stage.EXPIRY_REMINDER
 INVOICE_STAGE = ModuleRenewalJournal.Stage.RENEWAL_INVOICE
 WARNING = ModuleRenewalJournal.Stage.PAYMENT_WARNING
 SWITCHED_OFF = ModuleRenewalJournal.Stage.SWITCHED_OFF
@@ -144,11 +146,8 @@ def next_stage(purchase: ModulePurchase, today, settings_row) -> str | None:
     if invoice is not None:
         issued_on = timezone.localtime(invoice.issued_at).date() if invoice.issued_at else today
         last_day = issued_on + timedelta(days=settings_row.payment_window_days)
-        switch_day = last_day + timedelta(days=1)
         warning_day = last_day - timedelta(days=settings_row.payment_warning_days)
-        if today >= switch_day and not _journaled(purchase, SWITCHED_OFF, end):
-            return SWITCHED_OFF
-        if warning_day <= today < switch_day and not _journaled(purchase, WARNING, end):
+        if warning_day <= today <= last_day and not _journaled(purchase, WARNING, end):
             return WARNING
         return None
     choice = purchase.renewal_choice
@@ -156,18 +155,13 @@ def next_stage(purchase: ModulePurchase, today, settings_row) -> str | None:
         if not _journaled(purchase, INVOICE_STAGE, end):
             return INVOICE_STAGE
         return None
-    if choice in {ModulePurchase.RenewalChoice.STOP, ModulePurchase.RenewalChoice.UNANSWERED} and today >= end:
-        if not _journaled(purchase, STOPPED, end):
-            return STOPPED
-        return None
-    if choice == ModulePurchase.RenewalChoice.UNANSWERED and today < end:
-        notice_on = end - timedelta(days=settings_row.renewal_notice_days)
-        half = settings_row.renewal_notice_days // 2
-        notice_sent = _journaled(purchase, NOTICE, end)
-        if half > 0 and today >= end - timedelta(days=half) and notice_sent and not _journaled(purchase, REMINDER, end):
-            return REMINDER
-        if today >= notice_on and not notice_sent:
-            return NOTICE
+    notice_days, reminder_days, expiry_days = reminder_offsets(settings_row)
+    if today >= end - timedelta(days=notice_days) and not _journaled(purchase, NOTICE, end):
+        return NOTICE
+    if today >= end - timedelta(days=reminder_days) and not _journaled(purchase, REMINDER, end):
+        return REMINDER
+    if today >= end - timedelta(days=expiry_days) and not _journaled(purchase, EXPIRY, end):
+        return EXPIRY
     return None
 
 
@@ -245,11 +239,13 @@ def _price_text(purchase: ModulePurchase, today) -> str:
 COPY = {
     "en": {
         "notice_subject": "Your modules end on {date}",
-        "notice_body": "{name} ends on {date}. Continuing costs {price}. Open Continue or Stop. If you do not answer, the modules switch off on {date}.",
+        "notice_body": "{name} ends on {date}. The next renewal is {price}. Renew on the Modules page: {url}",
+        "expiry_subject": "{name} ends today",
+        "expiry_body": "{name} ends today. The next renewal is {price}. It stays usable for 30 days, then it is read-only. Renew on the Modules page: {url}",
         "continue_link": "Continue: {url}",
         "stop_link": "Stop: {url}",
         "reminder_subject": "Reminder: your modules end on {date}",
-        "reminder_body": "{name} still ends on {date}. Continuing costs {price}. If you do not answer, the modules switch off on {date}.",
+        "reminder_body": "{name} still ends on {date}. The next renewal is {price}. Renew on the Modules page: {url}",
         "stop_subject": "These modules will stop",
         "stop_body": "{name} stays on until {date}, then switches off. We will not ask again.",
         "invoice_subject": "Renewal invoice {number}",
@@ -271,11 +267,13 @@ COPY = {
     },
     "fr": {
         "notice_subject": "Vos modules se terminent le {date}",
-        "notice_body": "{name} se termine le {date}. Continuer coûte {price}. Ouvrez Continuer ou Arrêter. Sans réponse, les modules s'éteignent le {date}.",
+        "notice_body": "{name} se termine le {date}. Le prochain renouvellement est {price}. Renouvelez sur la page Modules : {url}",
+        "expiry_subject": "{name} se termine aujourd'hui",
+        "expiry_body": "{name} se termine aujourd'hui. Le prochain renouvellement est {price}. Il reste utilisable 30 jours, puis en lecture seule. Renouvelez sur la page Modules : {url}",
         "continue_link": "Continuer : {url}",
         "stop_link": "Arrêter : {url}",
         "reminder_subject": "Rappel : vos modules se terminent le {date}",
-        "reminder_body": "{name} se termine toujours le {date}. Continuer coûte {price}. Sans réponse, les modules s'éteignent le {date}.",
+        "reminder_body": "{name} se termine toujours le {date}. Le prochain renouvellement est {price}. Renouvelez sur la page Modules : {url}",
         "stop_subject": "Ces modules vont s'arrêter",
         "stop_body": "{name} reste actif jusqu'au {date}, puis s'éteint. Nous ne redemanderons pas.",
         "invoice_subject": "Facture de renouvellement {number}",
@@ -297,11 +295,13 @@ COPY = {
     },
     "de": {
         "notice_subject": "Ihre Module enden am {date}",
-        "notice_body": "{name} endet am {date}. Weiter kostet {price}. Öffnen Sie Weiter oder Stopp. Ohne Antwort schalten die Module am {date} ab.",
+        "notice_body": "{name} endet am {date}. Die nächste Verlängerung kostet {price}. Verlängern Sie auf der Seite Module: {url}",
+        "expiry_subject": "{name} endet heute",
+        "expiry_body": "{name} endet heute. Die nächste Verlängerung kostet {price}. Es bleibt 30 Tage nutzbar, danach nur lesbar. Verlängern Sie auf der Seite Module: {url}",
         "continue_link": "Weiter: {url}",
         "stop_link": "Stopp: {url}",
         "reminder_subject": "Erinnerung: Ihre Module enden am {date}",
-        "reminder_body": "{name} endet weiterhin am {date}. Weiter kostet {price}. Ohne Antwort schalten die Module am {date} ab.",
+        "reminder_body": "{name} endet weiterhin am {date}. Die nächste Verlängerung kostet {price}. Verlängern Sie auf der Seite Module: {url}",
         "stop_subject": "Diese Module werden gestoppt",
         "stop_body": "{name} bleibt bis {date} an und schaltet dann ab. Wir fragen nicht noch einmal.",
         "invoice_subject": "Verlängerungsrechnung {number}",
@@ -323,11 +323,13 @@ COPY = {
     },
     "lb": {
         "notice_subject": "Är Moduler enden den {date}",
-        "notice_body": "{name} end den {date}. Weider kascht {price}. Maacht Weider oder Stopp op. Ouni Äntwert ginn d'Moduler den {date} aus.",
+        "notice_body": "{name} end den {date}. Déi nächst Verlängerung kascht {price}. Verlängert op der Säit Moduler: {url}",
+        "expiry_subject": "{name} end haut",
+        "expiry_body": "{name} end haut. Déi nächst Verlängerung kascht {price}. Et bleift 30 Deeg benotzbar, duerno nëmme liesbar. Verlängert op der Säit Moduler: {url}",
         "continue_link": "Weider: {url}",
         "stop_link": "Stopp: {url}",
         "reminder_subject": "Erënnerung: Är Moduler enden den {date}",
-        "reminder_body": "{name} end nach ëmmer den {date}. Weider kascht {price}. Ouni Äntwert ginn d'Moduler den {date} aus.",
+        "reminder_body": "{name} end nach ëmmer den {date}. Déi nächst Verlängerung kascht {price}. Verlängert op der Säit Moduler: {url}",
         "stop_subject": "Dës Moduler ginn gestoppt",
         "stop_body": "{name} bleift bis {date} un an geet dann aus. Mir froen net nach eng Kéier.",
         "invoice_subject": "Verlängerungsrechnung {number}",
@@ -354,27 +356,37 @@ def _copy(club) -> dict[str, str]:
     return _copy_for(COPY, club)
 
 
-def _notice_text(purchase: ModulePurchase, today, copy: dict[str, str], *, reminder: bool) -> tuple[str, str]:
+def modules_page_url(club) -> str:
+    from clubs.document_copy import resolve_document_language
+
+    language = resolve_document_language(club=club) or "en"
+    return f"{settings.FRONTEND_BASE_URL}/{language}/dashboard/club/modules"
+
+
+def _notice_text(purchase: ModulePurchase, today, copy: dict[str, str], *, kind: str) -> tuple[str, str]:
     price = _price_text(purchase, today) or "—"
     values = {
         "name": purchase.description,
         "date": purchase.ends_at.isoformat(),
         "price": price,
-        "url": "",
+        "url": modules_page_url(purchase.club),
     }
-    subject = copy["reminder_subject" if reminder else "notice_subject"].format(**values)
-    body = copy["reminder_body" if reminder else "notice_body"].format(**values)
-    continue_line = copy["continue_link"].format(url=choice_url(purchase, "continue"))
-    stop_line = copy["stop_link"].format(url=choice_url(purchase, "stop"))
-    return subject, "\n".join([body, continue_line, stop_line])
+    if kind == "expiry":
+        subject_key, body_key = "expiry_subject", "expiry_body"
+    elif kind == "reminder":
+        subject_key, body_key = "reminder_subject", "reminder_body"
+    else:
+        subject_key, body_key = "notice_subject", "notice_body"
+    return copy[subject_key].format(**values), copy[body_key].format(**values)
 
 
-def _run_notice(purchase: ModulePurchase, today, *, reminder: bool) -> None:
-    claim = _claim(purchase, REMINDER if reminder else NOTICE, purchase.ends_at)
+def _run_notice(purchase: ModulePurchase, today, *, kind: str) -> None:
+    stage = EXPIRY if kind == "expiry" else REMINDER if kind == "reminder" else NOTICE
+    claim = _claim(purchase, stage, purchase.ends_at)
     if claim is None:
         return
     try:
-        subject, text = _notice_text(purchase, today, _copy(purchase.club), reminder=reminder)
+        subject, text = _notice_text(purchase, today, _copy(purchase.club), kind=kind)
         if not _send(purchase.club, subject, text):
             raise RuntimeError("email failed")
     except Exception:
@@ -589,14 +601,11 @@ def run_module_renewal_job(today=None) -> int:
         if stage == INVOICE_STAGE:
             continue
         try:
-            if stage in {NOTICE, REMINDER}:
-                _run_notice(purchase, today, reminder=stage == REMINDER)
+            if stage in {NOTICE, REMINDER, EXPIRY}:
+                kind = "expiry" if stage == EXPIRY else "reminder" if stage == REMINDER else "notice"
+                _run_notice(purchase, today, kind=kind)
             elif stage == WARNING:
                 _run_warning(purchase, today, settings_row)
-            elif stage == SWITCHED_OFF:
-                _run_switched_off(purchase, today)
-            elif stage == STOPPED:
-                _run_stopped(purchase, today)
         except Exception:
             logger.exception("Module renewal stage %s failed for purchase %s", stage, purchase.id)
     return len(due)
@@ -687,6 +696,145 @@ def record_renewal_choice(purchase: ModulePurchase, choice: str) -> bool:
     if choice == ModulePurchase.RenewalChoice.STOP:
         _run_stop_notice(purchase)
     return True
+
+
+def subscription_counters(club, today=None) -> list[dict]:
+    from .module_policy import access_for_end, can_renew, load_policy
+
+    today = today or timezone.localdate()
+    settings_row = load_policy()
+    purchases = (
+        ModulePurchase.objects.filter(
+            club=club,
+            status=ModulePurchase.Status.ACTIVE,
+            ends_at__isnull=False,
+        )
+        .exclude(automation_hold="grandfathered")
+        .select_related("renewal_order_item__order__invoice", "fee_type")
+        .order_by("ends_at", "id")
+    )
+    rows = []
+    for purchase in purchases:
+        line = build_renewal_line(purchase, today)
+        invoice = live_renewal_invoice(purchase)
+        due = can_renew(purchase, today, settings_row)
+        rows.append(
+            {
+                "purchase_id": purchase.id,
+                "name": purchase.description,
+                "module_ids": [str(module_id) for module_id in (purchase.module_ids or [])],
+                "ends_at": purchase.ends_at.isoformat(),
+                "days_left": (purchase.ends_at - today).days,
+                "active_member_count": line.get("active_member_count") if line else None,
+                "unit_amount": _money(line["price_snapshot"]) if line else None,
+                "minimum_amount": (
+                    _money(line["minimum_amount"]) if line and line.get("minimum_amount") is not None else None
+                ),
+                "pricing_type": line.get("pricing_type") if line else None,
+                "next_amount": _money(line["charged_amount"]) if line else None,
+                "currency": "EUR",
+                "can_renew": due and invoice is None,
+                "invoice_id": invoice.id if invoice else None,
+                "invoice_number": invoice.invoice_number if invoice else None,
+                "access": access_for_end(purchase.ends_at, today, settings_row),
+            }
+        )
+    return rows
+
+
+def issue_renewal_for_purchase(purchase: ModulePurchase, *, actor, today=None) -> dict:
+    """Create one renewal invoice, or return the unpaid one already open for this period."""
+    from .module_policy import can_renew
+
+    today = today or timezone.localdate()
+    if not can_renew(purchase, today):
+        raise RenewalLinkError("not_due")
+    existing = live_renewal_invoice(purchase)
+    if existing is not None:
+        return {
+            "invoice_id": existing.id,
+            "invoice_number": existing.invoice_number,
+            "order_id": existing.order_id,
+            "total": _money(existing.total),
+            "currency": existing.currency,
+            "created": False,
+        }
+    line = build_renewal_line(purchase, today)
+    if line is None:
+        raise RenewalLinkError("no_price")
+    with transaction.atomic():
+        locked = ModulePurchase.objects.select_for_update().get(pk=purchase.pk)
+        existing = live_renewal_invoice(locked)
+        if existing is not None:
+            return {
+                "invoice_id": existing.id,
+                "invoice_number": existing.invoice_number,
+                "order_id": existing.order_id,
+                "total": _money(existing.total),
+                "currency": existing.currency,
+                "created": False,
+            }
+        if _journaled(locked, INVOICE_STAGE, locked.ends_at) and locked.renewal_order_item_id:
+            previous = _invoice_for_item(locked.renewal_order_item)
+            if previous is not None and previous.status == Invoice.Status.PAID:
+                raise RenewalLinkError("already_renewed")
+        _claim(locked, INVOICE_STAGE, locked.ends_at)
+        subtotal = line["charged_amount"]
+        order = Order.objects.create(
+            club=locked.club,
+            member=None,
+            ledger=Order.Ledger.FEDERATION,
+            status=Order.Status.PENDING,
+            currency="EUR",
+            subtotal=subtotal,
+            tax_total=Decimal("0.00"),
+            total=subtotal,
+        )
+        item = OrderItem.objects.create(
+            order=order,
+            license=None,
+            fee_type=line["fee_type"],
+            bundle=line["bundle"],
+            description=line["description"],
+            billing_club=locked.club,
+            charge_active=False,
+            price_snapshot=line["price_snapshot"],
+            quantity=line["quantity"],
+            active_member_count=line["active_member_count"],
+            minimum_applied=line["minimum_applied"],
+            maximum_applied=line["maximum_applied"],
+            charged_amount=line["charged_amount"],
+        )
+        locked.renewal_order_item = item
+        locked.save(update_fields=["renewal_order_item", "updated_at"])
+        invoice = Invoice.objects.create(
+            order=order,
+            club=locked.club,
+            member=None,
+            status=Invoice.Status.ISSUED,
+            currency="EUR",
+            subtotal=subtotal,
+            tax_total=Decimal("0.00"),
+            total=subtotal,
+            issued_at=timezone.now(),
+        )
+        FinanceAuditLog.objects.create(
+            action="module_renewal.invoiced",
+            message="Module renewal invoice created.",
+            actor=actor if getattr(actor, "is_authenticated", False) else None,
+            club=locked.club,
+            order=order,
+            invoice=invoice,
+            metadata={"total": _money(subtotal), "purchase_id": locked.id},
+        )
+    return {
+        "invoice_id": invoice.id,
+        "invoice_number": invoice.invoice_number,
+        "order_id": order.id,
+        "total": _money(subtotal),
+        "currency": "EUR",
+        "created": True,
+    }
 
 
 def renewal_rows_for_club(club, today=None) -> list[dict]:

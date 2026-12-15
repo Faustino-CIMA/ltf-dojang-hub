@@ -283,6 +283,32 @@ class ClubViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
         purchase.refresh_from_db()
         return Response({"purchase_id": purchase.id, "choice": purchase.renewal_choice})
 
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path=r"module-purchases/(?P<purchase_id>[0-9]+)/renew",
+    )
+    def module_purchase_renew(self, request, pk=None, purchase_id=None):
+        user = request.user
+        club = self.get_object()
+        if user.role == "club_admin":
+            if not club.admins.filter(id=user.id).exists():
+                return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
+        elif user.role != "ltf_finance":
+            return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
+        from licenses.models import ModulePurchase
+        from licenses.module_renewals import RenewalLinkError, issue_renewal_for_purchase
+
+        purchase = ModulePurchase.objects.filter(pk=purchase_id, club=club).first()
+        if purchase is None:
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            result = issue_renewal_for_purchase(purchase, actor=user)
+        except RenewalLinkError as error:
+            return Response({"detail": error.detail}, status=status.HTTP_400_BAD_REQUEST)
+        status_code = status.HTTP_201_CREATED if result.get("created") else status.HTTP_200_OK
+        return Response(result, status=status_code)
+
     @action(detail=False, methods=["get"], url_path="communication-languages")
     def communication_languages(self, request):
         return Response(

@@ -104,12 +104,16 @@ def status_for_user(user) -> dict:
                 continue
             by_club.setdefault(row.club_id, []).append(canonical)
         names = dict(Club.objects.filter(id__in=club_ids).values_list("id", "name"))
+        from licenses.module_policy import module_access_for_club
+
         for cid in club_ids:
+            modules_for_club = sorted(set(by_club.get(cid, [])))
             clubs.append(
                 {
                     "id": cid,
                     "name": names.get(cid, ""),
-                    "modules": sorted(set(by_club.get(cid, []))),
+                    "modules": modules_for_club,
+                    "access": {module_id: module_access_for_club(cid, module_id) for module_id in modules_for_club},
                 }
             )
     modules = []
