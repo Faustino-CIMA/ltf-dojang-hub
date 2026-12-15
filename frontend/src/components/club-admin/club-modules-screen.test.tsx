@@ -71,6 +71,25 @@ const catalog = {
       comparison: null,
     },
   ],
+  counters: [
+    {
+      purchase_id: 8,
+      name: "Club management",
+      module_ids: ["club_management"],
+      ends_at: "2027-01-14",
+      days_left: 30,
+      active_member_count: 1,
+      unit_amount: "2.00",
+      minimum_amount: "20.00",
+      pricing_type: "per_active_member",
+      next_amount: "20.00",
+      currency: "EUR",
+      can_renew: true,
+      invoice_id: null,
+      invoice_number: null,
+      access: "active" as const,
+    },
+  ],
 };
 
 jest.mock("next-intl", () => ({
@@ -85,6 +104,7 @@ jest.mock("@/components/club-selection-provider", () => ({
 
 jest.mock("@/lib/ltf-finance-api", () => ({
   getModuleOrderCatalog: jest.fn(async () => catalog),
+  renewModulePurchase: jest.fn(),
   createModuleOrder: jest.fn(async () => ({
     invoice_id: 12,
     invoice_number: "2026-0012",
@@ -105,9 +125,11 @@ jest.mock("@/lib/club-finance-api", () => ({
 describe("Club modules screen", () => {
   it("shows the live price, an active module, and an open invoice instead of a second order", async () => {
     render(<ClubModulesScreen />);
-    expect(await screen.findByText("Club management")).toBeInTheDocument();
+    expect((await screen.findAllByText("Club management")).length).toBeGreaterThan(0);
     expect(screen.getByText(/moduleOrderYouPay/)).toHaveTextContent("20.00");
-    expect(screen.getByText(/moduleOrderMinimum/)).toHaveTextContent("20.00");
+    expect(screen.getByText(/moduleRenewToday/)).toHaveTextContent("20.00");
+    expect(screen.getByRole("button", { name: "moduleRenewAction" })).toBeInTheDocument();
+    expect(screen.getAllByText(/moduleOrderMinimum/).length).toBeGreaterThan(0);
     expect(screen.getByText(/moduleOrderUntil/)).toBeInTheDocument();
     const openInvoice = screen.getByRole("link", { name: /moduleOrderOpenInvoice/ });
     expect(openInvoice).toHaveAttribute("href", "/en/dashboard/club/invoices/9");

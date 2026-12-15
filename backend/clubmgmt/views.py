@@ -18,6 +18,7 @@ from modules.registry import CLUB_MANAGEMENT_MODULE_ID
 from .access import (
     can_edit_committee,
     can_manage_club_records,
+    club_management_writable,
     can_record_club_payments,
     club_mgmt_entitled,
     current_bank_access_mandate,
@@ -85,13 +86,19 @@ class ClubMgmtPermission(permissions.BasePermission):
             club_id = _club_id(request)
             if club_id is None:
                 return True
-            return can_manage_club_records(user, club_id)
+            return _club_mgmt_allowed(request, user, club_id)
         if user.role != "club_admin":
             return False
         club_id = _club_id(request)
         if club_id is None:
             return True
-        return can_manage_club_records(user, club_id)
+        return _club_mgmt_allowed(request, user, club_id)
+
+
+def _club_mgmt_allowed(request, user, club_id) -> bool:
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        return club_management_writable(user, club_id)
+    return can_manage_club_records(user, club_id)
 
 
 def _club_id(request):
@@ -106,7 +113,7 @@ def _club_id(request):
 
 def _require_club(request):
     club_id = _club_id(request)
-    if not can_manage_club_records(request.user, club_id):
+    if not _club_mgmt_allowed(request, request.user, club_id):
         raise PermissionDenied(detail="This module is not available.")
     return club_id
 

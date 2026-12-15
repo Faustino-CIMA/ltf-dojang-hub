@@ -101,7 +101,8 @@ class ModuleRenewalJobTests(APITestCase):
         self.assertEqual(send.call_count, 1)
         self.assertEqual(send.call_args.args[0], "club@example.com")
         self.assertNotIn("athlete@example.com", send.call_args.args[2])
-        self.assertIn("Continue:", send.call_args.args[3])
+        self.assertIn("/dashboard/club/modules", send.call_args.args[3])
+        self.assertIn("80.00 EUR", send.call_args.args[3])
         self.assertEqual(run_module_renewal_job(self.today), 0)
         self.assertEqual(send.call_count, 1)
         self.assertTrue(
@@ -234,12 +235,18 @@ class ModuleRenewalJobTests(APITestCase):
         set_club_assignment(club=self.club, module_id=CLUB_MANAGEMENT_MODULE_ID, enabled=True, user=self.finance)
         run_module_renewal_job(self.today)
         purchase.refresh_from_db()
-        self.assertEqual(purchase.status, ModulePurchase.Status.STOPPED)
-        self.assertFalse(
+        self.assertEqual(purchase.status, ModulePurchase.Status.ACTIVE)
+        self.assertTrue(
             ClubModuleAssignment.objects.filter(
                 club=self.club,
                 module_id=CLUB_MANAGEMENT_MODULE_ID,
                 enabled=True,
+            ).exists()
+        )
+        self.assertTrue(
+            ModuleRenewalJournal.objects.filter(
+                purchase=purchase,
+                stage=ModuleRenewalJournal.Stage.RENEWAL_NOTICE,
             ).exists()
         )
         self.assertTrue(
@@ -250,7 +257,7 @@ class ModuleRenewalJobTests(APITestCase):
             ).exists()
         )
         self.assertEqual(Invoice.objects.count(), 0)
-        self.assertFalse(send.called or any("athlete@example.com" in str(call) for call in send.call_args_list))
+        self.assertFalse(any("athlete@example.com" in str(call) for call in send.call_args_list))
 
     @patch("licenses.module_renewals.send_resend_email", return_value=(True, ""))
     def test_unpaid_window_switches_off_and_a_late_payment_starts_today(self, send):
@@ -288,10 +295,11 @@ class ModuleRenewalJobTests(APITestCase):
         )
         purchase.renewal_order_item = item
         purchase.save(update_fields=["renewal_order_item"])
+        set_club_assignment(club=self.club, module_id=CLUB_MANAGEMENT_MODULE_ID, enabled=True, user=self.finance)
         run_module_renewal_job(self.today)
         purchase.refresh_from_db()
-        self.assertIsNotNone(purchase.switched_off_at)
-        self.assertFalse(
+        self.assertIsNone(purchase.switched_off_at)
+        self.assertTrue(
             ClubModuleAssignment.objects.filter(
                 club=self.club,
                 module_id=CLUB_MANAGEMENT_MODULE_ID,
@@ -337,3 +345,103 @@ class ModuleRenewalJobTests(APITestCase):
             ModuleRenewalJournal.objects.filter(stage=ModuleRenewalJournal.Stage.RENEWAL_NOTICE).count(),
             101,
         )
+
+    @patch("licenses.module_renewals.send_resend_email", return_value=(True, ""))
+    def test_reminders_at_the_window_the_week_and_the_end_are_sent_once(self, send):
+        purchase = self._purchase(ends_in=0)
+        self.assertEqual(run_module_renewal_job(self.today), 1)
+        self.assertEqual(run_module_renewal_job(self.today), 1)
+        self.assertEqual(run_module_renewal_job(self.today), 1)
+        self.assertEqual(run_module_renewal_job(self.today), 0)
+        self.assertEqual(send.call_count, 3)
+        stages = set(
+            ModuleRenewalJournal.objects.filter(purchase=purchase).values_list("stage", flat=True)
+        )
+        self.assertEqual(
+            stages,
+            {
+                ModuleRenewalJournal.Stage.RENEWAL_NOTICE,
+                ModuleRenewalJournal.Stage.NOTICE_REMINDER,
+                ModuleRenewalJournal.Stage.EXPIRY_REMINDER,
+            },
+        )
+        self.assertIn("/dashboard/club/modules", send.call_args.args[3])
+
+    def test_early_renewal_extends_from_the_end_date_and_a_second_click_does_not(self):
+        purchase = self._purchase(ends_in=10)
+        set_club_assignment(club=self.club, module_id=CLUB_MANAGEMENT_MODULE_ID, enabled=True, user=self.finance)
+        first = self.client.post(
+            f"/api/clubs/{self.club.id}/module-purchases/{purchase.id}/renew/",
+            {},
+            format="json",
+        )
+        self.assertEqual(first.status_code, status.HTTP_201_CREATED, first.content)
+        again = self.client.post(
+            f"/api/clubs/{self.club.id}/module-purchases/{purchase.id}/renew/",
+            {},
+            format="json",
+        )
+        self.assertEqual(again.status_code, status.HTTP_200_OK, again.content)
+        self.assertEqual(again.data["invoice_id"], first.data["invoice_id"])
+        self.assertFalse(again.data["created"])
+        self.assertEqual(Invoice.objects.count(), 1)
+        old_end = purchase.ends_at
+        self.client.force_authenticate(user=self.finance)
+        with patch("licenses.tasks.send_invoice_email.delay"):
+            paid = self.client.post(
+                f"/api/orders/{first.data['order_id']}/confirm-payment/",
+                {"payment_method": "bank_transfer", "payment_provider": "manual", "payment_reference": "EARLY"},
+                format="json",
+            )
+        self.assertEqual(paid.status_code, status.HTTP_200_OK, paid.content)
+        purchase.refresh_from_db()
+        self.assertEqual(purchase.ends_at, add_subscription_months(old_end, 12))
+
+    def test_a_late_renewal_starts_on_the_payment_date(self):
+        purchase = self._purchase(ends_in=-5)
+        set_club_assignment(club=self.club, module_id=CLUB_MANAGEMENT_MODULE_ID, enabled=True, user=self.finance)
+        ordered = self.client.post(
+            f"/api/clubs/{self.club.id}/module-purchases/{purchase.id}/renew/",
+            {},
+            format="json",
+        )
+        self.assertEqual(ordered.status_code, status.HTTP_201_CREATED, ordered.content)
+        self.client.force_authenticate(user=self.finance)
+        with patch("licenses.tasks.send_invoice_email.delay"):
+            paid = self.client.post(
+                f"/api/orders/{ordered.data['order_id']}/confirm-payment/",
+                {"payment_method": "bank_transfer", "payment_provider": "manual", "payment_reference": "LATE"},
+                format="json",
+            )
+        self.assertEqual(paid.status_code, status.HTTP_200_OK, paid.content)
+        purchase.refresh_from_db()
+        self.assertEqual(purchase.ends_at, add_subscription_months(self.today, 12))
+
+    def test_another_club_admin_cannot_renew(self):
+        other = User.objects.create_user(username="renew-other", password="pass12345", role=User.Roles.CLUB_ADMIN)
+        purchase = self._purchase(ends_in=5)
+        self.client.force_authenticate(user=other)
+        refused = self.client.post(
+            f"/api/clubs/{self.club.id}/module-purchases/{purchase.id}/renew/",
+            {},
+            format="json",
+        )
+        self.assertIn(refused.status_code, {status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND})
+
+    def test_after_grace_club_management_is_read_only(self):
+        from clubmgmt.access import club_management_writable
+
+        purchase = self._purchase(ends_in=-31)
+        set_club_assignment(club=self.club, module_id=CLUB_MANAGEMENT_MODULE_ID, enabled=True, user=self.finance)
+        self.assertEqual(club_management_writable(self.club_admin, self.club.id), False)
+        refused = self.client.post(
+            "/api/club-management/membership-fees/",
+            {"club": self.club.id, "name": "Monthly", "amount": "25.00"},
+            format="json",
+        )
+        self.assertEqual(refused.status_code, status.HTTP_403_FORBIDDEN)
+        listing = self.client.get("/api/club-management/membership-fees/", {"club": self.club.id})
+        self.assertEqual(listing.status_code, status.HTTP_200_OK)
+        purchase.ends_at = self.today - timedelta(days=10)
+        purchase.save(update_fields=["ends_at"])
+        self.assertEqual(club_management_writable(self.club_admin, self.club.id), True)

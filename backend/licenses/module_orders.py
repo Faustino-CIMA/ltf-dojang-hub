@@ -328,7 +328,7 @@ def module_order_catalog(club, *, include_unentitled: bool = False, as_of: date 
             }
         )
     settings_row = ModuleSubscriptionSettings.load()
-    from .module_renewals import renewal_rows_for_club
+    from .module_renewals import renewal_rows_for_club, subscription_counters
 
     return {
         "club_id": club.id,
@@ -336,6 +336,7 @@ def module_order_catalog(club, *, include_unentitled: bool = False, as_of: date 
         "subscription_months": settings_row.subscription_months,
         "offers": offers,
         "renewals": renewal_rows_for_club(club, as_of),
+        "counters": subscription_counters(club, as_of),
     }
 
 
@@ -597,6 +598,8 @@ def build_renewal_line(purchase, as_of: date) -> dict | None:
             "active_member_count": None,
             "minimum_applied": False,
             "maximum_applied": False,
+            "minimum_amount": None,
+            "pricing_type": "flat",
         }
     module_id = module_ids[0] if module_ids else None
     fee = purchase.fee_type
@@ -640,6 +643,8 @@ def build_renewal_line(purchase, as_of: date) -> dict | None:
         "active_member_count": quoted["active_member_count"],
         "minimum_applied": quoted["minimum_applied"],
         "maximum_applied": quoted["maximum_applied"],
+        "minimum_amount": price.minimum_amount,
+        "pricing_type": price.pricing_type,
     }
 
 
@@ -688,9 +693,9 @@ def activate_module_purchases(order, *, actor=None) -> list[int]:
             continue
         _grant_modules(purchase, actor)
         if is_renewal:
-            was_off = purchase.switched_off_at is not None
             old_end = purchase.ends_at or paid_on
-            purchase.ends_at = add_subscription_months(paid_on if was_off else old_end, months)
+            late = paid_on > old_end
+            purchase.ends_at = add_subscription_months(paid_on if late else old_end, months)
             purchase.renewal_choice = ModulePurchase.RenewalChoice.UNANSWERED
             purchase.renewal_order_item = None
             purchase.switched_off_at = None
@@ -707,7 +712,7 @@ def activate_module_purchases(order, *, actor=None) -> list[int]:
                     "updated_at",
                 ]
             )
-            if was_off:
+            if late:
                 from .models import ModuleRenewalJournal
 
                 ModuleRenewalJournal.objects.get_or_create(

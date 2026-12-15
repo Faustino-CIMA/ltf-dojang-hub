@@ -74,6 +74,17 @@ def can_manage_club_records(user, club_id: int | None) -> bool:
     return club_mgmt_assigned(club_id) and is_club_admin_of(user, club_id)
 
 
+def club_management_writable(user, club_id: int | None) -> bool:
+    """Reads stay open in the read-only period. Creates and edits do not."""
+    if not can_manage_club_records(user, club_id):
+        return False
+    if is_ltf_manager(user) or club_id is None:
+        return True
+    from licenses.module_policy import module_access_for_club
+
+    return module_access_for_club(club_id, CLUB_MANAGEMENT_MODULE_ID) != "readonly"
+
+
 def current_bank_access_mandate(user, club_id: int | None):
     if not is_club_admin_of(user, club_id):
         return None
