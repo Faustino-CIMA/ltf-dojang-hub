@@ -2,6 +2,7 @@ import hashlib
 import io
 import json
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -15,7 +16,8 @@ from accounts.models import User
 from clubs.models import Club
 from members.models import Member
 
-from .models import Family, MemberRecord as ClubMemberRecord, Person
+from .enrolment_pdf import EnrolmentPdfError, approve_adult_enrolment
+from .models import Family, MemberContact, MemberRecord as ClubMemberRecord, Person
 from .onboarding_models import (
     ClubOnboardingSettings,
     ClubRulesVersion,
@@ -353,3 +355,59 @@ class AdultJoinTests(TestCase):
         self.assertFalse(row.medico_file)
         self.assertNotIn(SUMMARY, self._raw(row.pk))
         self.assertEqual(row.application["emergency_contacts"][0]["last_name"], "COSTA")
+
+    def test_approval_creates_the_member_on_the_approval_day(self):
+        response = self._post(
+            communication_language="fr",
+            emergency=json.dumps(
+                [{"last_name": "Costa", "first_name": "Bea", "relation": "father", "phone": "621000001"}]
+            ),
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        row = OnboardingSubmission.objects.get(pk=response.data["id"])
+        with patch("licenses.weasyprint_adapter.write_pdf", return_value=b"%PDF-adult"):
+            approve_adult_enrolment(row)
+        row.refresh_from_db()
+        self.assertEqual(row.status, OnboardingSubmission.Status.APPROVED)
+        member = Member.objects.get(email=EMAIL)
+        self.assertEqual(member.club_id, self.club.id)
+        self.assertEqual(member.first_name, "Lea")
+        self.assertEqual(member.last_name, "KELLER")
+        self.assertEqual(member.communication_language, "fr")
+        self.assertEqual(member.club_record.joined_at, timezone.localdate())
+        self.assertEqual(member.club_record.social_security_number, SSN)
+        self.assertEqual(member.club_record.nationality_1, "LU")
+        address = member.club_addresses.get()
+        self.assertEqual(address.street, "Rue des Exemples")
+        self.assertEqual(address.house_number, "12")
+        self.assertTrue(member.club_phones.filter(number="621000000", label="mobile").exists())
+        contact = member.club_contacts.get()
+        self.assertEqual(contact.person.last_name, "COSTA")
+        self.assertEqual(contact.person.first_name, "Bea")
+        self.assertEqual(contact.relation, MemberContact.Relation.FATHER)
+        self.assertTrue(contact.is_emergency)
+        applicant = row.applicants.get()
+        self.assertEqual(applicant.role, "adult")
+        self.assertEqual(applicant.member_id, member.id)
+        self.assertEqual(applicant.social_security_number, SSN)
+        self.assertEqual(Family.objects.count(), 0)
+        self.assertEqual(Person.objects.count(), 1)
+
+    def test_approval_refuses_a_number_taken_after_the_form_was_filed(self):
+        response = self._post()
+        self.assertEqual(response.status_code, 201, response.data)
+        other = Member.objects.create(club=self.club, first_name="Ada", last_name="EXAMPLE", sex=Member.Sex.FEMALE)
+        ClubMemberRecord.objects.create(
+            member=other,
+            social_security_number=SSN,
+            social_security_country="LU",
+        )
+        row = OnboardingSubmission.objects.get(pk=response.data["id"])
+        with patch("licenses.weasyprint_adapter.write_pdf", return_value=b"%PDF-adult"):
+            with self.assertRaises(EnrolmentPdfError) as caught:
+                approve_adult_enrolment(row)
+        self.assertEqual(caught.exception.code, "ssn_taken")
+        row.refresh_from_db()
+        self.assertEqual(row.status, OnboardingSubmission.Status.PENDING)
+        self.assertFalse(row.applicants.exists())
+        self.assertFalse(Member.objects.filter(email=EMAIL).exists())

@@ -84,6 +84,7 @@ class ClubManagementTests(TestCase):
         response = self.client.get(f"/api/club-management/records/for-member/{self.member.id}/")
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.data["is_underage"])
+        self.assertIsNone(response.data["joined_at"])
         saved = self.client.put(
             f"/api/club-management/records/for-member/{self.member.id}/",
             {
@@ -124,6 +125,27 @@ class ClubManagementTests(TestCase):
         self.member.club_record.refresh_from_db()
         self.assertEqual(self.member.club_record.social_security_number, "1971100213046")
         self.assertEqual(len(saved.data["emails"]), 1)
+        self.assertEqual(saved.data["joined_at"], "2020-09-01")
+
+    def test_opening_the_club_record_does_not_copy_a_transfer_date(self):
+        from members.models import MemberTransfer
+
+        other = Club.objects.create(name="Former Club", created_by=self.ltf_admin)
+        MemberTransfer.objects.create(
+            member=self.adult,
+            from_club=other,
+            to_club=self.club,
+            initiated_by=self.ltf_admin,
+            decided_by=self.club_admin,
+            status=MemberTransfer.Status.COMPLETED,
+            completed_at=timezone.now(),
+        )
+        self._unlock()
+        self._auth(self.club_admin)
+        response = self.client.get(f"/api/club-management/records/for-member/{self.adult.id}/")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertIsNone(response.data["joined_at"])
+        self.assertIsNone(self.adult.club_record.joined_at)
 
     def test_person_name_casing_matches_members(self):
         person = Person.objects.create(

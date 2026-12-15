@@ -270,11 +270,12 @@ def applicant_pdf_upload(instance, filename: str) -> str:
 
 
 class OnboardingApplicant(models.Model):
-    """One person on a child submission. The household row does not hold their number."""
+    """One person named on a join form. A child form has a guardian and children. An approved adult form has one adult."""
 
     class Role(models.TextChoices):
         GUARDIAN = "guardian", "Guardian"
         CHILD = "child", "Child"
+        ADULT = "adult", "Adult"
 
     submission = models.ForeignKey(
         OnboardingSubmission,

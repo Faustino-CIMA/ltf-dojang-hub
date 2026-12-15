@@ -12,7 +12,6 @@ from rest_framework.views import APIView
 
 from clubs.models import Club
 from members.models import Member
-from members.transfers import list_member_club_transfers
 from modules.registry import CLUB_MANAGEMENT_MODULE_ID
 
 from .access import (
@@ -172,11 +171,6 @@ class MemberRecordViewSet(viewsets.ModelViewSet):
         if not can_manage_club_records(request.user, member.club_id):
             raise PermissionDenied(detail="This module is not available.")
         record, _created = MemberRecord.objects.get_or_create(member=member)
-        if record.joined_at is None:
-            joined = _joined_from_transfer(request.user, member)
-            if joined:
-                record.joined_at = joined
-                record.save(update_fields=["joined_at"])
         if request.method == "GET":
             return Response(MemberRecordSerializer(record).data)
         serializer = MemberRecordSerializer(record, data=request.data, partial=True)
@@ -185,20 +179,6 @@ class MemberRecordViewSet(viewsets.ModelViewSet):
         _sync_member_contacts_lists(member, request.data)
         record.refresh_from_db()
         return Response(MemberRecordSerializer(record).data)
-
-
-def _joined_from_transfer(user, member):
-    try:
-        history = list_member_club_transfers(user=user, member_id=member.id)
-    except Exception:
-        return None
-    rows = history if isinstance(history, list) else history.get("results") or history.get("transfers") or []
-    for row in rows:
-        if str(row.get("to_club") or row.get("to_club_id") or "") == str(member.club_id):
-            raw = row.get("accepted_at") or row.get("completed_at") or row.get("created_at")
-            if raw:
-                return str(raw)[:10]
-    return None
 
 
 def _person_data_or_500(exc):

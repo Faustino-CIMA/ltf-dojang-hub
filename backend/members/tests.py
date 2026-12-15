@@ -376,6 +376,30 @@ class MemberApiTests(TestCase):
         self.assertNotIn("1971100213046", json.dumps(created.data))
         record = MemberRecord.objects.get(member_id=created.data["id"])
         self.assertEqual(record.social_security_number, "1971100213046")
+        self.assertEqual(record.joined_at, timezone.localdate())
+
+    @patch("members.serializers._new_member_needs_ssn", return_value=False)
+    def test_manual_add_keeps_an_explicit_join_date(self, _needed):
+        from clubmgmt.models import MemberRecord
+
+        from members.test_verification import _open_grace
+
+        _open_grace(self.club_admin)
+        self.client.force_authenticate(user=self.club_admin)
+        created = self.client.post(
+            "/api/members/",
+            {
+                "club": self.club.id,
+                "first_name": "Ada",
+                "last_name": "Dated",
+                "sex": "F",
+                "joined_at": "2020-09-01",
+            },
+            format="json",
+        )
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED, created.data)
+        record = MemberRecord.objects.get(member_id=created.data["id"])
+        self.assertEqual(record.joined_at.isoformat(), "2020-09-01")
 
     @patch("members.serializers._new_member_needs_ssn", return_value=False)
     def test_create_stores_an_optional_ssn_when_club_management_is_off(self, _needed):
@@ -2510,6 +2534,18 @@ class MemberTransferApiTests(TestCase):
         )
         self.assertEqual(accepted.status_code, 200)
         return accepted.data
+
+    def test_completed_transfer_sets_joined_at_to_the_arrival_day(self):
+        from datetime import date
+
+        from clubmgmt.models import MemberRecord
+
+        MemberRecord.objects.create(member=self.athlete, joined_at=date(2019, 3, 4))
+        self._complete_transfer(self.source_admin, self.dest_admin, self.dest_club)
+        self.athlete.refresh_from_db()
+        record = MemberRecord.objects.get(member=self.athlete)
+        self.assertEqual(self.athlete.club_id, self.dest_club.id)
+        self.assertEqual(record.joined_at, timezone.localdate())
 
     def test_member_keeps_completed_transfer_history_and_can_be_flagged(self):
         from clubs.models import FederationProfile

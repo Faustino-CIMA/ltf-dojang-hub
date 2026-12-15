@@ -1,4 +1,4 @@
-"""Approve a child join application. No PDF in this step."""
+"""Approve a join application and create the club member."""
 
 from __future__ import annotations
 
@@ -327,6 +327,62 @@ def _create_member(club, details: dict, applicant: OnboardingApplicant, email: s
             country=str(address.get("country") or "LU"),
             use_for_invoice=True,
         )
+    return member
+
+
+def create_approved_adult(submission: OnboardingSubmission) -> Member:
+    """Create the member for an approved adult form.
+
+    A child approval builds a household, a guardian, and a membership invoice.
+    An adult form has none of those choices, so this adult is not placed in a family.
+    Emergency contacts are people linked to the member, the same way a child's emergency list is.
+    """
+    application = submission.application if isinstance(submission.application, dict) else {}
+    applicant = OnboardingApplicant(
+        submission=submission,
+        role=OnboardingApplicant.Role.ADULT,
+        position=0,
+        ssn_country=submission.ssn_country,
+        social_security_number=submission.social_security_number,
+        ssn_key=submission.ssn_key,
+    )
+    applicant.save()
+    _refuse_taken([applicant])
+    address = application.get("address") if isinstance(application.get("address"), dict) else {}
+    member = _create_member(
+        submission.club,
+        application,
+        applicant,
+        str(application.get("email") or "").strip(),
+        address,
+        str(application.get("communication_language") or ""),
+    )
+    for phone in application.get("phones") or []:
+        if not isinstance(phone, dict):
+            continue
+        number = str(phone.get("number") or "").strip()
+        if not number:
+            continue
+        MemberPhone.objects.create(
+            member=member,
+            number=number,
+            label=str(phone.get("label") or "")[:40],
+        )
+    contacts = application.get("emergency_contacts") if isinstance(application.get("emergency_contacts"), list) else []
+    known = {choice for choice, _label in MemberContact.Relation.choices}
+    for index, row in enumerate(contact for contact in contacts if isinstance(contact, dict)):
+        person, relation = _emergency_person(submission.club, row)
+        if relation not in known:
+            relation = MemberContact.Relation.OTHER
+        MemberContact.objects.create(
+            member=member,
+            person=person,
+            relation=relation,
+            is_emergency=True,
+            is_primary=bool(row.get("is_primary")) if "is_primary" in row else index == 0,
+        )
+    applicant.member = member
+    applicant.save(update_fields=["member"])
     return member
 
 
