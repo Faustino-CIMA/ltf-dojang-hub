@@ -57,7 +57,11 @@ def member_home_club_id(user) -> int | None:
 def can_manage_event(user, event: Event) -> bool:
     if event.owner_scope == Event.OwnerScope.FEDERATION:
         return calendar_entitled() and is_ltf_manager(user)
-    return club_calendar_assigned(event.club_id) and is_club_manager(user, event.club_id)
+    if not club_calendar_assigned(event.club_id) or not is_club_manager(user, event.club_id):
+        return False
+    from licenses.module_policy import module_writes_allowed
+
+    return module_writes_allowed(user, event.club_id, EVENT_CALENDAR_MODULE_ID)
 
 
 def _role(user) -> str:

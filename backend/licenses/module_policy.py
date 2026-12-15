@@ -72,6 +72,16 @@ def module_access_for_club(club_id: int, module_id: str, today: date | None = No
     return "readonly"
 
 
+def module_writes_allowed(user, club_id: int | None, module_id: str) -> bool:
+    """Read-only after grace blocks club writes. LTF Finance and LTF Admin are not blocked."""
+    if user and getattr(user, "is_authenticated", False):
+        if getattr(user, "is_superuser", False) or getattr(user, "role", "") in {"ltf_admin", "ltf_finance"}:
+            return True
+    if club_id is None:
+        return True
+    return module_access_for_club(club_id, module_id) != "readonly"
+
+
 def can_renew(purchase: ModulePurchase, today: date, settings_row: ModuleSubscriptionSettings | None = None) -> bool:
     if purchase.ends_at is None or purchase.automation_hold:
         return False

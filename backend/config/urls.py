@@ -32,6 +32,12 @@ from accounts.views import (
     ResendVerificationView,
     VerifyEmailView,
 )
+from licenses.module_monitor import (
+    ModuleMonitorCancelView,
+    ModuleMonitorGrantView,
+    ModuleMonitorMarkPaidView,
+    ModuleMonitorView,
+)
 from licenses.module_renewals import ModuleRenewalLinkView
 from ops.views import PublicI18nView
 from removal.views import ServerCutoutView
@@ -317,6 +323,10 @@ urlpatterns = [
         name="license-photo-background",
     ),
     path("api/club-fee-billings/", ClubFeeBillingView.as_view(), name="club-fee-billings"),
+    path("api/module-monitor/", ModuleMonitorView.as_view(), name="module-monitor"),
+    path("api/module-monitor/mark-paid/", ModuleMonitorMarkPaidView.as_view(), name="module-monitor-mark-paid"),
+    path("api/module-monitor/grant/", ModuleMonitorGrantView.as_view(), name="module-monitor-grant"),
+    path("api/module-monitor/cancel/", ModuleMonitorCancelView.as_view(), name="module-monitor-cancel"),
     path(
         "api/club-fee-billings/preview/",
         ClubFeeBillingPreviewView.as_view(),
