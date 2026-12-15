@@ -164,6 +164,16 @@ def _store_member_identity(
         )
 
 
+def _stamp_joined_at(member, joined_at) -> None:
+    from django.utils import timezone
+
+    from clubmgmt.models import MemberRecord
+
+    record, _created = MemberRecord.objects.get_or_create(member=member)
+    record.joined_at = joined_at or timezone.localdate()
+    record.save(update_fields=["joined_at", "updated_at"])
+
+
 def _write_member_identity(
     member,
     *,
@@ -263,6 +273,7 @@ class MemberSerializer(serializers.ModelSerializer):
     )
     nationality_1 = serializers.CharField(write_only=True, required=False, allow_blank=True)
     nationality_2 = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    joined_at = serializers.DateField(write_only=True, required=False, allow_null=True)
 
     class Meta:
         model = Member
@@ -283,6 +294,7 @@ class MemberSerializer(serializers.ModelSerializer):
             "social_security_country",
             "nationality_1",
             "nationality_2",
+            "joined_at",
             "date_of_birth",
             "belt_rank",
             "primary_license_role",
@@ -512,6 +524,7 @@ class MemberSerializer(serializers.ModelSerializer):
         country = validated_data.pop("social_security_country", None)
         nationality_1 = validated_data.pop("nationality_1", None)
         nationality_2 = validated_data.pop("nationality_2", None)
+        joined_at = validated_data.pop("joined_at", None)
         if not str(validated_data.get("belt_rank", "")).strip():
             validated_data["belt_rank"] = OFFICIAL_GRADES[0]
         validated_data.pop("ltf_licenseid", None)
@@ -536,6 +549,7 @@ class MemberSerializer(serializers.ModelSerializer):
             write_nationality=write_nationality,
             reveal_taken=_reveal_ssn_taken(user, member.club_id),
         )
+        _stamp_joined_at(member, joined_at)
         if competing:
             from .competing import notify_competing_turned_on
 
@@ -543,6 +557,7 @@ class MemberSerializer(serializers.ModelSerializer):
         return member
 
     def update(self, instance, validated_data):
+        validated_data.pop("joined_at", None)
         turning_on = bool(validated_data.get("is_competing")) and not instance.is_competing
         validated_data.pop("ltf_license_prefix", None)
         validated_data.pop("ltf_licenseid", None)

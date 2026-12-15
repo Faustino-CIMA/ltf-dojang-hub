@@ -524,12 +524,22 @@ def add_transfer_message(*, user: User, transfer_id: int, body: str) -> dict:
     return serialize_transfer(get_transfer(user=user, transfer_id=transfer.id))
 
 
+def _stamp_arrival(member: Member) -> None:
+    """Joined this club means the day the member arrived at the club they are in now."""
+    from clubmgmt.models import MemberRecord
+
+    record, _created = MemberRecord.objects.get_or_create(member=member)
+    record.joined_at = timezone.localdate()
+    record.save(update_fields=["joined_at", "updated_at"])
+
+
 def _complete_transfer(transfer: MemberTransfer, *, actor: User) -> None:
     member = transfer.member
     if member.club_id != transfer.from_club_id:
         raise TransferError({"detail": "member_club_changed"}, 400)
     member.club = transfer.to_club
     member.save(update_fields=["club", "updated_at"])
+    _stamp_arrival(member)
     licenses = member.licenses.filter(
         status__in=[License.Status.ACTIVE, License.Status.PENDING]
     ).select_related("club", "license_type")

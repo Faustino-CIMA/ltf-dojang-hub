@@ -78,6 +78,9 @@ def approve_adult_enrolment(submission: OnboardingSubmission) -> OnboardingSubmi
         locked = OnboardingSubmission.objects.select_for_update().get(pk=submission.pk)
         if locked.status != OnboardingSubmission.Status.PENDING:
             raise EnrolmentPdfError("not_pending")
+        from .onboarding_approve import create_approved_adult
+
+        create_approved_adult(locked)
         locked.status = OnboardingSubmission.Status.APPROVED
         locked.decided_at = timezone.now()
         locked.pdf_sha256 = digest

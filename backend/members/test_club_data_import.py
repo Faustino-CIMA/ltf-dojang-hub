@@ -377,6 +377,40 @@ class ClubDataImportTests(TestCase):
         self.assertEqual(Member.objects.filter(wt_licenseid="LUX-1234").count(), 1)
         self.assertFalse(Member.objects.filter(first_name="Noa").exists())
 
+    def test_import_leaves_joined_at_empty(self):
+        from members.club_data_import_commit import _apply_member
+        from members.ssn_countries import SsnError, validate_ssn
+
+        row = {
+            "social_security_number": "",
+            "social_security_country": "",
+            "sex": "F",
+            "email": "ada.example@example.test",
+            "ltf_licenseid": "",
+            "wt_licenseid": "",
+            "belt_rank": "",
+            "is_active": "",
+            "primary_license_role": "",
+            "secondary_license_role": "",
+            "first_name": "Ada",
+            "last_name": "EXAMPLE",
+            "nationality_1": "LU",
+            "member_ref": "",
+            "joined_at": "2018-01-01",
+        }
+        result = _apply_member(
+            self.club.id,
+            {"action": "create", "stored_date": ""},
+            row,
+            {},
+            validate_ssn,
+            SsnError,
+            MemberRecord,
+        )
+        record = MemberRecord.objects.get(member_id=result["id"])
+        self.assertIsNone(record.joined_at)
+        self.assertEqual(record.nationality_1, "LU")
+
 
 class ClubDataDateGoldenTests(SimpleTestCase):
     def test_the_golden_club_data_date_table(self):
