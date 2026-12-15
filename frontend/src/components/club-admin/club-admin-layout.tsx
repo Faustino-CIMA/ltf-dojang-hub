@@ -12,6 +12,7 @@ import {
   Timer,
   Trophy,
   UsersRound,
+  Boxes,
   FileText,
   Files,
   Database,
@@ -66,6 +67,7 @@ type ClubNavDef = Readonly<{
     | "navPrintJobs"
     | "navPrinting"
     | "navOrders"
+    | "navModules"
     | "navInvoices"
     | "navFinance"
     | "navTransfers"
@@ -138,6 +140,13 @@ const CLUB_NAV_DEFINITIONS: readonly ClubNavDef[] = Object.freeze([
     labelKey: "navInvoices",
     matchMode: "prefix",
     icon: FileText,
+  } satisfies ClubNavDef),
+  Object.freeze({
+    id: "modules",
+    routePath: "dashboard/club/modules",
+    labelKey: "navModules",
+    matchMode: "prefix",
+    icon: Boxes,
   } satisfies ClubNavDef),
   Object.freeze({
     id: "transfers",
@@ -271,6 +280,7 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
         if (def.id === "training" || def.id === "promotion") return (role === "club_admin" || role === "coach") && clubMgmtAssigned;
         if (def.id === "teams") return (role === "club_admin" || role === "coach") && competitionAssigned;
         if (def.id === "finance") return role === "club_admin" && clubMgmtAssigned;
+        if (def.id === "modules") return role === "club_admin";
         if (def.id === "orders" || def.id === "invoices") return !clubMgmtAssigned;
         if (def.id === "documents") {
           if (!clubMgmtAssigned) return false;

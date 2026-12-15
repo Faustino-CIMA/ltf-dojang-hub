@@ -40,7 +40,6 @@ import { ClubAdminsSection } from "@/components/club-admin/club-admins-section";
 import { ClubPrinterProfilesDesk } from "@/components/club-admin/club-printer-profiles-desk";
 import { ClubTrainersPanel } from "@/components/club-admin/club-trainers-panel";
 import { CommitteePage } from "@/components/clubmgmt/committee-page";
-import { ClubModuleOrder } from "@/components/club-admin/club-module-order";
 import { ClubModulePrices } from "@/components/club-admin/club-module-prices";
 import { LuAddressFields } from "@/components/clubmgmt/lu-address-fields";
 import { TrainingVenuesSection } from "@/components/clubs/training-venues-section";
@@ -480,11 +479,10 @@ export default function ClubAdminSettingsPage() {
           ) : null}
           {activeTab === "modules" ? (
             <div className="space-y-3">
+              <Button variant="outline" asChild>
+                <Link href={`/${locale}/dashboard/club/modules`}>{t("navModules")}</Link>
+              </Button>
               {moduleFees ? <ClubModulePrices quote={moduleFees} /> : null}
-              <ClubModuleOrder
-                clubId={selectedClubId}
-                invoicePath={(invoiceId) => `/${locale}/dashboard/club/invoices/${invoiceId}`}
-              />
             </div>
           ) : null}
 

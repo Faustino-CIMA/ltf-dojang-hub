@@ -94,6 +94,14 @@ const CLUB_NAV: RoleNavDef[] = [
     matchMode: "prefix",
   },
   {
+    id: "modules",
+    href: (locale) => `/${locale}/dashboard/club/modules`,
+    labelKey: "navModules",
+    namespace: "ClubAdmin",
+    icon: Boxes,
+    matchMode: "prefix",
+  },
+  {
     id: "transfers",
     href: (locale) => `/${locale}/dashboard/club/transfers`,
     labelKey: "navTransfers",
