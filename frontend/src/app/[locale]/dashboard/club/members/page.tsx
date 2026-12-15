@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CircleAlert, Copy, ImageIcon, KeyRound, Pencil, ShieldCheck, Trash2, Upload, UserPlus } from "lucide-react";
@@ -53,9 +54,12 @@ import {
 } from "@/lib/club-admin-api";
 import { formatDisplayDate } from "@/lib/date-display";
 import {
+  deleteBatchSummary,
   memberDeleteBlockedNotice,
-  memberDeleteBlockedSentence,
+  memberDeleteBlockPieces,
+  memberDeleteFailureReason,
   readMemberDeleteBlocks,
+  type MemberDeleteBlocks,
 } from "@/lib/member-delete-block";
 import { formatFullName } from "@/lib/person-name";
 import { CLUB_MANAGEMENT_MODULE_ID, COMPETITION_MODULE_ID, getModuleStatus, isClubModuleAssigned } from "@/lib/modules-api";
@@ -66,6 +70,14 @@ import { toOrderingParam, type TableSort } from "@/lib/table-sort";
 type AuthMeResponse = { role: string };
 
 type MemberStatusFilter = "all" | "active" | "inactive";
+
+type BatchDeleteLine = {
+  id: number;
+  name: string;
+  deleted: boolean;
+  blocks: MemberDeleteBlocks | null;
+  message: string;
+};
 
 function isMemberStatusFilter(value: unknown): value is MemberStatusFilter {
   return value === "all" || value === "active" || value === "inactive";
@@ -569,6 +581,7 @@ export default function ClubAdminMembersPage() {
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
   const [batchTargets, setBatchTargets] = useState<Member[]>([]);
   const [batchImpact, setBatchImpact] = useState<string[]>([]);
+  const [batchLines, setBatchLines] = useState<BatchDeleteLine[] | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
 
   const openMemberDelete = useCallback((member: Member) => {
@@ -581,6 +594,7 @@ export default function ClubAdminMembersPage() {
       return;
     }
     setBatchDeleteOpen(true);
+    setBatchLines(null);
     setBatchTargets([]);
     setBatchImpact([]);
     try {
@@ -755,6 +769,8 @@ export default function ClubAdminMembersPage() {
       setBulkStatusOpen(false);
     }
   };
+
+  const batchSummary = batchLines ? deleteBatchSummary(batchLines) : null;
 
   return (
     <ClubAdminLayout title={t("membersTitle")} subtitle={t("membersSubtitle")} hintSubtitle>
@@ -1440,63 +1456,129 @@ export default function ClubAdminMembersPage() {
               await loadData();
             })
             .catch((error) => {
-              const blocks = readMemberDeleteBlocks(error);
-              if (blocks && pendingDelete) {
-                setErrorMessage(
-                  memberDeleteBlockedNotice(
-                    formatFullName(pendingDelete),
-                    memberDeleteBlockedSentence(t, blocks),
-                  ),
-                );
+              if (!pendingDelete) {
                 return;
               }
-              setErrorMessage(error instanceof Error ? error.message : t("singleDeleteMemberDeleteError"));
+              const reason = memberDeleteFailureReason(error, t);
+              setErrorMessage(
+                memberDeleteBlockedNotice(
+                  formatFullName(pendingDelete),
+                  reason || t("singleDeleteMemberDeleteError"),
+                ),
+              );
             })
             .finally(() => setDeleteBusy(false));
         }}
       />
-      <DeleteConfirmModal
+      <Modal
         isOpen={batchDeleteOpen}
-        title={t("batchDeleteMembersTitle")}
-        description={t("batchDeleteMembersWarning")}
-        listTitle={t("batchDeleteMembersPreviewTitle")}
-        listItems={batchImpact}
-        confirmLabel={t("batchDeleteMembersConfirmAction")}
-        cancelLabel={t("batchDeleteMembersBackAction")}
-        onCancel={() => {
+        onClose={() => {
           if (!deleteBusy) {
             setBatchDeleteOpen(false);
+            setBatchLines(null);
           }
         }}
-        onConfirm={() => {
-          const targets = batchTargets.length > 0 ? batchTargets : members.filter((member) => selectedIds.includes(member.id));
-          setDeleteBusy(true);
-          void (async () => {
-            const failed: string[] = [];
-            for (const member of targets) {
-              try {
-                await deleteMember(member.id);
-              } catch (error) {
-                const blocks = readMemberDeleteBlocks(error);
-                failed.push(
-                  blocks
-                    ? memberDeleteBlockedNotice(formatFullName(member), memberDeleteBlockedSentence(t, blocks))
-                    : formatFullName(member),
-                );
-              }
-            }
-            setBatchDeleteOpen(false);
-            setBatchTargets([]);
-            setSelectedIds([]);
-            if (failed.length > 0) {
-              setErrorMessage(
-                `${t("batchDeleteMembersResultLabel", { deleted: targets.length - failed.length, failed: failed.length })} ${failed.join(" ")}`,
-              );
-            }
-            await loadData();
-          })().finally(() => setDeleteBusy(false));
-        }}
-      />
+        title={batchLines ? t("batchDeleteMembersResultTitle") : t("batchDeleteMembersTitle")}
+        description={
+          batchLines
+            ? t("batchDeleteMembersResultSummary", {
+                deleted: batchSummary?.deleted ?? 0,
+                failed: batchSummary?.failed ?? 0,
+              })
+            : t("batchDeleteMembersWarning")
+        }
+      >
+        {batchLines ? (
+          <ol className="space-y-3">
+            {batchLines.map((line) => (
+              <li key={line.id} className="flex flex-wrap items-start gap-2 text-sm">
+                <span className="font-medium text-foreground">{line.name}</span>
+                <StatusBadge
+                  label={line.deleted ? t("batchDeleteMemberDeleted") : t("batchDeleteMemberNotDeleted")}
+                  tone={line.deleted ? "success" : "danger"}
+                />
+                {line.deleted ? null : (
+                  <BatchDeleteReason blocks={line.blocks} message={line.message} locale={locale} />
+                )}
+              </li>
+            ))}
+          </ol>
+        ) : batchImpact.length > 0 ? (
+          <div className="rounded-[var(--radius-card)] border border-border bg-secondary/40 p-3 text-sm text-muted">
+            <p className="font-medium text-foreground">{t("batchDeleteMembersPreviewTitle")}</p>
+            <ol className="mt-2 list-decimal space-y-2 pl-5">
+              {batchImpact.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+        <div className="mt-3 flex flex-wrap justify-end gap-2">
+          {batchLines ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setBatchDeleteOpen(false);
+                setBatchLines(null);
+              }}
+            >
+              {common("modalClose")}
+            </Button>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  if (!deleteBusy) {
+                    setBatchDeleteOpen(false);
+                  }
+                }}
+              >
+                {t("batchDeleteMembersBackAction")}
+              </Button>
+              {deleteBusy ? null : (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={() => {
+                    const targets =
+                      batchTargets.length > 0
+                        ? batchTargets
+                        : members.filter((member) => selectedIds.includes(member.id));
+                    setDeleteBusy(true);
+                    void (async () => {
+                      const lines: BatchDeleteLine[] = [];
+                      for (const member of targets) {
+                        const name = formatFullName(member);
+                        try {
+                          await deleteMember(member.id);
+                          lines.push({ id: member.id, name, deleted: true, blocks: null, message: "" });
+                        } catch (error) {
+                          const blocks = readMemberDeleteBlocks(error);
+                          lines.push({
+                            id: member.id,
+                            name,
+                            deleted: false,
+                            blocks,
+                            message: memberDeleteFailureReason(error, t),
+                          });
+                        }
+                      }
+                      setBatchLines(lines);
+                      setSelectedIds(deleteBatchSummary(lines).failedIds);
+                      await loadData();
+                    })().finally(() => setDeleteBusy(false));
+                  }}
+                >
+                  {t("batchDeleteMembersConfirmAction")}
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+      </Modal>
       <PrintLicenceCardsPanel
         open={printCardsOpen}
         onClose={() => setPrintCardsOpen(false)}
@@ -1506,5 +1588,47 @@ export default function ClubAdminMembersPage() {
         memberIds={selectedIds}
       />
     </ClubAdminLayout>
+  );
+}
+
+function BatchDeleteReason({
+  blocks,
+  message,
+  locale,
+}: {
+  blocks: MemberDeleteBlocks | null;
+  message: string;
+  locale: string;
+}) {
+  const t = useTranslations("ClubAdmin");
+  if (!blocks) {
+    return <span className="text-muted">{message}</span>;
+  }
+  const pieces = memberDeleteBlockPieces(t, blocks);
+  return (
+    <span className="text-muted">
+      {pieces.map((piece, index) => {
+        const separator = index === 0 ? "" : piece.kind === "hint" ? ". " : ", ";
+        if (piece.kind === "invoice") {
+          return (
+            <span key={`${piece.kind}-${piece.id}`}>
+              {separator}
+              <Link
+                href={`/${locale}/dashboard/club/invoices/${piece.id}`}
+                className="text-link underline-offset-4 hover:underline"
+              >
+                {piece.text}
+              </Link>
+            </span>
+          );
+        }
+        return (
+          <span key={`${piece.kind}-${index}`}>
+            {separator}
+            {piece.text}
+          </span>
+        );
+      })}
+    </span>
   );
 }

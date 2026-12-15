@@ -6,8 +6,10 @@ import fr from "@/messages/fr.json";
 import lb from "@/messages/lb.json";
 import { formatFullName } from "@/lib/person-name";
 import {
+  deleteBatchSummary,
   memberDeleteBlockedNotice,
   memberDeleteBlockedSentence,
+  memberDeleteFailureReason,
   type MemberDeleteBlocks,
 } from "@/lib/member-delete-block";
 
@@ -26,14 +28,17 @@ const blocks: MemberDeleteBlocks = {
 type Catalog = { ClubAdmin: Record<string, string> };
 
 function catalogTranslator(catalog: Catalog) {
-  return (key: string, values: { count: number } | { items: string }) => {
-    const template = catalog.ClubAdmin[key];
+  return (key: string, values: Record<string, string | number>) => {
+    const template = catalog.ClubAdmin[key] ?? key;
     if ("count" in values) {
       const match = template.match(/\{count, plural, one \{([^}]*)\} other \{([^}]*)\}\}/);
       const chosen = values.count === 1 ? match?.[1] ?? "" : match?.[2] ?? "";
       return chosen.replaceAll("#", String(values.count));
     }
-    return template.replaceAll("{items}", values.items);
+    return Object.entries(values).reduce(
+      (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
+      template,
+    );
   };
 }
 
@@ -53,6 +58,30 @@ test("the member list sentence uses the counts and leaves out zeros", () => {
     "Dëse Member kann nach net geläscht ginn. Nach am Dossier: 1 Rechnung, 1 Bestellung, 1 Bezuelung.",
   );
 });
+
+test("a blocked delete names the invoice and keeps a mixed batch selection", () => {
+  const detailed: MemberDeleteBlocks = {
+    ...blocks,
+    payments: 0,
+    open_invoices: [{ id: 2, number: "INV-2026-0002", outstanding: "200.00", currency: "EUR" }],
+  };
+  expect(sentenceWith(en, detailed)).toBe(
+    "This member cannot be deleted yet. Still on file: INV-2026-0002, 200.00 EUR still due. Pay, void, or credit the invoice.",
+  );
+  expect(memberDeleteFailureReason(new Error("Server error (500). Please try again."), catalogTranslator(en))).toBe(
+    "Server error (500). Please try again.",
+  );
+  expect(
+    deleteBatchSummary([
+      { id: 1, deleted: true },
+      { id: 2, deleted: false },
+    ]),
+  ).toEqual({ deleted: 1, failed: 1, failedIds: [2] });
+});
+
+function sentenceWith(catalog: Catalog, detailed: MemberDeleteBlocks) {
+  return memberDeleteBlockedSentence(catalogTranslator(catalog), detailed);
+}
 
 test("the French member list notice puts the last name first", () => {
   const notice = memberDeleteBlockedNotice(
