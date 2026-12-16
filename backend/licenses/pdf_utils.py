@@ -66,7 +66,7 @@ def _settlement(invoice: Invoice) -> dict:
 
 
 def header_banks_for_invoice(invoice) -> list[dict]:
-    """Up to two bank accounts for the invoice header. The default account is first."""
+    """The one bank account for the invoice header. The default account, or the first by order."""
     from clubs.banking import normalize_iban
     from clubs.models import PaymentReception
     from clubs.payment_receptions import methods_for_invoice
@@ -78,7 +78,7 @@ def header_banks_for_invoice(invoice) -> list[dict]:
     ]
     banks.sort(key=lambda method: (0 if method.is_default else 1, method.sort_order, method.id))
     prepared = []
-    for method in banks[:2]:
+    for method in banks[:1]:
         bank_name = str(method.bank_name or "").strip()
         bic = str(method.bic or "").strip()
         if bank_name and bic:

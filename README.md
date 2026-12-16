@@ -509,7 +509,7 @@ Stripe configuration:
 - Club Admin checkout flow does not require an extra consent prompt; consent enforcement is handled in backend policy and user consent state.
 - Finance access: LTF Finance has full access to orders/invoices/audit logs; LTF Admin can only perform fallback actions (confirm payment or activate licenses).
 
-- Invoices do not include a QR code. The header shows the logo, the issuer's name and address, the email and website, and up to two bank accounts. Other payment methods stay on the invoice email and the pay screens. A download saves the PDF under the invoice number, issuer, recipient, and issue date.
+- Invoices do not include a QR code. The header shows the logo, the issuer's name and address, the email and website, and the issuer's default bank account. Other payment methods stay on the invoice email and the pay screens. A download saves the PDF under the invoice number, issuer, recipient, and issue date.
 
 Webhook processing:
 - The Stripe webhook endpoint expects a valid signature and then dispatches work to Celery.

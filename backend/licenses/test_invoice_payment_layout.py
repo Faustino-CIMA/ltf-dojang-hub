@@ -99,9 +99,13 @@ class HeaderBankLineTests(TestCase):
         )
         PaymentReception.objects.filter(pk=bic_only.pk).update(bank_name="")
         lines = header_banks_for_invoice(invoice)
+        self.assertEqual(len(lines), 1)
         self.assertEqual(lines[0]["lines"][0], "Spuerkeess (BCEE)")
         self.assertNotIn(" - ", lines[0]["lines"][0])
-        self.assertEqual(lines[1]["lines"][0], "BGLLLULL")
+        PaymentReception.objects.filter(club=club, is_default=True).update(is_default=False)
+        PaymentReception.objects.filter(pk=bic_only.pk).update(is_default=True)
+        bic_lines = header_banks_for_invoice(invoice)
+        self.assertEqual(bic_lines[0]["lines"][0], "BGLLLULL")
 
 
 class InvoiceHeaderLayoutTests(TestCase):
@@ -223,18 +227,17 @@ class InvoiceHeaderLayoutTests(TestCase):
         context = build_invoice_context(invoice)
         self.assertEqual(
             [bank["lines"][0] for bank in context["header_banks"]],
-            [_MAIN, _SECOND],
+            [_MAIN],
         )
         self.assertIn(_GROUPED_MAIN, context["header_banks"][0]["lines"])
         self.assertIn("Wero desk", [method["name"] for method in context["payment_methods"]])
         pdf = render_invoice_pdf(invoice, base_url="http://localhost")
         text = _text(pdf)
         self.assertIn(_MAIN, text)
-        self.assertIn(_SECOND, text)
+        self.assertNotIn(_SECOND, text)
         self.assertIn(_GROUPED_MAIN, text)
         self.assertIn(_EMAIL, text)
         self.assertIn(_WEBSITE, text)
-        self.assertLess(text.index(_MAIN), text.index(_SECOND))
         self.assertNotIn("Raiffeisen", text)
         self.assertNotIn("Wero desk", text)
         self.assertNotIn("Payment details", text)
@@ -277,6 +280,7 @@ class InvoiceHeaderLayoutTests(TestCase):
         pdf = render_invoice_pdf(invoice, base_url="http://localhost")
         text = _text(pdf)
         self.assertIn(_MAIN, text)
+        self.assertNotIn(_SECOND, text)
         self.assertIn("club@vichten.lu", text)
         self.assertNotIn("Raiffeisen", text)
         self.assertNotIn("Amount due", text)
@@ -286,6 +290,7 @@ class InvoiceHeaderLayoutTests(TestCase):
         note_text = _text(render_credit_note_pdf(note, base_url="http://localhost"))
         self.assertIn("Credit note", note_text)
         self.assertIn(_MAIN, note_text)
+        self.assertNotIn(_SECOND, note_text)
         self.assertIn("club@vichten.lu", note_text)
         self.assertNotIn("Payment details", note_text)
         self.assertNotIn("Raiffeisen", note_text)

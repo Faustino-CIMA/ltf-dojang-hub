@@ -1,6 +1,6 @@
 ### Fixed
 
-- **Invoices:** The invoice header keeps the logo, the issuer's name in bold, the address, and the email and website. Under those, it lists up to two of the issuer's bank accounts, the default one first. The Payment details block and the Amount due line are no longer on the PDF. A paid invoice still shows Amount paid under the totals.
+- **Invoices:** The invoice header keeps the logo, the issuer's name in bold, the address, and the email and website. Under those, it lists the issuer's default bank account, or the first one by order. The Payment details block and the Amount due line are no longer on the PDF. A paid invoice still shows Amount paid under the totals.
 
 ### Changed
 
