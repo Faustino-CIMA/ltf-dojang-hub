@@ -3204,7 +3204,7 @@ class PayconiqPaymentTests(TestCase):
         INVOICE_SEPA_BIC="TESTBIC",
         INVOICE_SEPA_REMITTANCE_PREFIX="Invoice",
     )
-    def test_invoice_context_contains_qr_payloads(self):
+    def test_invoice_context_does_not_embed_payment_qr_codes(self):
         self.client.force_authenticate(user=self.club_admin)
         self.client.post(
             "/api/payconiq/create/",
@@ -3214,7 +3214,9 @@ class PayconiqPaymentTests(TestCase):
         context = build_invoice_context(self.invoice)
         self.assertNotIn("payconiq_qr", context)
         self.assertNotIn("sepa_qr", context)
-        self.assertTrue(context["payconiq_url"])
+        self.assertNotIn("sepa_slot_qr", context)
+        self.assertNotIn("wero_slot_qr", context)
+        self.assertNotIn("payconiq_url", context)
         self.assertNotIn("data:image/png;base64", str(context))
 
 
@@ -3885,8 +3887,8 @@ class LtfLicenseInvoicePdfTests(TestCase):
         text = "\n".join((page.extract_text() or "") for page in PdfReader(BytesIO(pdf)).pages)
         self.assertIn("Item / service", text)
         self.assertIn("Size", text)
-        self.assertIn("SEPA", text)
-        self.assertIn("WERO", text)
+        self.assertNotIn("SEPA", text)
+        self.assertNotIn("WERO", text)
         self.assertIn("otal Qty", text)
         self.assertIn("40,00", text)
         self.assertIn("DA COSTA RIBEIRO Jose Carlos", text)
