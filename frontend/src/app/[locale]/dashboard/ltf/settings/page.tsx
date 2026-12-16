@@ -16,6 +16,8 @@ import { LuAddressFields } from "@/components/clubmgmt/lu-address-fields";
 import { LtfAdminLayout } from "@/components/ltf-admin/ltf-admin-layout";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { InfoHint } from "@/components/ui/info-hint";
+import { PaymentChannelSwitches } from "@/components/finance/payment-channel-switches";
+import { paymentChannelsOn, type PaymentChannels } from "@/lib/payment-channels";
 import { LtfClubAdminsBoard } from "@/components/ltf-admin/ltf-club-admins-board";
 import { LtfPrinterProfilesDesk } from "@/components/ltf-admin/ltf-printer-profiles-desk";
 import { CommitteePage } from "@/components/clubmgmt/committee-page";
@@ -108,6 +110,7 @@ export default function LtfAdminSettingsPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [logos, setLogos] = useState<BrandingLogo[]>([]);
+  const [channels, setChannels] = useState<PaymentChannels>(paymentChannelsOn);
   const [isLoadingLogos, setIsLoadingLogos] = useState(false);
   const [logosLoadError, setLogosLoadError] = useState<string | null>(null);
 
@@ -161,6 +164,12 @@ export default function LtfAdminSettingsPage() {
         iban: profile.iban ?? "",
         club_tourist_transfer_threshold: profile.club_tourist_transfer_threshold ?? 3,
         license_photo_background_color: (profile.license_photo_background_color || "#D9D9D9").toLowerCase(),
+      });
+      setChannels({
+        bank_transfer: profile.channel_bank_transfer !== false,
+        wero: profile.channel_wero !== false,
+        payconiq: profile.channel_payconiq !== false,
+        card: profile.channel_card !== false,
       });
     } catch (error) {
       setErrorMessage(
@@ -228,6 +237,10 @@ export default function LtfAdminSettingsPage() {
       const saved = await updateFederationProfile({
         ...values,
         rcs_number: normalizeRcsNumber(values.rcs_number ?? ""),
+        channel_bank_transfer: channels.bank_transfer,
+        channel_wero: channels.wero,
+        channel_payconiq: channels.payconiq,
+        channel_card: channels.card,
       });
       reset({
         name: saved.name,
@@ -397,6 +410,11 @@ export default function LtfAdminSettingsPage() {
               <Input id="federation-iban" placeholder={t("ibanPlaceholder")} {...register("iban")} />
               {errors.iban ? <p className="text-sm text-destructive">{errors.iban.message}</p> : null}
             </div>
+
+            <PaymentChannelSwitches
+              channels={channels}
+              onChange={(key, next) => setChannels((current) => ({ ...current, [key]: next }))}
+            />
 
             <div className="space-y-2">
               <Label htmlFor="federation-bank">{t("bankNameLabel")}</Label>

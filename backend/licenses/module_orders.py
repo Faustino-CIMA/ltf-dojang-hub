@@ -27,6 +27,7 @@ from .models import (
     OrderItem,
 )
 from .module_fees import BILLABLE_MODULE_IDS, active_member_count, module_fee_line_description, quote_price
+from .payment_channels import issuer_channels
 
 
 class ModuleOrderError(Exception):
@@ -573,6 +574,7 @@ def create_module_order(club, *, module_ids: list[str], bundle_ids: list[int], a
         "currency": "EUR",
         "lines": created_lines,
         "notices": notices,
+        "payment_channels": issuer_channels(invoice),
     }
 
 

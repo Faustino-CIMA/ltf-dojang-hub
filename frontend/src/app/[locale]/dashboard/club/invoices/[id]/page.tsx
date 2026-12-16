@@ -34,6 +34,8 @@ import {
   sendClubInvoiceReminder,
 } from "@/lib/club-finance-api";
 import { rememberCheckoutReturn } from "@/lib/checkout-return";
+import { downloadInvoicePdf } from "@/lib/invoice-pdf";
+import { channelOn } from "@/lib/payment-channels";
 import {
   isClubLedger,
   modulePurchaseLineTotal,
@@ -196,7 +198,7 @@ export default function ClubInvoiceDetailPage() {
   const outstanding = invoice ? Number(invoice.outstanding ?? invoice.total) : 0;
   const isOpen = invoice ? ["draft", "issued"].includes(invoice.status) && outstanding > 0 : false;
   const clubInternal = invoice ? isClubLedger(invoice) : false;
-  const canPayFederation = isOpen && !clubInternal;
+  const canPayFederation = isOpen && !clubInternal && channelOn(invoice?.payment_channels, "card");
   const canRecord = isOpen && clubInternal && canRecordPayments;
   const isPayable = canPayFederation;
   const linkedOrderId = invoice?.order ?? order?.id ?? null;
@@ -371,11 +373,16 @@ export default function ClubInvoiceDetailPage() {
             <span className="font-medium">{formatDisplayDateTime(invoice.paid_at)}</span>
           </div>
         </div>
-        {order || isPayable ? (
+        {order || isPayable || invoice.status === "issued" || invoice.status === "paid" ? (
           <div className="mt-4 flex flex-wrap gap-2">
             {isPayable ? (
               <Button type="button" variant="primary" onClick={() => void handlePayNow()} disabled={isPaying}>
                 {isPaying ? common("paymentProcessing") : common("payNow")}
+              </Button>
+            ) : null}
+            {invoice.status === "issued" || invoice.status === "paid" ? (
+              <Button type="button" variant="outline" onClick={() => void downloadInvoicePdf(invoice.id)}>
+                {common("invoicePdfLabel")}
               </Button>
             ) : null}
             {order ? (
@@ -404,7 +411,7 @@ export default function ClubInvoiceDetailPage() {
         />
       ) : null}
 
-      {isPayable || payconiqPayment ? (
+      {(isPayable || payconiqPayment) && channelOn(invoice.payment_channels, "payconiq") ? (
         <PayconiqPaymentCard
           payment={payconiqPayment}
           isBusy={isPayconiqBusy}

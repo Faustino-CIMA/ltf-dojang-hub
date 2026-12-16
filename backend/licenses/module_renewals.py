@@ -34,6 +34,7 @@ from .models import (
 )
 from .module_fees import BILLABLE_MODULE_IDS
 from .module_orders import _money, build_renewal_line, module_label
+from .payment_channels import issuer_channels
 from .module_policy import reminder_offsets
 
 BATCH_LIMIT = 100
@@ -834,6 +835,7 @@ def issue_renewal_for_purchase(purchase: ModulePurchase, *, actor, today=None) -
         "total": _money(subtotal),
         "currency": "EUR",
         "created": True,
+        "payment_channels": issuer_channels(invoice),
     }
 
 

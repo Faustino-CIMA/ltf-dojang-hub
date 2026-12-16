@@ -265,6 +265,10 @@ export type FederationProfile = {
   website: string;
   iban: string;
   bank_name: string;
+  channel_bank_transfer?: boolean;
+  channel_wero?: boolean;
+  channel_payconiq?: boolean;
+  channel_card?: boolean;
   rewrite_lux_prefix_on_member_import: boolean;
   club_tourist_transfer_threshold: number;
   license_photo_background_color: string;

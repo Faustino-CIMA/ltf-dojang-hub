@@ -3212,8 +3212,10 @@ class PayconiqPaymentTests(TestCase):
             format="json",
         )
         context = build_invoice_context(self.invoice)
-        self.assertTrue(context["payconiq_qr"])
-        self.assertTrue(context["sepa_qr"])
+        self.assertNotIn("payconiq_qr", context)
+        self.assertNotIn("sepa_qr", context)
+        self.assertTrue(context["payconiq_url"])
+        self.assertNotIn("data:image/png;base64", str(context))
 
 
 class OverviewApiTests(TestCase):

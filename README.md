@@ -449,7 +449,7 @@ Payconiq (mock + aggregator):
 - `PAYCONIQ_TIMEOUT_SECONDS` (default `10`)
 - `PAYCONIQ_AUTH_SCHEME` (default `Bearer`)
 
-SEPA (invoice QR):
+SEPA (bank details on invoice emails):
 - `INVOICE_SEPA_BENEFICIARY`
 - `INVOICE_SEPA_IBAN`
 - `INVOICE_SEPA_BIC`
@@ -545,7 +545,7 @@ Payconiq setup (mock, sandbox, production):
 - Security notes:
   - Never commit real Payconiq secrets into git.
   - Backend returns sanitized provider errors without exposing credentials.
-- The printable invoice includes both Payconiq and SEPA QR codes (SEPA requires the `INVOICE_SEPA_*` fields).
+- Invoices do not include a QR code. Bank transfer, Wero, Payconiq, and card can be switched off per issuer. A download saves the PDF under the invoice number, issuer, recipient, and issue date.
 
 Webhook processing:
 - The Stripe webhook endpoint expects a valid signature and then dispatches work to Celery.

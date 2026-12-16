@@ -60,6 +60,10 @@ class Club(models.Model):
     locality = models.CharField(max_length=255, blank=True)
     iban = models.CharField(max_length=34, blank=True)
     bank_name = models.CharField(max_length=255, blank=True)
+    channel_bank_transfer = models.BooleanField(default=True)
+    channel_wero = models.BooleanField(default=True)
+    channel_payconiq = models.BooleanField(default=True)
+    channel_card = models.BooleanField(default=True)
     email = models.EmailField(blank=True)
     website = models.URLField(max_length=255, blank=True)
     is_active = models.BooleanField(default=True)
@@ -229,6 +233,10 @@ class FederationProfile(models.Model):
     website = models.URLField(max_length=255, blank=True)
     iban = models.CharField(max_length=34, blank=True)
     bank_name = models.CharField(max_length=255, blank=True)
+    channel_bank_transfer = models.BooleanField(default=True)
+    channel_wero = models.BooleanField(default=True)
+    channel_payconiq = models.BooleanField(default=True)
+    channel_card = models.BooleanField(default=True)
     rewrite_lux_prefix_on_member_import = models.BooleanField(default=False)
     club_tourist_transfer_threshold = models.PositiveIntegerField(
         default=3,

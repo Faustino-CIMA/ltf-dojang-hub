@@ -134,6 +134,7 @@ from licenses.views import (
     FinanceYearOpeningView,
     CreditNotePdfView,
     InvoicePdfView,
+    MyInvoicesView,
     ClubFeeBillingScheduleViewSet,
     ClubFeeBillingPreviewView,
     ClubFeeBillingView,
@@ -378,6 +379,7 @@ urlpatterns = [
         name="stripe-confirm-checkout",
     ),
     path("api/invoices/<int:invoice_id>/pdf/", InvoicePdfView.as_view(), name="invoice-pdf"),
+    path("api/my-invoices/", MyInvoicesView.as_view(), name="my-invoices"),
     path(
         "api/invoices/<int:invoice_id>/credit-notes/<int:note_id>/pdf/",
         CreditNotePdfView.as_view(),

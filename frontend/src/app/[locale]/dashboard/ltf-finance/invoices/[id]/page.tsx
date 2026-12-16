@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/list-page-chrome";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDisplayDateTime } from "@/lib/date-display";
+import { downloadInvoicePdf } from "@/lib/invoice-pdf";
 import { DocumentCategoryBadges } from "@/components/finance/document-category-badges";
 import { InvoiceCollectionsPanel } from "@/components/finance/invoice-collections-panel";
 import {
@@ -212,6 +213,11 @@ export default function LtfFinanceInvoiceDetailPage() {
             <Link href={`/${locale}/dashboard/ltf-finance/payments/${invoice.id}/record`}>
               {t("recordPaymentButton")}
             </Link>
+          </Button>
+        ) : null}
+        {invoice.status === "issued" || invoice.status === "paid" ? (
+          <Button type="button" variant="outline" onClick={() => void downloadInvoicePdf(invoice.id)}>
+            {common("invoicePdfLabel")}
           </Button>
         ) : null}
       </div>

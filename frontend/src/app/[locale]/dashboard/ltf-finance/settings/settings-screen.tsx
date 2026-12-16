@@ -63,6 +63,7 @@ import {
 import { ModuleBundlesPanel, ModuleSubscriptionSettingsCard } from "@/components/ltf-finance/module-bundles-panel";
 import { LicensePricesPanel } from "@/components/ltf-finance/license-prices-panel";
 import { ModuleFeesPanel } from "@/components/ltf-finance/module-fees-panel";
+import { FederationPaymentChannelsCard } from "@/components/finance/payment-channel-switches";
 import { formatDisplayDate, formatDisplayDateTime, luxembourgTodayIso } from "@/lib/date-display";
 import { normalizeLicensePriceAmount } from "@/lib/license-price-rows";
 import {
@@ -437,6 +438,7 @@ export default function LtfFinanceLicenseSettingsPage() {
   return (
     <LtfFinanceLayout title={t("licenseSettingsTitle")} subtitle={t("licenseSettingsSubtitle")}>
       <ActionNotices error={errorMessage} success={successMessage} onDismiss={() => { setErrorMessage(null); setSuccessMessage(null); }} />
+      <FederationPaymentChannelsCard />
       {missingPriceIssue ? (
         <PageNotice tone="info">{t("missingActivePriceFilterMessage")}</PageNotice>
       ) : null}

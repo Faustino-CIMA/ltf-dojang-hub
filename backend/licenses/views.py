@@ -2869,7 +2869,8 @@ def _may_read_invoice_pdf(request, invoice) -> bool:
             return False
         active = active_club_id(request)
         return active is None or invoice.club_id == active
-    return False
+    member = invoice.member
+    return bool(member is not None and member.user_id and member.user_id == user.id)
 
 
 class InvoicePdfView(APIView):
@@ -2896,9 +2897,13 @@ class InvoicePdfView(APIView):
                 {"detail": "PDF generation is not available."},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
-        filename = f"invoice_{invoice.invoice_number}.pdf"
+        from django.utils.http import content_disposition_header
+
+        from .pdf_utils import invoice_download_filename
+
+        filename = invoice_download_filename(invoice)
         response = HttpResponse(pdf_file, content_type="application/pdf")
-        response["Content-Disposition"] = f'inline; filename="{filename}"'
+        response["Content-Disposition"] = content_disposition_header(True, filename)
         return response
 
 
@@ -2919,10 +2924,48 @@ class CreditNotePdfView(APIView):
             return Response({"detail": "credit_note_pdf_missing"}, status=status.HTTP_404_NOT_FOUND)
         with note.pdf_file.open("rb") as handle:
             payload = handle.read()
-        filename = f"credit-note_{note.credit_number}.pdf"
+        from django.utils.http import content_disposition_header
+
+        from .pdf_utils import credit_note_download_filename
+
+        filename = credit_note_download_filename(note)
         response = HttpResponse(payload, content_type="application/pdf")
-        response["Content-Disposition"] = f'inline; filename="{filename}"'
+        response["Content-Disposition"] = content_disposition_header(True, filename)
         return response
+
+
+class MyInvoicesView(APIView):
+    """Issued and paid invoices for the signed-in member."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from accounts.desks import current_desk
+
+        user = request.user
+        desk = current_desk()
+        if getattr(user, "role", None) != "member" and desk != "member":
+            return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
+        rows = (
+            Invoice.objects.select_related("order", "club")
+            .filter(member__user=user, status__in=[Invoice.Status.ISSUED, Invoice.Status.PAID])
+            .order_by("-issued_at", "-id")
+        )
+        return Response(
+            [
+                {
+                    "id": row.id,
+                    "invoice_number": row.invoice_number,
+                    "status": row.status,
+                    "total": f"{row.total:.2f}",
+                    "currency": row.currency,
+                    "issued_at": row.issued_at,
+                    "paid_at": row.paid_at,
+                    "club_name": row.club.name if row.club_id else "",
+                }
+                for row in rows
+            ]
+        )
 
 
 class ExpenseCategoryViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):

@@ -1,6 +1,7 @@
 import { readActiveDeskHeader } from "./active-desk";
 import { API_URL } from "./api";
 import { getToken } from "./auth";
+import { downloadPdfFile, filenameFromContentDisposition } from "./print-job-pdf";
 
 type ErrorPayload = {
   detail?: string;
@@ -8,18 +9,25 @@ type ErrorPayload = {
   error?: string;
 };
 
-export async function openInvoicePdf(invoiceId: number) {
-  await openPdf(`/api/invoices/${invoiceId}/pdf/`, "Failed to download invoice PDF.");
+export async function downloadInvoicePdf(invoiceId: number) {
+  await downloadPdf(`/api/invoices/${invoiceId}/pdf/`, "invoice.pdf", "Failed to download invoice PDF.");
 }
 
-export async function openCreditNotePdf(invoiceId: number, noteId: number) {
-  await openPdf(
+export async function downloadCreditNotePdf(invoiceId: number, noteId: number) {
+  await downloadPdf(
     `/api/invoices/${invoiceId}/credit-notes/${noteId}/pdf/`,
+    "credit-note.pdf",
     "Failed to download credit note PDF.",
   );
 }
 
-async function openPdf(path: string, fallback: string) {
+/** @deprecated Use downloadInvoicePdf. Kept so older imports still save a file. */
+export const openInvoicePdf = downloadInvoicePdf;
+
+/** @deprecated Use downloadCreditNotePdf. Kept so older imports still save a file. */
+export const openCreditNotePdf = downloadCreditNotePdf;
+
+async function downloadPdf(path: string, filenameFallback: string, fallback: string) {
   const token = getToken();
   const deskHeader = readActiveDeskHeader();
   const response = await fetch(`${API_URL}${path}`, {
@@ -47,7 +55,6 @@ async function openPdf(path: string, fallback: string) {
   }
 
   const blob = await response.blob();
-  const url = window.URL.createObjectURL(blob);
-  window.open(url, "_blank", "noopener,noreferrer");
-  window.setTimeout(() => window.URL.revokeObjectURL(url), 10000);
+  const filename = filenameFromContentDisposition(response.headers.get("Content-Disposition")) || filenameFallback;
+  downloadPdfFile(blob, filename);
 }

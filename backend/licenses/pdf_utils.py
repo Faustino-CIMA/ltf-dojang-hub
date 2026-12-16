@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-import base64
 import re
+import unicodedata
 from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
 
-from django.conf import settings
 from django.template.loader import render_to_string
+from django.utils import timezone
 
 from .models import Invoice, Order
 
@@ -25,11 +25,6 @@ _LTF_LETTERHEAD = {
 }
 
 from .weasyprint_adapter import load_html, write_pdf
-
-try:
-    import qrcode
-except Exception:  # pragma: no cover - handled at runtime
-    qrcode = None
 
 
 def license_product_label(name: str, year, fallback: str = "License") -> str:
@@ -100,9 +95,6 @@ def _club_lines(club) -> list[str]:
     if postal:
         lines.append(postal)
     return lines
-
-
-_QR_BLUE = "#0081b0"
 
 
 def _asset_file_uri(asset) -> str:
@@ -446,6 +438,68 @@ def invoice_item_label(item) -> str:
     return f"{fee_name} {year}" if year else fee_name
 
 
+_FILENAME_UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def archive_filename_part(value: str) -> str:
+    text = unicodedata.normalize("NFKD", str(value or ""))
+    text = "".join(character for character in text if not unicodedata.combining(character))
+    text = text.replace("/", "-").replace("\\", "-")
+    text = _FILENAME_UNSAFE.sub("-", text)
+    text = re.sub(r"-{2,}", "-", text).strip(".-_")
+    return text or "unknown"
+
+
+def _archive_day(value) -> str:
+    if value is None:
+        return "undated"
+    if hasattr(value, "tzinfo") and timezone.is_aware(value):
+        value = timezone.localtime(value)
+    if hasattr(value, "date") and not hasattr(value, "hour"):
+        return value.isoformat()
+    if hasattr(value, "date"):
+        return value.date().isoformat()
+    return "undated"
+
+
+def invoice_parties(invoice: Invoice) -> tuple[str, str]:
+    if invoice.order.ledger == Order.Ledger.FEDERATION:
+        from clubs.models import load_federation_profile
+
+        profile = load_federation_profile()
+        issuer = str(profile.name or "").strip() or _LTF_LETTERHEAD["name"]
+        recipient = invoice.club.name if invoice.club_id else ""
+        return issuer, recipient
+    issuer = invoice.club.name if invoice.club_id else ""
+    recipient = str(getattr(invoice, "bill_to_name", "") or "").strip() or _member_name(invoice.member)
+    return issuer, recipient
+
+
+def invoice_download_filename(invoice: Invoice) -> str:
+    issuer, recipient = invoice_parties(invoice)
+    parts = [
+        archive_filename_part(invoice.invoice_number or f"invoice-{invoice.pk}"),
+        archive_filename_part(issuer),
+        archive_filename_part(recipient),
+        _archive_day(invoice.issued_at or invoice.created_at),
+    ]
+    if invoice.status == Invoice.Status.PAID:
+        parts.append("paid")
+    return "_".join(parts) + ".pdf"
+
+
+def credit_note_download_filename(note) -> str:
+    invoice = note.invoice
+    issuer, recipient = invoice_parties(invoice)
+    parts = [
+        archive_filename_part(note.credit_number or f"credit-{note.pk}"),
+        archive_filename_part(issuer),
+        archive_filename_part(recipient),
+        _archive_day(note.created_at),
+    ]
+    return "_".join(parts) + ".pdf"
+
+
 def build_invoice_context(invoice: Invoice) -> dict:
     order = invoice.order
     items = order.items.select_related(
@@ -461,27 +515,19 @@ def build_invoice_context(invoice: Invoice) -> dict:
                 "line_total": item.line_amount(),
             }
         )
+    from .payment_channels import issuer_channels
+
+    channels = issuer_channels(invoice)
     payconiq_url = ""
-    latest_payconiq = (
-        invoice.payments.filter(provider="payconiq")
-        .exclude(payconiq_payment_url="")
-        .order_by("-created_at")
-        .first()
-    )
-    if latest_payconiq:
-        payconiq_url = latest_payconiq.payconiq_payment_url
-
-    sepa_payload = build_sepa_payload(
-        beneficiary=settings.INVOICE_SEPA_BENEFICIARY,
-        iban=settings.INVOICE_SEPA_IBAN,
-        bic=settings.INVOICE_SEPA_BIC,
-        remittance=f"{settings.INVOICE_SEPA_REMITTANCE_PREFIX} {invoice.invoice_number}",
-        amount=invoice.outstanding(),
-        currency=invoice.currency,
-    )
-
-    payconiq_qr = build_qr_base64(payconiq_url) if payconiq_url else ""
-    sepa_qr = build_qr_base64(sepa_payload) if sepa_payload else ""
+    if channels["payconiq"]:
+        latest_payconiq = (
+            invoice.payments.filter(provider="payconiq")
+            .exclude(payconiq_payment_url="")
+            .order_by("-created_at")
+            .first()
+        )
+        if latest_payconiq:
+            payconiq_url = latest_payconiq.payconiq_payment_url
     from clubs.document_copy import delivery_label as delivery_word
     from clubs.document_copy import invoice_labels, license_word, resolve_document_language
 
@@ -523,8 +569,6 @@ def build_invoice_context(invoice: Invoice) -> dict:
         recipient_name = invoice.club.name if invoice.club_id else ""
         recipient_lines = _club_lines(invoice.club)
         total_qty = sum(row["quantity"] for row in (module_rows if module_invoice else license_rows))
-        sepa_slot_qr = build_qr_base64("SEPA", fill_color="#1d4e89")
-        wero_slot_qr = build_qr_base64("WERO", fill_color="#1d4e89")
     elif club_invoice:
         issuer = _club_issuer(invoice.club)
         recipient_name = str(getattr(invoice, "bill_to_name", "") or "").strip() or _member_name(invoice.member)
@@ -536,27 +580,13 @@ def build_invoice_context(invoice: Invoice) -> dict:
         else:
             recipient_lines = _member_invoice_lines(invoice.member, doc_language)
         total_qty = sum(row["quantity"] for row in club_rows)
-        due = invoice.outstanding()
-        if due <= 0:
-            due = invoice.total
-        club_iban = re.sub(r"\s+", "", getattr(invoice.club, "iban", "") or "")
-        club_sepa = build_sepa_payload(
-            beneficiary=invoice.club.name if invoice.club_id else "",
-            iban=club_iban,
-            bic="",
-            remittance=f"Invoice {invoice.invoice_number}",
-            amount=due,
-            currency=invoice.currency,
-        )
-        sepa_slot_qr = build_qr_base64(club_sepa or "SEPA", fill_color=_QR_BLUE, border=1, box_size=6)
-        wero_slot_qr = build_qr_base64("WERO", fill_color=_QR_BLUE, border=1, box_size=6)
     else:
         issuer = None
         recipient_name = invoice.club.name if invoice.club_id else ""
         recipient_lines = []
         total_qty = 0
-        sepa_slot_qr = ""
-        wero_slot_qr = ""
+    if issuer is not None and not channels["bank_transfer"]:
+        issuer = {**issuer, "iban": "", "bic": ""}
     return {
         "invoice": invoice,
         "order": order,
@@ -565,12 +595,9 @@ def build_invoice_context(invoice: Invoice) -> dict:
         "bill_to": bill_to,
         "delivery_label": delivery_label,
         "items": item_rows,
+        "payment_channels": channels,
         "payconiq_url": payconiq_url,
-        "payconiq_qr": payconiq_qr,
-        "sepa_payload": sepa_payload,
-        "sepa_qr": sepa_qr,
-        "sepa_slot_qr": sepa_slot_qr,
-        "wero_slot_qr": wero_slot_qr,
+        "show_wero": channels["wero"],
         "credited_total": invoice.credited_total(),
         "outstanding": invoice.outstanding(),
         "license_invoice": license_invoice,
@@ -694,42 +721,3 @@ def render_invoice_pdf(invoice: Invoice, *, base_url: str) -> bytes | None:
     html = render_to_string(template, context)
     return write_pdf(html, base_url=base_url)
 
-
-def build_qr_base64(payload: str, fill_color: str = "black", border: int = 2, box_size: int = 4) -> str:
-    if not payload or qrcode is None:
-        return ""
-    qr = qrcode.QRCode(box_size=box_size, border=border)
-    qr.add_data(payload)
-    qr.make(fit=True)
-    img = qr.make_image(fill_color=fill_color, back_color="white")
-    buffer = BytesIO()
-    img.save(buffer, format="PNG")
-    return base64.b64encode(buffer.getvalue()).decode("ascii")
-
-
-def build_sepa_payload(
-    *,
-    beneficiary: str,
-    iban: str,
-    bic: str,
-    remittance: str,
-    amount,
-    currency: str,
-) -> str:
-    if not beneficiary or not iban or not currency:
-        return ""
-    normalized_amount = f"{amount:.2f}" if amount is not None else ""
-    lines = [
-        "BCD",
-        "001",
-        "1",
-        "SCT",
-        bic or "",
-        beneficiary,
-        iban,
-        f"{currency}{normalized_amount}" if normalized_amount else "",
-        "",
-        "",
-        remittance,
-    ]
-    return "\n".join(lines).strip()

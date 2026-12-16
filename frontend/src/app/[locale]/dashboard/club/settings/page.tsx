@@ -62,6 +62,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { PaymentChannelSwitches } from "@/components/finance/payment-channel-switches";
+import { paymentChannelsOn, type PaymentChannels } from "@/lib/payment-channels";
 
 const clubSchema = z.object({
   name: z.string().min(1),
@@ -109,6 +111,7 @@ export default function ClubAdminSettingsPage() {
   const [isLoadingLogos, setIsLoadingLogos] = useState(false);
   const [logosLoadError, setLogosLoadError] = useState<string | null>(null);
   const [clubIsActive, setClubIsActive] = useState(true);
+  const [channels, setChannels] = useState<PaymentChannels>(paymentChannelsOn);
   const [moduleFees, setModuleFees] = useState<ClubModuleFeeQuote | null>(null);
   const [viewerRole, setViewerRole] = useState<string | null>(null);
   const [languages, setLanguages] = useState<ClubCommunicationLanguage[]>([
@@ -166,6 +169,7 @@ export default function ClubAdminSettingsPage() {
       communication_language: "en",
     });
     setClubIsActive(true);
+    setChannels(paymentChannelsOn);
   }, [reset]);
 
   const loadSelectedClub = useCallback(async () => {
@@ -202,6 +206,12 @@ export default function ClubAdminSettingsPage() {
         communication_language: club.communication_language || "en",
       });
       setClubIsActive(club.is_active !== false);
+      setChannels({
+        bank_transfer: club.channel_bank_transfer !== false,
+        wero: club.channel_wero !== false,
+        payconiq: club.channel_payconiq !== false,
+        card: club.channel_card !== false,
+      });
     } catch (error) {
       if (requestId !== requestIdRef.current) {
         return;
@@ -354,6 +364,10 @@ export default function ClubAdminSettingsPage() {
         ...values,
         rcs_number: rcsNumber,
         iban: normalizedIban,
+        channel_bank_transfer: channels.bank_transfer,
+        channel_wero: channels.wero,
+        channel_payconiq: channels.payconiq,
+        channel_card: channels.card,
         address: values.address_line1 ?? "",
         city: values.locality ?? "",
       });
@@ -615,6 +629,11 @@ export default function ClubAdminSettingsPage() {
                 <Label htmlFor="club-iban">{t("ibanLabel")}</Label>
                 <Input id="club-iban" placeholder={t("ibanPlaceholder")} {...register("iban")} />
               </div>
+
+              <PaymentChannelSwitches
+                channels={channels}
+                onChange={(key, next) => setChannels((current) => ({ ...current, [key]: next }))}
+              />
 
               <div className="space-y-2 md:col-span-2">
                 <Label htmlFor="club-bank">{t("bankNameLabel")}</Label>

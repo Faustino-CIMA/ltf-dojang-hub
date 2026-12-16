@@ -11,6 +11,7 @@ import { MemberHistoryTimeline } from "@/components/history/member-history-timel
 import { CurrentLicensesPanel } from "@/components/member/current-licenses-panel";
 import { MemberCommitteePanel } from "@/components/member/member-committee-panel";
 import { DownloadMyData } from "@/components/members/download-my-data";
+import { MemberInvoices } from "@/components/member/member-invoices";
 import { OwnSocialSecurity } from "@/components/members/own-social-security";
 import { CommunicationLanguagePanel } from "@/components/members/communication-language-panel";
 import { MedicoBadge } from "@/components/members/medico-badge";
@@ -181,6 +182,8 @@ export default function MemberDashboardPage() {
               <MedicoBadge colour={member.competing_badge} examinedOn={member.examined_on} reexamYear={member.reexam_year} />
             ) : null}
             <MedicoListPanel memberId={member.id} />
+
+            <MemberInvoices />
 
             <DownloadMyData memberId={member.id} locale={locale} minor={minorAccount || Boolean(member.minor_account)} />
 

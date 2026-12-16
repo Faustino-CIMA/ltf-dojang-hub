@@ -184,6 +184,12 @@ export type FinanceInvoice = {
     has_pdf?: boolean;
   }>;
   last_reminded_at?: string | null;
+  payment_channels?: {
+    bank_transfer: boolean;
+    wero: boolean;
+    payconiq: boolean;
+    card: boolean;
+  };
   stripe_invoice_id?: string | null;
   stripe_customer_id?: string | null;
   issued_at: string | null;
@@ -1086,6 +1092,12 @@ export type ModuleOrderResult = {
   currency: string;
   lines: { purchase_id: number; description: string; amount: string }[];
   notices: { code: string; module_id: string; bundle_name: string }[];
+  payment_channels?: {
+    bank_transfer: boolean;
+    wero: boolean;
+    payconiq: boolean;
+    card: boolean;
+  };
 };
 
 export function getModuleOrderCatalog(clubId: number) {

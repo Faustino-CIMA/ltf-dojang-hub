@@ -302,7 +302,10 @@ def invoice_email_payload(invoice, *, language: str, amount: str, status_key: st
                 "amount": f"{amount_line:.2f} {invoice.currency}",
             }
         )
+    from licenses.payment_channels import issuer_channels
+
     federation = ledger != "club"
+    channels = issuer_channels(invoice)
     if federation:
         iban = str(getattr(settings, "INVOICE_SEPA_IBAN", "") or "")
         bic = str(getattr(settings, "INVOICE_SEPA_BIC", "") or "")
@@ -311,6 +314,10 @@ def invoice_email_payload(invoice, *, language: str, amount: str, status_key: st
         iban = str(getattr(invoice.club, "iban", "") or "")
         bic = ""
         beneficiary = str(getattr(invoice.club, "name", "") or "")
+    if not channels["bank_transfer"]:
+        iban = ""
+        bic = ""
+        beneficiary = ""
     return {
         "amount": amount,
         "status": words.get(status_key, words["open"]),
