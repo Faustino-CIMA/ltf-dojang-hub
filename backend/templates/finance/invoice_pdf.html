@@ -167,11 +167,12 @@
       </div>
     </div>
 
-    {% if payconiq_url or show_wero or issuer.iban %}
+    {% if payment_methods %}
     <div class="pay-lines">
-      {% if issuer and issuer.iban %}<div>IBAN {{ issuer.iban }}</div>{% endif %}
-      {% if show_wero %}<div>Wero</div>{% endif %}
-      {% if payconiq_url %}<div>{{ payconiq_url }}</div>{% endif %}
+      {% for method in payment_methods %}
+      <div class="section-title">{{ method.name }}</div>
+      {% for line in method.lines %}<div>{{ line }}</div>{% endfor %}
+      {% endfor %}
     </div>
     {% endif %}
   </body>

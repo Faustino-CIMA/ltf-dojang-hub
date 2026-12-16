@@ -142,13 +142,14 @@
       </div>
       <div class="bank">
         <div>
-          <p>IBAN: {{ issuer.iban }}</p>
-          <p>BIC/SWIFT: {{ issuer.bic }}</p>
+          {% for method in payment_methods %}
+          <p>{{ method.name }}</p>
+          {% for line in method.lines %}<p>{{ line }}</p>{% endfor %}
+          {% endfor %}
         </div>
         <div>
           {% if issuer.email %}<p>{{ issuer.email }}</p>{% endif %}
           {% if issuer.website %}<p>{{ issuer.website }}</p>{% endif %}
-          {% if show_wero %}<p>Wero</p>{% endif %}
         </div>
       </div>
     </header>

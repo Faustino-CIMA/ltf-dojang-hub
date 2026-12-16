@@ -93,6 +93,14 @@ from clubs.venue_views import (
     TrainingVenueDetailView,
     TrainingVenueListCreateView,
 )
+from clubs.payment_reception_views import (
+    ClubPaymentReceptionDetailView,
+    ClubPaymentReceptionListView,
+    ClubPaymentReceptionReorderView,
+    FederationPaymentReceptionDetailView,
+    FederationPaymentReceptionListView,
+    FederationPaymentReceptionReorderView,
+)
 from clubs.views import (
     ClubViewSet,
     FederationProfileLogoContentView,
@@ -318,6 +326,36 @@ urlpatterns = [
     path("api/parked-members/<int:pk>/", ParkedMemberDeleteView.as_view(), name="parked-member-delete"),
     path("api/parked-members/<int:pk>/resolve/", ParkedMemberResolveView.as_view(), name="parked-member-resolve"),
     path("api/federation-profile/", FederationProfileView.as_view(), name="federation-profile"),
+    path(
+        "api/federation-profile/payment-receptions/",
+        FederationPaymentReceptionListView.as_view(),
+        name="federation-payment-receptions",
+    ),
+    path(
+        "api/federation-profile/payment-receptions/reorder/",
+        FederationPaymentReceptionReorderView.as_view(),
+        name="federation-payment-receptions-reorder",
+    ),
+    path(
+        "api/federation-profile/payment-receptions/<int:method_id>/",
+        FederationPaymentReceptionDetailView.as_view(),
+        name="federation-payment-reception-detail",
+    ),
+    path(
+        "api/clubs/<int:club_id>/payment-receptions/",
+        ClubPaymentReceptionListView.as_view(),
+        name="club-payment-receptions",
+    ),
+    path(
+        "api/clubs/<int:club_id>/payment-receptions/reorder/",
+        ClubPaymentReceptionReorderView.as_view(),
+        name="club-payment-receptions-reorder",
+    ),
+    path(
+        "api/clubs/<int:club_id>/payment-receptions/<int:method_id>/",
+        ClubPaymentReceptionDetailView.as_view(),
+        name="club-payment-reception-detail",
+    ),
     path(
         "api/federation-profile/license-photo-background/",
         LicensePhotoBackgroundView.as_view(),

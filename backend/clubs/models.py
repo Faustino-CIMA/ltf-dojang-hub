@@ -60,10 +60,6 @@ class Club(models.Model):
     locality = models.CharField(max_length=255, blank=True)
     iban = models.CharField(max_length=34, blank=True)
     bank_name = models.CharField(max_length=255, blank=True)
-    channel_bank_transfer = models.BooleanField(default=True)
-    channel_wero = models.BooleanField(default=True)
-    channel_payconiq = models.BooleanField(default=True)
-    channel_card = models.BooleanField(default=True)
     email = models.EmailField(blank=True)
     website = models.URLField(max_length=255, blank=True)
     is_active = models.BooleanField(default=True)
@@ -233,10 +229,6 @@ class FederationProfile(models.Model):
     website = models.URLField(max_length=255, blank=True)
     iban = models.CharField(max_length=34, blank=True)
     bank_name = models.CharField(max_length=255, blank=True)
-    channel_bank_transfer = models.BooleanField(default=True)
-    channel_wero = models.BooleanField(default=True)
-    channel_payconiq = models.BooleanField(default=True)
-    channel_card = models.BooleanField(default=True)
     rewrite_lux_prefix_on_member_import = models.BooleanField(default=False)
     club_tourist_transfer_threshold = models.PositiveIntegerField(
         default=3,
@@ -304,6 +296,138 @@ def load_federation_profile() -> FederationProfile:
         defaults={"name": "Luxembourg Taekwondo Federation"},
     )
     return profile
+
+
+class PaymentReception(models.Model):
+    """One way an issuer asks to be paid. A club can keep several bank accounts."""
+
+    class Kind(models.TextChoices):
+        BANK_TRANSFER = "bank_transfer", "Bank transfer"
+        WERO = "wero", "Wero"
+        PAYCONIQ = "payconiq", "Payconiq"
+        PAYPAL = "paypal", "PayPal"
+        CARD = "card", "Card"
+        CASH = "cash", "Cash"
+        OTHER = "other", "Other"
+
+    club = models.ForeignKey(
+        Club,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="payment_receptions",
+    )
+    federation = models.BooleanField(default=False)
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    name = models.CharField(max_length=80)
+    enabled = models.BooleanField(default=True)
+    show_on_invoices = models.BooleanField(default=True)
+    is_default = models.BooleanField(default=False)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    instructions = models.TextField(blank=True)
+    account_holder = models.CharField(max_length=140, blank=True)
+    iban = models.CharField(max_length=34, blank=True)
+    bic = models.CharField(max_length=11, blank=True)
+    bank_name = models.CharField(max_length=255, blank=True)
+    alias = models.CharField(max_length=120, blank=True)
+    link = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(club__isnull=False, federation=False)
+                    | models.Q(club__isnull=True, federation=True)
+                ),
+                name="clubs_reception_one_owner",
+            ),
+            models.UniqueConstraint(
+                fields=["club"],
+                condition=models.Q(is_default=True, club__isnull=False),
+                name="clubs_one_default_reception_per_club",
+            ),
+            models.UniqueConstraint(
+                fields=["federation"],
+                condition=models.Q(is_default=True, federation=True),
+                name="clubs_one_default_federation_reception",
+            ),
+        ]
+
+    def clean(self):
+        from .banking import derive_bank_name_from_iban, is_valid_iban, normalize_iban
+
+        self.name = str(self.name or "").strip()
+        if not self.name:
+            raise ValidationError({"name": _("Enter a name for this payment method.")})
+        self.instructions = str(self.instructions or "").strip()
+        self.account_holder = str(self.account_holder or "").strip()
+        self.bic = str(self.bic or "").strip().upper()
+        self.alias = str(self.alias or "").strip()
+        self.link = str(self.link or "").strip()
+        if self.kind == self.Kind.BANK_TRANSFER:
+            self.iban = normalize_iban(self.iban)
+            if not self.iban or not is_valid_iban(self.iban):
+                raise ValidationError({"iban": _("Enter a valid IBAN.")})
+            if not self.bank_name:
+                self.bank_name = derive_bank_name_from_iban(self.iban)
+        else:
+            self.iban = ""
+            self.bic = ""
+            self.account_holder = ""
+            self.bank_name = ""
+        if self.kind == self.Kind.WERO and not self.alias:
+            raise ValidationError({"alias": _("Enter the Wero phone number or alias.")})
+        if self.kind == self.Kind.PAYCONIQ and not self.link:
+            raise ValidationError({"link": _("Enter the Payconiq merchant id or link.")})
+        if self.kind == self.Kind.PAYPAL and not (self.alias or self.link):
+            raise ValidationError({"alias": _("Enter a PayPal email, handle, or paypal.me link.")})
+        if self.kind == self.Kind.CARD and not self.link:
+            raise ValidationError({"link": _("Enter the card or online payment link.")})
+        if bool(self.club_id) == bool(self.federation):
+            raise ValidationError(_("Choose either a club or the federation."))
+
+    def save(self, *args, **kwargs):
+        if self.is_default:
+            others = PaymentReception.objects.filter(is_default=True)
+            others = others.filter(federation=True) if self.federation else others.filter(club_id=self.club_id)
+            if self.pk:
+                others = others.exclude(pk=self.pk)
+            others.update(is_default=False)
+        self.full_clean()
+        super().save(*args, **kwargs)
+        sync_owner_bank(self.club_id, self.federation)
+
+    def delete(self, *args, **kwargs):
+        club_id = self.club_id
+        federation = self.federation
+        result = super().delete(*args, **kwargs)
+        sync_owner_bank(club_id, federation)
+        return result
+
+    def __str__(self) -> str:
+        return self.name
+
+
+def sync_owner_bank(club_id: int | None, federation: bool) -> None:
+    """Keep Club.iban and the federation IBAN aligned with the bank method shown first."""
+    rows = PaymentReception.objects.filter(kind=PaymentReception.Kind.BANK_TRANSFER, enabled=True, show_on_invoices=True)
+    if federation:
+        bank = rows.filter(federation=True).order_by("-is_default", "sort_order", "id").first()
+        FederationProfile.objects.filter(pk=1).update(
+            iban=bank.iban if bank else "",
+            bank_name=bank.bank_name if bank else "",
+        )
+        return
+    if not club_id:
+        return
+    bank = rows.filter(club_id=club_id).order_by("-is_default", "sort_order", "id").first()
+    Club.objects.filter(pk=club_id).update(
+        iban=bank.iban if bank else "",
+        bank_name=bank.bank_name if bank else "",
+    )
 
 
 def license_photo_background_color() -> str:

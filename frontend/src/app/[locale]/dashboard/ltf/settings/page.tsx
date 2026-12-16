@@ -16,8 +16,7 @@ import { LuAddressFields } from "@/components/clubmgmt/lu-address-fields";
 import { LtfAdminLayout } from "@/components/ltf-admin/ltf-admin-layout";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { InfoHint } from "@/components/ui/info-hint";
-import { PaymentChannelSwitches } from "@/components/finance/payment-channel-switches";
-import { paymentChannelsOn, type PaymentChannels } from "@/lib/payment-channels";
+import Link from "next/link";
 import { LtfClubAdminsBoard } from "@/components/ltf-admin/ltf-club-admins-board";
 import { LtfPrinterProfilesDesk } from "@/components/ltf-admin/ltf-printer-profiles-desk";
 import { CommitteePage } from "@/components/clubmgmt/committee-page";
@@ -27,7 +26,6 @@ import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { Label } from "@/components/ui/label";
 import { ActionNotices, FormPanel } from "@/components/ui/list-page-chrome";
 import { joinStreetLine, splitStreetLine } from "@/lib/address-suggestion";
-import { deriveBankNameFromIban, isValidIban } from "@/lib/iban";
 import { isValidRcsNumber, LBR_SEARCH_URL, normalizeRcsNumber } from "@/lib/rcs-number";
 import {
   BrandingLogo,
@@ -85,10 +83,6 @@ const federationSchema = z.object({
   country: z.string().optional(),
   email: z.string().optional().refine(optionalEmail, "email"),
   website: z.string().optional().refine(optionalWebsite, "website"),
-  iban: z
-    .string()
-    .optional()
-    .refine((value) => !value || isValidIban(value), "Enter a valid IBAN."),
   club_tourist_transfer_threshold: z.coerce.number().int().min(1).max(99),
   license_photo_background_color: z
     .string()
@@ -103,6 +97,7 @@ export default function LtfAdminSettingsPage() {
   const common = useTranslations("Common");
   const router = useRouter();
   const pathname = usePathname();
+  const locale = pathname?.split("/")[1] || "en";
   const searchParams = useSearchParams();
   const [activeTab, setActiveTabState] = useState<SettingsTab>(parseSettingsTab(searchParams.get("tab")));
   const [committeeOn, setCommitteeOn] = useState(false);
@@ -110,7 +105,7 @@ export default function LtfAdminSettingsPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [logos, setLogos] = useState<BrandingLogo[]>([]);
-  const [channels, setChannels] = useState<PaymentChannels>(paymentChannelsOn);
+  const [storedIban, setStoredIban] = useState("");
   const [isLoadingLogos, setIsLoadingLogos] = useState(false);
   const [logosLoadError, setLogosLoadError] = useState<string | null>(null);
 
@@ -133,18 +128,15 @@ export default function LtfAdminSettingsPage() {
       country: "",
       email: "",
       website: "",
-      iban: "",
       club_tourist_transfer_threshold: 3,
       license_photo_background_color: "#d9d9d9",
     },
   });
-  const watchedIban = useWatch({ control, name: "iban", defaultValue: "" });
   const addressLine1 = useWatch({ control, name: "address_line1", defaultValue: "" }) ?? "";
   const addressLine2 = useWatch({ control, name: "address_line2", defaultValue: "" }) ?? "";
   const postalCode = useWatch({ control, name: "postal_code", defaultValue: "" }) ?? "";
   const localityValue = useWatch({ control, name: "locality", defaultValue: "" }) ?? "";
   const countryValue = useWatch({ control, name: "country", defaultValue: "" }) ?? "";
-  const derivedBankName = deriveBankNameFromIban(watchedIban);
 
   const loadProfile = useCallback(async () => {
     setIsLoading(true);
@@ -161,16 +153,10 @@ export default function LtfAdminSettingsPage() {
         country: profile.country ?? "",
         email: profile.email ?? "",
         website: profile.website ?? "",
-        iban: profile.iban ?? "",
         club_tourist_transfer_threshold: profile.club_tourist_transfer_threshold ?? 3,
         license_photo_background_color: (profile.license_photo_background_color || "#D9D9D9").toLowerCase(),
       });
-      setChannels({
-        bank_transfer: profile.channel_bank_transfer !== false,
-        wero: profile.channel_wero !== false,
-        payconiq: profile.channel_payconiq !== false,
-        card: profile.channel_card !== false,
-      });
+      setStoredIban(profile.iban ?? "");
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : t("federationSettingsLoadError")
@@ -237,10 +223,6 @@ export default function LtfAdminSettingsPage() {
       const saved = await updateFederationProfile({
         ...values,
         rcs_number: normalizeRcsNumber(values.rcs_number ?? ""),
-        channel_bank_transfer: channels.bank_transfer,
-        channel_wero: channels.wero,
-        channel_payconiq: channels.payconiq,
-        channel_card: channels.card,
       });
       reset({
         name: saved.name,
@@ -252,10 +234,10 @@ export default function LtfAdminSettingsPage() {
         country: saved.country ?? "",
         email: saved.email ?? "",
         website: saved.website ?? "",
-        iban: saved.iban ?? "",
         club_tourist_transfer_threshold: saved.club_tourist_transfer_threshold ?? 3,
         license_photo_background_color: (saved.license_photo_background_color || "#D9D9D9").toLowerCase(),
       });
+      setStoredIban(saved.iban ?? "");
       setSuccessMessage(t("federationSettingsSaved"));
     } catch (error) {
       setErrorMessage(
@@ -405,20 +387,11 @@ export default function LtfAdminSettingsPage() {
               {errors.website ? <p className="text-sm text-destructive">{t("federationWebsiteInvalid")}</p> : null}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="federation-iban">{t("ibanLabel")}</Label>
-              <Input id="federation-iban" placeholder={t("ibanPlaceholder")} {...register("iban")} />
-              {errors.iban ? <p className="text-sm text-destructive">{errors.iban.message}</p> : null}
-            </div>
-
-            <PaymentChannelSwitches
-              channels={channels}
-              onChange={(key, next) => setChannels((current) => ({ ...current, [key]: next }))}
-            />
-
-            <div className="space-y-2">
-              <Label htmlFor="federation-bank">{t("bankNameLabel")}</Label>
-              <Input id="federation-bank" value={derivedBankName || "-"} readOnly />
+            <div className="space-y-2 md:col-span-2">
+              <p className="text-sm text-foreground">{storedIban ? `IBAN ${storedIban}` : t("federationPaymentsEmpty")}</p>
+              <Button variant="outline" asChild>
+                <Link href={`/${locale}/dashboard/ltf-finance/settings?tab=payments`}>{t("federationPaymentsLink")}</Link>
+              </Button>
             </div>
 
             <div className="space-y-2">

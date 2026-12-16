@@ -146,19 +146,46 @@ class InvoiceArchiveTests(APITestCase):
         self.assertNotIn(" ", name)
         self.assertNotIn("/", name)
         self.assertNotIn("é", name)
+        from clubs.models import PaymentReception
+
+        shown = PaymentReception.objects.create(
+            club=club,
+            kind=PaymentReception.Kind.BANK_TRANSFER,
+            name="Main account",
+            enabled=True,
+            show_on_invoices=True,
+            is_default=True,
+            account_holder="Example Dojang",
+            iban="LU280019400644750000",
+        )
+        hidden_method = PaymentReception.objects.create(
+            club=club,
+            kind=PaymentReception.Kind.CASH,
+            name="Cash desk",
+            enabled=True,
+            show_on_invoices=False,
+            sort_order=1,
+        )
+        PaymentReception.objects.create(
+            club=club,
+            kind=PaymentReception.Kind.PAYPAL,
+            name="Closed PayPal",
+            alias="desk@example.test",
+            enabled=False,
+            show_on_invoices=True,
+            sort_order=2,
+        )
         context = build_invoice_context(invoice)
         self.assertNotIn("qr", context)
-        self.assertEqual(context["issuer"]["iban"].replace(" ", ""), "LU280019400644750000")
-        self.assertTrue(context["show_wero"])
-        club.channel_bank_transfer = False
-        club.channel_wero = False
-        club.channel_payconiq = False
-        club.channel_card = False
-        club.save()
+        self.assertEqual([method["name"] for method in context["payment_methods"]], ["Main account"])
+        self.assertIn(invoice.invoice_number, context["payment_methods"][0]["lines"])
+        self.assertNotIn("Cash desk", [method["name"] for method in context["payment_methods"]])
+        hidden_method.show_on_invoices = True
+        hidden_method.save()
+        shown.enabled = False
+        shown.save()
         hidden = build_invoice_context(invoice)
-        self.assertEqual(hidden["issuer"]["iban"], "")
-        self.assertFalse(hidden["show_wero"])
-        self.assertFalse(hidden["payment_channels"]["card"])
+        self.assertEqual([method["name"] for method in hidden["payment_methods"]], ["Cash desk"])
         self.client.force_authenticate(user=member_user)
         own = self.client.get(f"/api/invoices/{invoice.id}/pdf/", HTTP_X_DESK="member")
         self.assertEqual(own.status_code, 200)

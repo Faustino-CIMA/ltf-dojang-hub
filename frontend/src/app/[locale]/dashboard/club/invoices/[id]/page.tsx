@@ -35,7 +35,6 @@ import {
 } from "@/lib/club-finance-api";
 import { rememberCheckoutReturn } from "@/lib/checkout-return";
 import { downloadInvoicePdf } from "@/lib/invoice-pdf";
-import { channelOn } from "@/lib/payment-channels";
 import {
   isClubLedger,
   modulePurchaseLineTotal,
@@ -198,7 +197,7 @@ export default function ClubInvoiceDetailPage() {
   const outstanding = invoice ? Number(invoice.outstanding ?? invoice.total) : 0;
   const isOpen = invoice ? ["draft", "issued"].includes(invoice.status) && outstanding > 0 : false;
   const clubInternal = invoice ? isClubLedger(invoice) : false;
-  const canPayFederation = isOpen && !clubInternal && channelOn(invoice?.payment_channels, "card");
+  const canPayFederation = isOpen && !clubInternal;
   const canRecord = isOpen && clubInternal && canRecordPayments;
   const isPayable = canPayFederation;
   const linkedOrderId = invoice?.order ?? order?.id ?? null;
@@ -394,6 +393,22 @@ export default function ClubInvoiceDetailPage() {
         ) : null}
       </section>
 
+      {invoice.payment_methods && invoice.payment_methods.length > 0 ? (
+        <section className="rounded-[var(--radius-card)] border border-border bg-card p-3">
+          <h2 className="text-section text-foreground">{common("paymentReceptionsTitle")}</h2>
+          <ul className="mt-3 space-y-3">
+            {invoice.payment_methods.map((method) => (
+              <li key={method.id}>
+                <p className="text-sm font-medium text-foreground">{method.name}</p>
+                {method.lines.map((line) => (
+                  <p key={line} className="text-sm text-muted">{line}</p>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <section>
         <h2 className="mb-3 text-sm font-semibold text-foreground">{t("invoiceItemsTitle")}</h2>
         <EntityTable columns={columns} rows={items} />
@@ -411,7 +426,7 @@ export default function ClubInvoiceDetailPage() {
         />
       ) : null}
 
-      {(isPayable || payconiqPayment) && channelOn(invoice.payment_channels, "payconiq") ? (
+      {isPayable || payconiqPayment ? (
         <PayconiqPaymentCard
           payment={payconiqPayment}
           isBusy={isPayconiqBusy}

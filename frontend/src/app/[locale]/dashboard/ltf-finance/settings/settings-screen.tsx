@@ -11,6 +11,7 @@ import {
   Pencil,
   Receipt,
   Trash2,
+  Wallet,
 } from "lucide-react";
 
 import { EmptyState } from "@/components/club-admin/empty-state";
@@ -63,7 +64,7 @@ import {
 import { ModuleBundlesPanel, ModuleSubscriptionSettingsCard } from "@/components/ltf-finance/module-bundles-panel";
 import { LicensePricesPanel } from "@/components/ltf-finance/license-prices-panel";
 import { ModuleFeesPanel } from "@/components/ltf-finance/module-fees-panel";
-import { FederationPaymentChannelsCard } from "@/components/finance/payment-channel-switches";
+import { PaymentReceptionsDesk } from "@/components/finance/payment-receptions-desk";
 import { formatDisplayDate, formatDisplayDateTime, luxembourgTodayIso } from "@/lib/date-display";
 import { normalizeLicensePriceAmount } from "@/lib/license-price-rows";
 import {
@@ -438,7 +439,6 @@ export default function LtfFinanceLicenseSettingsPage() {
   return (
     <LtfFinanceLayout title={t("licenseSettingsTitle")} subtitle={t("licenseSettingsSubtitle")}>
       <ActionNotices error={errorMessage} success={successMessage} onDismiss={() => { setErrorMessage(null); setSuccessMessage(null); }} />
-      <FederationPaymentChannelsCard />
       {missingPriceIssue ? (
         <PageNotice tone="info">{t("missingActivePriceFilterMessage")}</PageNotice>
       ) : null}
@@ -452,8 +452,11 @@ export default function LtfFinanceLicenseSettingsPage() {
           { value: "licenses", label: t("settingsTabLicenses"), icon: IdCard },
           { value: "club-fees", label: t("settingsTabClubFees"), icon: Receipt },
           { value: "module-fees", label: t("settingsTabModuleFees"), icon: Boxes },
+          { value: "payments", label: t("settingsTabPayments"), icon: Wallet },
         ]}
       />
+
+      {activeTab === "payments" ? <PaymentReceptionsDesk /> : null}
 
       {activeTab === "licenses" ? (
       <div className="space-y-3">

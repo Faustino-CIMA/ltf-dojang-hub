@@ -20,10 +20,6 @@ export type Club = {
   locality: string;
   iban: string;
   bank_name: string;
-  channel_bank_transfer?: boolean;
-  channel_wero?: boolean;
-  channel_payconiq?: boolean;
-  channel_card?: boolean;
   email: string;
   website: string;
   is_active: boolean;
@@ -283,10 +279,6 @@ export type ClubInput = {
   postal_code?: string;
   locality?: string;
   iban?: string;
-  channel_bank_transfer?: boolean;
-  channel_wero?: boolean;
-  channel_payconiq?: boolean;
-  channel_card?: boolean;
   email?: string;
   website?: string;
   is_active?: boolean;

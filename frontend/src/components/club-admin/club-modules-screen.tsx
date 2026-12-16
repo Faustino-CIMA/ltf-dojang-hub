@@ -19,7 +19,6 @@ import {
 } from "@/lib/club-finance-api";
 import { formatDisplayDate } from "@/lib/date-display";
 import { rememberCheckoutReturn } from "@/lib/checkout-return";
-import { channelOn } from "@/lib/payment-channels";
 import {
   createModuleOrder,
   getModuleOrderCatalog,
@@ -275,17 +274,12 @@ export function ClubModulesScreen() {
               </Link>
               {` · ${created.total} ${created.currency}`}
             </p>
-            {channelOn(created.payment_channels, "bank_transfer") ? (
-              <p className="text-sm text-muted">{t("moduleOrderBankTransfer")}</p>
-            ) : null}
-            {channelOn(created.payment_channels, "card") ? (
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="primary" onClick={() => void payNow()} disabled={isPaying}>
-                  {isPaying ? common("paymentProcessing") : common("payNow")}
-                </Button>
-              </div>
-            ) : null}
-            {channelOn(created.payment_channels, "payconiq") ? (
+            <p className="text-sm text-muted">{t("moduleOrderBankTransfer")}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="primary" onClick={() => void payNow()} disabled={isPaying}>
+                {isPaying ? common("paymentProcessing") : common("payNow")}
+              </Button>
+            </div>
             <PayconiqPaymentCard
               payment={payconiqPayment}
               isBusy={isPayconiqBusy}
@@ -307,7 +301,6 @@ export function ClubModulesScreen() {
                 }
               }}
             />
-            ) : null}
           </div>
         </FormPanel>
       ) : null}

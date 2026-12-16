@@ -655,13 +655,7 @@ class FederationProfileView(APIView):
         finance = holds_desk(request.user, "ltf_finance")
         if not admin and not finance:
             return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
-        channel_keys = {
-            "channel_bank_transfer",
-            "channel_wero",
-            "channel_payconiq",
-            "channel_card",
-        }
-        if not admin and set(request.data.keys()) - ({"rewrite_lux_prefix_on_member_import"} | channel_keys):
+        if not admin and set(request.data.keys()) - {"rewrite_lux_prefix_on_member_import"}:
             return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
         profile = self._get_profile()
         serializer = FederationProfileSerializer(profile, data=request.data, partial=True)

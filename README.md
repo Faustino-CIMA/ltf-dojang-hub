@@ -545,7 +545,7 @@ Payconiq setup (mock, sandbox, production):
 - Security notes:
   - Never commit real Payconiq secrets into git.
   - Backend returns sanitized provider errors without exposing credentials.
-- Invoices do not include a QR code. Bank transfer, Wero, Payconiq, and card can be switched off per issuer. A download saves the PDF under the invoice number, issuer, recipient, and issue date.
+- Invoices do not include a QR code. Each club and the federation keep their own payment methods (bank transfer, Wero, Payconiq, PayPal, a card link, cash, or other). Invoices show the methods that are on. A download saves the PDF under the invoice number, issuer, recipient, and issue date.
 
 Webhook processing:
 - The Stripe webhook endpoint expects a valid signature and then dispatches work to Celery.

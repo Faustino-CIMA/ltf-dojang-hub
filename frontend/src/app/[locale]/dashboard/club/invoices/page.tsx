@@ -33,7 +33,6 @@ import {
 import { formatDisplayDateTime } from "@/lib/date-display";
 import { toOrderingParam, type TableSort } from "@/lib/table-sort";
 import { downloadInvoicePdf } from "@/lib/invoice-pdf";
-import { channelOn } from "@/lib/payment-channels";
 import { rememberCheckoutReturn } from "@/lib/checkout-return";
 import { isClubLedger } from "@/lib/ltf-finance-api";
 
@@ -317,7 +316,7 @@ export default function ClubAdminInvoicesPage() {
         const outstanding = Number(row.outstanding ?? row.total);
         const isOpen = ["draft", "issued"].includes(row.status) && outstanding > 0;
         const clubInternal = isClubLedger(row);
-        const canPayFederation = isOpen && !clubInternal && channelOn(row.payment_channels, "card");
+        const canPayFederation = isOpen && !clubInternal;
         const canRecord = canRecordPayments && isOpen && clubInternal;
         const canCancel = canCancelInvoice(row, canRecordPayments && clubInternal);
         const paying = activeOrderId === row.order;

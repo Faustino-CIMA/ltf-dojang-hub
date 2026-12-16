@@ -190,10 +190,12 @@
       {% for line in issuer.lines %}<p>{{ line }}</p>{% endfor %}
     </div>
     <div class="bank">
-      {% if issuer.iban %}<p>{{ issuer.iban }}</p>{% endif %}
+      {% for method in payment_methods %}
+      <p>{{ method.name }}</p>
+      {% for line in method.lines %}<p>{{ line }}</p>{% endfor %}
+      {% endfor %}
       {% if issuer.email %}<p>{{ issuer.email }}</p>{% endif %}
       {% if issuer.website %}<p>{{ issuer.website }}</p>{% endif %}
-      {% if show_wero %}<p>Wero</p>{% endif %}
     </div>
 
     <div class="recipient">

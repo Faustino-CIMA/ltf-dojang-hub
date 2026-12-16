@@ -279,6 +279,21 @@ export default function LtfFinanceInvoiceDetailPage() {
       </FormPanel>
 
       <section className="space-y-3">
+        {invoice.payment_methods && invoice.payment_methods.length > 0 ? (
+          <section className="rounded-[var(--radius-card)] border border-border bg-card p-3">
+            <h2 className="text-section text-foreground">{common("paymentReceptionsTitle")}</h2>
+            <ul className="mt-3 space-y-3">
+              {invoice.payment_methods.map((method) => (
+                <li key={method.id}>
+                  <p className="text-sm font-medium text-foreground">{method.name}</p>
+                  {method.lines.map((line) => (
+                    <p key={line} className="text-sm text-muted">{line}</p>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         <h2 className="text-section text-foreground">{t("invoiceItemsTitle")}</h2>
         <EntityTable columns={columns} rows={items} />
       </section>

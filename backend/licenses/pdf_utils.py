@@ -515,19 +515,9 @@ def build_invoice_context(invoice: Invoice) -> dict:
                 "line_total": item.line_amount(),
             }
         )
-    from .payment_channels import issuer_channels
+    from .payment_channels import invoice_payment_methods
 
-    channels = issuer_channels(invoice)
-    payconiq_url = ""
-    if channels["payconiq"]:
-        latest_payconiq = (
-            invoice.payments.filter(provider="payconiq")
-            .exclude(payconiq_payment_url="")
-            .order_by("-created_at")
-            .first()
-        )
-        if latest_payconiq:
-            payconiq_url = latest_payconiq.payconiq_payment_url
+    payment_methods = invoice_payment_methods(invoice)
     from clubs.document_copy import delivery_label as delivery_word
     from clubs.document_copy import invoice_labels, license_word, resolve_document_language
 
@@ -585,7 +575,7 @@ def build_invoice_context(invoice: Invoice) -> dict:
         recipient_name = invoice.club.name if invoice.club_id else ""
         recipient_lines = []
         total_qty = 0
-    if issuer is not None and not channels["bank_transfer"]:
+    if issuer is not None:
         issuer = {**issuer, "iban": "", "bic": ""}
     return {
         "invoice": invoice,
@@ -595,9 +585,7 @@ def build_invoice_context(invoice: Invoice) -> dict:
         "bill_to": bill_to,
         "delivery_label": delivery_label,
         "items": item_rows,
-        "payment_channels": channels,
-        "payconiq_url": payconiq_url,
-        "show_wero": channels["wero"],
+        "payment_methods": payment_methods,
         "credited_total": invoice.credited_total(),
         "outstanding": invoice.outstanding(),
         "license_invoice": license_invoice,

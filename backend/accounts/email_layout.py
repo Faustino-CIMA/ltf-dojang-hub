@@ -302,22 +302,13 @@ def invoice_email_payload(invoice, *, language: str, amount: str, status_key: st
                 "amount": f"{amount_line:.2f} {invoice.currency}",
             }
         )
-    from licenses.payment_channels import issuer_channels
+    from licenses.payment_channels import invoice_payment_methods
 
-    federation = ledger != "club"
-    channels = issuer_channels(invoice)
-    if federation:
-        iban = str(getattr(settings, "INVOICE_SEPA_IBAN", "") or "")
-        bic = str(getattr(settings, "INVOICE_SEPA_BIC", "") or "")
-        beneficiary = str(getattr(settings, "INVOICE_SEPA_BENEFICIARY", "") or "") or words["federation"]
-    else:
-        iban = str(getattr(invoice.club, "iban", "") or "")
-        bic = ""
-        beneficiary = str(getattr(invoice.club, "name", "") or "")
-    if not channels["bank_transfer"]:
-        iban = ""
-        bic = ""
-        beneficiary = ""
+    methods = invoice_payment_methods(invoice)
+    bank = next((method for method in methods if method["kind"] == "bank_transfer"), None)
+    iban = bank["iban"] if bank else ""
+    bic = bank["bic"] if bank else ""
+    beneficiary = bank["account_holder"] if bank else ""
     return {
         "amount": amount,
         "status": words.get(status_key, words["open"]),
@@ -334,6 +325,7 @@ def invoice_email_payload(invoice, *, language: str, amount: str, status_key: st
         "bic": bic,
         "beneficiary_label": words["beneficiary"],
         "beneficiary": beneficiary,
+        "methods": methods,
         "pdf_note": words["pdf"],
     }
 
