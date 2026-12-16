@@ -18,7 +18,7 @@ def methods_for_invoice(invoice):
         rows = owner_rows(federation=True)
     else:
         rows = owner_rows(club_id=invoice.club_id)
-    return rows.filter(enabled=True, show_on_invoices=True).order_by("sort_order", "id")
+    return rows.filter(enabled=True, show_on_invoices=True).exclude(kind="payconiq").order_by("sort_order", "id")
 
 
 def present(method: PaymentReception, reference: str = "") -> dict:

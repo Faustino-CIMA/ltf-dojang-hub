@@ -118,8 +118,6 @@ jest.mock("@/lib/ltf-finance-api", () => ({
 
 jest.mock("@/lib/club-finance-api", () => ({
   createClubCheckoutSession: jest.fn(),
-  createPayconiqPayment: jest.fn(),
-  getPayconiqPaymentStatus: jest.fn(),
 }));
 
 describe("Club modules screen", () => {

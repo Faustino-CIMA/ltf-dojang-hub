@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { EmptyState } from "@/components/club-admin/empty-state";
-import { PayconiqPaymentCard } from "@/components/club-admin/payconiq-payment-card";
 import { useClubSelection } from "@/components/club-selection-provider";
 import { Button } from "@/components/ui/button";
 import { ActionNotices, FormPanel } from "@/components/ui/list-page-chrome";
@@ -13,9 +12,6 @@ import { Modal } from "@/components/ui/modal";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   createClubCheckoutSession,
-  createPayconiqPayment,
-  getPayconiqPaymentStatus,
-  type PayconiqPayment,
 } from "@/lib/club-finance-api";
 import { formatDisplayDate } from "@/lib/date-display";
 import { rememberCheckoutReturn } from "@/lib/checkout-return";
@@ -64,8 +60,6 @@ export function ClubModulesScreen() {
   const [isOrdering, setIsOrdering] = useState(false);
   const [created, setCreated] = useState<ModuleOrderResult | null>(null);
   const [isPaying, setIsPaying] = useState(false);
-  const [payconiqPayment, setPayconiqPayment] = useState<PayconiqPayment | null>(null);
-  const [isPayconiqBusy, setIsPayconiqBusy] = useState(false);
 
   const load = useCallback(async (clubId: number) => {
     setCatalog(await getModuleOrderCatalog(clubId));
@@ -98,7 +92,6 @@ export function ClubModulesScreen() {
       });
       setCreated(result);
       setPending(null);
-      setPayconiqPayment(null);
       await load(selectedClubId);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : t("moduleOrderError"));
@@ -114,7 +107,6 @@ export function ClubModulesScreen() {
     try {
       const result = await renewModulePurchase(selectedClubId, purchaseId);
       setCreated(result);
-      setPayconiqPayment(null);
       await load(selectedClubId);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : t("moduleOrderError"));
@@ -280,27 +272,6 @@ export function ClubModulesScreen() {
                 {isPaying ? common("paymentProcessing") : common("payNow")}
               </Button>
             </div>
-            <PayconiqPaymentCard
-              payment={payconiqPayment}
-              isBusy={isPayconiqBusy}
-              onCreate={async () => {
-                setIsPayconiqBusy(true);
-                try {
-                  setPayconiqPayment(await createPayconiqPayment(created.invoice_id));
-                } finally {
-                  setIsPayconiqBusy(false);
-                }
-              }}
-              onRefresh={async () => {
-                if (!payconiqPayment) return;
-                setIsPayconiqBusy(true);
-                try {
-                  setPayconiqPayment(await getPayconiqPaymentStatus(payconiqPayment.id));
-                } finally {
-                  setIsPayconiqBusy(false);
-                }
-              }}
-            />
           </div>
         </FormPanel>
       ) : null}

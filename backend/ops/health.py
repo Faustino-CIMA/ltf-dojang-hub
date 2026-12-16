@@ -179,7 +179,6 @@ def probe_env_keys() -> dict:
         "REDIS_URL": bool(getattr(settings, "CELERY_BROKER_URL", "")),
         "STRIPE_SECRET_KEY": _secret_present(getattr(settings, "STRIPE_SECRET_KEY", "")),
         "STRIPE_WEBHOOK_SECRET": _secret_present(getattr(settings, "STRIPE_WEBHOOK_SECRET", "")),
-        "PAYCONIQ_API_KEY": _secret_present(getattr(settings, "PAYCONIQ_API_KEY", "")),
         "RESEND_API_KEY": _secret_present(getattr(settings, "RESEND_API_KEY", "")),
         "EMAIL_HOST": bool(_smtp_endpoint()[0]),
     }

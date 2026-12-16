@@ -75,6 +75,7 @@
       .addr { left: 30mm; }
       .contact { left: 110.09mm; width: 70mm; }
       .addr p, .contact p { margin: 0; }
+      .contact .account { margin-top: 1mm; }
       .recipient {
         position: absolute;
         top: 43.86mm;
@@ -122,7 +123,6 @@
         width: 175mm;
       }
       .sheet.pad { min-height: 133.8mm; }
-      .sheet.has-payment, .sheet.pad.has-payment { min-height: 70mm; }
       table.body td {
         padding: 1.51mm 1.6mm 0.95mm;
         border-bottom: 0.5pt solid #b2b2b2;
@@ -143,20 +143,6 @@
         line-height: 10pt;
       }
       .grand span { margin-left: 11.55mm; }
-      .payment-details {
-        width: 175mm;
-        margin: 4mm 0 0 5mm;
-        font-size: 9pt;
-        line-height: 1.25;
-      }
-      .payment-heading {
-        margin: 0 0 1.5mm;
-        font-size: 10pt;
-        font-weight: 700;
-      }
-      .payment-method { margin: 0 0 3mm; }
-      .payment-method p { margin: 0; }
-      .payment-name { font-weight: 700; }
       .closing {
         position: running(invoice-meta);
         height: 32mm;
@@ -207,6 +193,11 @@
     <div class="contact">
       {% if issuer.email %}<p>{{ issuer.email }}</p>{% endif %}
       {% if issuer.website %}<p>{{ issuer.website }}</p>{% endif %}
+      {% for bank in header_banks %}
+      <div class="account">
+        {% for line in bank.lines %}<p>{{ line }}</p>{% endfor %}
+      </div>
+      {% endfor %}
     </div>
 
     <div class="recipient">
@@ -235,7 +226,7 @@
         </tr>
       </thead>
     </table>
-    <div class="sheet block{% if pad_table %} pad{% endif %}{% if show_payment_details %} has-payment{% endif %}">
+    <div class="sheet block{% if pad_table %} pad{% endif %}">
       <table class="body">
         <colgroup>
           <col style="width: 112.32mm" />
@@ -258,8 +249,7 @@
       </table>
     </div>
     <p class="grand"><span>{{ labels.total_qty }} : {{ total_qty }}</span><span>{{ labels.total }} : {{ total_amount }}</span></p>
-    <p class="grand">{{ settlement_label }} : {{ settlement_amount }}</p>
-    {% include "finance/payment_details.html" %}
+    {% if show_amount_paid %}<p class="grand">{{ settlement_label }} : {{ settlement_amount }}</p>{% endif %}
 
     <div class="closing">
       <div class="foot">

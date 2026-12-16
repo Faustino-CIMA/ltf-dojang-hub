@@ -304,7 +304,6 @@ class PaymentReception(models.Model):
     class Kind(models.TextChoices):
         BANK_TRANSFER = "bank_transfer", "Bank transfer"
         WERO = "wero", "Wero"
-        PAYCONIQ = "payconiq", "Payconiq"
         PAYPAL = "paypal", "PayPal"
         CARD = "card", "Card"
         CASH = "cash", "Cash"
@@ -380,8 +379,6 @@ class PaymentReception(models.Model):
             self.bank_name = ""
         if self.kind == self.Kind.WERO and not self.alias:
             raise ValidationError({"alias": _("Enter the Wero phone number or alias.")})
-        if self.kind == self.Kind.PAYCONIQ and not self.link:
-            raise ValidationError({"link": _("Enter the Payconiq merchant id or link.")})
         if self.kind == self.Kind.PAYPAL and not (self.alias or self.link):
             raise ValidationError({"alias": _("Enter a PayPal email, handle, or paypal.me link.")})
         if self.kind == self.Kind.CARD and not self.link:

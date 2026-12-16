@@ -41,8 +41,10 @@
         height: 4.46mm;
         white-space: nowrap;
       }
-      .contact { width: 74mm; }
+      .issuer .name { font-weight: 700; }
+      .contact { width: 74mm; flex: 0 0 74mm; }
       .contact p { margin: 0; font-size: 9pt; line-height: 1.2; }
+      .contact .account { margin-top: 1.2mm; }
       .lead { height: 108mm; }
       .recipient {
         position: absolute;
@@ -85,7 +87,6 @@
         overflow: hidden;
         width: 175mm;
       }
-      .sheet.has-payment { min-height: 70mm; }
       table.body td {
         padding: 1.2mm 1.5mm;
         border-bottom: 0.5pt solid #b2b2b2;
@@ -102,20 +103,6 @@
         font-size: 11pt;
       }
       .grand span { margin-left: 6mm; }
-      .payment-details {
-        width: 175mm;
-        margin: 4mm 0 0 5mm;
-        font-size: 9pt;
-        line-height: 1.25;
-      }
-      .payment-heading {
-        margin: 0 0 1.5mm;
-        font-size: 10pt;
-        font-weight: 700;
-      }
-      .payment-method { margin: 0 0 3mm; }
-      .payment-method p { margin: 0; }
-      .payment-name { font-weight: 700; }
       .closing { position: running(invoice-meta); }
       table.sheet-meta {
         width: 175mm;
@@ -141,19 +128,7 @@
     </style>
   </head>
   <body>
-    <header class="letterhead">
-      {% if issuer.logo_uri %}
-      <img class="logo" src="{{ issuer.logo_uri }}" alt="" />
-      {% endif %}
-      <div class="issuer">
-        <p class="name">{{ issuer.name }}</p>
-        {% for line in issuer.lines %}<p>{{ line }}</p>{% endfor %}
-      </div>
-      <div class="contact">
-        {% if issuer.email %}<p>{{ issuer.email }}</p>{% endif %}
-        {% if issuer.website %}<p>{{ issuer.website }}</p>{% endif %}
-      </div>
-    </header>
+    {% include "finance/issuer_header.html" %}
 
     <div class="recipient">
       <p>{{ recipient_name }}</p>
@@ -180,7 +155,7 @@
         </tr>
       </thead>
     </table>
-    <div class="sheet block{% if show_payment_details %} has-payment{% endif %}">
+    <div class="sheet block">
       <table class="body">
         <colgroup>
           <col style="width: 122mm" />
@@ -221,7 +196,7 @@
         </tr>
       </thead>
     </table>
-    <div class="sheet block{% if show_payment_details %} has-payment{% endif %}">
+    <div class="sheet block">
       <table class="body">
         <colgroup>
           <col style="width: 58mm" />
@@ -247,8 +222,7 @@
     </div>
     {% endif %}
     <p class="grand"><span>{{ labels.total_qty }} : {{ total_qty }}</span><span>{{ labels.total }} : {{ total_amount }}</span></p>
-    <p class="grand">{{ settlement_label }} : {{ settlement_amount }}</p>
-    {% include "finance/payment_details.html" %}
+    {% if show_amount_paid %}<p class="grand">{{ settlement_label }} : {{ settlement_amount }}</p>{% endif %}
 
     <div class="closing">
       <table class="sheet-meta">

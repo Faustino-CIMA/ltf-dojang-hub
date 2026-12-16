@@ -12,7 +12,6 @@ import { DocumentCategoryBadges } from "@/components/finance/document-category-b
 import { InvoiceCollectionsPanel } from "@/components/finance/invoice-collections-panel";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { EntityTable } from "@/components/club-admin/entity-table";
-import { PayconiqPaymentCard } from "@/components/club-admin/payconiq-payment-card";
 import { useClubFinanceAccess } from "@/components/club-admin/use-club-finance-access";
 import { Button } from "@/components/ui/button";
 import { ActionNotices } from "@/components/ui/list-page-chrome";
@@ -22,14 +21,11 @@ import { formatDisplayDateTime } from "@/lib/date-display";
 import {
   FinanceInvoice,
   FinanceOrder,
-  PayconiqPayment,
   createClubCheckoutSession,
   cancelClubInvoice,
   createClubCreditNote,
-  createPayconiqPayment,
   getClubInvoice,
   getClubOrder,
-  getPayconiqPaymentStatus,
   recordClubRefund,
   sendClubInvoiceReminder,
 } from "@/lib/club-finance-api";
@@ -66,9 +62,6 @@ export default function ClubInvoiceDetailPage() {
   const [invoice, setInvoice] = useState<FinanceInvoice | null>(null);
   const [order, setOrder] = useState<FinanceOrder | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
-  const [payconiqPayment, setPayconiqPayment] = useState<PayconiqPayment | null>(null);
-  const [payconiqError, setPayconiqError] = useState<string | null>(null);
-  const [isPayconiqBusy, setIsPayconiqBusy] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [invoiceNumberCopied, setInvoiceNumberCopied] = useState(false);
@@ -243,38 +236,6 @@ export default function ClubInvoiceDetailPage() {
     }
   };
 
-  const handleCreatePayconiqPayment = async () => {
-    if (!invoice) {
-      return;
-    }
-    setIsPayconiqBusy(true);
-    setPayconiqError(null);
-    try {
-      const payment = await createPayconiqPayment(invoice.id);
-      setPayconiqPayment(payment);
-    } catch (error) {
-      setPayconiqError(error instanceof Error ? error.message : t("payconiqError"));
-    } finally {
-      setIsPayconiqBusy(false);
-    }
-  };
-
-  const handleRefreshPayconiqPayment = async () => {
-    if (!payconiqPayment) {
-      return;
-    }
-    setIsPayconiqBusy(true);
-    setPayconiqError(null);
-    try {
-      const payment = await getPayconiqPaymentStatus(payconiqPayment.id);
-      setPayconiqPayment(payment);
-    } catch (error) {
-      setPayconiqError(error instanceof Error ? error.message : t("payconiqError"));
-    } finally {
-      setIsPayconiqBusy(false);
-    }
-  };
-
   if (isLoading) {
     return (
       <ClubAdminLayout title={t("invoiceDetailTitle")} subtitle={t("invoiceDetailSubtitle")}>
@@ -296,10 +257,9 @@ export default function ClubInvoiceDetailPage() {
       <div className="space-y-3">
       <ClubFinanceTabs />
       <ActionNotices
-        error={paymentError || payconiqError}
+        error={paymentError}
         onDismiss={() => {
           setPaymentError(null);
-          setPayconiqError(null);
         }}
       />
       <div className="flex flex-wrap gap-2">
@@ -426,15 +386,6 @@ export default function ClubInvoiceDetailPage() {
         />
       ) : null}
 
-      {isPayable || payconiqPayment ? (
-        <PayconiqPaymentCard
-          payment={payconiqPayment}
-          isBusy={isPayconiqBusy}
-          canCreate={isPayable}
-          onCreate={handleCreatePayconiqPayment}
-          onRefresh={handleRefreshPayconiqPayment}
-        />
-      ) : null}
       </div>
     </ClubAdminLayout>
   );

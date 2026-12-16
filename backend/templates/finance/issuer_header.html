@@ -1,0 +1,18 @@
+<header class="letterhead">
+  {% if issuer.logo_uri %}
+  <img class="logo" src="{{ issuer.logo_uri }}" alt="" />
+  {% endif %}
+  <div class="issuer">
+    <p class="name">{{ issuer.name }}</p>
+    {% for line in issuer.lines %}<p>{{ line }}</p>{% endfor %}
+  </div>
+  <div class="contact">
+    {% if issuer.email %}<p>{{ issuer.email }}</p>{% endif %}
+    {% if issuer.website %}<p>{{ issuer.website }}</p>{% endif %}
+    {% for bank in header_banks %}
+    <div class="account">
+      {% for line in bank.lines %}<p>{{ line }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</header>

@@ -12,10 +12,19 @@
         font-family: Arial, sans-serif;
         font-size: 11pt;
       }
-      .issuer { margin-bottom: 18mm; }
+      .letterhead {
+        display: flex;
+        align-items: flex-start;
+        gap: 6mm;
+        margin-bottom: 12mm;
+      }
       .logo { height: 18mm; width: auto; }
-      h1 { margin: 0 0 2mm; font-size: 16pt; }
-      .issuer p, .block p { margin: 0; }
+      .issuer { flex: 1; min-width: 0; }
+      .issuer .name { margin: 0 0 1mm; font-size: 11pt; font-weight: 700; }
+      .issuer p, .contact p { margin: 0; }
+      .contact { width: 78mm; flex: 0 0 78mm; }
+      .contact .account { margin-top: 1.5mm; }
+      h2 { margin: 0 0 2mm; font-size: 16pt; }
       .meta { width: 100%; border-collapse: collapse; margin: 8mm 0; }
       .meta th {
         text-align: left;
@@ -28,16 +37,7 @@
     </style>
   </head>
   <body>
-    <div class="issuer">
-      {% if issuer.logo_uri %}
-        <img class="logo" src="{{ issuer.logo_uri }}" alt="" />
-      {% endif %}
-      <h1>{{ issuer.name }}</h1>
-      {% for line in issuer.lines %}
-        <p>{{ line }}</p>
-      {% endfor %}
-      {% if issuer.email %}<p>{{ issuer.email }}</p>{% endif %}
-    </div>
+    {% include "finance/issuer_header.html" %}
     <h2>{{ labels.title }}</h2>
     <table class="meta">
       <tr><th>{{ labels.number }}</th><td>{{ note.credit_number }}</td></tr>

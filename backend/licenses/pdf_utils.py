@@ -53,6 +53,7 @@ def _settlement(invoice: Invoice) -> dict:
         return {
             "settlement_label": copy["paid_label"],
             "settlement_amount": euro_amount(invoice.total),
+            "show_amount_paid": True,
         }
     due = invoice.outstanding()
     if due <= 0:
@@ -60,19 +61,39 @@ def _settlement(invoice: Invoice) -> dict:
     return {
         "settlement_label": copy["due_label"],
         "settlement_amount": euro_amount(due),
+        "show_amount_paid": False,
     }
 
 
-def _payment_lines_for_pdf(methods: list[dict], issuer_name: str) -> list[dict]:
-    """Drop the account holder when it repeats the issuer name already printed above."""
-    key = issuer_name.strip().casefold()
+def header_banks_for_invoice(invoice) -> list[dict]:
+    """Up to two bank accounts for the invoice header. The default account is first."""
+    from clubs.banking import normalize_iban
+    from clubs.models import PaymentReception
+    from clubs.payment_receptions import methods_for_invoice
+
+    banks = [
+        method
+        for method in methods_for_invoice(invoice)
+        if method.kind == PaymentReception.Kind.BANK_TRANSFER
+    ]
+    banks.sort(key=lambda method: (0 if method.is_default else 1, method.sort_order, method.id))
     prepared = []
-    for method in methods:
-        holder = str(method.get("account_holder") or "").strip()
-        lines = list(method.get("lines") or [])
-        if key and holder and holder.casefold() == key:
-            lines = [line for line in lines if str(line).strip().casefold() != key]
-        prepared.append({**method, "lines": lines})
+    for method in banks[:2]:
+        bank_name = str(method.bank_name or "").strip()
+        bic = str(method.bic or "").strip()
+        if bank_name and bic:
+            title = f"{bank_name} - {bic}"
+        else:
+            title = bank_name or bic
+        lines: list[str] = []
+        if title:
+            lines.append(title)
+        iban = str(method.iban or "").strip()
+        if iban:
+            compact = normalize_iban(iban)
+            lines.append(" ".join(compact[index : index + 4] for index in range(0, len(compact), 4)))
+        if lines:
+            prepared.append({"lines": lines})
     return prepared
 
 
@@ -584,18 +605,12 @@ def build_invoice_context(invoice: Invoice) -> dict:
             recipient_lines = _member_invoice_lines(invoice.member, doc_language)
         total_qty = sum(row["quantity"] for row in club_rows)
     else:
-        issuer = None
+        issuer = _issuer()
         recipient_name = invoice.club.name if invoice.club_id else ""
         recipient_lines = []
         total_qty = 0
     if issuer is not None:
         issuer = {**issuer, "iban": "", "bic": ""}
-    issuer_name = str(issuer["name"]).strip() if issuer else ""
-    payment_detail_methods = _payment_lines_for_pdf(payment_methods, issuer_name)
-    show_payment_details = bool(payment_detail_methods) and invoice.status in {
-        Invoice.Status.DRAFT,
-        Invoice.Status.ISSUED,
-    }
     return {
         "invoice": invoice,
         "order": order,
@@ -605,8 +620,7 @@ def build_invoice_context(invoice: Invoice) -> dict:
         "delivery_label": delivery_label,
         "items": item_rows,
         "payment_methods": payment_methods,
-        "payment_detail_methods": payment_detail_methods,
-        "show_payment_details": show_payment_details,
+        "header_banks": header_banks_for_invoice(invoice),
         "credited_total": invoice.credited_total(),
         "outstanding": invoice.outstanding(),
         "license_invoice": license_invoice,
@@ -712,6 +726,7 @@ def render_credit_note_pdf(note, *, base_url: str) -> bytes | None:
             "bill_to_email": str(getattr(invoice, "bill_to_email", "") or "").strip(),
             "bill_to_lines": [line.strip() for line in address.splitlines() if line.strip()],
             "amount": euro_amount(note.amount),
+            "header_banks": header_banks_for_invoice(invoice),
         },
     )
     return write_pdf(html, base_url=base_url)

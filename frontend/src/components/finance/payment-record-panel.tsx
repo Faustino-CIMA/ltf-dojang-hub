@@ -107,7 +107,6 @@ export function PaymentRecordPanel({
   const providerOptions = [
     { value: "manual", label: t("paymentProviderManual") },
     { value: "stripe", label: t("paymentProviderStripe") },
-    { value: "payconiq", label: t("paymentProviderPayconiq") },
     { value: "paypal", label: t("paymentProviderPaypal") },
     { value: "other", label: t("paymentProviderOther") },
   ];
@@ -121,7 +120,6 @@ export function PaymentRecordPanel({
     }
     if (reception.kind === "cash") setPaymentProvider("manual");
     else if (reception.kind === "card") setPaymentProvider("other");
-    else if (reception.kind === "payconiq") setPaymentProvider("payconiq");
     else if (reception.kind === "paypal") setPaymentProvider("paypal");
     else setPaymentProvider("manual");
     if (!paymentNotes.trim()) setPaymentNotes(reception.name);
