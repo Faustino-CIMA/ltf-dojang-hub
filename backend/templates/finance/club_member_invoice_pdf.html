@@ -65,7 +65,7 @@
         line-height: 12pt;
         white-space: nowrap;
       }
-      .addr, .bank {
+      .addr, .contact {
         position: absolute;
         top: 17.35mm;
         margin: 0;
@@ -73,8 +73,8 @@
         line-height: 3.66mm;
       }
       .addr { left: 30mm; }
-      .bank { left: 110.09mm; }
-      .addr p, .bank p { margin: 0; }
+      .contact { left: 110.09mm; width: 70mm; }
+      .addr p, .contact p { margin: 0; }
       .recipient {
         position: absolute;
         top: 43.86mm;
@@ -122,6 +122,7 @@
         width: 175mm;
       }
       .sheet.pad { min-height: 133.8mm; }
+      .sheet.has-payment, .sheet.pad.has-payment { min-height: 70mm; }
       table.body td {
         padding: 1.51mm 1.6mm 0.95mm;
         border-bottom: 0.5pt solid #b2b2b2;
@@ -142,6 +143,20 @@
         line-height: 10pt;
       }
       .grand span { margin-left: 11.55mm; }
+      .payment-details {
+        width: 175mm;
+        margin: 4mm 0 0 5mm;
+        font-size: 9pt;
+        line-height: 1.25;
+      }
+      .payment-heading {
+        margin: 0 0 1.5mm;
+        font-size: 10pt;
+        font-weight: 700;
+      }
+      .payment-method { margin: 0 0 3mm; }
+      .payment-method p { margin: 0; }
+      .payment-name { font-weight: 700; }
       .closing {
         position: running(invoice-meta);
         height: 32mm;
@@ -189,11 +204,7 @@
     <div class="addr">
       {% for line in issuer.lines %}<p>{{ line }}</p>{% endfor %}
     </div>
-    <div class="bank">
-      {% for method in payment_methods %}
-      <p>{{ method.name }}</p>
-      {% for line in method.lines %}<p>{{ line }}</p>{% endfor %}
-      {% endfor %}
+    <div class="contact">
       {% if issuer.email %}<p>{{ issuer.email }}</p>{% endif %}
       {% if issuer.website %}<p>{{ issuer.website }}</p>{% endif %}
     </div>
@@ -224,7 +235,7 @@
         </tr>
       </thead>
     </table>
-    <div class="sheet block{% if pad_table %} pad{% endif %}">
+    <div class="sheet block{% if pad_table %} pad{% endif %}{% if show_payment_details %} has-payment{% endif %}">
       <table class="body">
         <colgroup>
           <col style="width: 112.32mm" />
@@ -248,6 +259,7 @@
     </div>
     <p class="grand"><span>{{ labels.total_qty }} : {{ total_qty }}</span><span>{{ labels.total }} : {{ total_amount }}</span></p>
     <p class="grand">{{ settlement_label }} : {{ settlement_amount }}</p>
+    {% include "finance/payment_details.html" %}
 
     <div class="closing">
       <div class="foot">

@@ -63,6 +63,19 @@ def _settlement(invoice: Invoice) -> dict:
     }
 
 
+def _payment_lines_for_pdf(methods: list[dict], issuer_name: str) -> list[dict]:
+    """Drop the account holder when it repeats the issuer name already printed above."""
+    key = issuer_name.strip().casefold()
+    prepared = []
+    for method in methods:
+        holder = str(method.get("account_holder") or "").strip()
+        lines = list(method.get("lines") or [])
+        if key and holder and holder.casefold() == key:
+            lines = [line for line in lines if str(line).strip().casefold() != key]
+        prepared.append({**method, "lines": lines})
+    return prepared
+
+
 def invoice_balance_due_text(invoice: Invoice) -> str:
     """Remainder after credit notes and payments, in the same format as the PDF total."""
     return euro_amount(invoice.outstanding())
@@ -577,6 +590,12 @@ def build_invoice_context(invoice: Invoice) -> dict:
         total_qty = 0
     if issuer is not None:
         issuer = {**issuer, "iban": "", "bic": ""}
+    issuer_name = str(issuer["name"]).strip() if issuer else ""
+    payment_detail_methods = _payment_lines_for_pdf(payment_methods, issuer_name)
+    show_payment_details = bool(payment_detail_methods) and invoice.status in {
+        Invoice.Status.DRAFT,
+        Invoice.Status.ISSUED,
+    }
     return {
         "invoice": invoice,
         "order": order,
@@ -586,6 +605,8 @@ def build_invoice_context(invoice: Invoice) -> dict:
         "delivery_label": delivery_label,
         "items": item_rows,
         "payment_methods": payment_methods,
+        "payment_detail_methods": payment_detail_methods,
+        "show_payment_details": show_payment_details,
         "credited_total": invoice.credited_total(),
         "outstanding": invoice.outstanding(),
         "license_invoice": license_invoice,

@@ -91,6 +91,7 @@ _INVOICE = {
         "delivered": "Delivered",
         "item_service": "Item / service",
         "size": "Size",
+        "payment_details": "Payment details",
     },
     "fr": {
         "invoice": "Facture",
@@ -126,6 +127,7 @@ _INVOICE = {
         "delivered": "Livrée",
         "item_service": "Article / service",
         "size": "Taille",
+        "payment_details": "Détails de paiement",
     },
     "de": {
         "invoice": "Rechnung",
@@ -161,6 +163,7 @@ _INVOICE = {
         "delivered": "Geliefert",
         "item_service": "Posten / Leistung",
         "size": "Größe",
+        "payment_details": "Zahlungsangaben",
     },
     "lb": {
         "invoice": "Rechnung",
@@ -196,6 +199,7 @@ _INVOICE = {
         "delivered": "Geliwwert",
         "item_service": "Posten / Leeschtung",
         "size": "Gréisst",
+        "payment_details": "Bezueldetailer",
     },
 }
 
