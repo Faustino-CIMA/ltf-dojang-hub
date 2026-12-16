@@ -534,4 +534,5 @@ class ModuleOrderTests(APITestCase):
         self.assertFalse(fee_context["license_invoice"])
         fee_pdf = render_invoice_pdf(fee_invoice, base_url="http://localhost")
         fee_text = "\n".join((page.extract_text() or "") for page in PdfReader(BytesIO(fee_pdf)).pages)
-        self.assertIn("LTF Dojang Hub", fee_text)
+        self.assertIn("Luxembourg Taekwondo Federation", " ".join(fee_text.split()))
+        self.assertNotIn("LTF Dojang Hub", fee_text)
