@@ -189,6 +189,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
     outstanding = serializers.SerializerMethodField()
     credit_notes = CreditNoteSerializer(many=True, read_only=True)
     refunds = RefundSerializer(many=True, read_only=True)
+    payment_methods = serializers.SerializerMethodField()
 
     class Meta:
         model = Invoice
@@ -220,10 +221,11 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "delivered_at",
             "item_quantity",
             "categories",
+            "payment_methods",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["invoice_number", "ledger", "categories", "last_reminded_at", "delivery_method", "delivered_at", "created_at", "updated_at"]
+        read_only_fields = ["invoice_number", "ledger", "categories", "payment_methods", "last_reminded_at", "delivery_method", "delivered_at", "created_at", "updated_at"]
 
     def get_credited_total(self, obj: Invoice) -> str:
         return f"{obj.credited_total():.2f}"
@@ -253,6 +255,13 @@ class InvoiceSerializer(serializers.ModelSerializer):
             return []
         return order_categories(obj.order)
 
+    def get_payment_methods(self, obj: Invoice) -> list:
+        from .payment_channels import invoice_payment_methods
+
+        if not obj.order_id:
+            return []
+        return invoice_payment_methods(obj)
+
 
 class InvoiceListSerializer(serializers.ModelSerializer):
     item_quantity = serializers.SerializerMethodField()
@@ -262,6 +271,7 @@ class InvoiceListSerializer(serializers.ModelSerializer):
     credited_total = serializers.SerializerMethodField()
     paid_total = serializers.SerializerMethodField()
     outstanding = serializers.SerializerMethodField()
+    payment_methods = serializers.SerializerMethodField()
 
     class Meta:
         model = Invoice
@@ -288,6 +298,7 @@ class InvoiceListSerializer(serializers.ModelSerializer):
             "delivered_at",
             "item_quantity",
             "categories",
+            "payment_methods",
             "created_at",
             "updated_at",
         ]
@@ -313,6 +324,13 @@ class InvoiceListSerializer(serializers.ModelSerializer):
         if not obj.order_id:
             return []
         return order_categories(obj.order)
+
+    def get_payment_methods(self, obj: Invoice) -> list:
+        from .payment_channels import invoice_payment_methods
+
+        if not obj.order_id:
+            return []
+        return invoice_payment_methods(obj)
 
 
 class OrderListSerializer(serializers.ModelSerializer):

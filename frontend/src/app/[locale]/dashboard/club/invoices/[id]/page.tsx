@@ -34,6 +34,7 @@ import {
   sendClubInvoiceReminder,
 } from "@/lib/club-finance-api";
 import { rememberCheckoutReturn } from "@/lib/checkout-return";
+import { downloadInvoicePdf } from "@/lib/invoice-pdf";
 import {
   isClubLedger,
   modulePurchaseLineTotal,
@@ -371,11 +372,16 @@ export default function ClubInvoiceDetailPage() {
             <span className="font-medium">{formatDisplayDateTime(invoice.paid_at)}</span>
           </div>
         </div>
-        {order || isPayable ? (
+        {order || isPayable || invoice.status === "issued" || invoice.status === "paid" ? (
           <div className="mt-4 flex flex-wrap gap-2">
             {isPayable ? (
               <Button type="button" variant="primary" onClick={() => void handlePayNow()} disabled={isPaying}>
                 {isPaying ? common("paymentProcessing") : common("payNow")}
+              </Button>
+            ) : null}
+            {invoice.status === "issued" || invoice.status === "paid" ? (
+              <Button type="button" variant="outline" onClick={() => void downloadInvoicePdf(invoice.id)}>
+                {common("invoicePdfLabel")}
               </Button>
             ) : null}
             {order ? (
@@ -386,6 +392,22 @@ export default function ClubInvoiceDetailPage() {
           </div>
         ) : null}
       </section>
+
+      {invoice.payment_methods && invoice.payment_methods.length > 0 ? (
+        <section className="rounded-[var(--radius-card)] border border-border bg-card p-3">
+          <h2 className="text-section text-foreground">{common("paymentReceptionsTitle")}</h2>
+          <ul className="mt-3 space-y-3">
+            {invoice.payment_methods.map((method) => (
+              <li key={method.id}>
+                <p className="text-sm font-medium text-foreground">{method.name}</p>
+                {method.lines.map((line) => (
+                  <p key={line} className="text-sm text-muted">{line}</p>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section>
         <h2 className="mb-3 text-sm font-semibold text-foreground">{t("invoiceItemsTitle")}</h2>

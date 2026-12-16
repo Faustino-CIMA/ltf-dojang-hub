@@ -35,7 +35,7 @@ import { DocumentCategoryBadges } from "@/components/finance/document-category-b
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDisplayDateTime } from "@/lib/date-display";
 import { toOrderingParam, type TableSort } from "@/lib/table-sort";
-import { openInvoicePdf } from "@/lib/invoice-pdf";
+import { downloadInvoicePdf } from "@/lib/invoice-pdf";
 import {
   FinanceInvoice,
   getFinanceInvoiceTotals,
@@ -257,7 +257,7 @@ export default function LtfFinanceInvoicesPage() {
     async (invoiceId: number) => {
       setActionError(null);
       try {
-        await openInvoicePdf(invoiceId);
+        await downloadInvoicePdf(invoiceId);
       } catch (error) {
         setActionError(error instanceof Error ? error.message : common("pdfDownloadFailed"));
       }
@@ -323,12 +323,16 @@ export default function LtfFinanceInvoicesPage() {
             <RowActionMenu
               label={common("rowActionsLabel")}
               actions={[
-                {
-                  key: "pdf",
+                ...(row.status === "issued" || row.status === "paid"
+                  ? [
+                      {
+                        key: "pdf",
                         icon: <FileText aria-hidden />,
-                  label: common("invoicePdfLabel"),
-                  onSelect: () => handleInvoicePdf(row.id),
-                },
+                        label: common("invoicePdfLabel"),
+                        onSelect: () => handleInvoicePdf(row.id),
+                      },
+                    ]
+                  : []),
                 ...(canRecord
                   ? [
                       {

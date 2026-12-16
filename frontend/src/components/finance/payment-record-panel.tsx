@@ -9,8 +9,10 @@ import { Label } from "@/components/ui/label";
 import { AppTextarea } from "@/components/ui/list-page-chrome";
 import { PopoverSelect } from "@/components/ui/popover-select";
 import { SidePanel } from "@/components/ui/side-panel";
+import { apiRequest } from "@/lib/api";
 import { confirmClubOrderPayment } from "@/lib/club-finance-api";
 import { confirmOrderPayment } from "@/lib/ltf-finance-api";
+import type { PaymentReception } from "@/components/finance/payment-receptions-desk";
 
 const FORM_ID = "payment-record-form";
 
@@ -18,6 +20,7 @@ type RecordableInvoice = {
   id: number;
   order: number | null;
   invoice_number: string;
+  club?: number;
 };
 
 function todayDateInputValue() {
@@ -70,6 +73,7 @@ export function PaymentRecordPanel({
   const [paymentDate, setPaymentDate] = useState(todayDateInputValue);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [receptions, setReceptions] = useState<PaymentReception[]>([]);
 
   useEffect(() => {
     if (!open || !invoice) {
@@ -81,14 +85,24 @@ export function PaymentRecordPanel({
     setPaymentMethod("bank_transfer");
     setPaymentProvider("manual");
     setPaymentNotes("");
-  }, [open, invoice]);
+    const path = desk === "club" && invoice.club
+      ? `/api/clubs/${invoice.club}/payment-receptions/`
+      : "/api/federation-profile/payment-receptions/";
+    apiRequest<PaymentReception[]>(path)
+      .then((rows) => setReceptions(rows.filter((row) => row.enabled)))
+      .catch(() => setReceptions([]));
+  }, [open, invoice, desk]);
 
-  const methodOptions = [
+  const genericOptions = [
     { value: "bank_transfer", label: t("paymentMethodBankTransfer") },
     { value: "cash", label: t("paymentMethodCash") },
     { value: "card", label: t("paymentMethodCard") },
     { value: "offline", label: t("paymentMethodOffline") },
     { value: "other", label: t("paymentMethodOther") },
+  ];
+  const methodOptions = [
+    ...receptions.map((row) => ({ value: `reception:${row.id}`, label: row.name })),
+    ...genericOptions,
   ];
   const providerOptions = [
     { value: "manual", label: t("paymentProviderManual") },
@@ -100,7 +114,17 @@ export function PaymentRecordPanel({
 
   const handleMethodChange = (value: string) => {
     setPaymentMethod(value);
-    setPaymentProvider(defaultProviderForMethod(value));
+    const reception = receptions.find((row) => `reception:${row.id}` === value);
+    if (!reception) {
+      setPaymentProvider(defaultProviderForMethod(value));
+      return;
+    }
+    if (reception.kind === "cash") setPaymentProvider("manual");
+    else if (reception.kind === "card") setPaymentProvider("other");
+    else if (reception.kind === "payconiq") setPaymentProvider("payconiq");
+    else if (reception.kind === "paypal") setPaymentProvider("paypal");
+    else setPaymentProvider("manual");
+    if (!paymentNotes.trim()) setPaymentNotes(reception.name);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -123,8 +147,17 @@ export function PaymentRecordPanel({
     setIsSaving(true);
     setErrorMessage(null);
     try {
+      const reception = receptions.find((row) => `reception:${row.id}` === paymentMethod);
       const payload = {
-        payment_method: paymentMethod,
+        payment_method: reception
+          ? reception.kind === "cash"
+            ? "cash"
+            : reception.kind === "card"
+              ? "card"
+              : reception.kind === "bank_transfer"
+                ? "bank_transfer"
+                : "other"
+          : paymentMethod,
         payment_provider: paymentProvider,
         payment_reference: paymentReference.trim() || invoice.invoice_number,
         payment_notes: paymentNotes.trim() || undefined,

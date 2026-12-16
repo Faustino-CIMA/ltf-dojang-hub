@@ -21,9 +21,14 @@
     {% if invoice.document %}<strong>{{ invoice.document }}</strong><br>{% endif %}
     <strong>{{ invoice.reference_label }}</strong> {{ invoice.reference }}<br>
     {% if invoice.original_invoice %}<strong>{{ invoice.original_label }}</strong> {{ invoice.original_invoice }}<br>{% endif %}
-    {% if invoice.iban %}<strong>IBAN</strong> {{ invoice.iban }}<br>{% endif %}
-    {% if invoice.bic %}<strong>BIC</strong> {{ invoice.bic }}<br>{% endif %}
-    {% if invoice.beneficiary %}<strong>{{ invoice.beneficiary_label }}</strong> {{ invoice.beneficiary }}<br>{% endif %}
+    {% for method in invoice.methods %}
+      <strong>{{ method.name }}</strong><br>
+      {% for line in method.lines %}{% if line != invoice.reference %}{{ line }}<br>{% endif %}{% endfor %}
+    {% empty %}
+      {% if invoice.iban %}<strong>IBAN</strong> {{ invoice.iban }}<br>{% endif %}
+      {% if invoice.bic %}<strong>BIC</strong> {{ invoice.bic }}<br>{% endif %}
+      {% if invoice.beneficiary %}<strong>{{ invoice.beneficiary_label }}</strong> {{ invoice.beneficiary }}<br>{% endif %}
+    {% endfor %}
     {{ invoice.pdf_note }}
   </td></tr>
 </table>

@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Boxes, HeartPulse, Landmark, Printer, Settings, Shirt, UserCog, UserRound, Users } from "lucide-react";
+import { Boxes, HeartPulse, Landmark, Printer, Settings, Shirt, UserCog, UserRound, Users, Wallet } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,7 +16,6 @@ import {
 import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { useClubSelection } from "@/components/club-selection-provider";
-import { deriveBankNameFromIban, isValidIban } from "@/lib/iban";
 import {
   BrandingLogo,
   deleteClubLogo,
@@ -62,6 +61,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { PaymentReceptionsDesk } from "@/components/finance/payment-receptions-desk";
 
 const clubSchema = z.object({
   name: z.string().min(1),
@@ -71,7 +71,6 @@ const clubSchema = z.object({
   address_line2: z.string().optional(),
   postal_code: z.string().optional(),
   locality: z.string().optional(),
-  iban: z.string().optional(),
   email: z.string().optional(),
   website: z.string().optional(),
   communication_language: z.string().optional(),
@@ -79,7 +78,7 @@ const clubSchema = z.object({
 
 type ClubFormValues = z.infer<typeof clubSchema>;
 
-const SETTINGS_TABS = ["profile", "admins", "trainers", "committee", "members", "printers", "equipment", "medico", "modules"] as const;
+const SETTINGS_TABS = ["profile", "admins", "trainers", "committee", "members", "printers", "equipment", "medico", "modules", "finance"] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 function parseSettingsTab(value: string | null): SettingsTab {
@@ -135,21 +134,15 @@ export default function ClubAdminSettingsPage() {
       address_line2: "",
       postal_code: "",
       locality: "",
-      iban: "",
       email: "",
       website: "",
       communication_language: "en",
     },
   });
-  const watchedIban = useWatch({ control, name: "iban", defaultValue: "" });
   const addressLine1 = useWatch({ control, name: "address_line1", defaultValue: "" }) ?? "";
   const addressLine2 = useWatch({ control, name: "address_line2", defaultValue: "" }) ?? "";
   const postalCode = useWatch({ control, name: "postal_code", defaultValue: "" }) ?? "";
   const localityValue = useWatch({ control, name: "locality", defaultValue: "" }) ?? "";
-  const derivedBankName = useMemo(
-    () => deriveBankNameFromIban(watchedIban),
-    [watchedIban]
-  );
 
   const resetToEmpty = useCallback(() => {
     reset({
@@ -160,7 +153,6 @@ export default function ClubAdminSettingsPage() {
       address_line2: "",
       postal_code: "",
       locality: "",
-      iban: "",
       email: "",
       website: "",
       communication_language: "en",
@@ -196,7 +188,6 @@ export default function ClubAdminSettingsPage() {
         address_line2: club.address_line2 ?? "",
         postal_code: club.postal_code ?? "",
         locality: club.locality ?? club.city ?? "",
-        iban: club.iban ?? "",
         email: club.email ?? "",
         website: club.website ?? "",
         communication_language: club.communication_language || "en",
@@ -337,12 +328,7 @@ export default function ClubAdminSettingsPage() {
     if (!selectedClubId) {
       return;
     }
-    const normalizedIban = values.iban?.trim() ?? "";
     const rcsNumber = normalizeRcsNumber(values.rcs_number ?? "");
-    if (normalizedIban && !isValidIban(normalizedIban)) {
-      setErrorMessage("Enter a valid IBAN.");
-      return;
-    }
     if (!isValidRcsNumber(rcsNumber)) {
       setErrorMessage(t("rcsNumberInvalid"));
       return;
@@ -353,7 +339,6 @@ export default function ClubAdminSettingsPage() {
       await updateClub(selectedClubId, {
         ...values,
         rcs_number: rcsNumber,
-        iban: normalizedIban,
         address: values.address_line1 ?? "",
         city: values.locality ?? "",
       });
@@ -388,6 +373,7 @@ export default function ClubAdminSettingsPage() {
   };
 
   const managementHidden = activeTab === "committee" && !clubMgmtOn;
+  const financeHidden = activeTab === "finance" && !clubMgmtOn;
   const memberSection = visibleMemberSection(searchParams.get("section"), clubMgmtOn);
   const equipmentHidden = activeTab === "equipment" && !competitionOn;
 
@@ -426,7 +412,7 @@ export default function ClubAdminSettingsPage() {
           <UnderlineTabs
             idPrefix="club-settings"
             ariaLabel={t("clubSettingsTabsAriaLabel")}
-            value={managementHidden || equipmentHidden ? "profile" : activeTab}
+            value={managementHidden || equipmentHidden || financeHidden ? "profile" : activeTab}
             onChange={setActiveTab}
             options={[
               { value: "profile", label: t("clubSettingsProfileTab"), icon: Settings },
@@ -442,6 +428,9 @@ export default function ClubAdminSettingsPage() {
                 : []),
               { value: "medico", label: t("clubSettingsMedicoTab"), icon: HeartPulse },
               { value: "modules", label: t("clubSettingsModulesTab"), icon: Boxes },
+              ...(clubMgmtOn
+                ? [{ value: "finance" as const, label: t("clubSettingsFinanceTab"), icon: Wallet }]
+                : []),
             ]}
           />
 
@@ -494,7 +483,9 @@ export default function ClubAdminSettingsPage() {
             />
           ) : null}
 
-          {activeTab === "profile" || managementHidden || equipmentHidden ? (
+          {activeTab === "finance" && clubMgmtOn ? <PaymentReceptionsDesk clubId={selectedClubId} /> : null}
+
+          {activeTab === "profile" || managementHidden || equipmentHidden || financeHidden ? (
           <>
           <section className="rounded-[var(--radius-card)] border border-border bg-card p-3">
             <h2 className="text-lg font-semibold text-foreground">{t("clubFormTitle")}</h2>
@@ -609,16 +600,6 @@ export default function ClubAdminSettingsPage() {
                   )}
                 />
                 <p className="text-xs text-muted">{t("clubLanguageHint")}</p>
-              </div>
-
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="club-iban">{t("ibanLabel")}</Label>
-                <Input id="club-iban" placeholder={t("ibanPlaceholder")} {...register("iban")} />
-              </div>
-
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="club-bank">{t("bankNameLabel")}</Label>
-                <Input id="club-bank" value={derivedBankName || "-"} readOnly disabled />
               </div>
 
               <div className="flex items-center gap-3">

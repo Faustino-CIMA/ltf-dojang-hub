@@ -184,6 +184,14 @@ export type FinanceInvoice = {
     has_pdf?: boolean;
   }>;
   last_reminded_at?: string | null;
+  payment_methods?: Array<{
+    id: number;
+    kind: string;
+    name: string;
+    lines: string[];
+    link: string;
+    reference: string;
+  }>;
   stripe_invoice_id?: string | null;
   stripe_customer_id?: string | null;
   issued_at: string | null;

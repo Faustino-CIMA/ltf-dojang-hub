@@ -28,7 +28,6 @@ from .models import (
 )
 from .module_fees import BILLABLE_MODULE_IDS, active_member_count, module_fee_line_description, quote_price
 
-
 class ModuleOrderError(Exception):
     def __init__(self, detail: str):
         super().__init__(detail)

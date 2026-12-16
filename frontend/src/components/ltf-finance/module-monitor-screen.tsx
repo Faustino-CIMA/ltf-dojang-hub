@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Banknote, CalendarClock, Gift, ShieldAlert, Undo2, Wallet, XCircle } from "lucide-react";
+import { Banknote, CalendarClock, FileText, Gift, ShieldAlert, Undo2, Wallet, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -18,6 +18,7 @@ import { SidePanel } from "@/components/ui/side-panel";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getClubs, type Club } from "@/lib/club-admin-api";
 import { formatDisplayDate } from "@/lib/date-display";
+import { downloadInvoicePdf } from "@/lib/invoice-pdf";
 import {
   cancelOrRefundModuleInvoice,
   getModuleMonitor,
@@ -259,7 +260,7 @@ export function ModuleMonitorScreen() {
                 render: (row) => (
                   <RowActionMenu
                     label={common("rowActionsLabel")}
-                    actions={rowActions(t, row, openTool)}
+                    actions={rowActions(t, common, row, openTool)}
                   />
                 ),
               },
@@ -363,10 +364,26 @@ function invoiceLabel(t: (key: string, values?: Record<string, string | number>)
 
 function rowActions(
   t: (key: string) => string,
+  common: (key: string) => string,
   row: ModuleMonitorRow,
   openTool: (tool: Tool) => void,
 ) {
   const actions = [];
+  if (row.invoice_id && (row.invoice_status === "issued" || row.invoice_status === "paid")) {
+    actions.push({
+      key: "pdf",
+      icon: <FileText aria-hidden />,
+      label: common("invoicePdfLabel"),
+      onSelect: () => void downloadInvoicePdf(row.invoice_id as number),
+    });
+  } else if (row.refund_invoice_id) {
+    actions.push({
+      key: "pdf",
+      icon: <FileText aria-hidden />,
+      label: common("invoicePdfLabel"),
+      onSelect: () => void downloadInvoicePdf(row.refund_invoice_id as number),
+    });
+  }
   if (row.invoice_id && row.invoice_number) {
     actions.push({
       key: "paid",

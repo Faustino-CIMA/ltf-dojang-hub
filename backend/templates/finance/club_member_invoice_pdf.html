@@ -75,43 +75,6 @@
       .addr { left: 30mm; }
       .bank { left: 110.09mm; }
       .addr p, .bank p { margin: 0; }
-      .mark {
-        position: absolute;
-        top: 45mm;
-        left: 5mm;
-        width: 57.54mm;
-        height: 35.03mm;
-        background: #ccd3ff;
-        border-radius: 6.07mm;
-      }
-      .slot {
-        position: absolute;
-        top: 2.35mm;
-        width: 25.01mm;
-        text-align: center;
-      }
-      .slot.left { left: 2.49mm; }
-      .slot.right { left: 30mm; }
-      .slot p {
-        margin: 0 0 1.95mm;
-        font-size: 9pt;
-        font-weight: 700;
-        line-height: 9pt;
-      }
-      .frame {
-        width: 25.01mm;
-        height: 25.01mm;
-        margin: 0 auto;
-        padding: 1.25mm;
-        background: #fff;
-        border-radius: 4.16mm;
-      }
-      .frame img {
-        width: 22.51mm;
-        height: 22.51mm;
-        display: block;
-        border-radius: 2.4mm;
-      }
       .recipient {
         position: absolute;
         top: 43.86mm;
@@ -227,21 +190,14 @@
       {% for line in issuer.lines %}<p>{{ line }}</p>{% endfor %}
     </div>
     <div class="bank">
-      {% if issuer.iban %}<p>{{ issuer.iban }}</p>{% endif %}
+      {% for method in payment_methods %}
+      <p>{{ method.name }}</p>
+      {% for line in method.lines %}<p>{{ line }}</p>{% endfor %}
+      {% endfor %}
       {% if issuer.email %}<p>{{ issuer.email }}</p>{% endif %}
       {% if issuer.website %}<p>{{ issuer.website }}</p>{% endif %}
     </div>
 
-    <div class="mark">
-      <div class="slot left">
-        <p>SEPA</p>
-        <div class="frame">{% if sepa_slot_qr %}<img src="data:image/png;base64,{{ sepa_slot_qr }}" alt="" />{% endif %}</div>
-      </div>
-      <div class="slot right">
-        <p>WERO</p>
-        <div class="frame">{% if wero_slot_qr %}<img src="data:image/png;base64,{{ wero_slot_qr }}" alt="" />{% endif %}</div>
-      </div>
-    </div>
     <div class="recipient">
       <p>{{ recipient_name }}</p>
       {% for line in recipient_lines %}<p>{{ line }}</p>{% endfor %}
