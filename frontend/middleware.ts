@@ -1,6 +1,8 @@
 import createMiddleware from "next-intl/middleware";
 import { NextRequest, NextResponse } from "next/server";
 
+import { rewriteApiRequest } from "./src/lib/public-api-route";
+
 const intlMiddleware = createMiddleware({
   locales: ["en", "fr", "de", "lb"],
   defaultLocale: "en",
@@ -15,6 +17,10 @@ const SHARED_ICON_PATHS = new Set([
   "/apple-touch-icon.png",
 ]);
 
+function backendOrigin(): string {
+  return (process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || "").trim();
+}
+
 export default function middleware(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const frontendBase = (process.env.FRONTEND_BASE_URL || "").trim();
@@ -25,6 +31,18 @@ export default function middleware(request: NextRequest) {
   const publicHost = forwardedHost || hostHeader || requestUrl.host;
   const publicProto = forwardedProto || requestUrl.protocol.replace(":", "");
   const isSharedIconPath = SHARED_ICON_PATHS.has(requestUrl.pathname);
+  const apiRewrite = rewriteApiRequest(
+    requestUrl.pathname,
+    requestUrl.search,
+    backendOrigin(),
+    publicHost,
+  );
+  if (apiRewrite === "pass") {
+    return NextResponse.next();
+  }
+  if (apiRewrite) {
+    return NextResponse.rewrite(apiRewrite);
+  }
   const isAdminPath =
     requestUrl.pathname === "/admin" ||
     requestUrl.pathname.startsWith("/admin/") ||
