@@ -1,10 +1,23 @@
 const LOCALE_API = /^\/(en|fr|de|lb)(\/api(?:\/.*)?)$/;
+const FILE_SEGMENT = /\/[^/]+\.[A-Za-z0-9]+$/;
 
 export function apiPathname(pathname: string): string {
   if (pathname === "/api" || pathname.startsWith("/api/")) {
     return pathname;
   }
   return pathname.match(LOCALE_API)?.[2] ?? "";
+}
+
+/** Django's APPEND_SLASH adds a slash and 301s. Next strips a slash and 308s. API rewrites must already match Django. */
+export function djangoApiPath(pathname: string): string {
+  const apiPath = apiPathname(pathname);
+  if (!apiPath) {
+    return "";
+  }
+  if (FILE_SEGMENT.test(apiPath)) {
+    return apiPath.replace(/\/+$/, "");
+  }
+  return apiPath.endsWith("/") ? apiPath : `${apiPath}/`;
 }
 
 /** Where an /api request must go. Null means it is a page. "pass" means stay here, with no locale prefix. */
@@ -14,7 +27,7 @@ export function rewriteApiRequest(
   backendOrigin: string,
   publicHost: string,
 ): string | "pass" | null {
-  const apiPath = apiPathname(pathname);
+  const apiPath = djangoApiPath(pathname);
   if (!apiPath) {
     return null;
   }

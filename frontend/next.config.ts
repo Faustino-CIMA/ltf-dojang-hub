@@ -4,6 +4,9 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
+  // The built-in slash redirect 308s /api/.../ to /api/... and Django 301s the other way.
+  // API paths keep the slash Django expects. Other pages still drop a trailing slash in middleware.
+  skipTrailingSlashRedirect: true,
   async redirects() {
     return [
       {

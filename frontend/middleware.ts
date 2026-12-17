@@ -1,7 +1,7 @@
 import createMiddleware from "next-intl/middleware";
 import { NextRequest, NextResponse } from "next/server";
 
-import { rewriteApiRequest } from "./src/lib/public-api-route";
+import { apiPathname, rewriteApiRequest } from "./src/lib/public-api-route";
 
 const intlMiddleware = createMiddleware({
   locales: ["en", "fr", "de", "lb"],
@@ -42,6 +42,11 @@ export default function middleware(request: NextRequest) {
   }
   if (apiRewrite) {
     return NextResponse.rewrite(apiRewrite);
+  }
+  if (requestUrl.pathname.length > 1 && requestUrl.pathname.endsWith("/") && !apiPathname(requestUrl.pathname)) {
+    const dest = new URL(request.url);
+    dest.pathname = requestUrl.pathname.replace(/\/+$/, "") || "/";
+    return NextResponse.redirect(dest, 308);
   }
   const isAdminPath =
     requestUrl.pathname === "/admin" ||
