@@ -65,7 +65,7 @@
         line-height: 12pt;
         white-space: nowrap;
       }
-      .addr, .bank {
+      .addr, .contact {
         position: absolute;
         top: 17.35mm;
         margin: 0;
@@ -73,8 +73,9 @@
         line-height: 3.66mm;
       }
       .addr { left: 30mm; }
-      .bank { left: 110.09mm; }
-      .addr p, .bank p { margin: 0; }
+      .contact { left: 110.09mm; width: 70mm; }
+      .addr p, .contact p { margin: 0; }
+      .contact .account { margin-top: 1mm; }
       .recipient {
         position: absolute;
         top: 43.86mm;
@@ -189,13 +190,14 @@
     <div class="addr">
       {% for line in issuer.lines %}<p>{{ line }}</p>{% endfor %}
     </div>
-    <div class="bank">
-      {% for method in payment_methods %}
-      <p>{{ method.name }}</p>
-      {% for line in method.lines %}<p>{{ line }}</p>{% endfor %}
-      {% endfor %}
+    <div class="contact">
       {% if issuer.email %}<p>{{ issuer.email }}</p>{% endif %}
       {% if issuer.website %}<p>{{ issuer.website }}</p>{% endif %}
+      {% for bank in header_banks %}
+      <div class="account">
+        {% for line in bank.lines %}<p>{{ line }}</p>{% endfor %}
+      </div>
+      {% endfor %}
     </div>
 
     <div class="recipient">
@@ -247,7 +249,7 @@
       </table>
     </div>
     <p class="grand"><span>{{ labels.total_qty }} : {{ total_qty }}</span><span>{{ labels.total }} : {{ total_amount }}</span></p>
-    <p class="grand">{{ settlement_label }} : {{ settlement_amount }}</p>
+    {% if show_amount_paid %}<p class="grand">{{ settlement_label }} : {{ settlement_amount }}</p>{% endif %}
 
     <div class="closing">
       <div class="foot">

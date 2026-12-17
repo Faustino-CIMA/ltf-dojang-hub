@@ -90,8 +90,6 @@ from .serializers import (
     OrderListSerializer,
     OrderSerializer,
     PaymentSerializer,
-    PayconiqCreateSerializer,
-    PayconiqPaymentSerializer,
 )
 from .finance_reports import aging_summary, build_finance_report, render_finance_report_xlsx
 from .pdf_utils import render_invoice_pdf
@@ -104,7 +102,6 @@ from .services import apply_payment_and_activate
 from . import stripe_adapter
 from .stripe_checkout import checkout_return_area, checkout_success_url, fulfill_checkout_session
 from .tasks import process_stripe_webhook_event
-from .payconiq import PayconiqServiceError, create_payment, get_status
 
 
 def _to_iso_z(value):
@@ -169,17 +166,6 @@ def _map_order_eligibility_reason_code(detail_text: str) -> str:
     if "invalid policy" in normalized:
         return "invalid_policy_configuration"
     return "not_eligible"
-
-
-def _map_payconiq_payment_status(payconiq_status: str | None) -> tuple[str, bool]:
-    normalized = (payconiq_status or "").strip().lower()
-    if normalized in {"paid", "succeeded", "success", "completed", "settled"}:
-        return Payment.Status.PAID, True
-    if normalized in {"failed", "error", "declined"}:
-        return Payment.Status.FAILED, False
-    if normalized in {"cancelled", "canceled", "expired"}:
-        return Payment.Status.CANCELLED, False
-    return Payment.Status.PENDING, False
 
 
 def _parse_csv_ints(raw_value: str | None) -> list[int]:
@@ -1687,159 +1673,6 @@ class LtfFinanceOverviewView(APIView):
             timeout=settings.DASHBOARD_OVERVIEW_CACHE_TTL_SECONDS,
         )
         return Response(payload, status=status.HTTP_200_OK)
-
-
-class PayconiqPaymentViewSet(viewsets.GenericViewSet):
-    serializer_class = PayconiqPaymentSerializer
-    permission_classes = [permissions.IsAuthenticated]
-    queryset = Payment.objects.all()
-
-    def get_permissions(self):
-        return [permissions.IsAuthenticated()]
-
-    def _ensure_club_access(self, user, order) -> bool:
-        from accounts.desks import holds_desk
-
-        if holds_desk(user, "ltf_finance") or holds_desk(user, "ltf_admin"):
-            return True
-        if user.role == "club_admin":
-            from accounts.desks import active_club_id
-
-            active = active_club_id(self.request)
-            if active is not None and order.club_id != active:
-                return False
-            return order.club.admins.filter(id=user.id).exists()
-        return False
-
-    @extend_schema(request=PayconiqCreateSerializer, responses=PayconiqPaymentSerializer)
-    @action(detail=False, methods=["post"], url_path="create")
-    def create_payment(self, request):
-        serializer = PayconiqCreateSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        invoice_id = serializer.validated_data.get("invoice_id")
-        order_id = serializer.validated_data.get("order_id")
-        invoice = Invoice.objects.filter(id=invoice_id).first() if invoice_id else None
-        order = Order.objects.filter(id=order_id).first() if order_id else None
-
-        if not invoice and order:
-            invoice = Invoice.objects.filter(order=order).first()
-
-        if not order and invoice:
-            order = invoice.order
-
-        if not invoice or not order:
-            return Response({"detail": "Invoice or order not found."}, status=HTTP_400_BAD_REQUEST)
-        if order.ledger != Order.Ledger.FEDERATION:
-            return Response(
-                {"detail": "Club invoices cannot be paid through federation payment providers."},
-                status=HTTP_400_BAD_REQUEST,
-            )
-        if not self._ensure_club_access(request.user, order):
-            return Response({"detail": "Not allowed."}, status=HTTP_403_FORBIDDEN)
-        if invoice.status in (Invoice.Status.PAID, Invoice.Status.VOID) or order.status in (
-            Order.Status.PAID,
-            Order.Status.CANCELLED,
-            Order.Status.REFUNDED,
-        ):
-            return Response(
-                {"detail": "This invoice is already paid or closed."},
-                status=HTTP_400_BAD_REQUEST,
-            )
-        if invoice.outstanding() <= 0:
-            return Response(
-                {"detail": "This invoice has no outstanding balance."},
-                status=HTTP_400_BAD_REQUEST,
-            )
-        if Payment.objects.filter(invoice=invoice, status=Payment.Status.PAID).exists():
-            return Response(
-                {"detail": "This invoice already has a recorded payment."},
-                status=HTTP_400_BAD_REQUEST,
-            )
-
-        due_amount = invoice.outstanding()
-        try:
-            result = create_payment(
-                amount=due_amount,
-                currency=order.currency,
-                reference=invoice.invoice_number,
-            )
-        except PayconiqServiceError as exc:
-            return Response({"detail": str(exc)}, status=exc.status_code)
-
-        payment = Payment.objects.create(
-            invoice=invoice,
-            order=order,
-            amount=due_amount,
-            currency=order.currency,
-            method=Payment.Method.OTHER,
-            provider=Payment.Provider.PAYCONIQ,
-            status=Payment.Status.PENDING,
-            reference=invoice.invoice_number,
-            payconiq_payment_id=result.payment_id,
-            payconiq_payment_url=result.payment_url,
-            payconiq_status=result.status,
-            created_by=request.user if request.user.is_authenticated else None,
-        )
-
-        FinanceAuditLog.objects.create(
-            action="payconiq.created",
-            message="Payconiq payment created.",
-            actor=request.user if request.user.is_authenticated else None,
-            club=order.club,
-            member=order.member,
-            order=order,
-            invoice=invoice,
-            metadata={"payment_id": payment.payconiq_payment_id},
-        )
-
-        return Response(
-            PayconiqPaymentSerializer(payment).data,
-            status=status.HTTP_201_CREATED,
-        )
-
-    @extend_schema(responses=PayconiqPaymentSerializer)
-    @action(detail=True, methods=["get"], url_path="status")
-    def status(self, request, pk=None):
-        payment = self.get_object()
-        if not self._ensure_club_access(request.user, payment.order):
-            return Response({"detail": "Not allowed."}, status=HTTP_403_FORBIDDEN)
-        if payment.provider != Payment.Provider.PAYCONIQ:
-            return Response({"detail": "Not a Payconiq payment."}, status=HTTP_400_BAD_REQUEST)
-
-        try:
-            payment.payconiq_status = get_status(payment_id=payment.payconiq_payment_id)
-        except PayconiqServiceError as exc:
-            return Response({"detail": str(exc)}, status=exc.status_code)
-        mapped_status, should_finalize_order = _map_payconiq_payment_status(
-            payment.payconiq_status
-        )
-
-        payment_update_fields = ["payconiq_status"]
-        if payment.status != mapped_status:
-            payment.status = mapped_status
-            payment_update_fields.append("status")
-        if mapped_status == Payment.Status.PAID and payment.paid_at is None:
-            payment.paid_at = timezone.now()
-            payment_update_fields.append("paid_at")
-        payment.save(update_fields=payment_update_fields)
-
-        if should_finalize_order:
-            apply_payment_and_activate(
-                payment.order,
-                actor=request.user if request.user.is_authenticated else None,
-                payment_details={
-                    "payment_method": payment.method,
-                    "payment_provider": payment.provider,
-                    "payment_reference": payment.reference,
-                    "payment_notes": payment.notes,
-                    "paid_at": payment.paid_at or timezone.now(),
-                },
-                message="Payconiq payment confirmed and licenses activated.",
-            )
-            payment.refresh_from_db()
-
-        return Response(PayconiqPaymentSerializer(payment).data, status=status.HTTP_200_OK)
 
 
 class ClubOrderViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSet):

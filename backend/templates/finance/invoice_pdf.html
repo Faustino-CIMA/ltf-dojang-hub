@@ -70,14 +70,24 @@
         margin-top: 6px;
         padding-top: 10px;
       }
-      .pay-lines {
-        margin-top: 24px;
+      .letterhead {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+        margin-bottom: 24px;
       }
+      .logo { width: 120px; height: auto; }
+      .issuer { flex: 1; min-width: 0; }
+      .issuer .name { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+      .issuer p, .contact p { margin: 0; }
+      .contact { width: 240px; }
+      .contact .account { margin-top: 8px; }
     </style>
   </head>
   <body>
+    {% include "finance/issuer_header.html" %}
     <div class="header">
-      <div class="brand">LTF Dojang Hub</div>
+      <div></div>
       <div>
         <div><strong>{{ labels.invoice }}:</strong> {{ invoice.invoice_number }}</div>
         <div><strong>{{ labels.status }}:</strong> {{ invoice.status|title }}</div>
@@ -161,19 +171,12 @@
         <span>{{ outstanding }}</span>
       </div>
       {% endif %}
+      {% if show_amount_paid %}
       <div class="totals-row total">
         <span>{{ settlement_label }}</span>
         <span>{{ settlement_amount }}</span>
       </div>
+      {% endif %}
     </div>
-
-    {% if payment_methods %}
-    <div class="pay-lines">
-      {% for method in payment_methods %}
-      <div class="section-title">{{ method.name }}</div>
-      {% for line in method.lines %}<div>{{ line }}</div>{% endfor %}
-      {% endfor %}
-    </div>
-    {% endif %}
   </body>
 </html>

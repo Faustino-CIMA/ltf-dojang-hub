@@ -36,7 +36,7 @@ export type PaymentReception = {
   link: string;
 };
 
-const KINDS = ["bank_transfer", "wero", "payconiq", "paypal", "card", "cash", "other"] as const;
+const KINDS = ["bank_transfer", "wero", "paypal", "card", "cash", "other"] as const;
 
 const EMPTY = {
   kind: "bank_transfer",
@@ -163,7 +163,6 @@ export function PaymentReceptionsDesk({ clubId }: { clubId?: number }) {
   const kindLabel = (kind: string) => {
     if (kind === "bank_transfer") return t("paymentTypeBank");
     if (kind === "wero") return t("paymentTypeWero");
-    if (kind === "payconiq") return t("paymentTypePayconiq");
     if (kind === "paypal") return t("paymentTypePaypal");
     if (kind === "card") return t("paymentTypeCard");
     if (kind === "cash") return t("paymentTypeCash");
@@ -289,10 +288,10 @@ export function PaymentReceptionsDesk({ clubId }: { clubId?: number }) {
                 <Input id="reception-alias" value={draft.alias} onChange={(event) => setDraft({ ...draft, alias: event.target.value })} required={draft.kind === "wero"} />
               </div>
             ) : null}
-            {draft.kind === "payconiq" || draft.kind === "paypal" || draft.kind === "card" || draft.kind === "other" ? (
+            {draft.kind === "paypal" || draft.kind === "card" || draft.kind === "other" ? (
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="reception-link" required={draft.kind === "payconiq" || draft.kind === "card"}>{t("paymentReceptionLink")}</Label>
-                <Input id="reception-link" value={draft.link} onChange={(event) => setDraft({ ...draft, link: event.target.value })} required={draft.kind === "payconiq" || draft.kind === "card"} />
+                <Label htmlFor="reception-link" required={draft.kind === "card"}>{t("paymentReceptionLink")}</Label>
+                <Input id="reception-link" value={draft.link} onChange={(event) => setDraft({ ...draft, link: event.target.value })} required={draft.kind === "card"} />
               </div>
             ) : null}
             <div className="space-y-2 md:col-span-2">

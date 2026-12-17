@@ -62,20 +62,6 @@ export type CheckoutSession = {
   url: string;
 };
 
-export type PayconiqPayment = {
-  id: number;
-  invoice: number;
-  order: number;
-  amount: string;
-  currency: string;
-  status: string;
-  reference: string;
-  payconiq_payment_id: string;
-  payconiq_payment_url: string;
-  payconiq_status: string;
-  created_at: string;
-};
-
 export function getClubOrders(clubId?: number | null, options?: ApiCallOptions) {
   return getClubOrdersList({ clubId }, options);
 }
@@ -284,17 +270,6 @@ export function confirmStripeCheckout(sessionId: string) {
     method: "POST",
     body: JSON.stringify({ session_id: sessionId }),
   });
-}
-
-export function createPayconiqPayment(invoiceId: number) {
-  return apiRequest<PayconiqPayment>("/api/payconiq/create/", {
-    method: "POST",
-    body: JSON.stringify({ invoice_id: invoiceId }),
-  });
-}
-
-export function getPayconiqPaymentStatus(paymentId: number) {
-  return apiRequest<PayconiqPayment>(`/api/payconiq/${paymentId}/status/`);
 }
 
 type ClubOrderBatchInput = {

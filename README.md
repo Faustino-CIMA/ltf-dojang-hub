@@ -439,16 +439,6 @@ Production Stripe return URLs, using `https://app.ltkdf.org` as the live example
 Luxembourg addresses after deploy:
 - Run `python manage.py refresh_lu_addresses` once on the backend so street lookup uses the official register. A monthly job also runs on the morning of the 6th. Until the table is filled, lookup falls back to the previous search.
 
-Payconiq (mock + aggregator):
-- `PAYCONIQ_MODE` (`mock` or `aggregator`, default `mock`)
-- `PAYCONIQ_BASE_URL` (mock redirect base in `mock`, provider API base URL in `aggregator`)
-- `PAYCONIQ_API_KEY` (required for `aggregator`)
-- `PAYCONIQ_MERCHANT_ID` (required for `aggregator`)
-- `PAYCONIQ_CREATE_PATH` (default `/v1/payments`)
-- `PAYCONIQ_STATUS_PATH` (default `/v1/payments/{payment_id}`)
-- `PAYCONIQ_TIMEOUT_SECONDS` (default `10`)
-- `PAYCONIQ_AUTH_SCHEME` (default `Bearer`)
-
 SEPA (bank details on invoice emails):
 - `INVOICE_SEPA_BENEFICIARY`
 - `INVOICE_SEPA_IBAN`
@@ -519,33 +509,7 @@ Stripe configuration:
 - Club Admin checkout flow does not require an extra consent prompt; consent enforcement is handled in backend policy and user consent state.
 - Finance access: LTF Finance has full access to orders/invoices/audit logs; LTF Admin can only perform fallback actions (confirm payment or activate licenses).
 
-Payconiq setup (mock, sandbox, production):
-- API contracts remain stable for frontend usage:
-  - `POST /api/payconiq/create/`
-  - `GET /api/payconiq/{id}/status/`
-- Local/dev (`mock` mode):
-  - Set `PAYCONIQ_MODE=mock`
-  - Set `PAYCONIQ_BASE_URL=https://payconiq.mock` (or any local fake base URL)
-  - Use the Club Admin invoice page to generate payment links safely without external calls.
-- Sandbox (`aggregator` mode):
-  1. Create an account with your payment aggregator and request Payconiq sandbox access.
-  2. Obtain sandbox credentials and API details: API key, merchant id, API base URL, create endpoint path, status endpoint path.
-  3. Set `.env` values:
-     - `PAYCONIQ_MODE=aggregator`
-     - `PAYCONIQ_BASE_URL=<sandbox-api-base-url>`
-     - `PAYCONIQ_API_KEY=<sandbox-api-key>`
-     - `PAYCONIQ_MERCHANT_ID=<sandbox-merchant-id>`
-     - Optional overrides: `PAYCONIQ_CREATE_PATH`, `PAYCONIQ_STATUS_PATH`, `PAYCONIQ_TIMEOUT_SECONDS`, `PAYCONIQ_AUTH_SCHEME`
-  4. Restart backend/worker services.
-  5. Verify flow by calling `POST /api/payconiq/create/` then polling `GET /api/payconiq/{id}/status/`.
-- Production (`aggregator` mode):
-  1. Request production Payconiq enablement from the same aggregator.
-  2. Replace sandbox credentials/endpoints in `.env` with production values only.
-  3. Restart services and run a small payment smoke test before full rollout.
-- Security notes:
-  - Never commit real Payconiq secrets into git.
-  - Backend returns sanitized provider errors without exposing credentials.
-- Invoices do not include a QR code. Each club and the federation keep their own payment methods (bank transfer, Wero, Payconiq, PayPal, a card link, cash, or other). Invoices show the methods that are on. A download saves the PDF under the invoice number, issuer, recipient, and issue date.
+- Invoices do not include a QR code. The header shows the logo, the issuer's name and address, the email and website, and the issuer's default bank account. Other payment methods stay on the invoice email and the pay screens. A download saves the PDF under the invoice number, issuer, recipient, and issue date.
 
 Webhook processing:
 - The Stripe webhook endpoint expects a valid signature and then dispatches work to Celery.
@@ -566,8 +530,6 @@ stripe trigger checkout.session.completed
 Finance API quick reference:
 - `POST /api/stripe/webhook/` (Stripe events; signature required)
 - `GET /api/payments/` (LTF Finance, read-only; supports `invoice_id`/`order_id` filters)
-- `POST /api/payconiq/create/` (create Payconiq payment)
-- `GET /api/payconiq/{id}/status/` (refresh Payconiq status)
 - `GET /api/invoices/{id}/pdf/` (invoice PDF)
 - `GET /api/license-prices/` and `POST /api/license-prices/` (LTF Finance/Admin)
 - `GET /api/club-orders/` and `GET /api/club-invoices/` (Club Admin scoped endpoints)

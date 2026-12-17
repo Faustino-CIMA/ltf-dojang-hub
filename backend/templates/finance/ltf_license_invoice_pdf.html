@@ -32,8 +32,7 @@
         gap: 4mm;
       }
       .logo { width: 40.6mm; height: 22.83mm; margin-top: -1.81mm; }
-      .issuer, .bank { height: 17.85mm; }
-      .issuer { flex: 1; }
+      .issuer { flex: 1; height: 17.85mm; }
       .issuer .name, .issuer p {
         margin: 0;
         padding: 0;
@@ -42,13 +41,10 @@
         height: 4.46mm;
         white-space: nowrap;
       }
-      .bank {
-        width: 74mm;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-      }
-      .bank p { margin: 0; font-size: 9pt; line-height: 1.15; }
+      .issuer .name { font-weight: 700; }
+      .contact { width: 74mm; flex: 0 0 74mm; }
+      .contact p { margin: 0; font-size: 9pt; line-height: 1.2; }
+      .contact .account { margin-top: 1.2mm; }
       .lead { height: 108mm; }
       .recipient {
         position: absolute;
@@ -132,27 +128,7 @@
     </style>
   </head>
   <body>
-    <header class="letterhead">
-      {% if issuer.logo_uri %}
-      <img class="logo" src="{{ issuer.logo_uri }}" alt="" />
-      {% endif %}
-      <div class="issuer">
-        <p class="name">{{ issuer.name }}</p>
-        {% for line in issuer.lines %}<p>{{ line }}</p>{% endfor %}
-      </div>
-      <div class="bank">
-        <div>
-          {% for method in payment_methods %}
-          <p>{{ method.name }}</p>
-          {% for line in method.lines %}<p>{{ line }}</p>{% endfor %}
-          {% endfor %}
-        </div>
-        <div>
-          {% if issuer.email %}<p>{{ issuer.email }}</p>{% endif %}
-          {% if issuer.website %}<p>{{ issuer.website }}</p>{% endif %}
-        </div>
-      </div>
-    </header>
+    {% include "finance/issuer_header.html" %}
 
     <div class="recipient">
       <p>{{ recipient_name }}</p>
@@ -246,7 +222,7 @@
     </div>
     {% endif %}
     <p class="grand"><span>{{ labels.total_qty }} : {{ total_qty }}</span><span>{{ labels.total }} : {{ total_amount }}</span></p>
-    <p class="grand">{{ settlement_label }} : {{ settlement_amount }}</p>
+    {% if show_amount_paid %}<p class="grand">{{ settlement_label }} : {{ settlement_amount }}</p>{% endif %}
 
     <div class="closing">
       <table class="sheet-meta">

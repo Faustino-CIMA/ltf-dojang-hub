@@ -609,7 +609,10 @@ class ConfirmPaymentSerializer(serializers.Serializer):
         choices=Payment.Method.choices, required=False
     )
     payment_provider = serializers.ChoiceField(
-        choices=Payment.Provider.choices, required=False
+        choices=[
+            choice for choice in Payment.Provider.choices if choice[0] != Payment.Provider.PAYCONIQ
+        ],
+        required=False,
     )
     payment_reference = serializers.CharField(required=False, allow_blank=True)
     payment_notes = serializers.CharField(required=False, allow_blank=True)
@@ -648,40 +651,6 @@ class ConfirmCheckoutResultSerializer(serializers.Serializer):
 
 class ActivateLicensesSerializer(serializers.Serializer):
     note = serializers.CharField(required=False, allow_blank=True)
-
-
-class PayconiqPaymentSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Payment
-        fields = [
-            "id",
-            "invoice",
-            "order",
-            "amount",
-            "currency",
-            "method",
-            "provider",
-            "status",
-            "reference",
-            "payconiq_payment_id",
-            "payconiq_payment_url",
-            "payconiq_status",
-            "paid_at",
-            "created_at",
-        ]
-        read_only_fields = ["created_at"]
-
-
-class PayconiqCreateSerializer(serializers.Serializer):
-    invoice_id = serializers.IntegerField(required=False)
-    order_id = serializers.IntegerField(required=False)
-
-    def validate(self, attrs):
-        if not attrs.get("invoice_id") and not attrs.get("order_id"):
-            raise serializers.ValidationError(
-                {"detail": "Either invoice_id or order_id is required."}
-            )
-        return attrs
 
 
 def _audit_person_name(user) -> str:

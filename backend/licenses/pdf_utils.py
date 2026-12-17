@@ -53,6 +53,7 @@ def _settlement(invoice: Invoice) -> dict:
         return {
             "settlement_label": copy["paid_label"],
             "settlement_amount": euro_amount(invoice.total),
+            "show_amount_paid": True,
         }
     due = invoice.outstanding()
     if due <= 0:
@@ -60,7 +61,40 @@ def _settlement(invoice: Invoice) -> dict:
     return {
         "settlement_label": copy["due_label"],
         "settlement_amount": euro_amount(due),
+        "show_amount_paid": False,
     }
+
+
+def header_banks_for_invoice(invoice) -> list[dict]:
+    """The one bank account for the invoice header. The default account, or the first by order."""
+    from clubs.banking import normalize_iban
+    from clubs.models import PaymentReception
+    from clubs.payment_receptions import methods_for_invoice
+
+    banks = [
+        method
+        for method in methods_for_invoice(invoice)
+        if method.kind == PaymentReception.Kind.BANK_TRANSFER
+    ]
+    banks.sort(key=lambda method: (0 if method.is_default else 1, method.sort_order, method.id))
+    prepared = []
+    for method in banks[:1]:
+        bank_name = str(method.bank_name or "").strip()
+        bic = str(method.bic or "").strip()
+        if bank_name and bic:
+            title = f"{bank_name} - {bic}"
+        else:
+            title = bank_name or bic
+        lines: list[str] = []
+        if title:
+            lines.append(title)
+        iban = str(method.iban or "").strip()
+        if iban:
+            compact = normalize_iban(iban)
+            lines.append(" ".join(compact[index : index + 4] for index in range(0, len(compact), 4)))
+        if lines:
+            prepared.append({"lines": lines})
+    return prepared
 
 
 def invoice_balance_due_text(invoice: Invoice) -> str:
@@ -571,7 +605,7 @@ def build_invoice_context(invoice: Invoice) -> dict:
             recipient_lines = _member_invoice_lines(invoice.member, doc_language)
         total_qty = sum(row["quantity"] for row in club_rows)
     else:
-        issuer = None
+        issuer = _issuer()
         recipient_name = invoice.club.name if invoice.club_id else ""
         recipient_lines = []
         total_qty = 0
@@ -586,6 +620,7 @@ def build_invoice_context(invoice: Invoice) -> dict:
         "delivery_label": delivery_label,
         "items": item_rows,
         "payment_methods": payment_methods,
+        "header_banks": header_banks_for_invoice(invoice),
         "credited_total": invoice.credited_total(),
         "outstanding": invoice.outstanding(),
         "license_invoice": license_invoice,
@@ -691,6 +726,7 @@ def render_credit_note_pdf(note, *, base_url: str) -> bytes | None:
             "bill_to_email": str(getattr(invoice, "bill_to_email", "") or "").strip(),
             "bill_to_lines": [line.strip() for line in address.splitlines() if line.strip()],
             "amount": euro_amount(note.amount),
+            "header_banks": header_banks_for_invoice(invoice),
         },
     )
     return write_pdf(html, base_url=base_url)

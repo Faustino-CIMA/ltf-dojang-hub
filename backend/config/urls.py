@@ -154,7 +154,6 @@ from licenses.views import (
     LtfAdminOverviewView,
     LtfFinanceOverviewView,
     OrderViewSet,
-    PayconiqPaymentViewSet,
     PaymentViewSet,
     StripeConfirmCheckoutView,
     StripeWebhookView,
@@ -211,7 +210,6 @@ router.register(
 router.register(r"orders", OrderViewSet, basename="order")
 router.register(r"invoices", InvoiceViewSet, basename="invoice")
 router.register(r"payments", PaymentViewSet, basename="payment")
-router.register(r"payconiq", PayconiqPaymentViewSet, basename="payconiq")
 router.register(r"club-orders", ClubOrderViewSet, basename="club-order")
 router.register(r"club-invoices", ClubInvoiceViewSet, basename="club-invoice")
 router.register(r"club-payments", ClubPaymentViewSet, basename="club-payment")
