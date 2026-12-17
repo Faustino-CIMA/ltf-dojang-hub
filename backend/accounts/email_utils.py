@@ -169,6 +169,8 @@ def send_picture_rejected_email(*, to_email: str, language: str, name: str, reas
         greeting=context["copy"].get("greeting", ""),
         paragraphs=[part for part in (context["copy"].get("body", ""), context["copy"].get("reason", "")) if part],
         why="federation",
+        kind="picture_rejected",
+        replay={"template": "picture_rejected", "values": {"name": name or "", "reason": reason or ""}},
     )
     text = render_to_string("account/email/picture_rejected.txt", context)
     ok, error = send_resend_email(to_email, subject, html, text)

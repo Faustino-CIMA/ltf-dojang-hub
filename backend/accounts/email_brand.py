@@ -27,6 +27,11 @@ def absolute_url(path: str) -> str:
     return f"{origin}{path if path.startswith('/') else '/' + path}"
 
 
+def _email_safe(logo: BrandingAsset | None) -> bool:
+    name = str(getattr(getattr(logo, "file", None), "name", "") or "").lower()
+    return bool(logo) and not name.endswith(".svg")
+
+
 def _choose(logos: list[BrandingAsset]) -> BrandingAsset | None:
     by_usage = {logo.usage_type: logo for logo in logos}
     for usage in _LOGO_PRIORITY:
@@ -44,7 +49,7 @@ def federation_logo() -> dict:
         )
     )
     chosen = _choose(logos)
-    if chosen is not None:
+    if chosen is not None and _email_safe(chosen):
         return {
             "url": absolute_url(f"/api/federation-profile/logos/{chosen.id}/content/"),
             "alt": "Luxembourg Taekwondo Federation",
@@ -73,7 +78,7 @@ def club_logo(club) -> dict:
         )
     )
     chosen = _choose(logos)
-    if chosen is not None and getattr(club, "id", None):
+    if chosen is not None and _email_safe(chosen) and getattr(club, "id", None):
         return {
             "url": absolute_url(f"/api/clubs/{club.id}/logos/{chosen.id}/content/"),
             "alt": name,
