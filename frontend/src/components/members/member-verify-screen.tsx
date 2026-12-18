@@ -5,13 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { VerifiedLockCard } from "@/components/members/verified-lock-card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ActionNotices } from "@/components/ui/list-page-chrome";
 import { attachCameraPreview, openCamera, stopMediaStream, isCameraDenied } from "@/lib/camera-capture";
-import { formatDisplayDate } from "@/lib/date-display";
 import { formatFullName } from "@/lib/person-name";
 import { CardReaderStartError, readCardOnDevice, releaseCardReader } from "@/lib/card-ocr";
 import type { CardCountry } from "@/lib/card-read";
@@ -89,7 +87,6 @@ export function MemberVerifyScreen({
   const [requestError, setRequestError] = useState<string | null>(null);
   const [keepUsual, setKeepUsual] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [reason, setReason] = useState("");
   const [verifiedAt, setVerifiedAt] = useState<string | null>(null);
 
   useEffect(() => {
@@ -296,18 +293,14 @@ export function MemberVerifyScreen({
     }
   }
 
-  async function unlock() {
-    const trimmed = reason.trim();
-    if (!trimmed) {
-      return;
-    }
+  async function unlock(trimmed: string) {
     setRequestError(null);
     try {
       await unlockMemberCard(memberId, trimmed);
-      setReason("");
       setPhase({ kind: "unlocked" });
     } catch (error) {
       setRequestError(t(finishKey(error)));
+      throw error;
     }
   }
 
@@ -320,9 +313,11 @@ export function MemberVerifyScreen({
 
   return (
     <div className="space-y-3">
-      <Button variant="outline" size="sm" asChild>
-        <Link href={backHref}>{t("back")}</Link>
-      </Button>
+      {phase.kind === "verified" ? null : (
+        <Button variant="outline" size="sm" asChild>
+          <Link href={backHref}>{t("back")}</Link>
+        </Button>
+      )}
       <ActionNotices
         error={requestError}
         onDismiss={() => setRequestError(null)}
@@ -418,20 +413,11 @@ export function MemberVerifyScreen({
       ) : null}
 
       {phase.kind === "verified" ? (
-        <div className="space-y-3">
-          <p className="text-sm text-success">
-            {verifiedAt ? t("verifiedOn", { date: formatDisplayDate(verifiedAt) }) : t("verifiedDone")}
-          </p>
-          {handoffToken ? null : (
-          <div className="space-y-2">
-            <Label htmlFor="unlock-reason">{t("unlockReason")}</Label>
-            <Input id="unlock-reason" value={reason} onChange={(event) => setReason(event.target.value)} />
-            <Button type="button" variant="outline" onClick={() => void unlock()} disabled={!reason.trim()}>
-              {t("unlockSubmit")}
-            </Button>
-          </div>
-          )}
-        </div>
+        <VerifiedLockCard
+          verifiedAt={verifiedAt}
+          backHref={backHref}
+          onUnlock={handoffToken ? undefined : unlock}
+        />
       ) : null}
 
       {phase.kind === "unlocked" ? (

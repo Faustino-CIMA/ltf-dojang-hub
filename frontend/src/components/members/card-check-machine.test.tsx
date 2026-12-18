@@ -116,7 +116,9 @@ describe("desktop card check states", () => {
       country: "LU",
     });
     render(<DesktopCardHandoff memberId={1} locale="en" backHref="/en/dashboard/club/members/1" />);
-    expect(await screen.findByText(/verifiedOn/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "verifiedTitle" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("unlockReason")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "unlockAsk" }));
     expect(screen.getByRole("button", { name: "unlockSubmit" })).toBeDisabled();
     expect(verification.createMemberChallenge).not.toHaveBeenCalled();
   });
@@ -193,7 +195,8 @@ describe("phone card check states", () => {
     expect(screen.getByText("EXAMPLE Ada Jules")).toBeInTheDocument();
     expect(screen.getByRole("checkbox")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "useCardNames" }));
-    expect(await screen.findByText("verifiedDone")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "verifiedTitle" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("unlockReason")).not.toBeInTheDocument();
     expect(screen.queryByText("intro")).not.toBeInTheDocument();
     expect(verification.compareMemberCard).toHaveBeenLastCalledWith(
       4,
@@ -207,7 +210,8 @@ describe("phone card check states", () => {
     expect(await screen.findByRole("button", { name: "capture" })).toBeInTheDocument();
     cardVideo();
     fireEvent.click(screen.getByRole("button", { name: "capture" }));
-    expect(await screen.findByText("verifiedDone")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "verifiedTitle" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("unlockReason")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "confirmTitle" })).not.toBeInTheDocument();
   });
 
@@ -266,7 +270,8 @@ describe("phone card check states", () => {
     cardVideo();
     fireEvent.click(screen.getByRole("button", { name: "capture" }));
     fireEvent.click(await screen.findByRole("button", { name: "keepStoredNames" }));
-    expect(await screen.findByText("verifiedDone")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "verifiedTitle" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("unlockReason")).not.toBeInTheDocument();
   });
 
   it("names a mismatch and returns to the camera", async () => {
@@ -289,8 +294,10 @@ describe("phone card check states", () => {
     });
     verification.unlockMemberCard.mockResolvedValue({ verified: false });
     render(<MemberVerifyScreen memberId={4} locale="en" backHref="/en/dashboard/club/members/4" />);
-    expect(await screen.findByText(/verifiedOn/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "verifiedTitle" })).toBeInTheDocument();
     expect(screen.queryByText("intro")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("unlockReason")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "unlockAsk" }));
     fireEvent.change(screen.getByLabelText("unlockReason"), { target: { value: "Wrong member" } });
     fireEvent.click(screen.getByRole("button", { name: "unlockSubmit" }));
     expect(await screen.findByText("unlocked", { exact: true })).toBeInTheDocument();

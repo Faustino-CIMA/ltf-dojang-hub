@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { MemberVerifyScreen } from "./member-verify-screen";
 
@@ -8,10 +8,11 @@ jest.mock("next/link", () => ({
   default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
 
-jest.mock("next-intl", () => ({
-  useTranslations: () => (key: string, values?: Record<string, string>) =>
-    values?.date ? `${key} ${values.date}` : key,
-}));
+jest.mock("next-intl", () => {
+  const translate = (key: string, values?: Record<string, string>) =>
+    values?.date ? `${key} ${values.date}` : key;
+  return { useTranslations: () => translate };
+});
 
 jest.mock("@/lib/member-verification", () => ({
   getMemberVerification: jest.fn(),
@@ -35,6 +36,7 @@ jest.mock("@/lib/card-ocr", () => ({
 
 const verification = jest.requireMock("@/lib/member-verification") as {
   getMemberVerification: jest.Mock;
+  unlockMemberCard: jest.Mock;
 };
 
 function phoneWidth() {
@@ -72,18 +74,37 @@ describe("MemberVerifyScreen on a phone", () => {
     );
   });
 
-  it("shows the verified date and the unlock reason", async () => {
+  it("shows the confirmation card and keeps unlock closed until it is opened", async () => {
     verification.getMemberVerification.mockResolvedValue({
       verified: true,
       has_number: true,
       verified_at: "2026-11-29T13:05:00.000Z",
       country: "LU",
     });
+    verification.unlockMemberCard.mockResolvedValue({ verified: false });
     render(<MemberVerifyScreen memberId={4} locale="en" backHref="/en/dashboard/club/members/4" />);
-    expect(await screen.findByText(/verifiedOn 29.11.2026/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "verifiedTitle" })).toBeInTheDocument();
+    expect(screen.getByText("verifiedBody")).toBeInTheDocument();
+    expect(screen.getByText(/verifiedOn 29.11.2026/)).toBeInTheDocument();
+    const card = document.querySelector("[data-verified-card='true']");
+    expect(card?.querySelector("a")).toHaveAttribute("href", "/en/dashboard/club/members/4");
+    expect(card?.querySelector("a")).toHaveTextContent("back");
+    expect(card?.querySelector("svg")).not.toBeNull();
     expect(screen.queryByText("intro")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("unlockReason")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "unlockAsk" }));
     expect(screen.getByLabelText("unlockReason")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "unlockSubmit" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "unlockCancel" }));
+    expect(screen.queryByLabelText("unlockReason")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "unlockAsk" }));
+    fireEvent.change(screen.getByLabelText("unlockReason"), { target: { value: "Wrong member" } });
+    fireEvent.click(screen.getByRole("button", { name: "unlockSubmit" }));
+    expect(await screen.findByText("unlocked", { exact: true })).toBeInTheDocument();
+    await waitFor(() => expect(verification.unlockMemberCard).toHaveBeenCalledWith(4, "Wrong member"));
   });
 
   it("shows the camera once the number is stored and the member is not verified", async () => {
@@ -94,7 +115,7 @@ describe("MemberVerifyScreen on a phone", () => {
       country: "LU",
     });
     render(<MemberVerifyScreen memberId={4} locale="en" backHref="/en/dashboard/club/members/4" />);
-    await waitFor(() => expect(screen.getByText("intro")).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "capture" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "capture" })).toBeInTheDocument();
+    expect(screen.getByText("intro")).toBeInTheDocument();
   });
 });
