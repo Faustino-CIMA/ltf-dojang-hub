@@ -19,6 +19,15 @@ class FeatureFlagTests(TestCase):
         self.club.admins.add(self.club_admin)
         self.profile = load_federation_profile()
 
+    def test_reading_features_does_not_insert_a_federation_profile(self):
+        from clubs.models import FederationProfile
+
+        FederationProfile.objects.all().delete()
+        self.assertFalse(FederationProfile.objects.filter(pk=1).exists())
+        flags = federation_features()
+        self.assertFalse(flags["allow_clubs_print_license_cards"])
+        self.assertFalse(FederationProfile.objects.filter(pk=1).exists())
+
     def test_defaults_keep_today_and_keep_club_printing_off(self):
         flags = federation_features(self.profile)
         self.assertTrue(flags["national_team"])
