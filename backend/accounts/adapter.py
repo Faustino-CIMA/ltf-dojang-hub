@@ -2,7 +2,6 @@ from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from allauth.account.adapter import DefaultAccountAdapter
 from django.conf import settings
-from django.template.loader import render_to_string
 
 
 class CustomAccountAdapter(DefaultAccountAdapter):
@@ -36,29 +35,21 @@ class CustomAccountAdapter(DefaultAccountAdapter):
 
     def send_confirmation_mail(self, request, emailconfirmation, signup):
         from accounts.email_utils import send_resend_email
-        from clubs.document_copy import email_copy, resolve_document_language
+        from clubs.document_copy import resolve_document_language
 
         language = resolve_document_language(explicit=self._get_locale(request))
-        copy = email_copy("confirm", language)
-        context = {
-            "copy": copy,
-            "user": emailconfirmation.email_address.user,
-            "activate_url": self.get_email_confirmation_url(request, emailconfirmation),
-        }
-        from accounts.email_layout import render_system_email
+        activate_url = self.get_email_confirmation_url(request, emailconfirmation)
+        from accounts.email_layout import catalog_subject, render_system_email
 
-        html, _plain = render_system_email(
+        subject = catalog_subject("confirm")
+        html, text = render_system_email(
             language=language,
             federation=True,
-            subject=copy["subject"],
-            greeting=copy.get("greeting", ""),
-            paragraphs=[part for part in (copy.get("body", ""), copy.get("ignore", "")) if part],
-            action_label=copy.get("action", ""),
-            action_url=context["activate_url"],
+            subject=subject,
+            action_url=activate_url,
             security=True,
             kind="confirm",
             sensitive=True,
             replay={"template": "confirm", "values": {}},
         )
-        text = render_to_string("account/email/email_confirmation_message.txt", context)
-        send_resend_email(emailconfirmation.email_address.email, copy["subject"], html, text)
+        send_resend_email(emailconfirmation.email_address.email, subject, html, text)

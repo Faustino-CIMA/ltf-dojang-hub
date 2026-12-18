@@ -158,26 +158,46 @@ def order_context(order_id: int, language: str | None = None) -> dict | None:
     }
 
 
+def _stacked(builder, record_id: int) -> list[dict]:
+    from accounts.email_layout import STACK_LANGUAGES
+
+    sections = []
+    for language in STACK_LANGUAGES:
+        built = builder(record_id, language)
+        if built is None:
+            return []
+        sections.append(
+            {
+                "language": language,
+                "subject": built["subject"],
+                "greeting": built.get("greeting") or "",
+                "paragraphs": built["paragraphs"],
+                "action_label": built.get("action_label") or "",
+                "action_url": built.get("action_url") or "",
+                "invoice": built.get("invoice"),
+            }
+        )
+    return sections
+
+
 def send_credit_note_email(note_id: int) -> bool:
-    built = credit_note_context(note_id)
-    if built is None:
+    sections = _stacked(credit_note_context, note_id)
+    if not sections:
         return False
+    built = credit_note_context(note_id, "lb")
     note = built["note"]
     club = built["club"]
     federation = built["federation"]
-    language = built["language"]
     subject = built["subject"]
     html, text = render_system_email(
-        language=language,
+        language="lb",
         club=None if federation else club,
         federation=federation,
         subject=subject,
-        greeting=built["greeting"],
-        paragraphs=built["paragraphs"],
-        invoice=built["invoice"],
         why="federation" if federation else "club",
         kind="credit_note",
         extra={"credit_note_id": note.id},
+        sections=sections,
     )
     attachment = None
     if note.pdf_file:
@@ -212,26 +232,23 @@ def queue_credit_note_email(note_id: int) -> None:
 
 
 def send_order_confirmation(order_id: int) -> bool:
-    built = order_context(order_id)
-    if built is None:
+    sections = _stacked(order_context, order_id)
+    if not sections:
         return False
+    built = order_context(order_id, "lb")
     order = built["order"]
     club = built["club"]
     federation = built["federation"]
-    language = built["language"]
     subject = built["subject"]
     html, text = render_system_email(
-        language=language,
+        language="lb",
         club=None if federation else club,
         federation=federation,
         subject=subject,
-        paragraphs=built["paragraphs"],
-        action_label=built["action_label"],
-        action_url=built["action_url"],
-        invoice=built["invoice"],
         why="federation" if federation else "club",
         kind="order",
         extra={"order_id": order.id},
+        sections=sections,
     )
     sent = False
     for email in _recipients(club, order.member):

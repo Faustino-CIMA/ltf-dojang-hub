@@ -316,10 +316,11 @@ def invoice_recipient_emails(invoice: Invoice, recipients: list[str] | None = No
 
 def _dispatch_invoice_email(
     invoice: Invoice,
-    copy: dict,
     recipients: list[str] | None = None,
     *,
     balance: bool = False,
+    subjects: dict | None = None,
+    notes: dict | None = None,
 ) -> bool:
     recipient_list = invoice_recipient_emails(invoice, recipients)
     if not recipient_list:
@@ -354,39 +355,44 @@ def _dispatch_invoice_email(
     settled = (not balance) and (
         invoice.status == Invoice.Status.PAID or (invoice.outstanding() <= 0 and invoice.total > 0)
     )
-    if balance:
-        amount_line = copy["total"]
-    elif settled:
-        amount_line = copy["paid"]
-    else:
-        amount_line = copy["due"]
-    from accounts.email_layout import invoice_email_payload, render_system_email
-    from clubs.document_copy import resolve_document_language
+    from accounts.email_layout import STACK_LANGUAGES, invoice_email_payload, render_system_email
+    from clubs.communications import INVOICE_COPY, REMINDER_COPY
 
     federation = invoice.order.ledger != Order.Ledger.CLUB
-    language = resolve_document_language(club=invoice.club)
     status_key = "paid" if settled else "open"
-    ready = copy["ready"].format(number=invoice.invoice_number)
-    subject = copy["subject"].format(number=invoice.invoice_number)
-    paragraphs = [
-        ready,
-        amount_line.format(total=amount),
-        copy["pdf"],
-        copy.get("note") or "",
-        copy["thanks"],
-    ]
+    table = REMINDER_COPY if balance else INVOICE_COPY
+    sections = []
+    for language in STACK_LANGUAGES:
+        words = table[language]
+        ready = words["ready"].format(number=invoice.invoice_number)
+        if balance:
+            amount_line = words["total"].format(total=amount)
+        elif settled:
+            amount_line = words["paid"].format(total=amount)
+        else:
+            amount_line = words["due"].format(total=amount)
+        subject_template = (subjects or {}).get(language) or words["subject"]
+        note = (notes or {}).get(language) or ""
+        sections.append(
+            {
+                "language": language,
+                "subject": subject_template.format(number=invoice.invoice_number),
+                "greeting": words["hello"],
+                "paragraphs": [part for part in (ready, amount_line, words["pdf"], note, words["thanks"]) if str(part).strip()],
+                "invoice": invoice_email_payload(invoice, language=language, amount=amount, status_key=status_key),
+            }
+        )
+    subject = sections[0]["subject"]
     html, text = render_system_email(
-        language=language,
+        language="lb",
         club=None if federation else invoice.club,
         federation=federation,
         subject=subject,
-        preheader=ready,
-        greeting=copy["hello"],
-        paragraphs=[part for part in paragraphs if str(part).strip()],
-        invoice=invoice_email_payload(invoice, language=language, amount=amount, status_key=status_key),
+        preheader=sections[0]["paragraphs"][0],
         why="federation" if federation else "club",
         kind="invoice_reminder" if balance else "invoice",
         extra={"invoice_id": invoice.id, "amount": amount, "status_key": status_key},
+        sections=sections,
     )
     attachment = {
         "filename": f"invoice_{invoice.invoice_number}.pdf",
@@ -429,9 +435,7 @@ def send_invoice_email(invoice_id: int, recipients: list[str] | None = None) -> 
     )
     if not invoice:
         return
-    from clubs.communications import invoice_copy_for_club
-
-    _dispatch_invoice_email(invoice, invoice_copy_for_club(invoice.club), recipients)
+    _dispatch_invoice_email(invoice, recipients)
 
 
 @shared_task
@@ -444,9 +448,7 @@ def send_invoice_reminder_email(invoice_id: int, recipients: list[str] | None = 
     )
     if not invoice:
         return
-    from clubs.communications import reminder_copy_for_club
-
-    _dispatch_invoice_email(invoice, reminder_copy_for_club(invoice.club), recipients, balance=True)
+    _dispatch_invoice_email(invoice, recipients, balance=True)
 
 
 @shared_task

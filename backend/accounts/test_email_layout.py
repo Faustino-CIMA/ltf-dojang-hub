@@ -4,7 +4,21 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 
 from accounts.email_brand import club_initials, club_logo, federation_logo
-from accounts.email_layout import invoice_email_payload, mfa_copy, render_system_email
+from accounts.email_layout import STACK_LANGUAGES, invoice_email_payload, mfa_copy, render_system_email
+
+
+def _sections(paragraphs, *, subject="Hello", action_url="", action_label="", invoice=None):
+    return [
+        {
+            "language": code,
+            "subject": subject,
+            "paragraphs": paragraphs,
+            "action_label": action_label,
+            "action_url": action_url,
+            "invoice": invoice,
+        }
+        for code in STACK_LANGUAGES
+    ]
 from accounts.models import User
 from clubs.models import BrandingAsset, Club, load_federation_profile
 
@@ -22,11 +36,12 @@ class EmailLayoutTests(TestCase):
             language="en",
             federation=True,
             subject="Hello",
-            greeting="Hello,",
-            paragraphs=["A login is ready."],
-            action_label="Open",
-            action_url="https://hub.example.test/en/reset-password",
             security=True,
+            sections=_sections(
+                ["A login is ready."],
+                action_label="Open",
+                action_url="https://hub.example.test/en/reset-password",
+            ),
         )
         self.assertIn("A login is ready.", html)
         self.assertIn("A login is ready.", text)
@@ -54,8 +69,8 @@ class EmailLayoutTests(TestCase):
             language="fr",
             club=self.club,
             subject="Bonjour",
-            paragraphs=["Le club écrit."],
             why="club",
+            sections=_sections(["Le club écrit."], subject="Bonjour"),
         )
         self.assertIn("Example Dojang", html)
         self.assertIn("#273b73", html)
@@ -125,8 +140,8 @@ class EmailLayoutTests(TestCase):
             language="en",
             club=self.club,
             subject="Invoice",
-            invoice=payload,
             why="club",
+            sections=_sections([], subject="Invoice", invoice=payload),
         )
         self.assertIn("Membership fee", html)
         self.assertIn(invoice.invoice_number, html)
@@ -136,17 +151,19 @@ class EmailLayoutTests(TestCase):
     def test_sign_in_codes_exist_in_four_languages(self):
         subjects = {mfa_copy(code)["subject"] for code in ("en", "fr", "de", "lb")}
         self.assertEqual(len(subjects), 4)
+        html, text = render_system_email(
+            language="lb",
+            federation=True,
+            subject=mfa_copy("lb")["subject"],
+            code="482913",
+            security=True,
+            kind="mfa",
+            replay={"template": "mfa", "values": {}},
+        )
+        self.assertIn("482913", html)
+        self.assertIn("482913", text)
+        self.assertIn(mfa_copy("lb")["subject"], html)
         for code in ("en", "fr", "de", "lb"):
-            html, text = render_system_email(
-                language=code,
-                federation=True,
-                subject=mfa_copy(code)["subject"],
-                greeting=mfa_copy(code)["greeting"],
-                paragraphs=[mfa_copy(code)["body"]],
-                code="482913",
-                security=True,
-            )
-            self.assertIn("482913", html)
-            self.assertIn("482913", text)
-            self.assertNotIn("matte", html.lower())
-            self.assertNotIn("tapis", html.lower())
+            self.assertIn(mfa_copy(code)["body"], html)
+        self.assertNotIn("matte", html.lower())
+        self.assertNotIn("tapis", html.lower())

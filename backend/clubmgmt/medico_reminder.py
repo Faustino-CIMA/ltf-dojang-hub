@@ -102,20 +102,30 @@ def notify_club_admins(today: date | None = None) -> int:
         _row, created = MedicoReminderYear.objects.get_or_create(club=club, year=today.year)
         if not created:
             continue
-        language = _club_language(club)
-        subject, sentence = _ADMIN[language]
-        link = _page_url(club, language)
-        from accounts.email_layout import render_system_email
+        from accounts.email_layout import STACK_LANGUAGES, localized_url, render_system_email
 
+        link = _page_url(club, "lb")
+        sections = []
+        for language in STACK_LANGUAGES:
+            subject, sentence = _ADMIN[language]
+            sections.append(
+                {
+                    "language": language,
+                    "subject": subject,
+                    "paragraphs": [sentence],
+                    "action_url": localized_url(link, language),
+                    "reminder": {"summary": sentence},
+                }
+            )
         html, text = render_system_email(
-            language=language,
+            language="lb",
             club=club,
-            subject=subject,
-            paragraphs=[sentence],
-            action_url=link,
-            reminder={"summary": sentence},
+            subject=sections[0]["subject"],
             why="club",
+            kind="medico_admin",
+            sections=sections,
         )
+        subject = sections[0]["subject"]
         for admin in club.admins.all():
             address = str(getattr(admin, "email", "") or "").strip()
             if address:
@@ -196,20 +206,30 @@ def send_reminders(club, member_ids: list[int], actor, today: date | None = None
         member = Member.objects.select_related("club").filter(pk=member_id, club=club).first()
         if member is None:
             continue
-        language = _language(member)
-        subject, sentence = _MEMBER[language]
-        from accounts.email_layout import render_system_email
+        from accounts.email_layout import STACK_LANGUAGES, render_system_email
 
+        sections = []
+        for language in STACK_LANGUAGES:
+            subject, sentence = _MEMBER[language]
+            sections.append(
+                {
+                    "language": language,
+                    "subject": subject,
+                    "paragraphs": [sentence],
+                    "action_label": "guichet.public.lu",
+                    "action_url": "https://guichet.public.lu",
+                    "reminder": {"summary": sentence},
+                }
+            )
         html, text = render_system_email(
-            language=language,
+            language="lb",
             club=club,
-            subject=subject,
-            paragraphs=[sentence],
-            action_label="guichet.public.lu",
-            action_url="https://guichet.public.lu",
-            reminder={"summary": sentence},
+            subject=sections[0]["subject"],
             why="club",
+            kind="medico_member",
+            sections=sections,
         )
+        subject = sections[0]["subject"]
         age = age_on(member.date_of_birth, today)
         if age is not None and age < 18:
             addresses = _guardian_emails(member)

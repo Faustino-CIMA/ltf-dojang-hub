@@ -263,19 +263,30 @@ def notify_competing_turned_on(member) -> None:
     else:
         notice.opened_at = timezone.now()
         notice.save(update_fields=["opened_at"])
-    subject, sentence, link = _NOTICE[_language(member)]
-    from accounts.email_layout import render_system_email
+    from accounts.email_layout import STACK_LANGUAGES, render_system_email
 
+    sections = []
+    for language in STACK_LANGUAGES:
+        subject, sentence, link = _NOTICE[language]
+        sections.append(
+            {
+                "language": language,
+                "subject": subject,
+                "paragraphs": [sentence],
+                "action_url": link,
+                "reminder": {"summary": sentence},
+            }
+        )
     html, text = render_system_email(
-        language=_language(member),
+        language="lb",
         club=member.club,
-        subject=subject,
-        paragraphs=[sentence],
-        action_url=link,
-        reminder={"summary": sentence},
+        subject=sections[0]["subject"],
         why="federation",
         federation=True,
+        kind="competing",
+        sections=sections,
     )
+    subject = sections[0]["subject"]
     if age < 18:
         addresses = _guardian_emails(member)
         if not addresses:

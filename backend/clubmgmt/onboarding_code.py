@@ -142,11 +142,6 @@ def join_url(token: str, locale: str) -> str:
     return f"{base}/{chosen}/join/{token}"
 
 
-def _mail(locale: str, club_name: str, code: str) -> tuple[str, str]:
-    subject, body = _MAIL.get(locale, _MAIL["en"])
-    return subject.format(club=club_name), body.format(club=club_name, code=code)
-
-
 def send_join_code(request, club, email: str, locale: str) -> None:
     address = normalize_email(email)
     ip = _client_ip(request)
@@ -162,19 +157,19 @@ def send_join_code(request, club, email: str, locale: str) -> None:
         code_hash=_digest(code),
         expires_at=now + timedelta(minutes=CODE_MINUTES),
     )
-    from accounts.email_layout import render_system_email
+    from accounts.email_layout import catalog_subject, render_system_email
 
-    subject, text = _mail(locale, club.name, code)
-    html, _plain = render_system_email(
+    values = {"club": club.name}
+    subject = catalog_subject("join_code", **values)
+    html, text = render_system_email(
         language=locale,
         club=club,
         subject=subject,
-        paragraphs=[text],
         code=code,
         why="club",
         kind="join_code",
         sensitive=True,
-        replay={"template": "", "values": {"club": club.name}},
+        replay={"template": "join_code", "values": values},
     )
     ok, _error = send_resend_email(address, subject, html, text)
     if not ok:

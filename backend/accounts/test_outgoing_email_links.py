@@ -1,4 +1,4 @@
-"""Every system email keeps four language links and Proton-safe images."""
+"""Outgoing mail stacks LB, EN, DE, and FR, and keeps Proton-safe images."""
 
 import re
 from io import BytesIO
@@ -8,8 +8,9 @@ from django.test import TestCase, override_settings
 from PIL import Image
 
 from accounts.email_brand import federation_logo
-from accounts.email_layout import render_system_email
-from accounts.email_view import render_email_view
+from accounts.email_layout import STACK_LANGUAGES, render_system_email
+from accounts.email_view import render_email_view, sign_email_view
+from accounts.models import EmailMessageView
 from clubs.document_copy import DOCUMENT_LANGUAGES, _EMAILS
 from clubs.models import BrandingAsset, FederationProfile
 
@@ -48,22 +49,40 @@ def _assert_language_links(html: str) -> str:
     return next(iter(tokens))
 
 
+def _assert_stack(html: str, text: str) -> None:
+    positions = [html.index(f'id="{code}"') for code in STACK_LANGUAGES]
+    assert positions == sorted(positions), html
+    for code in STACK_LANGUAGES:
+        assert f'<a name="{code}" id="{code}"></a>' in html
+        assert f'href="#{code}"' in html
+    assert html.index("<strong>LB</strong>") < html.index('href="#en"')
+    text_positions = [text.index(f"\n{code.upper()}\n") if f"\n{code.upper()}\n" in text else text.index(code.upper()) for code in STACK_LANGUAGES]
+    assert text_positions == sorted(text_positions), text
+    _assert_safe_images(html)
+
+
 @override_settings(**SETTINGS)
 class OutgoingEmailLinkTests(TestCase):
     def test_every_catalog_email_links_all_four_languages_and_keeps_safe_images(self):
         self.assertGreaterEqual(len(_EMAILS), 9)
         for template in sorted(_EMAILS):
-            html, _text = render_system_email(
+            html, text = render_system_email(
                 language="en",
                 federation=True,
                 subject="Sent",
                 paragraphs=["Hello"],
+                action_url="https://hub.example.test/en/reset-password?token=live",
+                code="482913" if template in {"reset", "confirm", "mfa", "join_code"} else "",
                 kind=template,
-                sensitive=template in {"reset", "confirm", "member_invite", "minor_invite", "welcome"},
+                sensitive=template in {"reset", "confirm", "member_invite", "minor_invite", "welcome", "mfa", "invite", "join_code", "access_setup", "access_reset"},
                 replay={"template": template, "values": _VALUES},
             )
-            token = _assert_language_links(html)
-            _assert_safe_images(html)
+            _assert_stack(html, text)
+            if template in {"reset", "confirm", "mfa", "join_code"}:
+                self.assertEqual(html.count("482913"), 4)
+            self.assertIn("https://hub.example.test/lb/reset-password?token=live", html)
+            self.assertIn("https://hub.example.test/fr/reset-password?token=live", html)
+            token = sign_email_view(EmailMessageView.objects.latest("id").pk)
             subjects = set()
             for language in DOCUMENT_LANGUAGES:
                 viewed = render_email_view(token, language)
@@ -76,14 +95,19 @@ class OutgoingEmailLinkTests(TestCase):
             self.assertGreater(len(subjects), 1, template)
 
     def test_a_notice_without_a_catalog_template_still_has_four_links(self):
-        html, _text = render_system_email(
+        sections = [
+            {"language": code, "subject": f"Notice {code}", "paragraphs": [f"Body {code}"]}
+            for code in STACK_LANGUAGES
+        ]
+        html, text = render_system_email(
             language="fr",
             federation=True,
-            subject="Renouvellement",
-            paragraphs=["Le module se termine."],
+            subject="Notice lb",
             kind="module_renewal",
+            sections=sections,
         )
-        token = _assert_language_links(html)
+        _assert_stack(html, text)
+        token = sign_email_view(EmailMessageView.objects.latest("id").pk)
         for language in DOCUMENT_LANGUAGES:
             viewed = render_email_view(token, language)
             self.assertTrue(viewed["ok"])
