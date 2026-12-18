@@ -91,7 +91,7 @@ jobs:
         run: python manage.py check
 
       - name: Run backend test suite
-        run: python manage.py test
+        run: python manage.py test --parallel auto --noinput
 
   frontend:
     name: Frontend - lint/build
