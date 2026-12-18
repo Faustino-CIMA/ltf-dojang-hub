@@ -147,9 +147,9 @@ export function resetFeatureStoresForTests() {
 function subscribeFederation(listener: Listener) {
   federationListeners.add(listener);
   if (!federationLoad) {
-    federationLoad = loadFederationFeatures().catch((error: unknown) => {
+    federationLoad = loadFederationFeatures().catch(() => {
       federationLoad = null;
-      throw error;
+      return federationState;
     });
   }
   return () => {
@@ -160,9 +160,9 @@ function subscribeFederation(listener: Listener) {
 function subscribeClub(clubId: number | null, listener: Listener) {
   clubListeners.add(listener);
   if (clubId != null && !clubLoads.has(clubId)) {
-    const pending = loadClubFeatures(clubId).catch((error: unknown) => {
+    const pending = loadClubFeatures(clubId).catch(() => {
       clubLoads.delete(clubId);
-      throw error;
+      return clubState.get(clubId) ?? CLUB_FEATURE_DEFAULTS;
     });
     clubLoads.set(clubId, pending);
   }
