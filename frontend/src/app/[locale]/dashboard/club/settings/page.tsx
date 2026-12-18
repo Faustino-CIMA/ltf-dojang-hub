@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Boxes, HeartPulse, Landmark, Printer, Settings, Shirt, UserCog, UserRound, Users, Wallet } from "lucide-react";
+import { Boxes, HeartPulse, Landmark, Printer, Settings, Shirt, SlidersHorizontal, UserCog, UserRound, Users, Wallet } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -50,7 +50,14 @@ import {
   visibleMemberSection,
 } from "@/components/club-admin/club-members-settings";
 import { apiRequest } from "@/lib/api";
-import { CLUB_MANAGEMENT_MODULE_ID, COMPETITION_MODULE_ID, getModuleStatus, isClubModuleAssigned } from "@/lib/modules-api";
+import { CLUB_MANAGEMENT_MODULE_ID, COMPETITION_MODULE_ID, EVENT_CALENDAR_MODULE_ID, getModuleStatus, isClubModuleAssigned } from "@/lib/modules-api";
+import { FeatureSwitches } from "@/components/settings/feature-switches";
+import {
+  CLUB_FEATURE_DEFAULTS,
+  mergeClubFeatures,
+  saveClubFeatures,
+  type ClubFeatures,
+} from "@/lib/feature-flags";
 import { joinStreetLine, splitStreetLine } from "@/lib/address-suggestion";
 import { getClubModuleFees, type ClubModuleFeeQuote } from "@/lib/ltf-finance-api";
 import {
@@ -78,7 +85,7 @@ const clubSchema = z.object({
 
 type ClubFormValues = z.infer<typeof clubSchema>;
 
-const SETTINGS_TABS = ["profile", "admins", "trainers", "committee", "members", "printers", "equipment", "medico", "modules", "finance"] as const;
+const SETTINGS_TABS = ["profile", "admins", "trainers", "committee", "members", "printers", "equipment", "medico", "modules", "finance", "features"] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 function parseSettingsTab(value: string | null): SettingsTab {
@@ -98,6 +105,8 @@ export default function ClubAdminSettingsPage() {
   const { selectedClubId } = useClubSelection();
   const [clubMgmtOn, setClubMgmtOn] = useState(false);
   const [competitionOn, setCompetitionOn] = useState(false);
+  const [calendarOn, setCalendarOn] = useState(false);
+  const [features, setFeatures] = useState<ClubFeatures>(CLUB_FEATURE_DEFAULTS);
   const [activeTab, setActiveTabState] = useState<SettingsTab>(parseSettingsTab(searchParams.get("tab")));
   const requestIdRef = useRef(0);
   const logoRequestIdRef = useRef(0);
@@ -193,6 +202,7 @@ export default function ClubAdminSettingsPage() {
         communication_language: club.communication_language || "en",
       });
       setClubIsActive(club.is_active !== false);
+      setFeatures(mergeClubFeatures(club.features));
     } catch (error) {
       if (requestId !== requestIdRef.current) {
         return;
@@ -287,12 +297,14 @@ export default function ClubAdminSettingsPage() {
         if (!cancelled) {
           setClubMgmtOn(isClubModuleAssigned(status, CLUB_MANAGEMENT_MODULE_ID, selectedClubId));
           setCompetitionOn(isClubModuleAssigned(status, COMPETITION_MODULE_ID, selectedClubId));
+          setCalendarOn(isClubModuleAssigned(status, EVENT_CALENDAR_MODULE_ID, selectedClubId));
         }
       })
       .catch(() => {
         if (!cancelled) {
           setClubMgmtOn(false);
           setCompetitionOn(false);
+          setCalendarOn(false);
         }
       });
     return () => {
@@ -426,13 +438,81 @@ export default function ClubAdminSettingsPage() {
               ...(competitionOn
                 ? [{ value: "equipment" as const, label: t("clubSettingsEquipmentTab"), icon: Shirt }]
                 : []),
-              { value: "medico", label: t("clubSettingsMedicoTab"), icon: HeartPulse },
+              ...(features.medico ? [{ value: "medico" as const, label: t("clubSettingsMedicoTab"), icon: HeartPulse }] : []),
               { value: "modules", label: t("clubSettingsModulesTab"), icon: Boxes },
               ...(clubMgmtOn
                 ? [{ value: "finance" as const, label: t("clubSettingsFinanceTab"), icon: Wallet }]
                 : []),
+              { value: "features", label: t("clubSettingsFeaturesTab"), icon: SlidersHorizontal },
             ]}
           />
+          {activeTab === "features" && selectedClubId ? (
+            <div className="space-y-3">
+              <FeatureSwitches
+                title={t("clubFeaturesTitle")}
+                hint={t("clubFeaturesHint")}
+                rows={[{ id: "data", label: t("clubFeatureData"), checked: features.data }]}
+                onToggle={(id, next) => {
+                  const updated = { ...features, [id]: next };
+                  setFeatures(updated);
+                  void saveClubFeatures(selectedClubId, updated)
+                    .then(setFeatures)
+                    .then(() => setSuccessMessage(t("clubFeaturesSaved")))
+                    .catch((error: unknown) => setErrorMessage(error instanceof Error ? error.message : t("clubFeaturesSaved")));
+                }}
+              />
+              {clubMgmtOn ? (
+                <FeatureSwitches
+                  title={t("clubFeaturesGroupClubManagement")}
+                  rows={[
+                    { id: "training", label: t("clubFeatureTraining"), checked: features.training },
+                    { id: "promotion", label: t("clubFeaturePromotion"), checked: features.promotion },
+                    { id: "shop", label: t("clubFeatureShop"), checked: features.shop },
+                    { id: "families", label: t("clubFeatureFamilies"), checked: features.families },
+                    { id: "documents", label: t("clubFeatureDocuments"), checked: features.documents },
+                    { id: "subsidies", label: t("clubFeatureSubsidies"), checked: features.subsidies },
+                    { id: "medico", label: t("clubFeatureMedico"), checked: features.medico },
+                  ]}
+                  onToggle={(id, next) => {
+                    const updated = { ...features, [id]: next };
+                    setFeatures(updated);
+                    void saveClubFeatures(selectedClubId, updated)
+                      .then(setFeatures)
+                      .then(() => setSuccessMessage(t("clubFeaturesSaved")))
+                      .catch((error: unknown) => setErrorMessage(error instanceof Error ? error.message : t("clubFeaturesSaved")));
+                  }}
+                />
+              ) : null}
+              {competitionOn ? (
+                <FeatureSwitches
+                  title={t("clubFeaturesGroupCompetition")}
+                  rows={[{ id: "teams", label: t("clubFeatureTeams"), checked: features.teams }]}
+                  onToggle={(id, next) => {
+                    const updated = { ...features, [id]: next };
+                    setFeatures(updated);
+                    void saveClubFeatures(selectedClubId, updated)
+                      .then(setFeatures)
+                      .then(() => setSuccessMessage(t("clubFeaturesSaved")))
+                      .catch((error: unknown) => setErrorMessage(error instanceof Error ? error.message : t("clubFeaturesSaved")));
+                  }}
+                />
+              ) : null}
+              {calendarOn ? (
+                <FeatureSwitches
+                  title={t("clubFeaturesGroupCalendar")}
+                  rows={[{ id: "calendar", label: t("clubFeatureCalendar"), checked: features.calendar }]}
+                  onToggle={(id, next) => {
+                    const updated = { ...features, [id]: next };
+                    setFeatures(updated);
+                    void saveClubFeatures(selectedClubId, updated)
+                      .then(setFeatures)
+                      .then(() => setSuccessMessage(t("clubFeaturesSaved")))
+                      .catch((error: unknown) => setErrorMessage(error instanceof Error ? error.message : t("clubFeaturesSaved")));
+                  }}
+                />
+              ) : null}
+            </div>
+          ) : null}
 
           {activeTab === "committee" && clubMgmtOn ? <CommitteePage variant="club" embed /> : null}
           {activeTab === "members" ? (

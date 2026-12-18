@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/club-admin/empty-state";
 import { LicenseStatusMark } from "@/components/licenses/license-status-mark";
 import { EntityTable } from "@/components/club-admin/entity-table";
 import { LtfAdminLayout } from "@/components/ltf-admin/ltf-admin-layout";
+import { FEDERATION_FEATURE_DEFAULTS, loadFederationFeatures } from "@/lib/feature-flags";
 import { LtfStaffPanel, type StaffPanelMode } from "@/components/ltf-admin/ltf-staff-panel";
 import { MemberAccountBadge } from "@/components/members/member-account-badge";
 import { memberVerifyPath, verifyMemberMenuAction } from "@/components/members/verify-member-action";
@@ -114,6 +115,7 @@ export default function LtfAdminMembersPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [importOn, setImportOn] = useState(FEDERATION_FEATURE_DEFAULTS.ltf_data_import);
   const memberList = useStaleWhileLoading("ltf-members", members, isLoading);
   const [tableSort, setTableSort] = useState<TableSort | null>(null);
   const ordering = toOrderingParam(tableSort);
@@ -218,6 +220,18 @@ export default function LtfAdminMembersPage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadFederationFeatures()
+      .then((next) => {
+        if (!cancelled) setImportOn(next.ltf_data_import);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -786,6 +800,7 @@ export default function LtfAdminMembersPage() {
                     }}
                   />
                 ) : null}
+                {importOn ? (
                 <ActionMenu
                   label={t("membersMenuLabel")}
                   actions={[
@@ -797,6 +812,7 @@ export default function LtfAdminMembersPage() {
                     },
                   ]}
                 />
+                ) : null}
                 <p className="text-sm text-muted">{t("membersReadOnlyHint")}</p>
               </div>
             }

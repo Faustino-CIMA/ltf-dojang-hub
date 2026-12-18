@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
+import { loadFederationFeatures } from "@/lib/feature-flags";
 import { LicenseStatusMark } from "@/components/licenses/license-status-mark";
 import { PrintLicenceCardsPanel } from "@/components/club-admin/print-licence-cards-panel";
 import { EmptyState } from "@/components/club-admin/empty-state";
@@ -59,6 +60,7 @@ export default function ClubAdminLicensesPage() {
   const [currentRole, setCurrentRole] = useState<string | null>(null);
   const [selectedLicenseIds, setSelectedLicenseIds] = useState<number[]>([]);
   const [printCardsOpen, setPrintCardsOpen] = useState(false);
+  const [clubsMayPrint, setClubsMayPrint] = useState(false);
   const ordering = toOrderingParam(tableSort);
   const [licenseFacetCounts, setLicenseFacetCounts] = useState({
     all: 0,
@@ -66,6 +68,18 @@ export default function ClubAdminLicensesPage() {
     pending: 0,
     expired: 0,
   });
+
+  useEffect(() => {
+    let cancelled = false;
+    loadFederationFeatures()
+      .then((next) => {
+        if (!cancelled) setClubsMayPrint(next.allow_clubs_print_license_cards);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const statusFilterParam = licenseStatusFilter === "all" ? undefined : licenseStatusFilter;
   const licensesListPageSize = displayPageSize(pageSize, totalCount);
@@ -387,17 +401,21 @@ export default function ClubAdminLicensesPage() {
                 <ActionMenu
                   label={common("batchActionsLabel")}
                   disabled={selectedLicenseIds.length === 0}
-                  actions={[
-                    {
-                      key: "print-cards",
-                      label: t("printLicenceCardsAction"),
-                      onSelect: () => {
-                        if (selectedLicenseIds.length > 0) {
-                          setPrintCardsOpen(true);
-                        }
-                      },
-                    },
-                  ]}
+                  actions={
+                    clubsMayPrint
+                      ? [
+                          {
+                            key: "print-cards",
+                            label: t("printLicenceCardsAction"),
+                            onSelect: () => {
+                              if (selectedLicenseIds.length > 0) {
+                                setPrintCardsOpen(true);
+                              }
+                            },
+                          },
+                        ]
+                      : []
+                  }
                 />
                 <SelectionMeta
                   count={selectedLicenseIds.length}

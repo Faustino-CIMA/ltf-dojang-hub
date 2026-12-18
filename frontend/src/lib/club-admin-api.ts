@@ -27,6 +27,18 @@ export type Club = {
   rcs_number: string;
   external_ref: string;
   communication_language: string;
+  features?: {
+    data?: boolean;
+    training?: boolean;
+    promotion?: boolean;
+    shop?: boolean;
+    families?: boolean;
+    documents?: boolean;
+    subsidies?: boolean;
+    medico?: boolean;
+    teams?: boolean;
+    calendar?: boolean;
+  };
   max_admins: number;
   created_by: number;
   admins: number[];
@@ -286,6 +298,7 @@ export type ClubInput = {
   rcs_number?: string;
   external_ref?: string;
   communication_language?: string;
+  features?: Club["features"];
 };
 
 

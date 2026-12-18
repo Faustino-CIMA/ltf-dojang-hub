@@ -45,6 +45,14 @@ import {
   PREVIEW_MODULE_ID,
   type ModuleStatus,
 } from "@/lib/modules-api";
+import {
+  CLUB_FEATURE_DEFAULTS,
+  FEDERATION_FEATURE_DEFAULTS,
+  clubNavKeeps,
+  loadClubFeatures,
+  loadFederationFeatures,
+  type ClubFeatures,
+} from "@/lib/feature-flags";
 
 type ClubAdminLayoutProps = {
   title?: string;
@@ -231,6 +239,8 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
   const [role, setRole] = useState<string | null>(null);
   const [modules, setModules] = useState<ModuleStatus | null>(null);
   const [deskHeader, setDeskHeader] = useState<string | null>(null);
+  const [clubFeatures, setClubFeatures] = useState<ClubFeatures>(CLUB_FEATURE_DEFAULTS);
+  const [clubsMayPrint, setClubsMayPrint] = useState(FEDERATION_FEATURE_DEFAULTS.allow_clubs_print_license_cards);
 
   useEffect(() => {
     let cancelled = false;
@@ -248,10 +258,30 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
       .catch(() => {
         if (!cancelled) setModules(null);
       });
+    loadFederationFeatures()
+      .then((next) => {
+        if (!cancelled) setClubsMayPrint(next.allow_clubs_print_license_cards);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!selectedClubId) {
+      return;
+    }
+    let cancelled = false;
+    loadClubFeatures(selectedClubId)
+      .then((next) => {
+        if (!cancelled) setClubFeatures(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedClubId]);
 
   useEffect(() => {
     const read = () => setDeskHeader(readActiveDeskHeader());
@@ -273,6 +303,7 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
   const navItems = useMemo<AppNavItem[]>(
     () =>
       CLUB_NAV_DEFINITIONS.filter((def) => {
+        if (!clubNavKeeps(def.id, clubFeatures, clubsMayPrint)) return false;
         if (def.id === "data") return role != null && role !== "coach";
         if (def.id === "preview") return role === "club_admin" && previewAssigned;
         if (def.id === "calendar") return calendarAssigned;
@@ -310,7 +341,7 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
                     `/${locale}/dashboard/club/expenses`,
                     `/${locale}/dashboard/club/reports`,
                     `/${locale}/dashboard/club/billing`,
-                    `/${locale}/dashboard/club/subsidies`,
+                    ...(clubFeatures.subsidies ? [`/${locale}/dashboard/club/subsidies`] : []),
                   ]
                 : undefined,
           },
@@ -322,7 +353,7 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
         return leftRank - rightRank || left.index - right.index;
       })
       .map((entry) => entry.item),
-    [calendarAssigned, calendarAttention, clubMgmtAssigned, common, competitionAssigned, deskHeader, locale, previewAssigned, role, t]
+    [calendarAssigned, calendarAttention, clubFeatures, clubMgmtAssigned, clubsMayPrint, common, competitionAssigned, deskHeader, locale, previewAssigned, role, t]
   );
 
   const pinnedItem = useMemo<AppNavItem | undefined>(() => {
