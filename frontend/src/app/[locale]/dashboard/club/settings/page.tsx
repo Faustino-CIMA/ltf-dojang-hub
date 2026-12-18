@@ -53,10 +53,8 @@ import { apiRequest } from "@/lib/api";
 import { CLUB_MANAGEMENT_MODULE_ID, COMPETITION_MODULE_ID, EVENT_CALENDAR_MODULE_ID, getModuleStatus, isClubModuleAssigned } from "@/lib/modules-api";
 import { FeatureSwitches } from "@/components/settings/feature-switches";
 import {
-  CLUB_FEATURE_DEFAULTS,
-  mergeClubFeatures,
   saveClubFeatures,
-  type ClubFeatures,
+  useClubFeatures,
 } from "@/lib/feature-flags";
 import { joinStreetLine, splitStreetLine } from "@/lib/address-suggestion";
 import { getClubModuleFees, type ClubModuleFeeQuote } from "@/lib/ltf-finance-api";
@@ -106,7 +104,7 @@ export default function ClubAdminSettingsPage() {
   const [clubMgmtOn, setClubMgmtOn] = useState(false);
   const [competitionOn, setCompetitionOn] = useState(false);
   const [calendarOn, setCalendarOn] = useState(false);
-  const [features, setFeatures] = useState<ClubFeatures>(CLUB_FEATURE_DEFAULTS);
+  const features = useClubFeatures(selectedClubId);
   const [activeTab, setActiveTabState] = useState<SettingsTab>(parseSettingsTab(searchParams.get("tab")));
   const requestIdRef = useRef(0);
   const logoRequestIdRef = useRef(0);
@@ -202,7 +200,6 @@ export default function ClubAdminSettingsPage() {
         communication_language: club.communication_language || "en",
       });
       setClubIsActive(club.is_active !== false);
-      setFeatures(mergeClubFeatures(club.features));
     } catch (error) {
       if (requestId !== requestIdRef.current) {
         return;
@@ -424,7 +421,7 @@ export default function ClubAdminSettingsPage() {
           <UnderlineTabs
             idPrefix="club-settings"
             ariaLabel={t("clubSettingsTabsAriaLabel")}
-            value={managementHidden || equipmentHidden || financeHidden ? "profile" : activeTab}
+            value={managementHidden || equipmentHidden || financeHidden || (activeTab === "medico" && !features.medico) ? "profile" : activeTab}
             onChange={setActiveTab}
             options={[
               { value: "profile", label: t("clubSettingsProfileTab"), icon: Settings },
@@ -453,10 +450,9 @@ export default function ClubAdminSettingsPage() {
                 hint={t("clubFeaturesHint")}
                 rows={[{ id: "data", label: t("clubFeatureData"), checked: features.data }]}
                 onToggle={(id, next) => {
+                  if (!selectedClubId) return;
                   const updated = { ...features, [id]: next };
-                  setFeatures(updated);
                   void saveClubFeatures(selectedClubId, updated)
-                    .then(setFeatures)
                     .then(() => setSuccessMessage(t("clubFeaturesSaved")))
                     .catch((error: unknown) => setErrorMessage(error instanceof Error ? error.message : t("clubFeaturesSaved")));
                 }}
@@ -475,9 +471,7 @@ export default function ClubAdminSettingsPage() {
                   ]}
                   onToggle={(id, next) => {
                     const updated = { ...features, [id]: next };
-                    setFeatures(updated);
                     void saveClubFeatures(selectedClubId, updated)
-                      .then(setFeatures)
                       .then(() => setSuccessMessage(t("clubFeaturesSaved")))
                       .catch((error: unknown) => setErrorMessage(error instanceof Error ? error.message : t("clubFeaturesSaved")));
                   }}
@@ -489,9 +483,7 @@ export default function ClubAdminSettingsPage() {
                   rows={[{ id: "teams", label: t("clubFeatureTeams"), checked: features.teams }]}
                   onToggle={(id, next) => {
                     const updated = { ...features, [id]: next };
-                    setFeatures(updated);
                     void saveClubFeatures(selectedClubId, updated)
-                      .then(setFeatures)
                       .then(() => setSuccessMessage(t("clubFeaturesSaved")))
                       .catch((error: unknown) => setErrorMessage(error instanceof Error ? error.message : t("clubFeaturesSaved")));
                   }}
@@ -503,9 +495,7 @@ export default function ClubAdminSettingsPage() {
                   rows={[{ id: "calendar", label: t("clubFeatureCalendar"), checked: features.calendar }]}
                   onToggle={(id, next) => {
                     const updated = { ...features, [id]: next };
-                    setFeatures(updated);
                     void saveClubFeatures(selectedClubId, updated)
-                      .then(setFeatures)
                       .then(() => setSuccessMessage(t("clubFeaturesSaved")))
                       .catch((error: unknown) => setErrorMessage(error instanceof Error ? error.message : t("clubFeaturesSaved")));
                   }}
@@ -538,7 +528,7 @@ export default function ClubAdminSettingsPage() {
           ) : null}
           {activeTab === "admins" ? <ClubAdminsSection clubId={selectedClubId} locale={locale} /> : null}
           {activeTab === "printers" ? <ClubPrinterProfilesDesk /> : null}
-          {activeTab === "medico" ? (
+          {activeTab === "medico" && features.medico ? (
             <div className="space-y-3">
               <Button variant="outline" asChild>
                 <Link href={`/${locale}/dashboard/club/medico-reminders`}>{t("clubSettingsMedicoReminders")}</Link>

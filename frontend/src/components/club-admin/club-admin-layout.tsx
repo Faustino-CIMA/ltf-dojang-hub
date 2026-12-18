@@ -45,14 +45,7 @@ import {
   PREVIEW_MODULE_ID,
   type ModuleStatus,
 } from "@/lib/modules-api";
-import {
-  CLUB_FEATURE_DEFAULTS,
-  FEDERATION_FEATURE_DEFAULTS,
-  clubNavKeeps,
-  loadClubFeatures,
-  loadFederationFeatures,
-  type ClubFeatures,
-} from "@/lib/feature-flags";
+import { clubNavKeeps, useClubFeatures, useFederationFeatures } from "@/lib/feature-flags";
 
 type ClubAdminLayoutProps = {
   title?: string;
@@ -239,8 +232,8 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
   const [role, setRole] = useState<string | null>(null);
   const [modules, setModules] = useState<ModuleStatus | null>(null);
   const [deskHeader, setDeskHeader] = useState<string | null>(null);
-  const [clubFeatures, setClubFeatures] = useState<ClubFeatures>(CLUB_FEATURE_DEFAULTS);
-  const [clubsMayPrint, setClubsMayPrint] = useState(FEDERATION_FEATURE_DEFAULTS.allow_clubs_print_license_cards);
+  const clubFeatures = useClubFeatures(selectedClubId);
+  const clubsMayPrint = useFederationFeatures().allow_clubs_print_license_cards;
 
   useEffect(() => {
     let cancelled = false;
@@ -258,30 +251,10 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
       .catch(() => {
         if (!cancelled) setModules(null);
       });
-    loadFederationFeatures()
-      .then((next) => {
-        if (!cancelled) setClubsMayPrint(next.allow_clubs_print_license_cards);
-      })
-      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    if (!selectedClubId) {
-      return;
-    }
-    let cancelled = false;
-    loadClubFeatures(selectedClubId)
-      .then((next) => {
-        if (!cancelled) setClubFeatures(next);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedClubId]);
 
   useEffect(() => {
     const read = () => setDeskHeader(readActiveDeskHeader());
