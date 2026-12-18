@@ -12,7 +12,7 @@ import { useListPage } from "@/components/ui/use-list-page";
 import { useStaleWhileLoading } from "@/components/ui/use-stale-list";
 import { ActionNotices, PageNotice } from "@/components/ui/list-page-chrome";
 import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
-import { loadClubFeatures, loadFederationFeatures } from "@/lib/feature-flags";
+import { useClubFeatures, useFederationFeatures } from "@/lib/feature-flags";
 import { MemberFormPanel } from "@/components/club-admin/member-form-panel";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { LicenseStatusMark } from "@/components/licenses/license-status-mark";
@@ -175,30 +175,11 @@ export default function ClubAdminMembersPage() {
   const [pendingRowStatusMember, setPendingRowStatusMember] = useState<Member | null>(null);
   const [bulkStatusOpen, setBulkStatusOpen] = useState(false);
   const [printCardsOpen, setPrintCardsOpen] = useState(false);
-  const [dataOn, setDataOn] = useState(true);
-  const [clubsMayPrint, setClubsMayPrint] = useState(false);
+  const dataOn = useClubFeatures(selectedClubId).data;
+  const clubsMayPrint = useFederationFeatures().allow_clubs_print_license_cards;
   const [actionsHintOpen, setActionsHintOpen] = useState(false);
   const [bulkStatusBusy, setBulkStatusBusy] = useState(false);
   const issue = parseMemberIssue(searchParams.get("issue"), searchParams.get("filter"));
-
-  useEffect(() => {
-    let cancelled = false;
-    loadFederationFeatures()
-      .then((next) => {
-        if (!cancelled) setClubsMayPrint(next.allow_clubs_print_license_cards);
-      })
-      .catch(() => undefined);
-    if (selectedClubId) {
-      loadClubFeatures(selectedClubId)
-        .then((next) => {
-          if (!cancelled) setDataOn(next.data);
-        })
-        .catch(() => undefined);
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedClubId]);
 
   const membersListPageSize = displayPageSize(pageSize, totalCount);
 

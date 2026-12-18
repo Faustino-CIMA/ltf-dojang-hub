@@ -39,10 +39,8 @@ import {
 import { CLUB_MANAGEMENT_MODULE_ID, getModuleStatus, isInstallEntitled } from "@/lib/modules-api";
 import { FeatureSwitches } from "@/components/settings/feature-switches";
 import {
-  FEDERATION_FEATURE_DEFAULTS,
-  mergeFederationFeatures,
   saveFederationFeatures,
-  type FederationFeatures,
+  useFederationFeatures,
 } from "@/lib/feature-flags";
 
 const SETTINGS_TABS = ["profile", "printers", "committee", "club-admins", "features"] as const;
@@ -115,7 +113,7 @@ export default function LtfAdminSettingsPage() {
   const [storedIban, setStoredIban] = useState("");
   const [isLoadingLogos, setIsLoadingLogos] = useState(false);
   const [logosLoadError, setLogosLoadError] = useState<string | null>(null);
-  const [features, setFeatures] = useState<FederationFeatures>(FEDERATION_FEATURE_DEFAULTS);
+  const features = useFederationFeatures();
 
   const {
     register,
@@ -165,7 +163,6 @@ export default function LtfAdminSettingsPage() {
         license_photo_background_color: (profile.license_photo_background_color || "#D9D9D9").toLowerCase(),
       });
       setStoredIban(profile.iban ?? "");
-      setFeatures(mergeFederationFeatures(profile.features));
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : t("federationSettingsLoadError")
@@ -312,12 +309,8 @@ export default function LtfAdminSettingsPage() {
                 ]}
                 onToggle={(id, next) => {
                   const updated = { ...features, [id]: next };
-                  setFeatures(updated);
                   void saveFederationFeatures(updated)
-                    .then((saved) => {
-                      setFeatures(saved);
-                      setSuccessMessage(t("ltfFeaturesSaved"));
-                    })
+                    .then(() => setSuccessMessage(t("ltfFeaturesSaved")))
                     .catch((error: unknown) => {
                       setErrorMessage(error instanceof Error ? error.message : t("federationSettingsLoadError"));
                     });
@@ -335,12 +328,8 @@ export default function LtfAdminSettingsPage() {
                 ]}
                 onToggle={(id, next) => {
                   const updated = { ...features, [id]: next };
-                  setFeatures(updated);
                   void saveFederationFeatures(updated)
-                    .then((saved) => {
-                      setFeatures(saved);
-                      setSuccessMessage(t("ltfFeaturesSaved"));
-                    })
+                    .then(() => setSuccessMessage(t("ltfFeaturesSaved")))
                     .catch((error: unknown) => {
                       setErrorMessage(error instanceof Error ? error.message : t("federationSettingsLoadError"));
                     });

@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/club-admin/empty-state";
 import { DashboardHeaderSync, DashboardShellContext, useDashboardPageHeader } from "@/components/dashboard-shell-context";
 import { LtfAdminLayout } from "@/components/ltf-admin/ltf-admin-layout";
 import { apiRequest } from "@/lib/api";
-import { FEDERATION_FEATURE_DEFAULTS, loadFederationFeatures, ltfNavKeeps, type FederationFeatures } from "@/lib/feature-flags";
+import { ltfNavKeeps, useFederationFeatures } from "@/lib/feature-flags";
 import { ltfFinanceSidebarGroup } from "@/lib/sidebar-groups";
 
 type LtfFinanceLayoutProps = {
@@ -131,7 +131,7 @@ function LtfFinanceShell({ title = "", subtitle, hintSubtitle, children }: LtfFi
   const pathname = usePathname();
   const locale = pathname?.split("/")[1] || "en";
   const [access, setAccess] = useState<"loading" | "allowed" | "denied">("loading");
-  const [features, setFeatures] = useState<FederationFeatures>(FEDERATION_FEATURE_DEFAULTS);
+  const features = useFederationFeatures();
 
   useEffect(() => {
     let cancelled = false;
@@ -143,11 +143,6 @@ function LtfFinanceShell({ title = "", subtitle, hintSubtitle, children }: LtfFi
       .catch(() => {
         if (!cancelled) setAccess("denied");
       });
-    loadFederationFeatures()
-      .then((next) => {
-        if (!cancelled) setFeatures(next);
-      })
-      .catch(() => undefined);
     return () => {
       cancelled = true;
     };

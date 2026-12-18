@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { BadgeEuro, Banknote, FileText, HandCoins, Landmark, Receipt, Scale, Send, ShoppingCart } from "lucide-react";
 
 import { useClubSelection } from "@/components/club-selection-provider";
-import { CLUB_FEATURE_DEFAULTS, loadClubFeatures, type ClubFeatures } from "@/lib/feature-flags";
+import { useClubFeatures } from "@/lib/feature-flags";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { cn } from "@/lib/utils";
 import {
@@ -106,7 +106,7 @@ export function ClubFinanceTabs() {
   const router = useRouter();
   const { selectedClubId } = useClubSelection();
   const [visible, setVisible] = useState(false);
-  const [features, setFeatures] = useState<ClubFeatures>(CLUB_FEATURE_DEFAULTS);
+  const features = useClubFeatures(selectedClubId);
 
   useEffect(() => {
     let cancelled = false;
@@ -119,13 +119,6 @@ export function ClubFinanceTabs() {
       .catch(() => {
         if (!cancelled) setVisible(false);
       });
-    if (selectedClubId) {
-      loadClubFeatures(selectedClubId)
-        .then((next) => {
-          if (!cancelled) setFeatures(next);
-        })
-        .catch(() => undefined);
-    }
     return () => {
       cancelled = true;
     };

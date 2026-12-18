@@ -28,7 +28,7 @@ import {
 import { useListPage } from "@/components/ui/use-list-page";
 import { useClubSelection } from "@/components/club-selection-provider";
 import { Club, deleteClub, getClubs } from "@/lib/ltf-admin-api";
-import { FEDERATION_FEATURE_DEFAULTS, loadFederationFeatures } from "@/lib/feature-flags";
+import { useFederationFeatures } from "@/lib/feature-flags";
 import { useConsumeSearchParam } from "@/lib/consume-search-param";
 import { sortRowsByKey, type TableSort } from "@/lib/table-sort";
 import { offPageSelectedCount, togglePageSelection, visibleHeaderCheck } from "@/lib/row-selection";
@@ -55,19 +55,8 @@ export default function LtfAdminClubsPage() {
   const [editingClub, setEditingClub] = useState<Club | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [importOn, setImportOn] = useState(FEDERATION_FEATURE_DEFAULTS.ltf_data_import);
+  const importOn = useFederationFeatures().ltf_data_import;
   const { selectedClubId } = useClubSelection();
-  useEffect(() => {
-    let cancelled = false;
-    loadFederationFeatures()
-      .then((next) => {
-        if (!cancelled) setImportOn(next.ltf_data_import);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
   const [currentPage, setCurrentPage] = useListPage(
     [
       federationFilter,

@@ -1,3 +1,7 @@
+"use client";
+
+import { useCallback, useSyncExternalStore } from "react";
+
 import { apiRequest } from "@/lib/api";
 
 export type FederationFeatures = {
@@ -97,28 +101,140 @@ export function clubNavKeeps(id: string, features: ClubFeatures, clubsMayPrint: 
   return true;
 }
 
+type Listener = () => void;
+
+let federationState: FederationFeatures = FEDERATION_FEATURE_DEFAULTS;
+let federationVersion = 0;
+let federationLoad: Promise<FederationFeatures> | null = null;
+const federationListeners = new Set<Listener>();
+
+const clubState = new Map<number, ClubFeatures>();
+const clubVersions = new Map<number, number>();
+const clubLoads = new Map<number, Promise<ClubFeatures>>();
+const clubListeners = new Set<Listener>();
+
+function emitFederation() {
+  federationListeners.forEach((listener) => listener());
+}
+
+function emitClub() {
+  clubListeners.forEach((listener) => listener());
+}
+
+export function publishFederationFeatures(features: FederationFeatures) {
+  federationVersion += 1;
+  federationState = features;
+  emitFederation();
+}
+
+export function publishClubFeatures(clubId: number, features: ClubFeatures) {
+  clubVersions.set(clubId, (clubVersions.get(clubId) ?? 0) + 1);
+  clubState.set(clubId, features);
+  emitClub();
+}
+
+export function resetFeatureStoresForTests() {
+  federationState = FEDERATION_FEATURE_DEFAULTS;
+  federationVersion = 0;
+  federationLoad = null;
+  clubState.clear();
+  clubVersions.clear();
+  clubLoads.clear();
+  emitFederation();
+  emitClub();
+}
+
+function subscribeFederation(listener: Listener) {
+  federationListeners.add(listener);
+  if (!federationLoad) {
+    federationLoad = loadFederationFeatures().catch((error: unknown) => {
+      federationLoad = null;
+      throw error;
+    });
+  }
+  return () => {
+    federationListeners.delete(listener);
+  };
+}
+
+function subscribeClub(clubId: number | null, listener: Listener) {
+  clubListeners.add(listener);
+  if (clubId != null && !clubLoads.has(clubId)) {
+    const pending = loadClubFeatures(clubId).catch((error: unknown) => {
+      clubLoads.delete(clubId);
+      throw error;
+    });
+    clubLoads.set(clubId, pending);
+  }
+  return () => {
+    clubListeners.delete(listener);
+  };
+}
+
+export function useFederationFeatures(): FederationFeatures {
+  return useSyncExternalStore(subscribeFederation, () => federationState, () => FEDERATION_FEATURE_DEFAULTS);
+}
+
+export function useClubFeatures(clubId: number | null): ClubFeatures {
+  const subscribe = useCallback((listener: Listener) => subscribeClub(clubId, listener), [clubId]);
+  const snapshot = useCallback(() => (clubId == null ? CLUB_FEATURE_DEFAULTS : clubState.get(clubId) ?? CLUB_FEATURE_DEFAULTS), [clubId]);
+  return useSyncExternalStore(subscribe, snapshot, () => CLUB_FEATURE_DEFAULTS);
+}
+
 export function loadFederationFeatures() {
-  return apiRequest<{ features?: Partial<FederationFeatures> }>("/api/federation-profile/").then((row) =>
-    mergeFederationFeatures(row.features),
-  );
+  const version = federationVersion;
+  return apiRequest<{ features?: Partial<FederationFeatures> }>("/api/federation-profile/").then((row) => {
+    const next = mergeFederationFeatures(row.features);
+    if (federationVersion === version) {
+      publishFederationFeatures(next);
+    }
+    return federationState;
+  });
 }
 
 export function loadClubFeatures(clubId: number) {
-  return apiRequest<{ features?: Partial<ClubFeatures> }>(`/api/clubs/${clubId}/`).then((row) =>
-    mergeClubFeatures(row.features),
-  );
+  const version = clubVersions.get(clubId) ?? 0;
+  return apiRequest<{ features?: Partial<ClubFeatures> }>(`/api/clubs/${clubId}/`).then((row) => {
+    const next = mergeClubFeatures(row.features);
+    if ((clubVersions.get(clubId) ?? 0) === version) {
+      publishClubFeatures(clubId, next);
+    }
+    return clubState.get(clubId) ?? next;
+  });
 }
 
 export function saveFederationFeatures(features: FederationFeatures) {
+  const previous = federationState;
+  publishFederationFeatures(features);
   return apiRequest<{ features?: Partial<FederationFeatures> }>("/api/federation-profile/", {
     method: "PATCH",
     body: JSON.stringify({ features }),
-  }).then((row) => mergeFederationFeatures(row.features));
+  })
+    .then((row) => {
+      const saved = mergeFederationFeatures(row.features);
+      publishFederationFeatures(saved);
+      return saved;
+    })
+    .catch((error: unknown) => {
+      publishFederationFeatures(previous);
+      throw error;
+    });
 }
 
 export function saveClubFeatures(clubId: number, features: ClubFeatures) {
+  const previous = clubState.get(clubId) ?? CLUB_FEATURE_DEFAULTS;
+  publishClubFeatures(clubId, features);
   return apiRequest<{ features?: Partial<ClubFeatures> }>(`/api/clubs/${clubId}/`, {
     method: "PATCH",
     body: JSON.stringify({ features }),
-  }).then((row) => mergeClubFeatures(row.features));
+  })
+    .then((row) => {
+      const saved = mergeClubFeatures(row.features);
+      publishClubFeatures(clubId, saved);
+      return saved;
+    })
+    .catch((error: unknown) => {
+      publishClubFeatures(clubId, previous);
+      throw error;
+    });
 }
