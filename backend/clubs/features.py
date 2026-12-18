@@ -59,9 +59,11 @@ def merge_features(stored, defaults: dict) -> dict:
 
 def federation_features(profile=None) -> dict:
     if profile is None:
-        from clubs.models import load_federation_profile
+        from clubs.models import FederationProfile
 
-        profile = load_federation_profile()
+        profile = FederationProfile.objects.filter(pk=1).only("features").first()
+    if profile is None:
+        return dict(FEDERATION_FEATURES)
     return merge_features(getattr(profile, "features", None), FEDERATION_FEATURES)
 
 

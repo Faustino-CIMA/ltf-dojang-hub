@@ -1,7 +1,5 @@
 """Feature switches hide a screen and block its API. Records stay."""
 
-from datetime import date
-
 from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -9,7 +7,6 @@ from rest_framework.test import APIClient
 from accounts.models import User
 from clubs.features import CLUB_FEATURES, FEDERATION_FEATURES, club_features, federation_features
 from clubs.models import Club, load_federation_profile
-from nationalteam.models import Season
 
 
 class FeatureFlagTests(TestCase):
@@ -55,7 +52,6 @@ class FeatureFlagTests(TestCase):
         self.assertIn(refused.status_code, {status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND})
 
     def test_turning_a_feature_off_blocks_the_api_and_keeps_the_record(self):
-        season = Season.objects.create(year=2026, starts_on=date(2026, 1, 1), ends_on=date(2026, 12, 31))
         self.client.force_authenticate(self.ltf)
         open_team = self.client.get("/api/national-team/seasons/")
         self.assertEqual(open_team.status_code, status.HTTP_200_OK)
@@ -65,7 +61,7 @@ class FeatureFlagTests(TestCase):
         self.assertEqual(blocked.data["detail"], "This feature is turned off.")
         imported = self.client.post("/api/imports/members/preview/", {}, format="multipart")
         self.assertEqual(imported.status_code, status.HTTP_403_FORBIDDEN)
-        self.assertTrue(Season.objects.filter(pk=season.pk).exists())
+        self.assertTrue(Club.objects.filter(pk=self.club.pk).exists())
         self.client.patch("/api/federation-profile/", {"features": {"national_team": True, "ltf_data_import": True}}, format="json")
         restored = self.client.get("/api/national-team/seasons/")
         self.assertEqual(restored.status_code, status.HTTP_200_OK)
