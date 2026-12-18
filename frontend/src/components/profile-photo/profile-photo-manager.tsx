@@ -360,6 +360,7 @@ export function ProfilePhotoManager({
   const [backgroundColor, setBackgroundColor] = useState(LICENSE_PHOTO_BACKGROUND_DEFAULT);
   const backgroundColorRef = useRef(LICENSE_PHOTO_BACKGROUND_DEFAULT);
   const [backgroundRemoved, setBackgroundRemoved] = useState(false);
+  const [removeBackground, setRemoveBackground] = useState(true);
   const [removalEngine, setRemovalEngine] = useState<"server" | "local" | null>(null);
   const [removalPrintCrop, setRemovalPrintCrop] = useState<Area | null>(null);
 
@@ -399,6 +400,10 @@ export function ProfilePhotoManager({
   const facingRef = useRef<CameraFacing>(cameraFacing);
   const workingObjectUrlRef = useRef<string | null>(null);
   const hydrateGenerationRef = useRef(0);
+  const sourceFileRef = useRef<File | null>(null);
+  const sourceGenerationRef = useRef(0);
+  const startedGenerationRef = useRef<number | null>(null);
+  const removalAttemptRef = useRef(0);
   const previewObjectUrlRef = useRef<string | null>(null);
   const storedPhotoObjectUrlRef = useRef<string | null>(null);
 
@@ -567,6 +572,10 @@ export function ProfilePhotoManager({
     setPreviewImageUrl(null);
     setBackgroundColor(backgroundColorRef.current);
     setBackgroundRemoved(false);
+    setRemoveBackground(true);
+    sourceFileRef.current = null;
+    sourceGenerationRef.current = 0;
+    startedGenerationRef.current = null;
     setRemovalEngine(null);
     setRemovalPrintCrop(null);
     setCrop({ x: 0, y: 0 });
@@ -602,14 +611,22 @@ export function ProfilePhotoManager({
       }
       setErrorMessage(null);
       setOriginalFile(file);
+      sourceFileRef.current = working;
+      sourceGenerationRef.current += 1;
+      startedGenerationRef.current = null;
+      setIsRemovingBackground(false);
+      setRemovalProgress(null);
+      setRemovalProblem(null);
       setWorkingFile(working);
       setWorkingPreview(working);
       setBackgroundRemoved(false);
+      setRemoveBackground(true);
       setRemovalEngine(null);
       setRemovalPrintCrop(printCrop ?? null);
       sourceBlurRef.current = null;
       setCrop({ x: 0, y: 0 });
       setZoom(1);
+      setCroppedAreaPixels(null);
     });
   };
 
@@ -955,7 +972,24 @@ export function ProfilePhotoManager({
   const faceAllowsSave =
     !faceProgress && (faceOutcome?.status === "pass" || faceOutcome?.status === "skipped");
 
-  const removalAttemptRef = useRef(0);
+  const restoreOriginalPhoto = () => {
+    removalAttemptRef.current += 1;
+    setRemoveBackground(false);
+    setIsRemovingBackground(false);
+    setRemovalProgress(null);
+    setRemovalProblem(null);
+    setBackgroundRemoved(false);
+    setRemovalEngine(null);
+    setRemovalPrintCrop(null);
+    const source = sourceFileRef.current;
+    if (!source) {
+      return;
+    }
+    setWorkingFile(source);
+    setWorkingPreview(source);
+    setCrop({ x: 0, y: 0 });
+    setZoom(1);
+  };
 
   const handleRemoveBackground = async () => {
     if (!workingFile || !workingImageUrl || !croppedAreaPixels) {
@@ -964,6 +998,9 @@ export function ProfilePhotoManager({
     abortModelDownloads();
     const attempt = removalAttemptRef.current + 1;
     removalAttemptRef.current = attempt;
+    const generation = sourceGenerationRef.current;
+    const stillCurrent = () =>
+      removalAttemptRef.current === attempt && sourceGenerationRef.current === generation;
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       setIsRemovingBackground(false);
       setRemovalProgress(null);
@@ -998,17 +1035,17 @@ export function ProfilePhotoManager({
           serverFellBack = true;
         },
         onRetry: () => {
-          if (removalAttemptRef.current === attempt) {
+          if (stillCurrent()) {
             setRemovalProblem("retrying");
           }
         },
         onProgress: (progress) => {
-          if (removalAttemptRef.current === attempt) {
+          if (stillCurrent()) {
             setRemovalProgress(progress);
           }
         },
       });
-      if (removalAttemptRef.current !== attempt) {
+      if (!stillCurrent()) {
         return;
       }
       const removedFile = new File([removedBlob], `bg-removed-${Date.now()}.png`, {
@@ -1025,7 +1062,7 @@ export function ProfilePhotoManager({
       setCrop({ x: 0, y: 0 });
       setZoom(1);
     } catch (error) {
-      if (removalAttemptRef.current !== attempt) {
+      if (!stillCurrent()) {
         return;
       }
       if (!canvasReadbackIsStable()) {
@@ -1038,7 +1075,7 @@ export function ProfilePhotoManager({
         setRemovalProblem("processing");
       }
     } finally {
-      if (removalAttemptRef.current === attempt) {
+      if (stillCurrent()) {
         setIsRemovingBackground(false);
         setRemovalProgress(null);
       }
@@ -1080,6 +1117,21 @@ export function ProfilePhotoManager({
 
   const handleRemoveBackgroundRef = useRef(handleRemoveBackground);
   handleRemoveBackgroundRef.current = handleRemoveBackground;
+
+  useEffect(() => {
+    if (!removeBackground || backgroundRemoved || isRemovingBackground) {
+      return;
+    }
+    if (!workingImageUrl || !croppedAreaPixels) {
+      return;
+    }
+    const generation = sourceGenerationRef.current;
+    if (generation === 0 || startedGenerationRef.current === generation) {
+      return;
+    }
+    startedGenerationRef.current = generation;
+    void handleRemoveBackgroundRef.current();
+  }, [backgroundRemoved, croppedAreaPixels, isRemovingBackground, removeBackground, workingImageUrl]);
 
   useEffect(() => {
     if (removalProblem !== "offline" && removalProblem !== "network") {
@@ -1328,6 +1380,40 @@ export function ProfilePhotoManager({
             />
           </div>
 
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+            {previewImageUrl ? (
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-muted">{labels.previewTitle}</p>
+                <div className="h-48 w-40 overflow-hidden rounded-[var(--radius-card)] border border-border bg-secondary">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- crop preview uses blob URL */}
+                  <img
+                    src={previewImageUrl}
+                    alt={labels.currentPhotoAlt}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              </div>
+            ) : null}
+            <div className="min-w-0 flex-1 space-y-3">
+          <label className="flex items-start gap-2 text-sm text-foreground">
+            <Checkbox
+              checked={removeBackground}
+              onCheckedChange={(checked) => {
+                if (checked === true) {
+                  startedGenerationRef.current = null;
+                  setRemoveBackground(true);
+                  return;
+                }
+                restoreOriginalPhoto();
+              }}
+            />
+            <span>{labels.removeBackgroundButton}</span>
+          </label>
+          {isRemovingBackground ? (
+            <p role="status" aria-live="polite" className="text-sm text-muted">
+              {labels.removeBackgroundBusy}
+            </p>
+          ) : null}
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-xs font-medium text-muted">{labels.backgroundColorLabel}</span>
             <span
@@ -1335,15 +1421,6 @@ export function ProfilePhotoManager({
               style={{ backgroundColor }}
               data-testid="license-photo-background"
             />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isRemovingBackground || !croppedAreaPixels}
-              onClick={handleRemoveBackground}
-            >
-              {isRemovingBackground ? labels.removeBackgroundBusy : labels.removeBackgroundButton}
-            </Button>
             <div role="group" aria-label={labels.removalEngineGroup} className="inline-flex items-center gap-1">
               {(
                 [
@@ -1410,20 +1487,8 @@ export function ProfilePhotoManager({
               <span>{faceMessage()}</span>
             </p>
           ) : null}
-
-          {previewImageUrl ? (
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-muted">{labels.previewTitle}</p>
-              <div className="h-48 w-40 overflow-hidden rounded-[var(--radius-card)] border border-border bg-secondary">
-                {/* eslint-disable-next-line @next/next/no-img-element -- crop preview uses blob URL */}
-                <img
-                  src={previewImageUrl}
-                  alt={labels.currentPhotoAlt}
-                  className="h-full w-full object-cover"
-                />
-              </div>
             </div>
-          ) : null}
+          </div>
         </>
       ) : null}
 

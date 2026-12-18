@@ -164,9 +164,10 @@ describe("ProfilePhotoManager", () => {
       writable: true,
       value: MockImage,
     });
+    let blobId = 0;
     Object.defineProperty(URL, "createObjectURL", {
       writable: true,
-      value: jest.fn(() => "blob:mock"),
+      value: jest.fn(() => `blob:mock-${blobId++}`),
     });
     Object.defineProperty(URL, "revokeObjectURL", {
       writable: true,
@@ -190,6 +191,10 @@ describe("ProfilePhotoManager", () => {
       writable: true,
       value: jest.fn(),
     });
+  });
+
+  beforeEach(() => {
+    (removeProfileBackground as jest.Mock).mockReset();
   });
 
   afterEach(() => {
@@ -285,7 +290,7 @@ describe("ProfilePhotoManager", () => {
       target: { files: [file] },
     });
     await screen.findByTestId("license-photo-background");
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Consent" }));
     await waitFor(() => expect(screen.getByText("Save photo")).toBeEnabled());
     fireEvent.click(screen.getByText("Save photo"));
 
@@ -334,9 +339,7 @@ describe("ProfilePhotoManager", () => {
     await waitFor(() => {
       expect(screen.getByTestId("license-photo-background")).toHaveStyle({ backgroundColor: "#112233" });
     });
-    await waitFor(() => expect(screen.getByText("Remove background")).toBeEnabled());
-
-    fireEvent.click(screen.getByText("Remove background"));
+    expect(screen.getByRole("checkbox", { name: "Remove background" })).toBeChecked();
     await screen.findByText("Downloading the model…");
     const bar = screen.getByRole("progressbar");
     expect(bar).toHaveAttribute("aria-busy", "true");
@@ -363,18 +366,15 @@ describe("ProfilePhotoManager", () => {
       target: { files: [new File(["hello"], "sample.jpg", { type: "image/jpeg" })] },
     });
     await screen.findByTestId("license-photo-background");
-    await waitFor(() => expect(screen.getByText("Remove background")).toBeEnabled());
-    remove.mockClear();
-    fireEvent.click(screen.getByText("Remove background"));
     expect(
       await screen.findByText("Background removal failed. You can still save the photo as it is.")
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Removing background..." })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Remove background" })).toBeEnabled();
+    expect(screen.queryByText("Removing background...")).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Remove background" })).toBeChecked();
     expect(screen.getByTestId("cropper")).toBeInTheDocument();
     const firstUrl = remove.mock.calls[0][0].imageUrl;
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Consent" }));
     await waitFor(() => expect(screen.getByText("Save photo")).toBeEnabled());
     remove.mockResolvedValueOnce(new Blob(["png"], { type: "image/png" }));
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -394,14 +394,11 @@ describe("ProfilePhotoManager", () => {
     fireEvent.change(container.querySelectorAll("input[type='file']")[0], {
       target: { files: [new File(["hello"], "sample.jpg", { type: "image/jpeg" })] },
     });
-    await waitFor(() => expect(screen.getByText("Remove background")).toBeEnabled());
-    fireEvent.click(screen.getByRole("checkbox"));
-    await waitFor(() => expect(screen.getByText("Save photo")).toBeEnabled());
-    remove.mockClear();
-    fireEvent.click(screen.getByText("Remove background"));
     await screen.findByText("Removing background...");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Consent" }));
+    await waitFor(() => expect(screen.getByText("Save photo")).toBeEnabled());
     expect(screen.getByText("Save photo")).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Removing background..." })).toBeDisabled();
+    expect(screen.getByText("Removing background...")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(remove).toHaveBeenCalledTimes(2));
     expect(remove.mock.calls[1][0].imageUrl).toBe(remove.mock.calls[0][0].imageUrl);
@@ -424,7 +421,7 @@ describe("ProfilePhotoManager", () => {
         "Brave is hiding this page from the removal tool. Turn off Shields for app.ltkdf.org, then try again. You can still save the photo as it is.",
       ),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Consent" }));
     await waitFor(() => expect(screen.getByText("Save photo")).toBeEnabled());
     (canvasReadbackIsStable as jest.Mock).mockReturnValue(true);
   });
@@ -440,8 +437,6 @@ describe("ProfilePhotoManager", () => {
     fireEvent.change(container.querySelectorAll("input[type='file']")[0], {
       target: { files: [new File(["hello"], "sample.jpg", { type: "image/jpeg" })] },
     });
-    await waitFor(() => expect(screen.getByText("Remove background")).toBeEnabled());
-    fireEvent.click(screen.getByText("Remove background"));
     expect(await screen.findByText("Weak connection. You can still save the photo as it is.")).toBeInTheDocument();
     expect(screen.queryByText(/Turn off Shields/)).not.toBeInTheDocument();
   });
@@ -457,8 +452,6 @@ describe("ProfilePhotoManager", () => {
     fireEvent.change(container.querySelectorAll("input[type='file']")[0], {
       target: { files: [new File(["hello"], "sample.jpg", { type: "image/jpeg" })] },
     });
-    await waitFor(() => expect(screen.getByText("Remove background")).toBeEnabled());
-    fireEvent.click(screen.getByText("Remove background"));
     await waitFor(() => expect(remove).toHaveBeenCalled());
     expect(remove.mock.calls.at(-1)?.[0].mask).toBe("isnet");
     window.history.pushState(null, "", "/photo");
@@ -475,8 +468,6 @@ describe("ProfilePhotoManager", () => {
     fireEvent.change(container.querySelectorAll("input[type='file']")[0], {
       target: { files: [new File(["hello"], "sample.jpg", { type: "image/jpeg" })] },
     });
-    await waitFor(() => expect(screen.getByText("Remove background")).toBeEnabled());
-    fireEvent.click(screen.getByText("Remove background"));
     await waitFor(() => expect(remove).toHaveBeenCalled());
     expect(remove.mock.calls.at(-1)?.[0].mask).toBe("server");
     expect(await screen.findByText("The background was removed on the server.")).toBeInTheDocument();
@@ -495,8 +486,6 @@ describe("ProfilePhotoManager", () => {
     fireEvent.change(container.querySelectorAll("input[type='file']")[0], {
       target: { files: [new File(["hello"], "sample.jpg", { type: "image/jpeg" })] },
     });
-    await waitFor(() => expect(screen.getByText("Remove background")).toBeEnabled());
-    fireEvent.click(screen.getByText("Remove background"));
     await waitFor(() => expect(remove).toHaveBeenCalled());
     expect(remove.mock.calls.at(-1)?.[0].mask).toBe("modnet");
     expect(await screen.findByText("The background was removed on this device.")).toBeInTheDocument();
@@ -518,8 +507,6 @@ describe("ProfilePhotoManager", () => {
     fireEvent.change(container.querySelectorAll("input[type='file']")[0], {
       target: { files: [new File(["hello"], "sample.jpg", { type: "image/jpeg" })] },
     });
-    await waitFor(() => expect(screen.getByText("Remove background")).toBeEnabled());
-    fireEvent.click(screen.getByText("Remove background"));
     expect(
       await screen.findByText("The server could not finish, so the portrait model on this phone was used instead."),
     ).toBeInTheDocument();
@@ -541,8 +528,6 @@ describe("ProfilePhotoManager", () => {
     fireEvent.change(container.querySelectorAll("input[type='file']")[0], {
       target: { files: [new File(["hello"], "sample.jpg", { type: "image/jpeg" })] },
     });
-    await waitFor(() => expect(screen.getByText("Remove background")).toBeEnabled());
-    fireEvent.click(screen.getByText("Remove background"));
     expect(
       await screen.findByText("The portrait model could not be loaded. The usual removal tool was used instead."),
     ).toBeInTheDocument();
@@ -572,7 +557,7 @@ describe("ProfilePhotoManager", () => {
         "The automatic check could not run. You can still save the photo. The club will review it.",
       ),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Consent" }));
     await waitFor(() => expect(screen.getByText("Save photo")).toBeEnabled());
     fireEvent.click(screen.getByText("Save photo"));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
@@ -586,6 +571,38 @@ describe("ProfilePhotoManager", () => {
       }),
     );
     check.mockResolvedValue({ status: "pass" });
+  });
+
+  it("starts with background removal on and restores the original when it is unticked", async () => {
+    const remove = removeProfileBackground as jest.MockedFunction<typeof removeProfileBackground>;
+    remove.mockResolvedValueOnce(new Blob(["png"], { type: "image/png" }));
+    const onSave = jest.fn(async () => {});
+    const { container } = render(
+      <ProfilePhotoManager labels={labels} onSave={onSave} imageUrl={null} thumbnailUrl={null} />,
+    );
+    fireEvent.click(screen.getByText("Change photo"));
+    fireEvent.change(container.querySelectorAll("input[type='file']")[0], {
+      target: { files: [new File(["hello"], "sample.jpg", { type: "image/jpeg" })] },
+    });
+    const removal = await screen.findByRole("checkbox", { name: "Remove background" });
+    expect(removal).toBeChecked();
+    expect(await screen.findByText("The background was removed on the server.")).toBeInTheDocument();
+    expect(screen.getByText("Preview")).toBeInTheDocument();
+    await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(removal);
+    expect(removal).not.toBeChecked();
+    await waitFor(() => {
+      expect(screen.queryByText("The background was removed on the server.")).not.toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Consent" }));
+    await waitFor(() => expect(screen.getByText("Save photo")).toBeEnabled());
+    fireEvent.click(screen.getByText("Save photo"));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    const saved = (onSave as jest.Mock).mock.calls[0][0] as {
+      photoEditMetadata: { background_removed: boolean };
+    };
+    expect(saved.photoEditMetadata.background_removed).toBe(false);
   });
 
   it("opens the file picker when another photo is requested", async () => {
