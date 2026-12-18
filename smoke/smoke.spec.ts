@@ -118,7 +118,12 @@ test("a club admin signs in and sees the three card-check states", async ({ page
   await expect(page.getByRole("heading", { name: "Check the card on a phone" })).toHaveCount(0);
 
   await page.goto(`/en/dashboard/club/members/${verifiedId}/verify`);
+  await expect(page.getByRole("heading", { name: "Verified and locked" })).toBeVisible();
+  await expect(page.getByText("The social security number and the name are verified. These fields are locked.")).toBeVisible();
   await expect(page.getByText("Verified on 29.11.2026")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to the member" })).toBeVisible();
+  await expect(page.getByLabel("Reason")).toHaveCount(0);
+  await page.getByRole("button", { name: "Need to correct something? Unlock fields" }).click();
   await expect(page.getByLabel("Reason")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Check the card on a phone" })).toHaveCount(0);
 });
