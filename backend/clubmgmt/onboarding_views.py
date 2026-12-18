@@ -213,7 +213,14 @@ def _public_club(request, token: str):
         guard_public_link(request)
     except JoinCodeError as exc:
         return None, Response({"detail": exc.code}, status=exc.status)
-    return _join_club(token)
+    club, error = _join_club(token)
+    if error is not None or club is None:
+        return club, error
+    from clubs.features import FEATURE_OFF, club_features
+
+    if not club_features(club)["documents"]:
+        return None, Response({"detail": FEATURE_OFF}, status=403)
+    return club, None
 
 
 class PublicOnboardingView(APIView):

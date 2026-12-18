@@ -268,6 +268,11 @@ export type FederationProfile = {
   rewrite_lux_prefix_on_member_import: boolean;
   club_tourist_transfer_threshold: number;
   license_photo_background_color: string;
+  features?: {
+    national_team?: boolean;
+    ltf_data_import?: boolean;
+    allow_clubs_print_license_cards?: boolean;
+  };
   created_at: string;
   updated_at: string;
 };

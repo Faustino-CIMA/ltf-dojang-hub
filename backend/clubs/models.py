@@ -82,6 +82,7 @@ class Club(models.Model):
     egear_daedo = models.BooleanField(default=True)
     egear_kpnp = models.BooleanField(default=True)
     communication_language = models.CharField(max_length=10, default=DEFAULT_CLUB_LANGUAGE)
+    features = models.JSONField(default=dict, blank=True)
     max_admins = models.PositiveIntegerField(default=10)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -239,6 +240,7 @@ class FederationProfile(models.Model):
         default=LICENSE_PHOTO_BACKGROUND_DEFAULT,
         help_text="Solid colour behind a member on the license card photo. Light neutral grey.",
     )
+    features = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

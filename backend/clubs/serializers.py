@@ -3,10 +3,18 @@ import re
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.validators import EmailValidator
 from rest_framework import serializers
+from rest_framework.exceptions import PermissionDenied
 
 from django.utils.translation import gettext_lazy as _
 
 from .banking import derive_bank_name_from_iban, is_valid_iban, normalize_iban
+from .features import (
+    CLUB_FEATURES,
+    FEDERATION_FEATURES,
+    clean_feature_patch,
+    club_features,
+    federation_features,
+)
 from .iso3166 import normalize_country_code
 from .languages import normalize_club_language
 from .models import (
@@ -24,6 +32,7 @@ from .models import (
 class ClubSerializer(serializers.ModelSerializer):
     website = serializers.CharField(required=False, allow_blank=True, max_length=255)
     is_home = serializers.SerializerMethodField()
+    features = serializers.JSONField(required=False)
 
     class Meta:
         model = Club
@@ -46,6 +55,7 @@ class ClubSerializer(serializers.ModelSerializer):
             "external_ref",
             "code",
             "communication_language",
+            "features",
             "max_admins",
             "created_by",
             "admins",
@@ -112,6 +122,18 @@ class ClubSerializer(serializers.ModelSerializer):
     def validate_external_ref(self, value):
         return str(value or "").strip()
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["features"] = club_features(instance)
+        return data
+
+    def validate_features(self, value):
+        current = club_features(self.instance) if self.instance is not None else dict(CLUB_FEATURES)
+        try:
+            return clean_feature_patch(value, CLUB_FEATURES, current)
+        except ValueError as exc:
+            raise serializers.ValidationError("Each feature is a known on or off switch.") from exc
+
     def validate_federation(self, value):
         normalized = str(value or "").strip().upper()
         if normalized not in {Club.Federation.WT, Club.Federation.ITF}:
@@ -154,12 +176,21 @@ class ClubSerializer(serializers.ModelSerializer):
             attrs = {key: value for key, value in attrs.items() if key == "is_active"}
         elif role == "club_admin":
             attrs.pop("is_active", None)
+        if "features" in attrs:
+            allowed = role == "ltf_admin" or (
+                role == "club_admin"
+                and self.instance is not None
+                and self.instance.admins.filter(id=getattr(user, "id", None)).exists()
+            )
+            if not allowed:
+                raise PermissionDenied(detail="Not allowed.")
         return attrs
 
 
 class FederationProfileSerializer(serializers.ModelSerializer):
     website = serializers.CharField(required=False, allow_blank=True, max_length=255)
     email = serializers.CharField(required=False, allow_blank=True)
+    features = serializers.JSONField(required=False)
 
     class Meta:
         model = FederationProfile
@@ -179,10 +210,23 @@ class FederationProfileSerializer(serializers.ModelSerializer):
             "rewrite_lux_prefix_on_member_import",
             "club_tourist_transfer_threshold",
             "license_photo_background_color",
+            "features",
             "created_at",
             "updated_at",
         ]
         read_only_fields = ["bank_name", "created_at", "updated_at"]
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["features"] = federation_features(instance)
+        return data
+
+    def validate_features(self, value):
+        current = federation_features(self.instance) if self.instance is not None else dict(FEDERATION_FEATURES)
+        try:
+            return clean_feature_patch(value, FEDERATION_FEATURES, current)
+        except ValueError as exc:
+            raise serializers.ValidationError("Each feature is a known on or off switch.") from exc
 
     def validate_license_photo_background_color(self, value):
         try:

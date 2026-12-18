@@ -30,6 +30,11 @@ legacy_migration = importlib.import_module("accounts.migrations.0006_legacy_desk
 
 class DeskGrantTests(APITestCase):
     def setUp(self):
+        from clubs.models import load_federation_profile
+
+        profile = load_federation_profile()
+        profile.features = {"allow_clubs_print_license_cards": True}
+        profile.save(update_fields=["features"])
         self.admin = User.objects.create_user(
             username="desk-admin",
             password="pass12345",

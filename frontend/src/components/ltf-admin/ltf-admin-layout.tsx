@@ -32,6 +32,7 @@ import {
   PREVIEW_MODULE_ID,
   type ModuleStatus,
 } from "@/lib/modules-api";
+import { FEDERATION_FEATURE_DEFAULTS, loadFederationFeatures, ltfNavKeeps, type FederationFeatures } from "@/lib/feature-flags";
 
 type LtfAdminLayoutProps = {
   title?: string;
@@ -117,6 +118,7 @@ function LtfAdminShell({ title = "", subtitle, hintSubtitle, children }: LtfAdmi
   const pathname = usePathname();
   const locale = pathname?.split("/")[1] || "en";
   const [modules, setModules] = useState<ModuleStatus | null>(null);
+  const [features, setFeatures] = useState<FederationFeatures>(FEDERATION_FEATURE_DEFAULTS);
   const isDesignerWorkspace = /\/dashboard\/ltf\/license-cards\/[^/]+\/designer(?:\/|$)/.test(
     pathname || ""
   );
@@ -129,6 +131,11 @@ function LtfAdminShell({ title = "", subtitle, hintSubtitle, children }: LtfAdmi
       .catch(() => {
         if (!cancelled) setModules(null);
       });
+    loadFederationFeatures()
+      .then((next) => {
+        if (!cancelled) setFeatures(next);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -145,6 +152,7 @@ function LtfAdminShell({ title = "", subtitle, hintSubtitle, children }: LtfAdmi
     () =>
       LTF_NAV_DEFINITIONS.filter((def) => {
         if (def.id === "settings" || def.id === "license-types" || def.id === "committee" || def.id === "club-admins") return false;
+        if (!ltfNavKeeps(def.id, features)) return false;
         if (def.id === "preview") return previewEntitled;
         if (def.id === "calendar") return calendarEntitled;
         return true;
@@ -168,7 +176,7 @@ function LtfAdminShell({ title = "", subtitle, hintSubtitle, children }: LtfAdmi
         return rank(left.item.group?.id ?? "") - rank(right.item.group?.id ?? "") || left.index - right.index;
       })
       .map((entry) => entry.item),
-    [calendarAttention, calendarEntitled, common, locale, previewEntitled, t]
+    [calendarAttention, calendarEntitled, common, features, locale, previewEntitled, t]
   );
 
   const pinnedItem = useMemo<AppNavItem>(

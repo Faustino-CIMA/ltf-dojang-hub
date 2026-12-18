@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Landmark, Printer, Settings, UserCog } from "lucide-react";
+import { Landmark, Printer, Settings, SlidersHorizontal, UserCog } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -37,8 +37,15 @@ import {
   uploadFederationLogo,
 } from "@/lib/ltf-admin-api";
 import { CLUB_MANAGEMENT_MODULE_ID, getModuleStatus, isInstallEntitled } from "@/lib/modules-api";
+import { FeatureSwitches } from "@/components/settings/feature-switches";
+import {
+  FEDERATION_FEATURE_DEFAULTS,
+  mergeFederationFeatures,
+  saveFederationFeatures,
+  type FederationFeatures,
+} from "@/lib/feature-flags";
 
-const SETTINGS_TABS = ["profile", "printers", "committee", "club-admins"] as const;
+const SETTINGS_TABS = ["profile", "printers", "committee", "club-admins", "features"] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 function parseSettingsTab(value: string | null): SettingsTab {
@@ -108,6 +115,7 @@ export default function LtfAdminSettingsPage() {
   const [storedIban, setStoredIban] = useState("");
   const [isLoadingLogos, setIsLoadingLogos] = useState(false);
   const [logosLoadError, setLogosLoadError] = useState<string | null>(null);
+  const [features, setFeatures] = useState<FederationFeatures>(FEDERATION_FEATURE_DEFAULTS);
 
   const {
     register,
@@ -157,6 +165,7 @@ export default function LtfAdminSettingsPage() {
         license_photo_background_color: (profile.license_photo_background_color || "#D9D9D9").toLowerCase(),
       });
       setStoredIban(profile.iban ?? "");
+      setFeatures(mergeFederationFeatures(profile.features));
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : t("federationSettingsLoadError")
@@ -285,8 +294,60 @@ export default function LtfAdminSettingsPage() {
               { value: "printers", label: t("navPrinterProfiles"), icon: Printer },
               ...(committeeOn ? [{ value: "committee" as const, label: t("navCommittee"), icon: Landmark }] : []),
               { value: "club-admins", label: t("navClubAdmins"), icon: UserCog },
+              { value: "features", label: t("ltfSettingsFeaturesTab"), icon: SlidersHorizontal },
             ]}
           />
+          {activeTab === "features" ? (
+            <div className="space-y-3">
+              <FeatureSwitches
+                title={t("ltfFeaturesFederationTitle")}
+                rows={[
+                  { id: "national_team", label: t("ltfFeatureNationalTeam"), checked: features.national_team },
+                  {
+                    id: "ltf_data_import",
+                    label: t("ltfFeatureDataImport"),
+                    hint: t("ltfFeatureDataImportHint"),
+                    checked: features.ltf_data_import,
+                  },
+                ]}
+                onToggle={(id, next) => {
+                  const updated = { ...features, [id]: next };
+                  setFeatures(updated);
+                  void saveFederationFeatures(updated)
+                    .then((saved) => {
+                      setFeatures(saved);
+                      setSuccessMessage(t("ltfFeaturesSaved"));
+                    })
+                    .catch((error: unknown) => {
+                      setErrorMessage(error instanceof Error ? error.message : t("federationSettingsLoadError"));
+                    });
+                }}
+              />
+              <FeatureSwitches
+                title={t("ltfFeaturesClubPermissionsTitle")}
+                rows={[
+                  {
+                    id: "allow_clubs_print_license_cards",
+                    label: t("ltfFeatureClubPrint"),
+                    hint: t("ltfFeatureClubPrintHint"),
+                    checked: features.allow_clubs_print_license_cards,
+                  },
+                ]}
+                onToggle={(id, next) => {
+                  const updated = { ...features, [id]: next };
+                  setFeatures(updated);
+                  void saveFederationFeatures(updated)
+                    .then((saved) => {
+                      setFeatures(saved);
+                      setSuccessMessage(t("ltfFeaturesSaved"));
+                    })
+                    .catch((error: unknown) => {
+                      setErrorMessage(error instanceof Error ? error.message : t("federationSettingsLoadError"));
+                    });
+                }}
+              />
+            </div>
+          ) : null}
           {activeTab === "printers" ? <LtfPrinterProfilesDesk /> : null}
           {activeTab === "committee" && committeeOn ? <CommitteePage variant="ltf" embed /> : null}
           {activeTab === "club-admins" ? <LtfClubAdminsBoard /> : null}

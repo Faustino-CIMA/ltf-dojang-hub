@@ -328,6 +328,11 @@ class LicenseCardRoleAccessTests(TestCase):
             password="pass12345",
             role=User.Roles.LTF_FINANCE,
         )
+        from clubs.models import load_federation_profile
+
+        profile = load_federation_profile()
+        profile.features = {"allow_clubs_print_license_cards": True}
+        profile.save(update_fields=["features"])
         self.club = Club.objects.create(name="Cards Club", created_by=self.ltf_admin)
         self.club.admins.add(self.club_admin)
         self.other_club = Club.objects.create(name="Other Cards Club", created_by=self.ltf_admin)
@@ -3661,6 +3666,11 @@ class PrintJobExecutionPipelineTests(TestCase):
             role=User.Roles.LTF_FINANCE,
         )
 
+        from clubs.models import load_federation_profile
+
+        profile = load_federation_profile()
+        profile.features = {"allow_clubs_print_license_cards": True}
+        profile.save(update_fields=["features"])
         self.club = Club.objects.create(name="Print Club", created_by=self.ltf_admin)
         self.club.admins.add(self.club_admin)
         self.other_club = Club.objects.create(name="Other Print Club", created_by=self.ltf_admin)
