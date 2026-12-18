@@ -5,6 +5,16 @@ import { useParams } from "next/navigation";
 
 import { API_URL } from "@/lib/api";
 
+export function mailTokenPath(token: string): string {
+  let raw = token;
+  try {
+    raw = decodeURIComponent(token);
+  } catch {
+    raw = token;
+  }
+  return encodeURIComponent(raw);
+}
+
 export default function MailWebViewPage() {
   const params = useParams();
   const token = typeof params?.token === "string" ? params.token : "";
@@ -17,7 +27,7 @@ export default function MailWebViewPage() {
       return;
     }
     let cancelled = false;
-    const address = `${API_URL}/api/mail/${encodeURIComponent(token)}/?lang=${encodeURIComponent(locale)}`;
+    const address = `${API_URL}/api/mail/${mailTokenPath(token)}/?lang=${encodeURIComponent(locale)}`;
     fetch(address)
       .then((response) => response.json())
       .then((body: { ok?: boolean; html?: string; message?: string }) => {

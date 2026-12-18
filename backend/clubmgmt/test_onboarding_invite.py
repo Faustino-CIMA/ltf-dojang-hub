@@ -54,7 +54,7 @@ class JoinInviteTests(TestCase):
         self.assertNotIn("url", first.data)
         body = mail.call_args.args[3]
         self.assertIn("lea.keller@example.test", mail.call_args.args[0])
-        token = body.split("/en/join/")[1].split(".")[0].strip()
+        token = body.split("/en/join/")[1].split()[0].strip()
         self.assertFalse(JoinInvite.objects.filter(token_hash=token).exists())
 
         second = self.client.post(
@@ -69,7 +69,7 @@ class JoinInviteTests(TestCase):
         self.assertEqual(old.data["detail"], "invite_revoked")
         self.assertNotIn(b"Example Dojang", old.content)
 
-        fresh = mail.call_args.args[3].split("/en/join/")[1].split(".")[0].strip()
+        fresh = mail.call_args.args[3].split("/en/join/")[1].split()[0].strip()
         opened = self.client.get(f"/api/club-management/onboarding/public/{fresh}/")
         self.assertEqual(opened.status_code, 200, opened.data)
         self.assertEqual(opened.data["bound_email"], "lea.keller@example.test")

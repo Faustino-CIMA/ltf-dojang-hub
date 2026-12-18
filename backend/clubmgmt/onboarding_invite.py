@@ -13,25 +13,6 @@ from .onboarding_models import ClubOnboardingSettings, JoinEmailProof, JoinInvit
 
 INVITE_DAYS = 7
 
-_MAIL = {
-    "en": (
-        "Your link to join {club}",
-        "Open this link to join {club}: {url}. It stays open until you send the form, or until {when}. If you did not expect it, ignore this message.",
-    ),
-    "fr": (
-        "Votre lien pour rejoindre {club}",
-        "Ouvrez ce lien pour rejoindre {club} : {url}. Il reste ouvert jusqu'à l'envoi du formulaire, ou jusqu'au {when}. Si vous ne l'attendiez pas, ignorez ce message.",
-    ),
-    "de": (
-        "Ihr Link für den Beitritt zu {club}",
-        "Öffnen Sie diesen Link, um {club} beizutreten: {url}. Er bleibt offen, bis Sie das Formular senden, oder bis {when}. Wenn Sie ihn nicht erwartet haben, ignorieren Sie diese Nachricht.",
-    ),
-    "lb": (
-        "Äre Link fir bei {club} derbäizekommen",
-        "Maacht dëse Link op fir bei {club} derbäizekommen: {url}. E bleift op, bis Dir de Formulaire schéckt, oder bis {when}. Wann Dir en net erwaart hutt, ignoréiert dëse Message.",
-    ),
-}
-
 
 def _digest(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
@@ -71,23 +52,21 @@ def issue_invite(club, actor, email: str, locale: str) -> dict:
     url = join_url(raw, locale)
     if not address:
         return {"detail": "invite_copied", "url": url, "expires_at": expires.isoformat()}
-    from accounts.email_layout import render_system_email
+    from accounts.email_layout import catalog_subject, render_system_email
 
-    subject, body = _MAIL.get(locale, _MAIL["en"])
-    text = body.format(club=club.name, url=url, when=_when(expires))
-    html, _plain = render_system_email(
+    values = {"club": club.name, "when": _when(expires)}
+    subject = catalog_subject("invite", **values)
+    html, text = render_system_email(
         language=locale,
         club=club,
-        subject=subject.format(club=club.name),
-        paragraphs=[text],
-        action_label=subject.format(club=club.name),
+        subject=subject,
         action_url=url,
         why="club",
         kind="invite",
         sensitive=True,
-        replay={"template": "", "values": {"club": club.name}},
+        replay={"template": "invite", "values": values},
     )
-    ok, _error = send_resend_email(address, subject.format(club=club.name), html, text)
+    ok, _error = send_resend_email(address, subject, html, text)
     if not ok:
         JoinInvite.objects.filter(token_hash=_digest(raw)).update(revoked_at=timezone.now())
         raise JoinCodeError("email_failed", 502)

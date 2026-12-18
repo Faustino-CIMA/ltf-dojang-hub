@@ -709,6 +709,168 @@ _EMAILS: dict[str, dict[str, dict[str, str]]] = {
             "ignore": "Wann Dir dëse Kont net ugefrot hutt, kënnt Dir dës E-Mail ignoréieren.",
         },
     },
+    "invite": {
+        "en": {
+            "subject": "Your link to join {club}",
+            "greeting": "Hello,",
+            "body": "Open the button to join {club}. It stays open until you send the form, or until {when}.",
+            "action": "Join {club}",
+            "ignore": "If you did not expect this, ignore this message.",
+        },
+        "fr": {
+            "subject": "Votre lien pour rejoindre {club}",
+            "greeting": "Bonjour,",
+            "body": "Ouvrez le bouton pour rejoindre {club}. Il reste ouvert jusqu'à l'envoi du formulaire, ou jusqu'au {when}.",
+            "action": "Rejoindre {club}",
+            "ignore": "Si vous ne l'attendiez pas, ignorez ce message.",
+        },
+        "de": {
+            "subject": "Ihr Link für den Beitritt zu {club}",
+            "greeting": "Guten Tag,",
+            "body": "Öffnen Sie die Schaltfläche, um {club} beizutreten. Sie bleibt offen, bis Sie das Formular senden, oder bis {when}.",
+            "action": "{club} beitreten",
+            "ignore": "Wenn Sie ihn nicht erwartet haben, ignorieren Sie diese Nachricht.",
+        },
+        "lb": {
+            "subject": "Äre Link fir bei {club} derbäizekommen",
+            "greeting": "Moien,",
+            "body": "Maacht de Knäppchen op fir bei {club} derbäizekommen. E bleift op, bis Dir de Formulaire schéckt, oder bis {when}.",
+            "action": "Bei {club} derbäikommen",
+            "ignore": "Wann Dir en net erwaart hutt, ignoréiert dëse Message.",
+        },
+    },
+    "join_code": {
+        "en": {
+            "subject": "Your code to join {club}",
+            "greeting": "Hello,",
+            "body": "Use the code below to join {club}. It works for 10 minutes.",
+            "ignore": "If you did not ask for it, ignore this message.",
+        },
+        "fr": {
+            "subject": "Votre code pour rejoindre {club}",
+            "greeting": "Bonjour,",
+            "body": "Utilisez le code ci-dessous pour rejoindre {club}. Il est valable 10 minutes.",
+            "ignore": "Si vous ne l'avez pas demandé, ignorez ce message.",
+        },
+        "de": {
+            "subject": "Ihr Code für den Beitritt zu {club}",
+            "greeting": "Guten Tag,",
+            "body": "Verwenden Sie den Code unten, um {club} beizutreten. Er gilt 10 Minuten.",
+            "ignore": "Wenn Sie ihn nicht angefordert haben, ignorieren Sie diese Nachricht.",
+        },
+        "lb": {
+            "subject": "Äre Code fir bei {club} derbäizekommen",
+            "greeting": "Moien,",
+            "body": "Benotzt de Code hei drënner fir bei {club} derbäizekommen. E gëlt 10 Minutten.",
+            "ignore": "Wann Dir en net ugefrot hutt, ignoréiert dëse Message.",
+        },
+    },
+    "mfa": {
+        "en": {
+            "subject": "Your LTF Dojang Hub sign-in code",
+            "greeting": "Hello,",
+            "body": "Use this code to sign in. It expires in 10 minutes.",
+        },
+        "fr": {
+            "subject": "Votre code de connexion LTF Dojang Hub",
+            "greeting": "Bonjour,",
+            "body": "Utilisez ce code pour vous connecter. Il expire dans 10 minutes.",
+        },
+        "de": {
+            "subject": "Ihr Anmeldecode für LTF Dojang Hub",
+            "greeting": "Guten Tag,",
+            "body": "Verwenden Sie diesen Code zur Anmeldung. Er läuft in 10 Minuten ab.",
+        },
+        "lb": {
+            "subject": "Äre Code fir Iech um LTF Dojang Hub unzemellen",
+            "greeting": "Moien,",
+            "body": "Benotzt dëse Code fir Iech unzemellen. E leeft a 10 Minutten of.",
+        },
+    },
+    "access_setup": {
+        "en": {
+            "subject": "Set your LTF Dojang Hub password",
+            "greeting": "Hello {name},",
+            "body": "A club admin account is ready for you at LTF Dojang Hub.",
+            "username": "Username: {username}",
+            "clubs": "Clubs: {clubs}",
+            "expires": "This link works once and expires on {expires}.",
+            "action": "Choose your email and password",
+            "ignore": "If you did not expect this, you can ignore this email.",
+        },
+        "fr": {
+            "subject": "Choisissez votre mot de passe LTF Dojang Hub",
+            "greeting": "Bonjour {name},",
+            "body": "Un compte d'admin de club est prêt pour vous sur LTF Dojang Hub.",
+            "username": "Nom d'utilisateur : {username}",
+            "clubs": "Clubs : {clubs}",
+            "expires": "Ce lien fonctionne une seule fois et expire le {expires}.",
+            "action": "Choisissez votre e-mail et votre mot de passe",
+            "ignore": "Si vous n'attendiez pas ce message, vous pouvez l'ignorer.",
+        },
+        "de": {
+            "subject": "Legen Sie Ihr LTF-Dojang-Hub-Passwort fest",
+            "greeting": "Guten Tag {name},",
+            "body": "Ein Club-Admin-Konto ist für Sie im LTF Dojang Hub bereit.",
+            "username": "Benutzername: {username}",
+            "clubs": "Clubs: {clubs}",
+            "expires": "Dieser Link funktioniert einmal und läuft am {expires} ab.",
+            "action": "E-Mail und Passwort wählen",
+            "ignore": "Wenn Sie diese Nachricht nicht erwartet haben, können Sie sie ignorieren.",
+        },
+        "lb": {
+            "subject": "Setzt Äert LTF Dojang Hub Passwuert",
+            "greeting": "Moien {name},",
+            "body": "E Club-Admin-Kont ass fir Iech am LTF Dojang Hub prett.",
+            "username": "Benotzernumm: {username}",
+            "clubs": "Clubs: {clubs}",
+            "expires": "Dëse Link funktionéiert eng Kéier a leeft den {expires} of.",
+            "action": "E-Mail a Passwuert wielen",
+            "ignore": "Wann Dir dës Noriicht net erwaart hutt, kënnt Dir se ignoréieren.",
+        },
+    },
+    "access_reset": {
+        "en": {
+            "subject": "Reset your LTF Dojang Hub password",
+            "greeting": "Hello {name},",
+            "body": "We received a request to reset your LTF Dojang Hub password.",
+            "username": "Username: {username}",
+            "clubs": "Clubs: {clubs}",
+            "expires": "This link expires on {expires}.",
+            "action": "Choose a new password",
+            "ignore": "If you did not request this, you can ignore this email.",
+        },
+        "fr": {
+            "subject": "Réinitialisez votre mot de passe LTF Dojang Hub",
+            "greeting": "Bonjour {name},",
+            "body": "Nous avons reçu une demande de réinitialisation de votre mot de passe LTF Dojang Hub.",
+            "username": "Nom d'utilisateur : {username}",
+            "clubs": "Clubs : {clubs}",
+            "expires": "Ce lien expire le {expires}.",
+            "action": "Choisir un nouveau mot de passe",
+            "ignore": "Si vous n'avez pas demandé ceci, vous pouvez ignorer cet e-mail.",
+        },
+        "de": {
+            "subject": "Setzen Sie Ihr LTF-Dojang-Hub-Passwort zurück",
+            "greeting": "Guten Tag {name},",
+            "body": "Wir haben eine Anfrage erhalten, Ihr LTF-Dojang-Hub-Passwort zurückzusetzen.",
+            "username": "Benutzername: {username}",
+            "clubs": "Clubs: {clubs}",
+            "expires": "Dieser Link läuft am {expires} ab.",
+            "action": "Neues Passwort wählen",
+            "ignore": "Wenn Sie das nicht angefordert haben, können Sie diese E-Mail ignorieren.",
+        },
+        "lb": {
+            "subject": "Setzt Äert LTF Dojang Hub Passwuert zréck",
+            "greeting": "Moien {name},",
+            "body": "Mir hunn eng Ufro kritt fir Äert LTF Dojang Hub Passwuert zréckzesetzen.",
+            "username": "Benotzernumm: {username}",
+            "clubs": "Clubs: {clubs}",
+            "expires": "Dëse Link leeft den {expires} of.",
+            "action": "Neit Passwuert wielen",
+            "ignore": "Wann Dir dat net ugefrot hutt, kënnt Dir dës E-Mail ignoréieren.",
+        },
+    },
 }
 
 
@@ -1083,6 +1245,28 @@ def shop_labels(language: str | None) -> dict[str, str]:
 
 def report_labels(language: str | None) -> dict[str, str]:
     return _pick(_REPORT, language)
+
+
+def email_template_known(template: str) -> bool:
+    return template in _EMAILS
+
+
+def email_parts(template: str, language: str | None, *, omit: tuple[str, ...] = (), **values) -> dict:
+    raw = _pick(_EMAILS[template], language)
+    rendered = {}
+    for key, value in raw.items():
+        try:
+            rendered[key] = value.format(**values)
+        except (KeyError, IndexError):
+            rendered[key] = value
+    skip = {"subject", "greeting", "action", *omit}
+    paragraphs = [rendered[key] for key in raw if key not in skip and str(rendered.get(key) or "").strip()]
+    return {
+        "subject": rendered.get("subject", ""),
+        "greeting": rendered.get("greeting", ""),
+        "action": rendered.get("action", ""),
+        "paragraphs": paragraphs,
+    }
 
 
 def email_copy(template: str, language: str | None, **values) -> dict[str, str]:

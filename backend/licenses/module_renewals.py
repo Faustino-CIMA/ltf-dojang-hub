@@ -205,25 +205,39 @@ def choice_url(purchase: ModulePurchase, choice: str) -> str:
     return f"{settings.FRONTEND_BASE_URL}/en/module-renewal?token={quote(token, safe='')}"
 
 
-def _send(club, subject: str, text: str) -> bool:
+def _send(club, subject_key: str, body_key: str, values: dict) -> bool:
     recipients = club.notification_emails()
     if not recipients:
         return True
-    from accounts.email_layout import render_system_email
-    from clubs.document_copy import resolve_document_language
+    from accounts.email_layout import STACK_LANGUAGES, localized_url, render_system_email
 
-    lines = [line for line in text.splitlines() if line.strip()]
-    html, _plain = render_system_email(
-        language=resolve_document_language(club=club),
+    sections = []
+    for language in STACK_LANGUAGES:
+        local = dict(values)
+        if local.get("url"):
+            local["url"] = localized_url(str(local["url"]), language)
+        words = COPY[language]
+        subject = words[subject_key].format(**local)
+        body = words[body_key].format(**local)
+        sections.append(
+            {
+                "language": language,
+                "subject": subject,
+                "paragraphs": [body],
+                "reminder": {"summary": body},
+            }
+        )
+    html, text = render_system_email(
+        language="lb",
         club=club,
-        subject=subject,
-        paragraphs=lines,
-        reminder={"summary": lines[0] if lines else subject},
+        subject=sections[0]["subject"],
         why="federation",
         federation=True,
+        kind="module_renewal",
+        sections=sections,
     )
     for email in recipients:
-        success, _error = send_resend_email(email, subject, html, text)
+        success, _error = send_resend_email(email, sections[0]["subject"], html, text)
         if not success:
             return False
     return True
@@ -386,8 +400,20 @@ def _run_notice(purchase: ModulePurchase, today, *, kind: str) -> None:
     if claim is None:
         return
     try:
-        subject, text = _notice_text(purchase, today, _copy(purchase.club), kind=kind)
-        if not _send(purchase.club, subject, text):
+        price = _price_text(purchase, today) or "—"
+        values = {
+            "name": purchase.description,
+            "date": purchase.ends_at.isoformat(),
+            "price": price,
+            "url": modules_page_url(purchase.club),
+        }
+        if kind == "expiry":
+            subject_key, body_key = "expiry_subject", "expiry_body"
+        elif kind == "reminder":
+            subject_key, body_key = "reminder_subject", "reminder_body"
+        else:
+            subject_key, body_key = "notice_subject", "notice_body"
+        if not _send(purchase.club, subject_key, body_key, values):
             raise RuntimeError("email failed")
     except Exception:
         claim.delete()
@@ -399,9 +425,8 @@ def _run_stop_notice(purchase: ModulePurchase) -> None:
     if claim is None:
         return
     try:
-        copy = _copy(purchase.club)
         values = {"name": purchase.description, "date": purchase.ends_at.isoformat()}
-        if not _send(purchase.club, copy["stop_subject"].format(**values), copy["stop_body"].format(**values)):
+        if not _send(purchase.club, "stop_subject", "stop_body", values):
             raise RuntimeError("email failed")
     except Exception:
         claim.delete()
@@ -488,20 +513,16 @@ def _create_renewal_invoices(purchases: list[ModulePurchase], today) -> None:
                 settings_row = ModuleSubscriptionSettings.load()
                 issued_on = timezone.localtime(invoice.issued_at).date()
                 last_day = issued_on + timedelta(days=settings_row.payment_window_days)
-                copy = _copy(club)
                 values = {
                     "number": invoice.invoice_number,
                     "amount": f"{_money(subtotal)} EUR",
                     "last_day": last_day.isoformat(),
                 }
-                from clubs.communications import invoice_copy_for_club
-
                 from .tasks import _dispatch_invoice_email
 
-                mail = dict(invoice_copy_for_club(club))
-                mail["subject"] = copy["invoice_subject"]
-                mail["note"] = copy["invoice_body"].format(**values)
-                if not _dispatch_invoice_email(invoice, mail):
+                subjects = {language: COPY[language]["invoice_subject"] for language in COPY}
+                notes = {language: COPY[language]["invoice_body"].format(**values) for language in COPY}
+                if not _dispatch_invoice_email(invoice, subjects=subjects, notes=notes):
                     raise RuntimeError("email failed")
             except Exception:
                 logger.exception("Module renewal invoice failed")
@@ -520,9 +541,8 @@ def _run_warning(purchase: ModulePurchase, today, settings_row) -> None:
     try:
         issued_on = timezone.localtime(invoice.issued_at).date() if invoice.issued_at else today
         last_day = issued_on + timedelta(days=settings_row.payment_window_days)
-        copy = _copy(purchase.club)
         values = {"number": invoice.invoice_number, "last_day": last_day.isoformat()}
-        if not _send(purchase.club, copy["warning_subject"].format(**values), copy["warning_body"].format(**values)):
+        if not _send(purchase.club, "warning_subject", "warning_body", values):
             raise RuntimeError("email failed")
     except Exception:
         claim.delete()
@@ -541,10 +561,9 @@ def _run_switched_off(purchase: ModulePurchase, today) -> None:
                 release_modules(locked, today)
                 locked.switched_off_at = timezone.now()
                 locked.save(update_fields=["switched_off_at", "updated_at"])
-            copy = _copy(locked.club)
             number = invoice.invoice_number if invoice is not None else ""
             values = {"name": locked.description, "number": number}
-            if not _send(locked.club, copy["off_subject"].format(**values), copy["off_body"].format(**values)):
+            if not _send(locked.club, "off_subject", "off_body", values):
                 raise RuntimeError("email failed")
     except Exception:
         claim.delete()

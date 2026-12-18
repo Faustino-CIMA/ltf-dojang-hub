@@ -7,7 +7,6 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.db.models import F
-from django.template.loader import render_to_string
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
@@ -102,41 +101,38 @@ def build_password_reset_url(user, locale: str) -> str:
     return f"{settings.FRONTEND_BASE_URL}/{locale}/reset-password?{query}"
 
 
-def _account_html(language, subject, copy, url, *, club=None, federation=False, kind="reset", values=None):
-    from accounts.email_layout import render_system_email
+def _account_mail(language, url, *, club=None, federation=False, kind="reset", values=None):
+    from accounts.email_layout import catalog_subject, render_system_email
 
-    paragraphs = [copy.get("body", ""), copy.get("username", ""), copy.get("ignore", "")]
-    return render_system_email(
+    html, text = render_system_email(
         language=language,
         club=club,
         federation=federation or club is None,
-        subject=subject,
-        greeting=copy.get("greeting", ""),
-        paragraphs=[part for part in paragraphs if part],
-        action_label=copy.get("action", ""),
+        subject=catalog_subject(kind, **(values or {})),
         action_url=url,
         security=True,
         why="security" if club is None else "club",
         kind=kind,
         sensitive=True,
         replay={"template": kind, "values": values or {}},
-    )[0]
+    )
+    return catalog_subject(kind, **(values or {})), html, text
 
 
-def _notice_html(language, subject, copy, url, *, club=None, federation=False):
-    from accounts.email_layout import render_system_email
+def _notice_mail(template, values, url, *, club=None, federation=False):
+    from accounts.email_layout import catalog_subject, render_system_email
 
-    paragraphs = [copy.get(key, "") for key in ("body", "fee", "free", "note", "review") if copy.get(key)]
-    return render_system_email(
-        language=language,
+    html, text = render_system_email(
+        language="lb",
         club=club,
         federation=federation,
-        subject=subject,
-        paragraphs=paragraphs,
-        action_label=copy.get("action", ""),
+        subject=catalog_subject(template, **values),
         action_url=url,
         why="federation" if federation else "club",
-    )[0]
+        kind=template,
+        replay={"template": template, "values": values},
+    )
+    return catalog_subject(template, **values), html, text
 
 
 def _email_context(template: str, language: str, context: dict, **values) -> tuple[dict, str]:
@@ -151,28 +147,18 @@ def send_picture_rejected_email(*, to_email: str, language: str, name: str, reas
     if not str(to_email or "").strip():
         logger.info("picture_rejected_email_skipped_missing_address member_id=%s", member_id)
         return False, "missing_address"
-    context, subject = _email_context(
-        "picture_rejected",
-        language,
-        {},
-        name=name or "",
-        reason=reason or "",
-    )
-    if not str(reason or "").strip():
-        context["copy"]["reason"] = ""
-    from accounts.email_layout import render_system_email
+    from accounts.email_layout import catalog_subject, render_system_email
 
-    html, _plain = render_system_email(
+    values = {"name": name or "", "reason": reason or ""}
+    subject = catalog_subject("picture_rejected", **values)
+    html, text = render_system_email(
         language=language,
         federation=True,
         subject=subject,
-        greeting=context["copy"].get("greeting", ""),
-        paragraphs=[part for part in (context["copy"].get("body", ""), context["copy"].get("reason", "")) if part],
         why="federation",
         kind="picture_rejected",
-        replay={"template": "picture_rejected", "values": {"name": name or "", "reason": reason or ""}},
+        replay={"template": "picture_rejected", "values": values},
     )
-    text = render_to_string("account/email/picture_rejected.txt", context)
     ok, error = send_resend_email(to_email, subject, html, text)
     if not ok:
         logger.warning("picture_rejected_email_failed member_id=%s", member_id)
@@ -182,43 +168,23 @@ def send_picture_rejected_email(*, to_email: str, language: str, name: str, reas
 def send_minor_invite_email(user, invite_url: str, language: str, child_name: str, to_email: str):
     """First-login mail for a parent. The address is the destination, not the login."""
     shown = child_name.strip() or f"{user.first_name} {user.last_name}".strip() or user.username or ""
-    context, subject = _email_context(
-        "minor_invite",
+    subject, html, text = _account_mail(
         language,
-        {"user": user, "invite_url": invite_url},
-        name=shown,
-        username=user.username or "",
-    )
-    html = _account_html(
-        language,
-        subject,
-        context["copy"],
         invite_url,
         kind="minor_invite",
         values={"name": shown, "username": user.username or ""},
     )
-    text = render_to_string("account/email/member_invite.txt", context)
     return send_resend_email(to_email, subject, html, text)
 
 
 def send_member_invite_email(user, invite_url: str, language: str, name: str):
     shown = name.strip() or f"{user.first_name} {user.last_name}".strip() or user.username or ""
-    context, subject = _email_context(
-        "member_invite",
+    subject, html, text = _account_mail(
         language,
-        {"user": user, "invite_url": invite_url},
-        name=shown,
-        username=user.username or "",
-    )
-    html = _account_html(
-        language,
-        subject,
-        context["copy"],
         invite_url,
         kind="member_invite",
         values={"name": shown, "username": user.username or ""},
     )
-    text = render_to_string("account/email/member_invite.txt", context)
     return send_resend_email(user.email, subject, html, text)
 
 
@@ -227,24 +193,13 @@ def send_club_admin_welcome_email(user, club, reset_url):
 
     name = f"{user.first_name} {user.last_name}".strip() or user.username or ""
     language = resolve_document_language(club=club)
-    context, subject = _email_context(
-        "welcome",
+    subject, html, text = _account_mail(
         language,
-        {"user": user, "club": club, "reset_url": reset_url},
-        name=name,
-        club=club.name,
-        username=user.username or "",
-    )
-    html = _account_html(
-        language,
-        subject,
-        context["copy"],
         reset_url,
         club=club,
         kind="welcome",
         values={"name": name, "club": club.name, "username": user.username or ""},
     )
-    text = render_to_string("account/email/club_admin_welcome.txt", context)
     return send_resend_email(user.email, subject, html, text)
 
 
@@ -313,8 +268,19 @@ def send_member_transfer_request_email(transfer, locale: str | None = None):
         fee_currency=transfer.fee_currency,
         note=transfer.note or "",
     )
-    html = _notice_html(locale_code, subject, context["copy"], context["action_url"], club=transfer.to_club)
-    text = render_to_string("account/email/member_transfer_request.txt", context)
+    subject, html, text = _notice_mail(
+        "transfer_request",
+        {
+            "member": member_name,
+            "from_club": transfer.from_club.name,
+            "to_club": transfer.to_club.name,
+            "fee_amount": transfer.fee_amount,
+            "fee_currency": transfer.fee_currency,
+            "note": transfer.note or "",
+        },
+        context["action_url"],
+        club=transfer.to_club,
+    )
     sent_any = False
     last_error = ""
     for email in _club_admin_emails(transfer.to_club):
@@ -347,8 +313,18 @@ def send_member_transfer_fee_notice(transfer, locale: str | None = None):
         fee_amount=transfer.fee_amount,
         fee_currency=transfer.fee_currency,
     )
-    html = _notice_html(locale_code, subject, context["copy"], context["action_url"], federation=True)
-    text = render_to_string("account/email/member_transfer_fee_notice.txt", context)
+    subject, html, text = _notice_mail(
+        "transfer_fee",
+        {
+            "member": member_name,
+            "from_club": transfer.from_club.name,
+            "to_club": transfer.to_club.name,
+            "fee_amount": transfer.fee_amount,
+            "fee_currency": transfer.fee_currency,
+        },
+        context["action_url"],
+        federation=True,
+    )
     sent_any = False
     last_error = ""
     for email in _ltf_admin_emails():
@@ -379,8 +355,17 @@ def send_member_transfer_status_email(transfer, *, kind: str, locale: str | None
         to_club=transfer.to_club.name,
         kind=kind,
     )
-    html = _notice_html(locale_code, subject, context["copy"], context["action_url"], club=transfer.to_club)
-    text = render_to_string("account/email/member_transfer_status.txt", context)
+    subject, html, text = _notice_mail(
+        "transfer_status",
+        {
+            "member": member_name,
+            "from_club": transfer.from_club.name,
+            "to_club": transfer.to_club.name,
+            "kind": kind,
+        },
+        context["action_url"],
+        club=transfer.to_club,
+    )
     recipients = _club_admin_emails(transfer.from_club)
     if kind != "cancelled":
         for email in _club_admin_emails(transfer.to_club):
@@ -402,21 +387,11 @@ def send_password_reset_email(user, reset_url, *, to_email: str = ""):
     match = re.search(r"/([a-z]{2})/reset-password", str(reset_url or ""))
     language = resolve_document_language(explicit=match.group(1) if match else None)
     name = f"{user.first_name} {user.last_name}".strip() or user.username or ""
-    context, subject = _email_context(
-        "reset",
+    subject, html, text = _account_mail(
         language,
-        {"user": user, "reset_url": reset_url},
-        name=name,
-        username=user.username or "",
-    )
-    html = _account_html(
-        language,
-        subject,
-        context["copy"],
         reset_url,
         federation=True,
         kind="reset",
         values={"name": name, "username": user.username or ""},
     )
-    text = render_to_string("account/email/password_reset.txt", context)
     return send_resend_email(to_email or user.email, subject, html, text)

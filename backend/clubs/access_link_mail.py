@@ -1,6 +1,4 @@
-"""Translated club-admin setup and reset mails. English is the fallback."""
-
-from django.template.loader import render_to_string
+"""Translated club-admin setup and reset mails."""
 
 from accounts.email_utils import send_resend_email
 from clubs.document_copy import document_language
@@ -21,28 +19,25 @@ RESET_SUBJECTS = {
 
 
 def _render(kind: str, locale: str, context: dict) -> tuple[str, str, str]:
-    from accounts.email_layout import render_system_email
+    from accounts.email_layout import catalog_subject, render_system_email
 
-    locale = document_language(locale)
-    subjects = SETUP_SUBJECTS if kind == "setup" else RESET_SUBJECTS
-    subject = subjects[locale]
-    try:
-        text = render_to_string(f"account/email/access_{kind}_{locale}.txt", context)
-    except Exception:
-        text = render_to_string(f"account/email/access_{kind}_en.txt", context)
-        subject = subjects["en"]
-        locale = "en"
-    html, _plain = render_system_email(
-        language=locale,
+    template = "access_setup" if kind == "setup" else "access_reset"
+    values = {
+        "name": context.get("name", ""),
+        "username": context.get("username", ""),
+        "clubs": context.get("clubs", ""),
+        "expires": context.get("expires", ""),
+    }
+    subject = catalog_subject(template, **values)
+    html, text = render_system_email(
+        language=document_language(locale),
         federation=True,
         subject=subject,
-        paragraphs=[line for line in text.splitlines() if line.strip()],
-        action_label=subject,
         action_url=context.get("url", ""),
         security=True,
-        kind="access_setup" if kind == "setup" else "access_reset",
+        kind=template,
         sensitive=True,
-        replay={"template": "", "values": {"name": context.get("name", ""), "clubs": context.get("clubs", "")}},
+        replay={"template": template, "values": values},
     )
     return subject, html, text
 

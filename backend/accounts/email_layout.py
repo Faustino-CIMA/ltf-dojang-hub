@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+from decimal import Decimal
 from html import escape
 
 from django.conf import settings
@@ -9,7 +11,7 @@ from django.template.loader import render_to_string
 from django.utils.html import strip_tags
 
 from accounts.email_brand import club_logo, federation_logo, public_origin
-from clubs.document_copy import document_language
+from clubs.document_copy import DOCUMENT_LANGUAGES, document_language, email_parts, email_template_known
 
 CHROME = {
     "en": {
@@ -126,28 +128,14 @@ CHROME = {
     },
 }
 
-MFA_COPY = {
-    "en": {
-        "subject": "Your LTF Dojang Hub sign-in code",
-        "greeting": "Hello,",
-        "body": "Use this code to sign in. It expires in 10 minutes.",
-    },
-    "fr": {
-        "subject": "Votre code de connexion LTF Dojang Hub",
-        "greeting": "Bonjour,",
-        "body": "Utilisez ce code pour vous connecter. Il expire dans 10 minutes.",
-    },
-    "de": {
-        "subject": "Ihr Anmeldecode für LTF Dojang Hub",
-        "greeting": "Guten Tag,",
-        "body": "Verwenden Sie diesen Code zur Anmeldung. Er läuft in 10 Minuten ab.",
-    },
-    "lb": {
-        "subject": "Äre Code fir Iech um LTF Dojang Hub unzemellen",
-        "greeting": "Moien,",
-        "body": "Benotzt dëse Code fir Iech unzemellen. E leeft a 10 Minutten of.",
-    },
+_STACK_RANK = {"lb": 0, "en": 1, "de": 2, "fr": 3}
+STACK_LANGUAGES = tuple(sorted(DOCUMENT_LANGUAGES, key=_STACK_RANK.get))
+_STATUS_WORD = {
+    "accepted": {"lb": "akzeptéiert", "en": "accepted", "de": "angenommen", "fr": "accepté"},
+    "rejected": {"lb": "refuséiert", "en": "rejected", "de": "abgelehnt", "fr": "refusé"},
+    "cancelled": {"lb": "annuléiert", "en": "cancelled", "de": "abgebrochen", "fr": "annulé"},
 }
+_LOCALE_IN_URL = re.compile(r"/(en|fr|de|lb)(?=/|$|\?)")
 
 
 def chrome(language: str | None) -> dict:
@@ -155,7 +143,14 @@ def chrome(language: str | None) -> dict:
 
 
 def mfa_copy(language: str | None) -> dict:
-    return MFA_COPY[document_language(language)]
+    parts = email_parts("mfa", language)
+    return {"subject": parts["subject"], "greeting": parts["greeting"], "body": " ".join(parts["paragraphs"])}
+
+
+def localized_url(url: str, language: str) -> str:
+    if not url:
+        return ""
+    return _LOCALE_IN_URL.sub(f"/{document_language(language)}", str(url), count=1)
 
 
 def brand_context(club, federation: bool, language: str) -> dict:
@@ -184,63 +179,148 @@ def brand_context(club, federation: bool, language: str) -> dict:
     }
 
 
-def render_system_email(
+def _jsonable(value):
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, dict):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(item) for item in value]
+    return value
+
+
+def prepare_email_values(language: str, values: dict | None, action_url: str = "") -> dict:
+    return _prepared_values(language, values, action_url)
+
+
+def _prepared_values(language: str, values: dict | None, action_url: str) -> dict:
+    prepared = dict(values or {})
+    kind = str(prepared.get("kind") or "")
+    if kind in _STATUS_WORD:
+        prepared["kind"] = _STATUS_WORD[kind][language]
+    localized = localized_url(action_url, language) if action_url else ""
+    for key in ("url", "reset_url", "invite_url", "action_url"):
+        if prepared.get(key):
+            prepared[key] = localized_url(str(prepared[key]), language)
+    if localized:
+        prepared.setdefault("url", localized)
+    return prepared
+
+
+def catalog_subject(template: str, **values) -> str:
+    prepared = _prepared_values("lb", values, str(values.get("url") or values.get("action_url") or ""))
+    return email_parts(template, "lb", **prepared)["subject"]
+
+
+def _catalog_sections(template: str, values: dict | None, *, action_url: str, code: str, invoice, reminder) -> list[dict]:
+    sections = []
+    for language in STACK_LANGUAGES:
+        prepared = _prepared_values(language, values, action_url)
+        omit = []
+        if not str(prepared.get("reason") or "").strip():
+            omit.append("reason")
+        if not str(prepared.get("note") or "").strip():
+            omit.append("note")
+        parts = email_parts(template, language, omit=tuple(omit), **prepared)
+        sections.append(
+            {
+                "language": language,
+                "subject": parts["subject"],
+                "greeting": parts["greeting"],
+                "paragraphs": parts["paragraphs"],
+                "action_label": parts["action"],
+                "action_url": localized_url(action_url, language) if action_url else "",
+                "code": code,
+                "reminder": reminder,
+                "invoice": invoice,
+            }
+        )
+    return sections
+
+
+def _finish_sections(sections: list[dict], *, club, federation: bool, security: bool, why: str) -> list[dict]:
+    found = {str(item.get("language") or "") for item in sections}
+    if found != set(STACK_LANGUAGES):
+        raise ValueError("An outgoing email needs the sections lb, en, de, and fr.")
+    why_key = {"club": "why_club", "federation": "why_federation"}.get(why, "why_security")
+    rank = {code: index for index, code in enumerate(STACK_LANGUAGES)}
+    finished = []
+    for item in sorted(sections, key=lambda row: rank[str(row.get("language"))]):
+        language = str(item["language"])
+        words = chrome(language)
+        finished.append(
+            {
+                **item,
+                "language": language,
+                "paragraphs": [part for part in (item.get("paragraphs") or []) if str(part or "").strip()],
+                "action_label": item.get("action_label") or words["open_link"],
+                "action_url": str(item.get("action_url") or ""),
+                "code": str(item.get("code") or ""),
+                "brand": brand_context(club, federation, language),
+                "security": security,
+                "security_note": words["security"],
+                "footer_issuer": words["federation"] if federation or club is None else str(getattr(club, "name", "") or ""),
+                "why": words[why_key],
+                "powered": words["powered"],
+            }
+        )
+    return finished
+
+
+def _plain_sections(sections: list[dict]) -> str:
+    chunks = []
+    for section in sections:
+        lines = [section["language"].upper(), "----------"]
+        if section.get("greeting"):
+            lines.append(str(section["greeting"]))
+        lines.extend(str(part) for part in section["paragraphs"])
+        if section.get("code"):
+            lines.append(str(section["code"]))
+        reminder = section.get("reminder") if isinstance(section.get("reminder"), dict) else None
+        if reminder:
+            lines.append(str(reminder.get("summary") or ""))
+            if reminder.get("date"):
+                lines.append(str(reminder["date"]))
+        invoice = section.get("invoice") if isinstance(section.get("invoice"), dict) else None
+        if invoice:
+            lines.append(str(invoice.get("amount") or ""))
+            lines.append(str(invoice.get("reference") or ""))
+        if section.get("action_url"):
+            lines.append(f"{section.get('action_label') or ''} {section['action_url']}".strip())
+        if section.get("security"):
+            lines.append(str(section["security_note"]))
+        lines.append(str(section["why"]))
+        chunks.append("\n".join(line for line in lines if str(line or "").strip()))
+    return "\n\n".join(chunks)
+
+
+def _render_one(
     *,
     language: str,
-    club=None,
-    federation: bool = False,
-    subject: str = "",
-    preheader: str = "",
-    greeting: str = "",
-    paragraphs: list[str] | None = None,
-    action_label: str = "",
-    action_url: str = "",
-    code: str = "",
-    steps: list[str] | None = None,
-    reminder: dict | None = None,
-    invoice: dict | None = None,
-    security: bool = False,
-    why: str = "security",
-    kind: str = "",
-    sensitive: bool = False,
-    replay: dict | None = None,
-    extra: dict | None = None,
-    publish: bool = True,
-    languages: list | None = None,
+    club,
+    federation: bool,
+    subject: str,
+    preheader: str,
+    greeting: str,
+    paragraphs: list[str] | None,
+    action_label: str,
+    action_url: str,
+    code: str,
+    steps: list[str] | None,
+    reminder,
+    invoice,
+    security: bool,
+    why: str,
+    languages: list | None,
 ) -> tuple[str, str]:
     words = chrome(language)
     why_key = {"club": "why_club", "federation": "why_federation"}.get(why, "why_security")
-    language_links = languages
-    if publish and language_links is None:
-        from accounts.email_view import remember_email
-
-        language_links = remember_email(
-            kind=kind or "message",
-            language=language,
-            club=club,
-            federation=federation or club is None,
-            sensitive=sensitive,
-            payload={
-                "subject": subject,
-                "greeting": greeting,
-                "paragraphs": [] if sensitive else list(paragraphs or []),
-                "action_label": action_label,
-                "action_url": "" if sensitive else action_url,
-                "code": "" if sensitive else code,
-                "reminder": reminder,
-                "invoice": invoice,
-                "security": security,
-                "why": why,
-                "replay": replay or {},
-                **(extra or {}),
-            },
-        )
     html = render_to_string(
         "email/base.html",
         {
             "language": document_language(language),
             "read_in": words["read_in"],
-            "languages": language_links or [],
+            "languages": languages or [],
             "subject": subject,
             "preheader": preheader or subject,
             "brand": brand_context(club, federation, language),
@@ -277,6 +357,106 @@ def render_system_email(
         text_parts.append(words["security"])
     text = "\n\n".join(part for part in text_parts if str(part or "").strip())
     return html, text or strip_tags(html)
+
+
+def render_system_email(
+    *,
+    language: str,
+    club=None,
+    federation: bool = False,
+    subject: str = "",
+    preheader: str = "",
+    greeting: str = "",
+    paragraphs: list[str] | None = None,
+    action_label: str = "",
+    action_url: str = "",
+    code: str = "",
+    steps: list[str] | None = None,
+    reminder: dict | None = None,
+    invoice: dict | None = None,
+    security: bool = False,
+    why: str = "security",
+    kind: str = "",
+    sensitive: bool = False,
+    replay: dict | None = None,
+    extra: dict | None = None,
+    publish: bool = True,
+    languages: list | None = None,
+    sections: list | None = None,
+) -> tuple[str, str]:
+    language_links = languages
+    if publish and language_links is None:
+        from accounts.email_view import remember_email
+
+        language_links = remember_email(
+            kind=kind or "message",
+            language=language,
+            club=club,
+            federation=federation or club is None,
+            sensitive=sensitive,
+            payload=_jsonable(
+                {
+                    "subject": subject,
+                    "greeting": greeting,
+                    "paragraphs": [] if sensitive else list(paragraphs or []),
+                    "action_label": action_label,
+                    "action_url": "" if sensitive else action_url,
+                    "code": "" if sensitive else code,
+                    "reminder": reminder,
+                    "invoice": invoice,
+                    "security": security,
+                    "why": why,
+                    "replay": replay or {},
+                    **(extra or {}),
+                }
+            ),
+        )
+    if not publish:
+        return _render_one(
+            language=language,
+            club=club,
+            federation=federation,
+            subject=subject,
+            preheader=preheader,
+            greeting=greeting,
+            paragraphs=paragraphs,
+            action_label=action_label,
+            action_url=action_url,
+            code=code,
+            steps=steps,
+            reminder=reminder,
+            invoice=invoice,
+            security=security,
+            why=why,
+            languages=language_links,
+        )
+    template = str((replay or {}).get("template") or "")
+    if not template and email_template_known(kind):
+        template = kind
+    built = sections
+    if built is None and template:
+        built = _catalog_sections(
+            template,
+            (replay or {}).get("values") if isinstance((replay or {}).get("values"), dict) else {},
+            action_url=action_url,
+            code=code,
+            invoice=invoice,
+            reminder=reminder,
+        )
+    if built is None:
+        raise ValueError("An outgoing email needs a catalog template or four language sections.")
+    finished = _finish_sections(built, club=club, federation=federation, security=security, why=why)
+    lead = finished[0]
+    html = render_to_string(
+        "email/stack.html",
+        {
+            "subject": lead["subject"] or subject,
+            "preheader": preheader or lead["subject"] or subject,
+            "stack": STACK_LANGUAGES,
+            "sections": finished,
+        },
+    )
+    return html, _plain_sections(finished)
 
 
 def line_category(item, ledger: str, language: str) -> str:

@@ -228,33 +228,32 @@ def _email_child_pdfs(email: str, pdfs: list[dict], submission: OnboardingSubmis
     if not str(email or "").strip() or not pdfs:
         return
     from accounts.email_utils import send_resend_email
-    from clubs.document_copy import resolve_document_language
 
-    application = submission.application if isinstance(submission.application, dict) else {}
-    language = resolve_document_language(
-        explicit=str(application.get("communication_language") or ""),
-        club=submission.club,
-    )
-    copy = {
+    copies = {
         "en": ("Your enrolment forms", "The signed enrolment forms are attached. The club keeps a copy."),
         "fr": ("Vos fiches d'adhésion", "Les fiches d'adhésion signées sont jointes. Le club en garde une copie."),
         "de": ("Ihre Aufnahmeformulare", "Die unterschriebenen Aufnahmeformulare sind beigefügt. Der Verein behält eine Kopie."),
         "lb": ("Är Opnamformulaire", "Déi ënnerschriwwen Opnamformulaire sinn dobäi. De Veräin behält eng Kopie."),
-    }.get(language, ("Your enrolment forms", "The signed enrolment forms are attached. The club keeps a copy."))
-    from accounts.email_layout import render_system_email
+    }
+    from accounts.email_layout import STACK_LANGUAGES, render_system_email
 
-    html, _plain = render_system_email(
-        language=language,
+    sections = [
+        {"language": code, "subject": copies[code][0], "paragraphs": [copies[code][1]]}
+        for code in STACK_LANGUAGES
+    ]
+    html, text = render_system_email(
+        language="lb",
         club=submission.club,
-        subject=copy[0],
-        paragraphs=[copy[1]],
+        subject=sections[0]["subject"],
         why="club",
+        kind="enrolment",
+        sections=sections,
     )
     send_resend_email(
         email,
-        copy[0],
+        sections[0]["subject"],
         html,
-        copy[1],
+        text,
         attachments=[
             {"filename": item["filename"], "content": item["content"], "mimetype": "application/pdf"}
             for item in pdfs

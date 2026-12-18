@@ -1,6 +1,5 @@
 """Signed mail pages and the credit-note and order emails. Fake club Example Dojang."""
 
-import re
 import time
 from decimal import Decimal
 from unittest.mock import patch
@@ -22,10 +21,8 @@ from members.models import Member
 SETTINGS = {"FRONTEND_BASE_URL": "https://hub.example.test", "RESEND_API_KEY": ""}
 
 
-def _mail_token(html: str, language: str) -> str:
-    match = re.search(rf"https://hub\.example\.test/{language}/mail/([^\"\s]+)", html)
-    assert match, html
-    return match.group(1)
+def _mail_token() -> str:
+    return sign_email_view(EmailMessageView.objects.latest("id").pk)
 
 
 @override_settings(**SETTINGS)
@@ -51,15 +48,19 @@ class EmailWebViewTests(TestCase):
             replay={"template": "confirm", "values": {}},
             security=True,
         )
-        self.assertIn("Read in", html)
+        self.assertIn('<a name="lb" id="lb"></a>', html)
+        self.assertIn('href="#en"', html)
+        self.assertLess(html.index('id="lb"'), html.index('id="en"'))
+        self.assertLess(html.index('id="en"'), html.index('id="de"'))
+        self.assertLess(html.index('id="de"'), html.index('id="fr"'))
         self.assertIn("LIVEKEY", html)
         row = EmailMessageView.objects.get()
-        token = _mail_token(html, "en")
+        token = _mail_token()
         self.assertEqual(sign_email_view(row.pk), token)
         self.assertNotIn("LIVEKEY", token)
         self.assertNotIn("LIVEKEY", str(row.payload))
         self.assertNotIn("verify-email?key", str(row.payload))
-        french = self.client.get(f"/api/mail/{_mail_token(html, 'fr')}/?lang=fr")
+        french = self.client.get(f"/api/mail/{token}/?lang=fr")
         self.assertEqual(french.status_code, 200)
         body = french.json()
         self.assertTrue(body["ok"])
@@ -87,9 +88,10 @@ class EmailWebViewTests(TestCase):
             language="en",
             federation=True,
             subject="Hello",
-            paragraphs=["A login is ready."],
+            kind="confirm",
+            replay={"template": "confirm", "values": {}},
         )
-        token = _mail_token(html, "en")
+        token = _mail_token()
         future = time.time() + (31 * 24 * 60 * 60)
         with patch("django.core.signing.time.time", return_value=future):
             expired = self.client.get(f"/api/mail/{token}/?lang=de")
@@ -116,7 +118,7 @@ class EmailWebViewTests(TestCase):
         self.assertIn("482913", html)
         row = EmailMessageView.objects.latest("id")
         self.assertNotIn("482913", str(row.payload))
-        viewed = self.client.get(f"/api/mail/{_mail_token(html, 'en')}/?lang=en")
+        viewed = self.client.get(f"/api/mail/{_mail_token()}/?lang=en")
         page = viewed.json()["html"]
         self.assertNotIn("482913", page)
         self.assertIn("Request a new link", page)
@@ -133,7 +135,7 @@ class EmailWebViewTests(TestCase):
         self.assertIn("secret-invite-token", invite)
         stored = EmailMessageView.objects.latest("id")
         self.assertNotIn("secret-invite-token", str(stored.payload))
-        french = self.client.get(f"/api/mail/{_mail_token(invite, 'fr')}/?lang=fr")
+        french = self.client.get(f"/api/mail/{_mail_token()}/?lang=fr")
         self.assertNotIn("secret-invite-token", french.json()["html"])
         self.assertIn("Demander un nouveau lien", french.json()["html"])
 
@@ -214,12 +216,12 @@ class FinanceEmailTests(TestCase):
         html = message.alternatives[0][0]
         self.assertIn("Credited", html)
         self.assertIn("License", html)
-        self.assertIn("Read in", html)
+        self.assertIn('<a name="lb" id="lb"></a>', html)
         self.assertIn(invoice.invoice_number, html)
         self.assertTrue(message.attachments)
         self.assertTrue(message.attachments[0][0].endswith(".pdf"))
         self.assertTrue(message.attachments[0][1].startswith(b"%PDF"))
-        french = self.client.get(f"/api/mail/{_mail_token(html, 'fr')}/?lang=fr")
+        french = self.client.get(f"/api/mail/{_mail_token()}/?lang=fr")
         page = french.json()["html"]
         self.assertIn("Crédité", page)
         self.assertIn("Lire en", page)
@@ -265,7 +267,7 @@ class FinanceEmailTests(TestCase):
         html = message.alternatives[0][0]
         self.assertIn("Bestätigt", html)
         self.assertIn("Lizenzgebühr", html)
-        self.assertIn("Lesen auf", html)
+        self.assertIn('href="#de"', html)
         self.assertIn(f"/de/dashboard/club/orders/{order.id}", html)
         self.assertIn(order.order_number, html)
 

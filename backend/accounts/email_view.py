@@ -8,8 +8,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.email_layout import render_system_email
-from clubs.document_copy import DOCUMENT_LANGUAGES, document_language, email_copy
+from accounts.email_layout import prepare_email_values, render_system_email
+from clubs.document_copy import DOCUMENT_LANGUAGES, document_language, email_parts, email_template_known
 
 MAX_AGE_SECONDS = 30 * 24 * 60 * 60
 _SECRET_KEYS = {"code", "url", "token", "reset_url", "invite_url", "otp", "action_url"}
@@ -123,10 +123,19 @@ def render_email_view(token: str, language: str | None) -> dict:
         for key in _SECRET_KEYS:
             values[key] = ""
     template = str(replay.get("template") or "")
-    copy = email_copy(template, language, **values) if template else {}
-    paragraphs = [copy.get("body", ""), copy.get("username", ""), copy.get("ignore", "")]
+    if not template and email_template_known(row.kind):
+        template = row.kind
+    values = prepare_email_values(language, values)
+    omit = []
+    if not str(values.get("reason") or "").strip():
+        omit.append("reason")
+    if not str(values.get("note") or "").strip():
+        omit.append("note")
+    parts = email_parts(template, language, omit=tuple(omit), **values) if template else {}
+    copy = {"subject": parts.get("subject", ""), "greeting": parts.get("greeting", ""), "action": parts.get("action", "")} if parts else {}
+    paragraphs = list(parts.get("paragraphs") or [])
     stored_paragraphs = [part for part in (payload.get("paragraphs") or []) if part]
-    paragraphs = [part for part in paragraphs if part] or stored_paragraphs
+    paragraphs = paragraphs or stored_paragraphs
     action_url = "" if row.sensitive else str(payload.get("action_url") or "")
     action_label = copy.get("action") or str(payload.get("action_label") or "")
     if row.sensitive:

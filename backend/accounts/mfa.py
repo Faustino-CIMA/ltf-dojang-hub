@@ -402,7 +402,7 @@ def send_email_code(user) -> None:
         code_hash=_hash_code(user.id, code),
         expires_at=timezone.now() + CODE_TTL,
     )
-    from accounts.email_layout import mfa_copy, render_system_email
+    from accounts.email_layout import catalog_subject, render_system_email
     from clubs.document_copy import resolve_document_language
 
     from .email_utils import send_resend_email
@@ -414,20 +414,18 @@ def send_email_code(user) -> None:
         member = None
     if member is not None:
         language = resolve_document_language(member=member, club=getattr(member, "club", None))
-    copy = mfa_copy(language)
+    subject = catalog_subject("mfa")
     html, text = render_system_email(
         language=language,
         federation=True,
-        subject=copy["subject"],
-        greeting=copy["greeting"],
-        paragraphs=[copy["body"]],
+        subject=subject,
         code=code,
         security=True,
         kind="mfa",
         sensitive=True,
-        replay={"template": "", "values": {}},
+        replay={"template": "mfa", "values": {}},
     )
-    send_resend_email(user.email, copy["subject"], html, text)
+    send_resend_email(user.email, subject, html, text)
 
 
 def consume_email_code(user, code: str) -> bool:
