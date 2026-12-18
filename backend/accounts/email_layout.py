@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 from html import escape
 
 from django.conf import settings
@@ -10,7 +11,7 @@ from django.template.loader import render_to_string
 from django.utils.html import strip_tags
 
 from accounts.email_brand import club_logo, federation_logo, public_origin
-from clubs.document_copy import document_language, email_parts, email_template_known
+from clubs.document_copy import DOCUMENT_LANGUAGES, document_language, email_parts, email_template_known
 
 CHROME = {
     "en": {
@@ -127,7 +128,8 @@ CHROME = {
     },
 }
 
-STACK_LANGUAGES = ("lb", "en", "de", "fr")
+_STACK_RANK = {"lb": 0, "en": 1, "de": 2, "fr": 3}
+STACK_LANGUAGES = tuple(sorted(DOCUMENT_LANGUAGES, key=_STACK_RANK.get))
 _STATUS_WORD = {
     "accepted": {"lb": "akzeptéiert", "en": "accepted", "de": "angenommen", "fr": "accepté"},
     "rejected": {"lb": "refuséiert", "en": "rejected", "de": "abgelehnt", "fr": "refusé"},
@@ -175,6 +177,16 @@ def brand_context(club, federation: bool, language: str) -> dict:
         "ltf_mark_url": mark["url"],
         "ltf_mark_alt": mark["alt"],
     }
+
+
+def _jsonable(value):
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, dict):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(item) for item in value]
+    return value
 
 
 def prepare_email_values(language: str, values: dict | None, action_url: str = "") -> dict:
@@ -382,20 +394,22 @@ def render_system_email(
             club=club,
             federation=federation or club is None,
             sensitive=sensitive,
-            payload={
-                "subject": subject,
-                "greeting": greeting,
-                "paragraphs": [] if sensitive else list(paragraphs or []),
-                "action_label": action_label,
-                "action_url": "" if sensitive else action_url,
-                "code": "" if sensitive else code,
-                "reminder": reminder,
-                "invoice": invoice,
-                "security": security,
-                "why": why,
-                "replay": replay or {},
-                **(extra or {}),
-            },
+            payload=_jsonable(
+                {
+                    "subject": subject,
+                    "greeting": greeting,
+                    "paragraphs": [] if sensitive else list(paragraphs or []),
+                    "action_label": action_label,
+                    "action_url": "" if sensitive else action_url,
+                    "code": "" if sensitive else code,
+                    "reminder": reminder,
+                    "invoice": invoice,
+                    "security": security,
+                    "why": why,
+                    "replay": replay or {},
+                    **(extra or {}),
+                }
+            ),
         )
     if not publish:
         return _render_one(

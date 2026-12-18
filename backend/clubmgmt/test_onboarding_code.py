@@ -1,3 +1,4 @@
+import re
 from unittest.mock import patch
 
 from django.core.cache import cache
@@ -41,7 +42,7 @@ class JoinLinkCodeTests(TestCase):
         self.assertEqual(asked.status_code, 200, asked.data)
         self.assertEqual(asked.data["detail"], "code_sent")
         sent = _mail.call_args.args[3]
-        code = sent.split("is ")[1].split(".")[0]
+        code = re.search(r"\b(\d{6})\b", sent).group(1)
         self.assertEqual(len(code), 6)
         self.assertFalse(JoinEmailCode.objects.filter(code_hash=code).exists())
 

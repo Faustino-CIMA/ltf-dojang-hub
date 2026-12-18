@@ -357,7 +357,8 @@ class MemberUserAccountTests(TestCase):
         self.assertFalse(invite_is_open(invite_for_token(old_token)))
         _to, subject, html, _text = send.call_args[0]
         self.assertEqual(_to, "ada.ng@example.test")
-        self.assertIn("Anmeldung", subject)
+        self.assertIn("Umeldung", subject)
+        self.assertIn("Anmeldung", html)
         self.assertIn("/de/account-setup?token=", html)
         audit = OpsAuditLog.objects.get(action="members.user_invite")
         self.assertNotIn("http", str(audit.metadata).lower())
