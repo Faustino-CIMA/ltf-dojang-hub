@@ -48,6 +48,7 @@ These rules are mandatory for every change to this repo. If a rule blocks you, s
 - Fix the state that is wrong, not the symptom in front of it. If a heading shows in a state where it does not belong, the page is rendering the wrong state. Hiding that heading in one browser is not a fix.
 - Do not add a second formatter, a second date parser, or a second Stripe signature check to avoid the shared one. Extend the shared one, or leave it alone.
 - A UI change that the API does not enforce is not done. The server must refuse the illegal action. The button is not the rule.
+- A change that alters a visible flow, a label, or a default state checks `smoke/` before the push. Update any matching Playwright assertion in that same commit.
 
 ## 6. Code quality
 - Keep functions small and named for what they do. Prefer clear code over clever code.
@@ -71,6 +72,7 @@ These rules are mandatory for every change to this repo. If a rule blocks you, s
 - Read `docs/ui-design-rules.md` before any UI or frontend pull request. It is mandatory. It holds the layout, copy, badge, button, notice, and verification rules, including the decisions of 11 December 2026.
 - The measurements behind the size and spacing rules stay in `docs/ui-sizing-audit.md` and `docs/ui-spacing-consistency.md`.
 - Check desktop and mobile, every state, and every role that sees the screen, with fake data, before the pull request is handed off.
+- After a person finishes an action (verify, approve, lock, or submit), the screen ends on a clear confirmation with the primary next step. A rare reversal (unlock, undo, or revoke) stays behind a secondary button or a closed disclosure. It is not an open form on that confirmation.
 
 ## 9. PR description checklist
 - What changed and why, in plain words.

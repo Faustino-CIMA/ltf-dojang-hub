@@ -116,9 +116,13 @@ describe("DesktopCardHandoff", () => {
       country: "LU",
     });
     render(<DesktopCardHandoff memberId={1} locale="en" backHref="/en/dashboard/club/members/1" />);
-    expect(await screen.findByText(/verifiedOn/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "verifiedTitle" })).toBeInTheDocument();
+    expect(screen.getByText("verifiedBody")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "back" })).toHaveAttribute("href", "/en/dashboard/club/members/1");
     expect(screen.queryByRole("heading", { name: "qrTitle" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("unlockReason")).not.toBeInTheDocument();
     expect(verification.createMemberChallenge).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "unlockAsk" }));
     verification.getMemberVerification.mockResolvedValue({
       verified: false,
       has_number: true,
