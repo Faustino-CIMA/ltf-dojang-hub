@@ -1094,7 +1094,12 @@ class AdminNoticeListView(APIView):
         from .notices import MEDICO_REMINDER, PICTURE_REVIEW, member_rejection_notices, open_notices_for, reviewer_mode
 
         if reviewer_mode(request) in {"decide_all", "decide_clubs"}:
-            notices = open_notices_for(request).filter(kind__in=[PICTURE_REVIEW, MEDICO_REMINDER])
+            from clubmgmt.billing_reminder import sync_fee_notices_for
+
+            from .notices import FEE_REMINDER
+
+            sync_fee_notices_for(request)
+            notices = open_notices_for(request).filter(kind__in=[PICTURE_REVIEW, MEDICO_REMINDER, FEE_REMINDER])
         else:
             notices = member_rejection_notices(request.user)
         rows = []

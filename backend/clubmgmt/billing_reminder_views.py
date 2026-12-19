@@ -46,6 +46,9 @@ class BillingReminderDetailView(APIView):
         if request.data.get("dismiss"):
             row.status = BillingReminder.Status.DISMISSED
             row.save(update_fields=["status"])
+            from .billing_reminder import sync_fee_notice
+
+            sync_fee_notice(row.club)
             return Response(reminder_payload(row))
         raw = request.data.get("due_on")
         due = parse_date(str(raw or "")[:10])
