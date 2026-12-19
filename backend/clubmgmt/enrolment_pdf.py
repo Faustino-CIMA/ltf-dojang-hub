@@ -64,7 +64,14 @@ def can_download_enrolment(user, club_id: int | None) -> bool:
     return Club.objects.filter(pk=club_id, trainers=user).exists()
 
 
-def approve_adult_enrolment(submission: OnboardingSubmission) -> OnboardingSubmission:
+def approve_adult_enrolment(
+    submission: OnboardingSubmission,
+    *,
+    fee_id=None,
+    decide_later=False,
+    reminder_date=None,
+    actor=None,
+) -> OnboardingSubmission:
     if submission.status != OnboardingSubmission.Status.PENDING:
         raise EnrolmentPdfError("not_pending")
     if not _is_adult(submission):
@@ -80,7 +87,17 @@ def approve_adult_enrolment(submission: OnboardingSubmission) -> OnboardingSubmi
             raise EnrolmentPdfError("not_pending")
         from .onboarding_approve import create_approved_adult
 
-        create_approved_adult(locked)
+        member = create_approved_adult(locked)
+        from .billing_reminder import assign_member_fee, open_reminder, read_fee_choice
+
+        fee, later, due = read_fee_choice(
+            locked.club,
+            {"fee_id": fee_id, "decide_later": decide_later, "reminder_date": reminder_date},
+        )
+        if fee is not None:
+            assign_member_fee(member, fee)
+        elif later and due is not None:
+            open_reminder(club=locked.club, due_on=due, member=member)
         locked.status = OnboardingSubmission.Status.APPROVED
         locked.decided_at = timezone.now()
         locked.pdf_sha256 = digest
@@ -136,7 +153,9 @@ def list_enrolment_documents(user, club: Club) -> dict:
         if row.status in kept and row.pdf_file:
             enrolments.append({**item, "approved": _lux_day(row.decided_at), "status": row.status})
         elif can_approve and row.status == OnboardingSubmission.Status.PENDING and _is_adult(row):
-            pending.append(item)
+            from .billing_reminder import ask_for_fee, fee_rows
+
+            pending.append({**item, "fees": fee_rows(club), "ask_fee": ask_for_fee(club)})
         elif can_approve and row.status == OnboardingSubmission.Status.PENDING and _is_child(row):
             from .onboarding_approve import child_pending_row
 

@@ -163,6 +163,13 @@ class MemberRecordViewSet(viewsets.ModelViewSet):
             raise PermissionDenied(detail="This module is not available.")
         serializer.save()
 
+    def perform_update(self, serializer):
+        record = serializer.save()
+        if record.membership_fee_id:
+            from .billing_reminder import resolve_for_member
+
+            resolve_for_member(record.member)
+
     @action(detail=False, methods=["get", "put"], url_path="for-member/(?P<member_id>[0-9]+)")
     def for_member(self, request, member_id=None):
         member = Member.objects.filter(pk=member_id).first()
@@ -178,6 +185,10 @@ class MemberRecordViewSet(viewsets.ModelViewSet):
         serializer.save()
         _sync_member_contacts_lists(member, request.data)
         record.refresh_from_db()
+        if record.membership_fee_id:
+            from .billing_reminder import resolve_for_member
+
+            resolve_for_member(member)
         return Response(MemberRecordSerializer(record).data)
 
 

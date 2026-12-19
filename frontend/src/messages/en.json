@@ -35,6 +35,7 @@
     "welcomeMissingIdNote": "Assigned automatically when a license is ordered.",
     "welcomeMissingDob": "{count, plural, one {# member is missing a date of birth} other {# members are missing a date of birth}}",
     "welcomeNoLicence": "{count, plural, one {# member has no current license} other {# members have no current license}}",
+    "welcomeFeePending": "{count, plural, one {# membership fee is still open} other {# membership fees are still open}}",
     "welcomeTransfers": "{count, plural, one {# incoming transfer is waiting} other {# incoming transfers are waiting}}",
     "welcomeClubsWithoutAdmin": "{count, plural, one {# club has no administrator} other {# clubs have no administrator}}"
   },
@@ -516,7 +517,8 @@
     "medicoReminderNone": "No one needs a reminder.",
     "medicoReminderLast": "Last reminded {date}",
     "medicoReminderColumn": "Last reminder",
-    "noticeMedicoReminder": "Competing members may need an examination."
+    "noticeMedicoReminder": "Competing members may need an examination.",
+    "noticeFeeReminder": "A membership fee is still open."
   },
   "Auth": {
     "loginTitle": "Sign in",
@@ -1722,8 +1724,17 @@
     "documentsApprovedFamily": "Enrolment approved. The family {name} was created.",
     "documentsApprovedFamilyUsed": "Enrolment approved. The family {name} was used.",
     "documentsFee": "Membership fee",
-    "documentsFeeRequired": "Choose a membership fee.",
-    "documentsErrorFee": "Choose a membership fee.",
+    "documentsFeeRequired": "Choose a membership fee, or decide later.",
+    "documentsErrorFee": "Choose a membership fee, or decide later.",
+    "documentsFeeLater": "Decide later (set reminder)",
+    "documentsReminderDate": "Reminder date",
+    "documentsReminderInvalid": "Enter a reminder date.",
+    "documentsAdultTitle": "Approve this member",
+    "feePendingTitle": "Fee pending",
+    "feePendingDate": "Reminder on {date}",
+    "feePendingReschedule": "Save date",
+    "feePendingAssign": "Assign a fee",
+    "feePendingDismiss": "Dismiss",
     "documentsErrorSsn": "That social security number is already on file.",
     "documentsErrorFamily": "Choose a family from this club.",
     "documentsUndo": "Undo",

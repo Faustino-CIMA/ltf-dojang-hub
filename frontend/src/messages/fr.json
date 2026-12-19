@@ -35,6 +35,7 @@
     "welcomeMissingIdNote": "Attribué automatiquement lorsqu'une licence est commandée.",
     "welcomeMissingDob": "{count, plural, one {# membre n'a pas de date de naissance} other {# membres n'ont pas de date de naissance}}",
     "welcomeNoLicence": "{count, plural, one {# membre n'a pas de licence en cours} other {# membres n'ont pas de licence en cours}}",
+    "welcomeFeePending": "{count, plural, one {# cotisation est encore ouverte} other {# cotisations sont encore ouvertes}}",
     "welcomeTransfers": "{count, plural, one {# transfert entrant est en attente} other {# transferts entrants sont en attente}}",
     "welcomeClubsWithoutAdmin": "{count, plural, one {# club n'a pas d'administrateur} other {# clubs n'ont pas d'administrateur}}"
   },
@@ -648,7 +649,8 @@
     "medicoReminderNone": "Personne n'a besoin d'un rappel.",
     "medicoReminderLast": "Dernier rappel le {date}",
     "medicoReminderColumn": "Dernier rappel",
-    "noticeMedicoReminder": "Des membres en compétition peuvent avoir besoin d'un examen."
+    "noticeMedicoReminder": "Des membres en compétition peuvent avoir besoin d'un examen.",
+    "noticeFeeReminder": "Une cotisation est encore ouverte."
   },
   "ClubAdmin": {
     "expiresLabel": "Expire le",
@@ -1841,8 +1843,17 @@
     "documentsApprovedFamily": "Adhésion approuvée. La famille {name} a été créée.",
     "documentsApprovedFamilyUsed": "Adhésion approuvée. La famille {name} a été utilisée.",
     "documentsFee": "Cotisation",
-    "documentsFeeRequired": "Choisissez une cotisation.",
-    "documentsErrorFee": "Choisissez une cotisation.",
+    "documentsFeeRequired": "Choisissez une cotisation, ou décidez plus tard.",
+    "documentsErrorFee": "Choisissez une cotisation, ou décidez plus tard.",
+    "documentsFeeLater": "Décider plus tard (rappel)",
+    "documentsReminderDate": "Date du rappel",
+    "documentsReminderInvalid": "Indiquez une date de rappel.",
+    "documentsAdultTitle": "Approuver ce membre",
+    "feePendingTitle": "Cotisation en attente",
+    "feePendingDate": "Rappel le {date}",
+    "feePendingReschedule": "Enregistrer la date",
+    "feePendingAssign": "Attribuer une cotisation",
+    "feePendingDismiss": "Écarter",
     "documentsErrorSsn": "Ce numéro de sécurité sociale est déjà enregistré.",
     "documentsErrorFamily": "Choisissez une famille de ce club.",
     "documentsUndo": "Annuler",

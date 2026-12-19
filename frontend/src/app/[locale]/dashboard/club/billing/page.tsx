@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
 import { ClubFinanceTabs } from "@/components/club-admin/club-finance-tabs";
+import { FeePendingSection } from "@/components/clubmgmt/fee-pending-section";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { useClubSelection } from "@/components/club-selection-provider";
 import { Button } from "@/components/ui/button";
@@ -287,6 +288,7 @@ export default function ClubBillingPage() {
     <ClubAdminLayout title={t("billingTitle")} subtitle={t("billingSubtitle")}>
       <div className="space-y-3">
         <ClubFinanceTabs />
+        {selectedClubId ? <FeePendingSection clubId={selectedClubId} /> : null}
         <ActionNotices
           error={errorMessage}
           success={successMessage}

@@ -1189,6 +1189,38 @@ class LuxembourgRegisteredHouse(models.Model):
         ]
 
 
+class BillingReminder(models.Model):
+    """A club still has to set a membership fee for this member or family."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _("Pending")
+        RESOLVED = "resolved", _("Resolved")
+        DISMISSED = "dismissed", _("Dismissed")
+
+    club = models.ForeignKey("clubs.Club", on_delete=models.CASCADE, related_name="billing_reminders")
+    family = models.ForeignKey(
+        "Family",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="billing_reminders",
+    )
+    member = models.ForeignKey(
+        "members.Member",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="billing_reminders",
+    )
+    due_on = models.DateField()
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    notified_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["due_on", "id"]
+
+
 from . import body_measurements as _body_measurements  # noqa: E402,F401
 from . import clothing as _clothing  # noqa: E402,F401
 from . import gear as _gear  # noqa: E402,F401

@@ -14,7 +14,7 @@ export function clubAttentionSeverity(id: string): OverviewSeverity {
   if (id === "no-licence") {
     return "critical";
   }
-  if (id === "expiring" || id === "overdue" || id === "transfers") {
+  if (id === "expiring" || id === "overdue" || id === "transfers" || id === "fee-pending") {
     return "warning";
   }
   return "info";

@@ -590,6 +590,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "licenses.tasks.run_module_renewals",
         "schedule": crontab(hour=6, minute=10),
     },
+    "remind-billing-fees-daily": {
+        "task": "clubmgmt.tasks.remind_billing_fees",
+        "schedule": crontab(hour=6, minute=20),
+    },
     "remind-medico-exams-november": {
         "task": "clubmgmt.tasks.remind_medico_exams",
         "schedule": crontab(month_of_year=11, day_of_month=1, hour=6, minute=10),

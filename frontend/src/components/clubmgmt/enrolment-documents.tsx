@@ -35,6 +35,7 @@ const KNOWN_ERRORS = new Set([
   "not_allowed",
   "not_found",
   "fee_required",
+  "reminder_invalid",
   "ssn_taken",
   "family_invalid",
   "family_name_required",
@@ -59,6 +60,8 @@ export function enrolmentErrorKey(code: string): string {
       return "documentsErrorNotFound";
     case "fee_required":
       return "documentsErrorFee";
+    case "reminder_invalid":
+      return "documentsReminderInvalid";
     case "ssn_taken":
       return "documentsErrorSsn";
     case "family_invalid":
@@ -85,6 +88,20 @@ function isChildApplication(row: EnrolmentPersonRow) {
   return row.kind === "child";
 }
 
+function asksForFee(row: EnrolmentPersonRow) {
+  if (row.ask_fee === false) return false;
+  return (row.fees ?? []).length > 0;
+}
+
+function defaultReminderDate() {
+  const today = new Date();
+  const year = today.getMonth() === 11 ? today.getFullYear() + 1 : today.getFullYear();
+  const month = (today.getMonth() + 1) % 12;
+  const last = new Date(year, month + 1, 0).getDate();
+  const day = Math.min(today.getDate(), last);
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
 function newMemberNames(row: EnrolmentPersonRow): string[] {
   if (!isChildApplication(row)) return [personName(row)];
   const names = (row.children ?? []).map((child) => personName(child)).filter(Boolean);
@@ -106,6 +123,7 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
   const [familyName, setFamilyName] = useState("");
   const [familyId, setFamilyId] = useState("");
   const [panelError, setPanelError] = useState("");
+  const [reminderDate, setReminderDate] = useState(defaultReminderDate);
 
   const load = async () => {
     try {
@@ -219,8 +237,9 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
                         write
                         disabled={busy}
                         onClick={() => {
-                          if (row.kind === "child") {
+                          if (row.kind === "child" || asksForFee(row)) {
                             setFeeId("");
+                            setReminderDate(defaultReminderDate());
                             setFamilyMode("new");
                             setFamilyName(row.proposed_family_name || row.last_name || "");
                             setFamilyId(row.suggested_family_id ? String(row.suggested_family_id) : "");
@@ -325,7 +344,7 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
       <SidePanel
         open={review !== null}
         wide
-        title={t("documentsChildTitle")}
+        title={review?.kind === "child" ? t("documentsChildTitle") : t("documentsAdultTitle")}
         closeLabel={t("documentsCancel")}
         onClose={() => setReview(null)}
         footer={
@@ -335,28 +354,40 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
             disabled={busy || review === null}
             onClick={() => {
               if (!review) return;
-              if (!feeId) {
+              const ask = asksForFee(review);
+              if (ask && !feeId) {
                 setPanelError(t("documentsFeeRequired"));
                 return;
               }
+              if (ask && feeId === "later" && !reminderDate) {
+                setPanelError(t("documentsReminderInvalid"));
+                return;
+              }
               const name = familyName.trim();
-              if (familyMode === "new" && !name) {
+              if (review.kind === "child" && familyMode === "new" && !name) {
                 setPanelError(t("documentsFamilyRequired"));
                 return;
               }
-              if (familyMode === "new" && name.length > 150) {
+              if (review.kind === "child" && familyMode === "new" && name.length > 150) {
                 setPanelError(t("documentsFamilyTooLong"));
                 return;
               }
-              if (familyMode === "existing" && !familyId) {
+              if (review.kind === "child" && familyMode === "existing" && !familyId) {
                 setPanelError(t("documentsErrorFamily"));
                 return;
               }
               const current = review;
+              const feeBody = !ask
+                ? {}
+                : feeId === "later"
+                  ? { decide_later: true, reminder_date: reminderDate }
+                  : { fee_id: Number(feeId) };
               const body =
-                familyMode === "existing"
-                  ? { fee_id: Number(feeId), family_id: Number(familyId) }
-                  : { fee_id: Number(feeId), family_name: name };
+                review.kind !== "child"
+                  ? feeBody
+                  : familyMode === "existing"
+                    ? { ...feeBody, family_id: Number(familyId) }
+                    : { ...feeBody, family_name: name };
               setReview(null);
               void run(
                 () => approveEnrolment(clubId, current.id, body),
@@ -378,6 +409,8 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
         {review ? (
           <div className="space-y-3 text-sm text-foreground">
             {panelError ? <PageNotice tone="danger">{panelError}</PageNotice> : null}
+            {review.kind === "child" ? (
+            <>
             <div className="space-y-1">
               <p className="font-medium">{t("documentsApplicants")}</p>
               {(review.children ?? []).map((child) => (
@@ -397,6 +430,11 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
               <span className="text-muted">{t("documentsGuardian")}: </span>
               {personName(review)}
             </p>
+            </>
+            ) : (
+              <p className="font-medium">{personName(review)}</p>
+            )}
+            {review.kind === "child" ? (
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium">{t("documentsNewFamily")}</legend>
               {review.suggested_family_id ? (
@@ -455,22 +493,39 @@ export function EnrolmentDocuments({ clubId }: { clubId: number }) {
                 </div>
               )}
             </fieldset>
-            <label className="block space-y-1" htmlFor="child-fee">
-              <span className="text-sm font-medium">{t("documentsFee")}</span>
-              <select
-                id="child-fee"
-                className="h-[var(--control-height)] w-full rounded-[var(--radius-form)] border border-border bg-[var(--field-background)] px-3 text-sm text-[var(--field-foreground)]"
-                value={feeId}
-                onChange={(event) => setFeeId(event.target.value)}
-              >
-                <option value="">{t("documentsFee")}</option>
-                {(review.fees ?? []).map((fee) => (
-                  <option key={fee.id} value={fee.id}>
-                    {fee.name} {fee.amount}
-                  </option>
-                ))}
-              </select>
-            </label>
+            ) : null}
+            {asksForFee(review) ? (
+              <>
+                <label className="block space-y-1" htmlFor="child-fee">
+                  <span className="text-sm font-medium">{t("documentsFee")}</span>
+                  <select
+                    id="child-fee"
+                    className="h-[var(--control-height)] w-full rounded-[var(--radius-form)] border border-border bg-[var(--field-background)] px-3 text-sm text-[var(--field-foreground)]"
+                    value={feeId}
+                    onChange={(event) => setFeeId(event.target.value)}
+                  >
+                    <option value="">{t("documentsFee")}</option>
+                    {(review.fees ?? []).map((fee) => (
+                      <option key={fee.id} value={fee.id}>
+                        {fee.name} {fee.amount}
+                      </option>
+                    ))}
+                    <option value="later">{t("documentsFeeLater")}</option>
+                  </select>
+                </label>
+                {feeId === "later" ? (
+                  <label className="block space-y-1" htmlFor="fee-reminder-date">
+                    <span className="text-sm font-medium">{t("documentsReminderDate")}</span>
+                    <Input
+                      id="fee-reminder-date"
+                      type="date"
+                      value={reminderDate}
+                      onChange={(event) => setReminderDate(event.target.value)}
+                    />
+                  </label>
+                ) : null}
+              </>
+            ) : null}
           </div>
         ) : null}
       </SidePanel>

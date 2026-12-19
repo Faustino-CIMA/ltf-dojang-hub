@@ -33,6 +33,7 @@ import {
 } from "@/lib/club-admin-api";
 import { getClubInvoices, getClubOrders } from "@/lib/club-finance-api";
 import { getClubTeams } from "@/lib/club-teams-api";
+import { listBillingReminders } from "@/lib/clubmgmt-api";
 import { formatDisplayDateTime } from "@/lib/date-display";
 import { COMPETITION_MODULE_ID, getModuleStatus, isClubModuleAssigned } from "@/lib/modules-api";
 import { clubAttentionSeverity } from "@/lib/overview-attention";
@@ -77,6 +78,8 @@ export default function ClubAdminOverviewPage() {
   const [lastRefreshAt, setLastRefreshAt] = useState<string | null>(null);
   const [activitySort, setActivitySort] = useState<TableSort | null>(null);
   const [issuedInvoicesOverdue7d, setIssuedInvoicesOverdue7d] = useState(0);
+  const [feePendingCount, setFeePendingCount] = useState(0);
+  const [feePendingDue, setFeePendingDue] = useState(false);
 
   const loadOverview = useCallback(
     async (options?: { silent?: boolean }) => {
@@ -124,10 +127,15 @@ export default function ClubAdminOverviewPage() {
           setOrders(ordersResponse);
           setInvoices(invoicesResponse);
           setIssuedInvoicesOverdue7d(countIssuedOverdue(invoicesResponse, Date.now()));
+          const reminders = await listBillingReminders(effectiveClubId).catch(() => []);
+          setFeePendingCount(reminders.length);
+          setFeePendingDue(reminders.some((row) => row.due));
         } else {
           setOrders([]);
           setInvoices([]);
           setIssuedInvoicesOverdue7d(0);
+          setFeePendingCount(0);
+          setFeePendingDue(false);
         }
         setLastRefreshAt(new Date().toISOString());
         if (silent) {
@@ -355,6 +363,14 @@ export default function ClubAdminOverviewPage() {
       detail: nameList(expiring.map((license) => memberById.get(license.member)).filter(isMember)),
       href: `/${locale}/dashboard/club/licenses`,
       severity: clubAttentionSeverity("expiring"),
+    });
+  }
+  if (feePendingCount > 0) {
+    attention.push({
+      id: "fee-pending",
+      label: home("welcomeFeePending", { count: feePendingCount }),
+      href: `/${locale}/dashboard/club/billing`,
+      severity: feePendingDue ? "warning" : "info",
     });
   }
   if (issuedInvoicesOverdue7d > 0) {

@@ -31,6 +31,7 @@ from .models import (
 )
 from .onboarding_models import OnboardingApplicant, OnboardingSubmission
 
+from .billing_reminder import ask_for_fee, fee_rows, open_reminder
 from .publication import publication_social_allowed
 
 
@@ -77,10 +78,8 @@ def child_pending_row(submission: OnboardingSubmission) -> dict:
             {"id": family.id, "name": family.name}
             for family in Family.objects.filter(club=submission.club).order_by("name", "id")
         ],
-        "fees": [
-            {"id": fee.id, "name": fee.name, "amount": f"{fee.amount:.2f}"}
-            for fee in MembershipFee.objects.filter(club=submission.club, is_active=True).order_by("name")
-        ],
+        "fees": fee_rows(submission.club),
+        "ask_fee": ask_for_fee(submission.club),
     }
 
 
@@ -105,7 +104,14 @@ def _family_choice(family_id, family_name):
 
 
 def approve_child_enrolment(
-    submission: OnboardingSubmission, *, fee_id, family_id=None, family_name=None, actor=None
+    submission: OnboardingSubmission,
+    *,
+    fee_id,
+    family_id=None,
+    family_name=None,
+    actor=None,
+    decide_later=False,
+    reminder_date=None,
 ) -> OnboardingSubmission:
     from licenses.fields import MissingFernetKey, _get_fernets
 
@@ -116,16 +122,26 @@ def approve_child_enrolment(
     if not is_child_submission(submission):
         raise EnrolmentPdfError("not_adult")
     chosen_id, chosen_name = _family_choice(family_id, family_name)
-    fee = MembershipFee.objects.filter(pk=fee_id, club_id=submission.club_id, is_active=True).first()
-    if fee is None:
-        raise EnrolmentPdfError("fee_required")
+    from .billing_reminder import read_fee_choice
+
+    fee, later, due = read_fee_choice(
+        submission.club,
+        {"fee_id": fee_id, "decide_later": decide_later, "reminder_date": reminder_date},
+    )
     family_label = ""
     family_created = False
     with transaction.atomic():
         locked = OnboardingSubmission.objects.select_for_update().get(pk=submission.pk)
         if locked.status != OnboardingSubmission.Status.PENDING:
             raise EnrolmentPdfError("not_pending")
-        _approve_locked(locked, fee=fee, family_id=chosen_id, family_name=chosen_name, actor=actor)
+        _approve_locked(
+            locked,
+            fee=fee,
+            family_id=chosen_id,
+            family_name=chosen_name,
+            actor=actor,
+            reminder_due=due if later else None,
+        )
         family_label = locked.approved_family_name
         family_created = locked.approved_family_created
         pdfs = list(getattr(locked, "_enrolment_pdfs", []))
@@ -137,7 +153,7 @@ def approve_child_enrolment(
     return submission
 
 
-def _approve_locked(submission: OnboardingSubmission, *, fee, family_id, family_name, actor) -> None:
+def _approve_locked(submission: OnboardingSubmission, *, fee, family_id, family_name, actor, reminder_due=None) -> None:
     application = submission.application if isinstance(submission.application, dict) else {}
     guardian = application.get("guardian") if isinstance(application.get("guardian"), dict) else {}
     children = [row for row in application.get("children") or [] if isinstance(row, dict)]
@@ -181,7 +197,10 @@ def _approve_locked(submission: OnboardingSubmission, *, fee, family_id, family_
     billed = list(child_members)
     if guardian_member is not None:
         billed.append(guardian_member)
-    _invoice(club, fee, family, actor, billed)
+    if fee is not None:
+        _invoice(club, fee, family, actor, billed)
+    elif reminder_due is not None:
+        open_reminder(club=club, due_on=reminder_due, family=family)
     pdfs = _store_pdfs(
         submission,
         [(child, applicant, member) for child, applicant, member in zip(children, child_rows, child_members, strict=True)]
