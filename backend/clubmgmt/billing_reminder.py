@@ -70,14 +70,60 @@ def read_fee_choice(club, data) -> tuple[MembershipFee | None, bool, date | None
     return None, True, due
 
 
+def sync_fee_notices_for(request) -> None:
+    """Open or clear the envelope notice so it matches pending fee reminders."""
+    from django.db.models import Q
+
+    from clubs.models import Club
+    from members.models import AdminNotice
+    from members.notices import _club_ids, reviewer_mode
+
+    mode = reviewer_mode(request)
+    if mode == "decide_all":
+        clubs = Club.objects.filter(
+            Q(billing_reminders__status=BillingReminder.Status.PENDING)
+            | Q(
+                admin_notices__kind=AdminNotice.Kind.FEE_REMINDER,
+                admin_notices__resolved_at__isnull=True,
+            )
+        ).distinct()
+    elif mode == "decide_clubs":
+        user = getattr(request, "user", None)
+        if user is None:
+            return
+        clubs = Club.objects.filter(pk__in=_club_ids(request, user))
+    else:
+        return
+    for club in clubs:
+        sync_fee_notice(club)
+
+
+def sync_fee_notice(club) -> None:
+    """Keep one open envelope notice while the club still has a pending fee reminder."""
+    from members.models import AdminNotice
+
+    pending = BillingReminder.objects.filter(club=club, status=BillingReminder.Status.PENDING).exists()
+    open_notices = AdminNotice.objects.filter(
+        club=club,
+        kind=AdminNotice.Kind.FEE_REMINDER,
+        resolved_at__isnull=True,
+    )
+    if pending and not open_notices.exists():
+        AdminNotice.objects.create(kind=AdminNotice.Kind.FEE_REMINDER, club=club)
+    elif not pending:
+        open_notices.update(resolved_at=timezone.now())
+
+
 def open_reminder(*, club, due_on: date, member=None, family=None) -> BillingReminder:
-    return BillingReminder.objects.create(
+    row = BillingReminder.objects.create(
         club=club,
         member=member,
         family=family,
         due_on=due_on,
         status=BillingReminder.Status.PENDING,
     )
+    sync_fee_notice(club)
+    return row
 
 
 def resolve_for_member(member) -> int:
@@ -88,7 +134,13 @@ def resolve_for_member(member) -> int:
     matched = pending.filter(member=member)
     if family_ids:
         matched = pending.filter(member=member) | pending.filter(family_id__in=family_ids)
-    return matched.update(status=BillingReminder.Status.RESOLVED)
+    updated = matched.update(status=BillingReminder.Status.RESOLVED)
+    from clubs.models import Club
+
+    club = Club.objects.filter(pk=member.club_id).first()
+    if club is not None:
+        sync_fee_notice(club)
+    return updated
 
 
 def reminder_payload(row: BillingReminder) -> dict:

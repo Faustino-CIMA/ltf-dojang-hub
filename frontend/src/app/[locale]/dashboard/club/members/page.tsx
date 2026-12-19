@@ -12,7 +12,6 @@ import { useListPage } from "@/components/ui/use-list-page";
 import { useStaleWhileLoading } from "@/components/ui/use-stale-list";
 import { ActionNotices, PageNotice } from "@/components/ui/list-page-chrome";
 import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
-import { FeePendingSection } from "@/components/clubmgmt/fee-pending-section";
 import { useClubFeatures, useFederationFeatures } from "@/lib/feature-flags";
 import { MemberFormPanel } from "@/components/club-admin/member-form-panel";
 import { EmptyState } from "@/components/club-admin/empty-state";
@@ -787,7 +786,6 @@ export default function ClubAdminMembersPage() {
         }}
       />
       {grantNote ? <PageNotice tone="info">{grantNote}</PageNotice> : null}
-      {selectedClubId ? <FeePendingSection clubId={selectedClubId} /> : null}
       {memberSaved ? (
         <div data-guide="member.saved">
           <PageNotice tone="info">{t("memberCreated")}</PageNotice>

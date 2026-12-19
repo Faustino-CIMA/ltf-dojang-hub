@@ -35,7 +35,6 @@
     "welcomeMissingIdNote": "Wird automatisch vergeben, wenn eine Lizenz bestellt wird.",
     "welcomeMissingDob": "{count, plural, one {# Mitglied hat kein Geburtsdatum} other {# Mitglieder haben kein Geburtsdatum}}",
     "welcomeNoLicence": "{count, plural, one {# Mitglied hat keine aktuelle Lizenz} other {# Mitglieder haben keine aktuelle Lizenz}}",
-    "welcomeFeePending": "{count, plural, one {# Mitgliedsbeitrag ist noch offen} other {# Mitgliedsbeiträge sind noch offen}}",
     "welcomeTransfers": "{count, plural, one {# eingehender Wechsel wartet} other {# eingehende Wechsel warten}}",
     "welcomeClubsWithoutAdmin": "{count, plural, one {# Verein hat keinen Administrator} other {# Vereine haben keinen Administrator}}"
   },
@@ -650,7 +649,7 @@
     "medicoReminderLast": "Zuletzt erinnert am {date}",
     "medicoReminderColumn": "Letzte Erinnerung",
     "noticeMedicoReminder": "Wettkampfteilnehmer können eine Untersuchung brauchen.",
-    "noticeFeeReminder": "Ein Mitgliedsbeitrag ist noch offen."
+    "noticeFeeReminder": "Ein Mitgliedsbeitrag ist noch offen. Öffnen Sie die Abrechnung, um einen Beitrag zuzuweisen."
   },
   "ClubAdmin": {
     "expiresLabel": "Läuft ab",

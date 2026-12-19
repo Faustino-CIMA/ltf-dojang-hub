@@ -243,6 +243,12 @@ export function AdminNoticeBell({
     load();
   }, [load]);
 
+  useEffect(() => {
+    if (listOpen) {
+      load();
+    }
+  }, [listOpen, load]);
+
   return (
     <>
       <Button type="button" variant="outline" size="icon" className="relative" aria-label={common("noticesLabel")} onClick={() => setListOpen(true)}>
