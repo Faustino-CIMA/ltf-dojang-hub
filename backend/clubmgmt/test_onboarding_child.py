@@ -669,8 +669,11 @@ class ChildJoinTests(TestCase):
     def test_approval_without_a_fee_creates_no_invoice(self):
         response = self._post()
         row = OnboardingSubmission.objects.get(pk=response.data["id"])
-        with self.assertRaises(EnrolmentPdfError) as caught:
-            approve_child_enrolment(row, fee_id=None)
-        self.assertEqual(caught.exception.code, "fee_required")
+        with patch("licenses.weasyprint_adapter.write_pdf", return_value=b"%PDF"):
+            with patch("accounts.email_utils.send_resend_email"):
+                approve_child_enrolment(row, fee_id=None)
         self.assertEqual(self.club.orders.count(), 0)
-        self.assertFalse(Member.objects.filter(first_name="Ada").exists())
+        self.assertTrue(Member.objects.filter(first_name="Ada").exists())
+        from .models import BillingReminder
+
+        self.assertFalse(BillingReminder.objects.filter(club=self.club).exists())

@@ -16,6 +16,7 @@ from .publication import (
     PublicationConsentView,
     PublicationConsentXlsxView,
 )
+from .billing_reminder_views import BillingReminderDetailView, BillingReminderListView
 from .billing import (
     ClubBillingAssignFeeView,
     ClubBillingConfirmView,
@@ -214,6 +215,12 @@ urlpatterns = [
     path("billing/confirm/", ClubBillingConfirmView.as_view(), name="clubmgmt-billing-confirm"),
     path("billing/print-pack/", ClubBillingPrintPackView.as_view(), name="clubmgmt-billing-print-pack"),
     path("billing/assign-fee/", ClubBillingAssignFeeView.as_view(), name="clubmgmt-billing-assign-fee"),
+    path("billing/reminders/", BillingReminderListView.as_view(), name="clubmgmt-billing-reminders"),
+    path(
+        "billing/reminders/<int:reminder_id>/",
+        BillingReminderDetailView.as_view(),
+        name="clubmgmt-billing-reminder",
+    ),
     path(
         "billing/member-license-fee/",
         ClubBillingMemberLicenseFeeView.as_view(),

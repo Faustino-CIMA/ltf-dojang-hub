@@ -35,6 +35,7 @@
     "welcomeMissingIdNote": "Gëtt automatesch verginn, wann eng Lizenz bestallt gëtt.",
     "welcomeMissingDob": "{count, plural, one {# Member huet kee Gebuertsdatum} other {# Membere hunn kee Gebuertsdatum}}",
     "welcomeNoLicence": "{count, plural, one {# Member huet keng aktuell Lizenz} other {# Membere hunn keng aktuell Lizenz}}",
+    "welcomeFeePending": "{count, plural, one {# Memberbäitrag ass nach op} other {# Memberbäiträg sinn nach op}}",
     "welcomeTransfers": "{count, plural, one {# erakommenden Transfert waart} other {# erakommend Transferten waarden}}",
     "welcomeClubsWithoutAdmin": "{count, plural, one {# Club huet keen Administrateur} other {# Clubben hunn keen Administrateur}}"
   },
@@ -516,7 +517,8 @@
     "medicoReminderNone": "Keen brauch eng Erënnerung.",
     "medicoReminderLast": "Lescht erënnert den {date}",
     "medicoReminderColumn": "Lescht Erënnerung",
-    "noticeMedicoReminder": "Memberen an der Competitioun kënnen eng Untersuchung brauchen."
+    "noticeMedicoReminder": "Memberen an der Competitioun kënnen eng Untersuchung brauchen.",
+    "noticeFeeReminder": "E Memberbäitrag ass nach op."
   },
   "Auth": {
     "loginTitle": "Aloggen",
@@ -1722,8 +1724,17 @@
     "documentsApprovedFamily": "Bäitrittsdemande genehmegt. D'Famill {name} gouf ugeluecht.",
     "documentsApprovedFamilyUsed": "Bäitrittsdemande genehmegt. D'Famill {name} gouf benotzt.",
     "documentsFee": "Memberbäitrag",
-    "documentsFeeRequired": "Wielt e Memberbäitrag.",
-    "documentsErrorFee": "Wielt e Memberbäitrag.",
+    "documentsFeeRequired": "Wielt e Memberbäitrag, oder entscheet méi spéit.",
+    "documentsErrorFee": "Wielt e Memberbäitrag, oder entscheet méi spéit.",
+    "documentsFeeLater": "Méi spéit entscheeden (Erënnerung setzen)",
+    "documentsReminderDate": "Datum vun der Erënnerung",
+    "documentsReminderInvalid": "Gitt en Datum fir d'Erënnerung un.",
+    "documentsAdultTitle": "Dëse Member ophuelen",
+    "feePendingTitle": "Bäitrag op",
+    "feePendingDate": "Erënnerung den {date}",
+    "feePendingReschedule": "Datum späicheren",
+    "feePendingAssign": "Bäitrag zouweisen",
+    "feePendingDismiss": "Ewechloossen",
     "documentsErrorSsn": "Dës Sozialversécherungsnummer ass scho gespäichert.",
     "documentsErrorFamily": "Wielt eng Famill vun dësem Veräin.",
     "documentsUndo": "Réckgängeg",

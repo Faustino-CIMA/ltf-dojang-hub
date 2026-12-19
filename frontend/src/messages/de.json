@@ -35,6 +35,7 @@
     "welcomeMissingIdNote": "Wird automatisch vergeben, wenn eine Lizenz bestellt wird.",
     "welcomeMissingDob": "{count, plural, one {# Mitglied hat kein Geburtsdatum} other {# Mitglieder haben kein Geburtsdatum}}",
     "welcomeNoLicence": "{count, plural, one {# Mitglied hat keine aktuelle Lizenz} other {# Mitglieder haben keine aktuelle Lizenz}}",
+    "welcomeFeePending": "{count, plural, one {# Mitgliedsbeitrag ist noch offen} other {# Mitgliedsbeiträge sind noch offen}}",
     "welcomeTransfers": "{count, plural, one {# eingehender Wechsel wartet} other {# eingehende Wechsel warten}}",
     "welcomeClubsWithoutAdmin": "{count, plural, one {# Verein hat keinen Administrator} other {# Vereine haben keinen Administrator}}"
   },
@@ -648,7 +649,8 @@
     "medicoReminderNone": "Niemand braucht eine Erinnerung.",
     "medicoReminderLast": "Zuletzt erinnert am {date}",
     "medicoReminderColumn": "Letzte Erinnerung",
-    "noticeMedicoReminder": "Wettkampfteilnehmer können eine Untersuchung brauchen."
+    "noticeMedicoReminder": "Wettkampfteilnehmer können eine Untersuchung brauchen.",
+    "noticeFeeReminder": "Ein Mitgliedsbeitrag ist noch offen."
   },
   "ClubAdmin": {
     "expiresLabel": "Läuft ab",
@@ -1841,8 +1843,17 @@
     "documentsApprovedFamily": "Aufnahme genehmigt. Die Familie {name} wurde angelegt.",
     "documentsApprovedFamilyUsed": "Aufnahme genehmigt. Die Familie {name} wurde verwendet.",
     "documentsFee": "Mitgliedsbeitrag",
-    "documentsFeeRequired": "Wählen Sie einen Mitgliedsbeitrag.",
-    "documentsErrorFee": "Wählen Sie einen Mitgliedsbeitrag.",
+    "documentsFeeRequired": "Wählen Sie einen Mitgliedsbeitrag, oder entscheiden Sie später.",
+    "documentsErrorFee": "Wählen Sie einen Mitgliedsbeitrag, oder entscheiden Sie später.",
+    "documentsFeeLater": "Später entscheiden (Erinnerung setzen)",
+    "documentsReminderDate": "Erinnerungsdatum",
+    "documentsReminderInvalid": "Geben Sie ein Erinnerungsdatum ein.",
+    "documentsAdultTitle": "Dieses Mitglied aufnehmen",
+    "feePendingTitle": "Beitrag offen",
+    "feePendingDate": "Erinnerung am {date}",
+    "feePendingReschedule": "Datum speichern",
+    "feePendingAssign": "Beitrag zuweisen",
+    "feePendingDismiss": "Verwerfen",
     "documentsErrorSsn": "Diese Sozialversicherungsnummer ist bereits erfasst.",
     "documentsErrorFamily": "Wählen Sie eine Familie dieses Vereins.",
     "documentsUndo": "Rückgängig",

@@ -1306,6 +1306,7 @@ export type EnrolmentPersonRow = {
   suggested_family_id?: number | null;
   families?: { id: number; name: string }[];
   fees?: { id: number; name: string; amount: string }[];
+  ask_fee?: boolean;
 };
 
 export type EnrolmentDocumentRow = EnrolmentPersonRow & {
@@ -1327,12 +1328,44 @@ export function listEnrolmentDocuments(clubId: number) {
 export function approveEnrolment(
   clubId: number,
   submissionId: number,
-  body?: { fee_id: number; family_id?: number; family_name?: string },
+  body?: {
+    fee_id?: number;
+    family_id?: number;
+    family_name?: string;
+    decide_later?: boolean;
+    reminder_date?: string;
+  },
 ) {
   return apiRequest<{ id: number; status: string; pdf_sha256: string; family_name?: string; family_created?: boolean }>(
     `/api/club-management/onboarding/submissions/${submissionId}/approve/?club=${clubId}`,
     { method: "POST", ...(body ? { body: JSON.stringify(body) } : {}) },
   );
+}
+
+export type BillingReminder = {
+  id: number;
+  name: string;
+  due_on: string;
+  status: string;
+  family_id: number | null;
+  member_id: number | null;
+  member_ids: number[];
+  due: boolean;
+};
+
+export function listBillingReminders(clubId: number) {
+  return apiRequest<BillingReminder[]>(`/api/club-management/billing/reminders/?club=${clubId}`);
+}
+
+export function updateBillingReminder(
+  clubId: number,
+  reminderId: number,
+  body: { dismiss?: boolean; due_on?: string },
+) {
+  return apiRequest<BillingReminder>(`/api/club-management/billing/reminders/${reminderId}/?club=${clubId}`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
 }
 
 export function withdrawEnrolment(clubId: number, submissionId: number) {

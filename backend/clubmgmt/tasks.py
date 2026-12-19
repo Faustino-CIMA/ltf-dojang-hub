@@ -27,6 +27,16 @@ def remind_medico_exams():
     return count
 
 
+@shared_task(name="clubmgmt.tasks.remind_billing_fees")
+def remind_billing_fees():
+    """Daily. Tell club admins once when a membership-fee reminder is due."""
+    from clubmgmt.billing_reminder import notify_due_reminders
+
+    count = notify_due_reminders()
+    logger.info("Billing reminders sent for %s open fees", count)
+    return count
+
+
 @shared_task(name="clubmgmt.tasks.refresh_luxembourg_addresses")
 def refresh_luxembourg_addresses():
     """Monthly refresh of the public CACLR address register. Keeps the old cache on failure."""

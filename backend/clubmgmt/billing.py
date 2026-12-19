@@ -857,6 +857,9 @@ def create_membership_invoice(*, club, year: int, payer, lines, total, actor=Non
         from licenses.tasks import send_invoice_email
 
         send_invoice_email.delay(invoice.id, emails)
+    from .billing_reminder import resolve_for_member
+
+    resolve_for_member(payer)
     return invoice
 
 
@@ -1467,6 +1470,9 @@ class ClubBillingAssignFeeView(APIView):
         record, _created = MemberRecord.objects.get_or_create(member=member)
         record.membership_fee = fee
         record.save(update_fields=["membership_fee"])
+        from .billing_reminder import resolve_for_member
+
+        resolve_for_member(member)
         return Response({"member": member.id, "fee": fee.id, "fee_name": fee.name})
 
 

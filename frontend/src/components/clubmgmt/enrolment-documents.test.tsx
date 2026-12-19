@@ -208,6 +208,50 @@ describe("EnrolmentDocuments", () => {
     expect(await screen.findByText("documentsApprovedFamily Costa household")).toBeInTheDocument();
   });
 
+  it("can leave the membership fee for later and keeps the reminder date", async () => {
+    listEnrolmentDocuments.mockResolvedValue({
+      can_approve: true,
+      pending: [
+        {
+          id: 11,
+          kind: "child",
+          last_name: "Keller",
+          first_name: "Lea",
+          enrolled: "2026-12-07",
+          also_joining: false,
+          proposed_family_name: "KELLER",
+          children: [
+            {
+              last_name: "Keller",
+              first_name: "Ada",
+              date_of_birth: "2015-06-01",
+              social_security_number: "",
+            },
+          ],
+          families: [],
+          fees: [{ id: 9, name: "Youth", amount: "120.00" }],
+          ask_fee: true,
+        },
+      ],
+      enrolments: [],
+    });
+    approveEnrolment.mockResolvedValue({ id: 11, status: "approved", family_name: "KELLER", family_created: true });
+    render(<EnrolmentDocuments clubId={4} />);
+    fireEvent.click(await screen.findByRole("button", { name: "documentsApprove" }));
+    fireEvent.change(await screen.findByLabelText("documentsFee"), { target: { value: "later" } });
+    const date = (await screen.findByLabelText("documentsReminderDate", { exact: false })) as HTMLInputElement;
+    expect(date.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    fireEvent.change(date, { target: { value: "2027-02-01" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "documentsApprove" })[1]);
+    await waitFor(() =>
+      expect(approveEnrolment).toHaveBeenCalledWith(4, 11, {
+        decide_later: true,
+        reminder_date: "2027-02-01",
+        family_name: "KELLER",
+      }),
+    );
+  });
+
   it("lists the children as the new members and keeps a guardian who is not joining off that list", async () => {
     listEnrolmentDocuments.mockResolvedValue({
       can_approve: true,

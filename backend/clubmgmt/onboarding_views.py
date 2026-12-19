@@ -535,9 +535,17 @@ class EnrolmentApproveView(APIView):
                     family_id=request.data.get("family_id"),
                     family_name=request.data.get("family_name", None),
                     actor=request.user,
+                    decide_later=bool(request.data.get("decide_later")),
+                    reminder_date=request.data.get("reminder_date"),
                 )
             else:
-                saved = approve_adult_enrolment(row)
+                saved = approve_adult_enrolment(
+                    row,
+                    fee_id=request.data.get("fee_id"),
+                    decide_later=bool(request.data.get("decide_later")),
+                    reminder_date=request.data.get("reminder_date"),
+                    actor=request.user,
+                )
         except MissingFernetKey:
             return Response({"detail": "fernet_missing"}, status=503)
         except EnrolmentPdfError as exc:
