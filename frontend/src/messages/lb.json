@@ -35,7 +35,6 @@
     "welcomeMissingIdNote": "Gëtt automatesch verginn, wann eng Lizenz bestallt gëtt.",
     "welcomeMissingDob": "{count, plural, one {# Member huet kee Gebuertsdatum} other {# Membere hunn kee Gebuertsdatum}}",
     "welcomeNoLicence": "{count, plural, one {# Member huet keng aktuell Lizenz} other {# Membere hunn keng aktuell Lizenz}}",
-    "welcomeFeePending": "{count, plural, one {# Memberbäitrag ass nach op} other {# Memberbäiträg sinn nach op}}",
     "welcomeTransfers": "{count, plural, one {# erakommenden Transfert waart} other {# erakommend Transferten waarden}}",
     "welcomeClubsWithoutAdmin": "{count, plural, one {# Club huet keen Administrateur} other {# Clubben hunn keen Administrateur}}"
   },
@@ -518,7 +517,7 @@
     "medicoReminderLast": "Lescht erënnert den {date}",
     "medicoReminderColumn": "Lescht Erënnerung",
     "noticeMedicoReminder": "Memberen an der Competitioun kënnen eng Untersuchung brauchen.",
-    "noticeFeeReminder": "E Memberbäitrag ass nach op."
+    "noticeFeeReminder": "E Memberbäitrag ass nach op. Maacht d'Ofrechnung op, fir e Bäitrag zouzeweisen."
   },
   "Auth": {
     "loginTitle": "Aloggen",

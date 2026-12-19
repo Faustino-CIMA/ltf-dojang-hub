@@ -171,6 +171,28 @@ class FamilyFeeReminderTests(ChildJoinTests):
         self.assertEqual(dismissed.status_code, 200, dismissed.data)
         reminder.refresh_from_db()
         self.assertEqual(reminder.status, BillingReminder.Status.DISMISSED)
+        self.assertFalse(
+            AdminNotice.objects.filter(
+                club=self.club,
+                kind=AdminNotice.Kind.FEE_REMINDER,
+                resolved_at__isnull=True,
+            ).exists()
+        )
+
+    def test_a_pending_reminder_is_listed_in_notices(self):
+        admin = _open_finance(self.club, "fee-family-notice")
+        self._fee()
+        row = OnboardingSubmission.objects.get(pk=self._post().data["id"])
+        with patch("licenses.weasyprint_adapter.write_pdf", return_value=b"%PDF"):
+            with patch("accounts.email_utils.send_resend_email"):
+                approve_child_enrolment(row, fee_id=None, decide_later=True)
+        from members.test_verification import _open_grace
+
+        _open_grace(admin)
+        self.client.force_authenticate(user=admin)
+        notices = self.client.get("/api/notices/")
+        self.assertEqual(notices.status_code, 200, notices.data)
+        self.assertTrue(any(item["kind"] == "fee_reminder" for item in notices.data))
 
 
 class AdultFeeReminderTests(AdultJoinTests):
