@@ -814,6 +814,9 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, pinn
               {!deskReadOnly && (activeDesk?.desk === "club_admin" || activeDesk?.desk === "ltf_admin" || (!activeDesk && (me?.role === "club_admin" || me?.role === "ltf_admin"))) ? (
                 <AdminNoticeBell namespace={activeDesk?.desk === "ltf_admin" || (!activeDesk && me?.role === "ltf_admin") ? "LtfAdmin" : "ClubAdmin"} />
               ) : null}
+              {!deskReadOnly && (activeDesk?.desk === "ltf_finance" || (!activeDesk && me?.role === "ltf_finance")) ? (
+                <AdminNoticeBell audience="finance" />
+              ) : null}
               <Button type="button" variant="outline" className="shrink-0" onClick={() => setHelpOpen(true)}>
                 <CircleHelp aria-hidden />
                 {t("help")}

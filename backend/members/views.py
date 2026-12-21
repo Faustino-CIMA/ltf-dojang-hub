@@ -1085,21 +1085,58 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
         return response
 
 
+def _ltf_medico_notices(notices):
+    """LTF Admin sees a club medico reminder only when a competing athlete still needs the exam."""
+    from clubmgmt.medico_reminder import reminder_rows
+    from clubs.models import Club
+
+    from .models import AdminNotice
+
+    keep = []
+    club_ids = {
+        notice.club_id
+        for notice in notices
+        if notice.kind == AdminNotice.Kind.MEDICO_REMINDER and notice.club_id
+    }
+    clubs = {club.id: club for club in Club.objects.filter(pk__in=club_ids)}
+    needed = {club_id for club_id, club in clubs.items() if reminder_rows(club)}
+    for notice in notices:
+        if notice.kind == AdminNotice.Kind.MEDICO_REMINDER and notice.club_id not in needed:
+            continue
+        keep.append(notice.id)
+    return notices.filter(pk__in=keep)
+
+
 class AdminNoticeListView(APIView):
     """Open admin notices. Photo review is the first kind. Others can be added later."""
 
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        from accounts.desks import current_desk
+
         from .notices import MEDICO_REMINDER, PICTURE_REVIEW, member_rejection_notices, open_notices_for, reviewer_mode
 
+        desk = current_desk()
+        role = getattr(request.user, "role", None)
+        finance_desk = desk == "ltf_finance" or (desk is None and role == "ltf_finance")
+        if finance_desk and not getattr(request, "desk_read_only", False):
+            from licenses.finance_attention import finance_attention_notices
+
+            return Response(finance_attention_notices())
         if reviewer_mode(request) in {"decide_all", "decide_clubs"}:
             from clubmgmt.billing_reminder import sync_fee_notices_for
 
             from .notices import FEE_REMINDER
 
-            sync_fee_notices_for(request)
-            notices = open_notices_for(request).filter(kind__in=[PICTURE_REVIEW, MEDICO_REMINDER, FEE_REMINDER])
+            mode = reviewer_mode(request)
+            kinds = [PICTURE_REVIEW, MEDICO_REMINDER]
+            if mode == "decide_clubs":
+                sync_fee_notices_for(request)
+                kinds.append(FEE_REMINDER)
+            notices = open_notices_for(request).filter(kind__in=kinds)
+            if mode == "decide_all":
+                notices = _ltf_medico_notices(notices)
         else:
             notices = member_rejection_notices(request.user)
         rows = []

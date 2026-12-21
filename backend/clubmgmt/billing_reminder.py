@@ -72,28 +72,22 @@ def read_fee_choice(club, data) -> tuple[MembershipFee | None, bool, date | None
 
 def sync_fee_notices_for(request) -> None:
     """Open or clear the envelope notice so it matches pending fee reminders."""
-    from django.db.models import Q
-
+    from accounts.desks import current_active_club
     from clubs.models import Club
-    from members.models import AdminNotice
     from members.notices import _club_ids, reviewer_mode
 
     mode = reviewer_mode(request)
-    if mode == "decide_all":
-        clubs = Club.objects.filter(
-            Q(billing_reminders__status=BillingReminder.Status.PENDING)
-            | Q(
-                admin_notices__kind=AdminNotice.Kind.FEE_REMINDER,
-                admin_notices__resolved_at__isnull=True,
-            )
-        ).distinct()
-    elif mode == "decide_clubs":
-        user = getattr(request, "user", None)
-        if user is None:
-            return
-        clubs = Club.objects.filter(pk__in=_club_ids(request, user))
-    else:
+    if mode != "decide_clubs":
         return
+
+    user = getattr(request, "user", None)
+    if user is None:
+        return
+    active_club = current_active_club()
+    if active_club:
+        clubs = Club.objects.filter(pk=active_club)
+    else:
+        clubs = Club.objects.filter(pk__in=_club_ids(request, user))
     for club in clubs:
         sync_fee_notice(club)
 
