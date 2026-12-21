@@ -7,6 +7,7 @@ from decimal import Decimal, InvalidOperation
 from html import escape
 from io import StringIO
 
+from clubs.document_copy import document_language
 from licenses.weasyprint_adapter import load_html, write_pdf
 
 _LABELS = {
@@ -350,7 +351,7 @@ _LABELS = {
 
 
 def labels(lang: str) -> dict[str, str]:
-    return _LABELS.get(lang if lang in _LABELS else "en", _LABELS["en"])
+    return _LABELS[document_language(lang)]
 
 
 def _full_name(row: dict) -> str:

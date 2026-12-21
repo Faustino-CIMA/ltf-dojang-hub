@@ -65,7 +65,9 @@ class PublicI18nView(views.APIView):
     authentication_classes = []
 
     def get(self, request, locale: str):
-        safe = locale if locale in SUPPORTED_LOCALES else "en"
+        from clubs.document_copy import document_language
+
+        safe = document_language(locale)
         return response.Response(merged_nested(safe))
 
 

@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from accounts.email_utils import build_password_reset_url
 from accounts.setup_invites import issue_setup_invite, setup_link
+from clubs.document_copy import document_language
 
 COLUMNS = ("username", "name", "link_type", "link", "expiry", "skipped")
 
@@ -125,7 +126,7 @@ def render_pdf(rows: list[dict], warning: str) -> bytes:
 
 def build_login_link_file(*, users, link_type: str, locale: str, actor) -> dict:
     """Create the links once. Inactive accounts are rows with an empty link."""
-    locale_code = locale if locale in WARNINGS else "en"
+    locale_code = document_language(locale)
     rows = []
     created_ids: list[int] = []
     skipped: list[dict] = []

@@ -21,6 +21,7 @@ from django.utils.crypto import get_random_string
 from accounts.models import AccountSetupInvite, User
 from accounts.setup_invites import issue_setup_invite, setup_link
 from clubs.admin_assignment import build_username
+from clubs.document_copy import document_language
 from ops.login_links import WARNINGS, build_login_link_file, render_csv, render_pdf
 
 from .models import Member
@@ -378,13 +379,13 @@ def _link_login(member: Member, user: User, actor, locale: str) -> str:
     if _setup_finished(user):
         return ""
     _invite, raw = issue_setup_invite(user, actor)
-    return setup_link(raw, locale if locale in WARNINGS else "en")
+    return setup_link(raw, document_language(locale))
 
 
 def _file_for(created_users: list[User], plans: list[AccountPlan], locale: str, actor) -> tuple[str, str, str]:
     if not created_users:
         return "", "", ""
-    locale_code = locale if locale in WARNINGS else "en"
+    locale_code = document_language(locale)
     built = build_login_link_file(users=created_users, link_type="first_login", locale=locale_code, actor=actor)
     live_rows = list(csv.DictReader(io.StringIO(built["csv"])))
     copy_link = live_rows[0]["link"] if len(created_users) == 1 and live_rows else ""
@@ -425,7 +426,7 @@ def apply_plans(
                 _skip(batch, plan if plan.reason else AccountPlan(plan.member, "skip", "has_account"))
                 continue
             _invite, raw = issue_setup_invite(plan.member.user, actor)
-            batch.copy_link = setup_link(raw, locale if locale in WARNINGS else "en")
+            batch.copy_link = setup_link(raw, document_language(locale))
             batch.issued_member_ids.append(plan.member.id)
             continue
         if action == "link":

@@ -35,13 +35,6 @@ HANDOFF_POLL_TOKEN_LIMIT = 400
 HANDOFF_CANCEL_IP_LIMIT = 20
 HANDOFF_CANCEL_PROOF_LIMIT = 10
 
-_MAIL = {
-    "en": ("Your code to join {club}", "Your code is {code}. It works for 10 minutes. If you did not ask for it, ignore this message."),
-    "fr": ("Votre code pour rejoindre {club}", "Votre code est {code}. Il est valable 10 minutes. Si vous ne l'avez pas demandé, ignorez ce message."),
-    "de": ("Ihr Code für den Beitritt zu {club}", "Ihr Code ist {code}. Er gilt 10 Minuten. Wenn Sie ihn nicht angefordert haben, ignorieren Sie diese Nachricht."),
-    "lb": ("Äre Code fir bei {club} derbäizekommen", "Äre Code ass {code}. E gëlt 10 Minutten. Wann Dir en net ugefrot hutt, ignoréiert dëse Message."),
-}
-
 
 class JoinCodeError(Exception):
     def __init__(self, code: str, status: int, field: str = ""):
@@ -137,7 +130,9 @@ def guard_handoff_cancel(request, proof: str) -> None:
 def join_url(token: str, locale: str) -> str:
     from django.conf import settings
 
-    chosen = locale if locale in _MAIL else "en"
+    from clubs.document_copy import document_language
+
+    chosen = document_language(locale)
     base = str(getattr(settings, "FRONTEND_BASE_URL", "") or "").rstrip("/")
     return f"{base}/{chosen}/join/{token}"
 

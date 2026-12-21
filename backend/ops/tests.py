@@ -173,6 +173,9 @@ class OpsAuthTests(TestCase):
         response = self.client.get("/api/i18n/fr/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data.get("Auth", {}).get("loginTitle"), "Connexion")
+        tagged = self.client.get("/api/i18n/fr-LU/")
+        self.assertEqual(tagged.status_code, 200)
+        self.assertEqual(tagged.data.get("Auth", {}).get("loginTitle"), "Connexion")
 
     def test_translation_meta_lists_pages(self):
         token = Token.objects.create(user=self.superuser)

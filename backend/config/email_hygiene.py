@@ -62,6 +62,24 @@ def _language_code_collection(node: ast.AST) -> bool:
     return set(values) == LANGUAGE_CODES
 
 
+def _fallback_language_pick(node: ast.AST) -> bool:
+    """True for `locale if locale in TABLE else "en"`, a second language picker."""
+    if not isinstance(node, ast.IfExp):
+        return False
+    if not (isinstance(node.orelse, ast.Constant) and node.orelse.value == "en"):
+        return False
+    test = node.test
+    if not isinstance(test, ast.Compare) or len(test.ops) != 1 or not isinstance(test.ops[0], ast.In):
+        return False
+    if len(test.comparators) != 1:
+        return False
+    left = test.left
+    body = node.body
+    if isinstance(left, ast.Name) and isinstance(body, ast.Name):
+        return left.id == body.id
+    return False
+
+
 def _language_prefix_split(node: ast.AST) -> bool:
     if not isinstance(node, ast.Subscript):
         return False
@@ -124,6 +142,11 @@ def find_email_helper_shortcuts(root: Path = BACKEND_ROOT) -> list[str]:
                     f"{rel}:{node.lineno}: splitting a language code — "
                     "use clubs.document_copy.document_language"
                 )
+            if rel != LANGUAGE_OWNER and _fallback_language_pick(node):
+                violations.append(
+                    f"{rel}:{node.lineno}: picking a language with `in TABLE else \"en\"` — "
+                    "use clubs.document_copy.document_language"
+                )
             if rel not in FIELD_OWNERS and _reads_communication_language(node):
                 violations.append(
                     f"{rel}:{node.lineno}: reading communication_language — "
@@ -132,6 +155,11 @@ def find_email_helper_shortcuts(root: Path = BACKEND_ROOT) -> list[str]:
             if not isinstance(node, ast.Call):
                 continue
             name = _called_name(node)
+            if rel != LANGUAGE_OWNER and name == "email_copy":
+                violations.append(
+                    f"{rel}:{node.lineno}: email_copy() builds one language by hand — "
+                    "call accounts.email_layout.render_system_email"
+                )
             if rel != EMAIL_RENDER_OWNER and name in HAND_BUILT_EMAIL:
                 violations.append(
                     f"{rel}:{node.lineno}: {name}() builds a system email by hand — "
