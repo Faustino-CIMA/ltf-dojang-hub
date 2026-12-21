@@ -45,6 +45,7 @@ const STATUS_TONE: Record<ModuleMonitorStatus, "success" | "warning" | "neutral"
   grace: "warning",
   readonly: "neutral",
   unpaid: "info",
+  switched_off: "warning",
 };
 
 function moduleName(t: (key: string) => string, moduleId: string) {
@@ -168,6 +169,7 @@ export function ModuleMonitorScreen() {
           <SummaryCard title={t("modulesCountRenewing")} value={String(counts?.renewing ?? 0)} icon={CalendarClock} tone="warning" />
           <SummaryCard title={t("modulesCountGrace")} value={String(counts?.grace ?? 0)} icon={CalendarClock} tone="warning" />
           <SummaryCard title={t("modulesCountReadonly")} value={String(counts?.readonly ?? 0)} icon={ShieldAlert} />
+          <SummaryCard title={t("modulesCountSwitchedOff")} value={String(counts?.switched_off ?? 0)} icon={ShieldAlert} tone="warning" />
           <SummaryCard title={t("modulesCountUnpaid")} value={String(counts?.unpaid ?? 0)} icon={Banknote} tone="accent" />
         </section>
 
@@ -193,6 +195,7 @@ export function ModuleMonitorScreen() {
                   <SelectItem value="renewal_window">{t("modulesStatusRenewal")}</SelectItem>
                   <SelectItem value="grace">{t("modulesStatusGrace")}</SelectItem>
                   <SelectItem value="readonly">{t("modulesStatusReadonly")}</SelectItem>
+                  <SelectItem value="switched_off">{t("modulesStatusSwitchedOff")}</SelectItem>
                   <SelectItem value="unpaid">{t("modulesStatusUnpaid")}</SelectItem>
                 </SelectContent>
               </Select>
@@ -232,7 +235,14 @@ export function ModuleMonitorScreen() {
               {
                 key: "status",
                 header: t("modulesStatusColumn"),
-                render: (row) => <StatusBadge label={statusLabel(t, row.status)} tone={STATUS_TONE[row.status]} />,
+                render: (row) => (
+                  <div className="space-y-1">
+                    <StatusBadge label={statusLabel(t, row.status)} tone={STATUS_TONE[row.status]} />
+                    {row.status === "switched_off" && row.switched_off_reason ? (
+                      <p className="text-xs text-muted">{row.switched_off_reason}</p>
+                    ) : null}
+                  </div>
+                ),
               },
               {
                 key: "ends",
@@ -350,6 +360,7 @@ function statusLabel(t: (key: string, values?: Record<string, string | number>) 
   if (status === "renewal_window") return t("modulesStatusRenewal");
   if (status === "grace") return t("modulesStatusGrace");
   if (status === "readonly") return t("modulesStatusReadonly");
+  if (status === "switched_off") return t("modulesStatusSwitchedOff");
   return t("modulesStatusUnpaid");
 }
 

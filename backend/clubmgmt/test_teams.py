@@ -156,7 +156,7 @@ class ClubTeamApiTests(TestCase):
         self.assertEqual(lea["latest_weight_kg"], "61.50")
         self.assertEqual(lea["latest_height_cm"], 168)
 
-        set_club_assignment(club=self.club, module_id=COMPETITION_MODULE_ID, enabled=False, user=self.ltf_admin)
+        set_club_assignment(club=self.club, module_id=COMPETITION_MODULE_ID, enabled=False, user=self.ltf_admin, reason="Closed")
         hidden_teams = self.client.get(f"/api/club-management/teams/?club={self.club.id}")
         self.assertEqual(hidden_teams.status_code, 403, hidden_teams.data)
         hidden_measurements = self.client.get(f"/api/club-management/measurements/?member={self.lea.id}")
@@ -257,7 +257,7 @@ class ClubTeamApiTests(TestCase):
         moved = ids(f"/api/members/?club_id={self.other.id}&teams=none")
         self.assertIn(self.lea.id, moved)
 
-        set_club_assignment(club=self.club, module_id=COMPETITION_MODULE_ID, enabled=False, user=self.ltf_admin)
+        set_club_assignment(club=self.club, module_id=COMPETITION_MODULE_ID, enabled=False, user=self.ltf_admin, reason="Closed")
         ignored = ids(f"/api/members/?club_id={self.club.id}&teams=none")
         self.assertIn(self.mira.id, ignored)
         hidden = self.client.get(f"/api/members/?club_id={self.club.id}&teams=none")

@@ -164,7 +164,7 @@ class ClubClothingApiTests(TestCase):
         )
 
         self._auth(self.club_admin)
-        set_club_assignment(club=self.club, module_id=COMPETITION_MODULE_ID, enabled=False, user=self.ltf_admin)
+        set_club_assignment(club=self.club, module_id=COMPETITION_MODULE_ID, enabled=False, user=self.ltf_admin, reason="Closed")
         self.assertEqual(self.client.get(f"/api/club-management/clothing/?club={self.club.id}").status_code, 403)
         self.assertTrue(ClubClothingItem.objects.filter(club=self.club, name="Club hoodie").exists())
 

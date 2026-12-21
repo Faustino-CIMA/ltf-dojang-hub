@@ -43,7 +43,10 @@ const catalog = {
       minimum_amount: null,
       maximum_amount: null,
       active_member_count: null,
-      state: "on" as const,
+      state: "switched_off" as const,
+      switched_off: true,
+      switched_off_reason: "Closed for the season",
+      switched_off_at: "2026-12-02",
       ends_at: "2027-12-14",
       invoice_id: null,
       invoice_number: null,
@@ -128,7 +131,8 @@ describe("Club modules screen", () => {
     expect(screen.getByText(/moduleRenewToday/)).toHaveTextContent("20.00");
     expect(screen.getByRole("button", { name: "moduleRenewAction" })).toBeInTheDocument();
     expect(screen.getAllByText(/moduleOrderMinimum/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/moduleOrderUntil/)).toBeInTheDocument();
+    expect(screen.getByText("moduleSwitchedOff")).toBeInTheDocument();
+    expect(screen.queryByText(/moduleOrderUntil/)).not.toBeInTheDocument();
     const openInvoice = screen.getByRole("link", { name: /moduleOrderOpenInvoice/ });
     expect(openInvoice).toHaveAttribute("href", "/en/dashboard/club/invoices/9");
     expect(screen.getAllByRole("button", { name: "moduleOrderAction" })).toHaveLength(1);

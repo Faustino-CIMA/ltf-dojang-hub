@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { EntityTable } from "@/components/club-admin/entity-table";
 import { ModulePriceText } from "@/components/finance/module-price-text";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { formatDisplayDate } from "@/lib/date-display";
 import type { ClubModuleFeeQuote } from "@/lib/ltf-finance-api";
 import { visibleMaximumAmount, visibleMinimumAmount } from "@/lib/module-fee-display";
 import type { TableSort } from "@/lib/table-sort";
@@ -34,7 +35,7 @@ export function ClubModulePrices({ quote }: { quote: ClubModuleFeeQuote }) {
   };
 
   return (
-    <section className="rounded-[var(--radius-card)] border border-border bg-card p-3">
+    <section className="app-panel p-3">
       <h2 className="text-lg font-semibold text-foreground">{t("modulePricesTitle")}</h2>
       <p className="mt-2 text-sm text-muted">{t("modulePricesSubtitle")}</p>
       <p className="mt-2 text-sm text-muted">{t("modulePricesEstimateHint")}</p>
@@ -58,10 +59,20 @@ export function ClubModulePrices({ quote }: { quote: ClubModuleFeeQuote }) {
               sortable: true,
               sortValue: (row) => (row.enabled ? 1 : 0),
               render: (row) => (
-                <StatusBadge
-                  label={row.enabled ? t("modulePricesOn") : t("modulePricesOff")}
-                  tone={row.enabled ? "success" : "neutral"}
-                />
+                <div className="space-y-1">
+                  <StatusBadge
+                    label={row.switched_off ? t("moduleSwitchedOff") : row.enabled ? t("modulePricesOn") : t("modulePricesOff")}
+                    tone={row.switched_off ? "warning" : row.enabled ? "success" : "neutral"}
+                  />
+                  {row.switched_off && row.switched_off_reason ? (
+                    <p className="text-sm text-muted">
+                      {t("moduleSwitchedOffReason", {
+                        reason: row.switched_off_reason,
+                        date: row.switched_off_at ? formatDisplayDate(row.switched_off_at) : "",
+                      })}
+                    </p>
+                  ) : null}
+                </div>
               ),
             },
             {

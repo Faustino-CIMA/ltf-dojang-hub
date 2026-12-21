@@ -154,7 +154,7 @@ class HouseholdImportTests(TestCase):
         self.assertFalse(Person.objects.filter(club=self.club).exists())
 
     def test_without_club_management_the_household_sheets_are_skipped(self):
-        set_club_assignment(club=self.club, module_id=CLUB_MANAGEMENT_MODULE_ID, enabled=False, user=self.ltf)
+        set_club_assignment(club=self.club, module_id=CLUB_MANAGEMENT_MODULE_ID, enabled=False, user=self.ltf, reason="Closed")
         uploaded = self.client.post(
             "/api/club-data/import/",
             {"file": _file(_body())},

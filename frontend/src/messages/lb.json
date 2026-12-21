@@ -517,7 +517,8 @@
     "medicoReminderLast": "Lescht erënnert den {date}",
     "medicoReminderColumn": "Lescht Erënnerung",
     "noticeMedicoReminder": "Memberen an der Competitioun kënnen eng Untersuchung brauchen.",
-    "noticeFeeReminder": "E Memberbäitrag ass nach op. Maacht d'Ofrechnung op, fir e Bäitrag zouzeweisen."
+    "noticeFeeReminder": "E Memberbäitrag ass nach op. Maacht d'Ofrechnung op, fir e Bäitrag zouzeweisen.",
+    "noticeModuleSwitchedOff": "E Modul gouf ausgeschalt. {reason}"
   },
   "Auth": {
     "loginTitle": "Aloggen",
@@ -833,7 +834,7 @@
     "modulesMintedCompetition": "Produktcode gemaach. Léist e fir d'Competitioun opzemaachen.",
     "modulesRedeemed": "Produktcode ageléist.",
     "modulesCatalogTitle": "Katalog",
-    "modulesCatalogHint": "Bekannt Modul-IDen. Preview a Kalenner sinn geliwwert. Anerer kënnen berechtegt sinn, hu awer nach keng Bildschirmer.",
+    "modulesCatalogHint": "Clubverwaltung, Competitioun an Eventkalenner si fir all Club geliwwert. D'Preview ass fir d'Installatioun geliwwert.",
     "modulesColModule": "Modul",
     "modulesColId": "ID",
     "modulesColScope": "Ëmfang",
@@ -974,7 +975,21 @@
     "auditPage": "Säit {page}",
     "auditPrevious": "Vireg",
     "auditNext": "Nächst",
-    "backToAudit": "Zréck op d'Ops-Protokoll"
+    "backToAudit": "Zréck op d'Ops-Protokoll",
+    "modulesNamePreview": "Preview",
+    "modulesNameClubManagement": "Clubverwaltung",
+    "modulesNameCompetition": "Competitioun",
+    "modulesNameCalendar": "Eventkalenner",
+    "modulesRedemptionActive": "Aktiv",
+    "modulesRedemptionSuperseded": "Ersetzt",
+    "modulesRedemptionRevoked": "Zeréckgezunn",
+    "modulesRedemptionExpired": "Ofgelaf",
+    "modulesRedemptionInvalid": "Net gülteg",
+    "modulesSwitchOffTitle": "Dëse Modul ausschalten",
+    "modulesSwitchOffReason": "Grond",
+    "modulesSwitchOffConfirm": "Ausschalten",
+    "modulesSwitchOffClose": "Zoumaachen",
+    "modulesSwitchedOffReason": "{reason} · {date}"
   },
   "Verify": {
     "title": "E-Mail bestätegen",
@@ -3065,7 +3080,9 @@
     "onboardingClubRules": "Clubreglement abannen",
     "onboardingClubRulesHint": "Wann dat aus ass, feelt d'Clubreglement um Opnamformulaire an um Memberschaftsdokument.",
     "onboardingFeePreview": "Wat d'Kandidaten gesinn",
-    "onboardingFeeNote": "Dat gesinn d'Kandidaten. Rechnungen ginn weider iwwer d'Cotisatiounssäiten ausgestallt. Hauteg Rechnungen rechnen nach ëmmer de ganze Joresmontant bei all Ofrechnung."
+    "onboardingFeeNote": "Dat gesinn d'Kandidaten. Rechnungen ginn weider iwwer d'Cotisatiounssäiten ausgestallt. Hauteg Rechnungen rechnen nach ëmmer de ganze Joresmontant bei all Ofrechnung.",
+    "moduleSwitchedOff": "Ausgeschalt",
+    "moduleSwitchedOffReason": "{reason} · {date}"
   },
   "LtfFinance": {
     "navOverview": "Iwwersiicht",
@@ -3828,7 +3845,9 @@
     "moduleCompetition": "Competitioun",
     "moduleEventCalendar": "Evenementskalenner",
     "clubFeeSwitchedOff": "Clubkäscht ausgeschalt. Schonn geschéckte Rechnungen bleiwen.",
-    "navNationalTeam": "Nationalequipe"
+    "navNationalTeam": "Nationalequipe",
+    "modulesStatusSwitchedOff": "Ausgeschalt",
+    "modulesCountSwitchedOff": "Ausgeschalt"
   },
   "LtfAdmin": {
     "federationLabel": "Federatioun",
@@ -5097,7 +5116,16 @@
     "accountInviteSentMany": "Invitatioune un {sent} geschéckt. {missing} haten keng E-Mail-Adress.",
     "accountCreatedFor": "Umeldung erstallt fir {name}.",
     "accountCreatedCount": "{count} Umeldunge erstallt.",
-    "accountInviteReplaces": "Eng Invitatioun ersetzt de Link am gespäicherte Fichier."
+    "accountInviteReplaces": "Eng Invitatioun ersetzt de Link am gespäicherte Fichier.",
+    "modulePurchaseSwitchedOff": "Ausgeschalt",
+    "modulePurchaseStatusActive": "Aktiv",
+    "modulePurchaseStatusPending": "Waarden",
+    "modulePurchaseStatusStopped": "Gestoppt",
+    "modulePurchaseStatusCancelled": "Annuléiert",
+    "modulePurchaseNeedReason": "Gitt e Grond un.",
+    "moduleClubManagement": "Clubverwaltung",
+    "moduleCompetition": "Competitioun",
+    "moduleEventCalendar": "Eventkalenner"
   },
   "Member": {
     "title": "Mäi Verlaf",

@@ -36,6 +36,8 @@ type AdminNotice = {
   year?: number;
   severity?: "info" | "warning" | "critical";
   href?: string;
+  reason?: string;
+  module_id?: string;
 };
 
 const FINANCE_KINDS = new Set(["finance_attention"]);
@@ -248,7 +250,12 @@ export function AdminNoticeBell({
             if (namespace === "LtfAdmin") {
               return item.kind === "picture_review" || item.kind === "medico_reminder";
             }
-            return item.kind === "picture_review" || item.kind === "medico_reminder" || item.kind === "fee_reminder";
+            return (
+              item.kind === "picture_review" ||
+              item.kind === "medico_reminder" ||
+              item.kind === "fee_reminder" ||
+              item.kind === "module_switched_off"
+            );
           }),
         ),
       )
@@ -315,6 +322,11 @@ export function AdminNoticeBell({
                     router.push(`/${locale}/dashboard/club/billing`);
                     return;
                   }
+                  if (row.kind === "module_switched_off") {
+                    setListOpen(false);
+                    router.push(`/${locale}/dashboard/club/modules`);
+                    return;
+                  }
                   if (row.kind === "medico_exam") {
                     window.open("https://guichet.public.lu", "_blank", "noopener");
                     return;
@@ -341,6 +353,8 @@ export function AdminNoticeBell({
                   ? row.key === "scheduled_licenses"
                     ? finance("scheduledLicensesLine", { count: row.count ?? 0, year: row.year ?? "" })
                     : finance(financeQueueLabelKey(row.key ?? ""), { count: row.count ?? 0 })
+                  : row.kind === "module_switched_off"
+                  ? common("noticeModuleSwitchedOff", { reason: row.reason ?? "" })
                   : row.kind === "fee_reminder"
                   ? common("noticeFeeReminder")
                   : row.kind === "medico_reminder"

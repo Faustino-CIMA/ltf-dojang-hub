@@ -154,7 +154,8 @@ export function ClubModulesScreen() {
             {t("moduleOrderMembers", { count: String(catalog.active_member_count) })}
           </p>
           {(catalog.counters ?? []).some((row) => row.access === "grace") ? (
-            <p className="rounded-[var(--radius-card)] border border-[var(--warning)] bg-[var(--badge-warning-bg)] px-3 py-2 text-sm text-foreground">
+            <p className="flex items-start gap-2 rounded-[var(--radius-card)] border border-border px-3 py-2 text-sm text-foreground">
+              <span aria-hidden className="mt-1 h-4 w-1 shrink-0 rounded-full bg-warning" />
               {t("moduleGraceBanner")}
             </p>
           ) : null}
@@ -224,6 +225,19 @@ export function ClubModulesScreen() {
                       <p className="text-sm text-muted">{offerPrice(t, catalog, offer)}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      {offer.state === "switched_off" ? (
+                        <div className="space-y-1 text-right">
+                          <StatusBadge label={t("moduleSwitchedOff")} tone="warning" />
+                          {offer.switched_off_reason ? (
+                            <p className="text-sm text-muted">
+                              {t("moduleSwitchedOffReason", {
+                                reason: offer.switched_off_reason,
+                                date: offer.switched_off_at ? formatDisplayDate(offer.switched_off_at) : "",
+                              })}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
                       {offer.state === "on" ? (
                         <StatusBadge
                           label={

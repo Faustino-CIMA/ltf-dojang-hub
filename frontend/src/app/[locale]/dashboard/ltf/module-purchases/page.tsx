@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { ModulePurchaseOverrides } from "@/components/ltf-admin/module-purchase-overrides";
+import { ActionNotices } from "@/components/ui/list-page-chrome";
 import { LtfAdminLayout } from "@/components/ltf-admin/ltf-admin-layout";
 import {
   getClubs,
@@ -59,11 +60,11 @@ export default function ModulePurchasesPage() {
 
   return (
     <LtfAdminLayout title={t("modulePurchaseTitle")} subtitle={t("modulePurchaseSubtitle")}>
-      {notice ? (
-        <p className={notice.kind === "error" ? "mb-3 text-sm text-destructive" : "mb-3 text-sm text-foreground"}>
-          {notice.message}
-        </p>
-      ) : null}
+      <ActionNotices
+        error={notice?.kind === "error" ? notice.message : null}
+        success={notice?.kind === "success" ? notice.message : null}
+        onDismiss={() => setNotice(null)}
+      />
       <ModulePurchaseOverrides
         clubs={clubs}
         clubId={clubId}

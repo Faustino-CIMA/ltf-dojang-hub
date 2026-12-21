@@ -200,7 +200,9 @@ def redeem_product_code(token: str, *, user=None) -> ProductCodeRedemption:
     return redemption
 
 
-def set_club_assignment(*, club: Club, module_id: str, enabled: bool, user=None) -> ClubModuleAssignment:
+def set_club_assignment(*, club: Club, module_id: str, enabled: bool, user=None, reason: str = "") -> ClubModuleAssignment:
+    from .switch_off import mark_disabled, mark_enabled
+
     module_id = canonical_module_id(module_id)
     spec = get_spec(module_id)
     if spec is None:
@@ -212,12 +214,14 @@ def set_club_assignment(*, club: Club, module_id: str, enabled: bool, user=None)
             "not_entitled",
             "This install is not entitled for that module.",
         )
-    assignment, _created = ClubModuleAssignment.objects.update_or_create(
+    cleaned = str(reason or "").strip()
+    if not enabled and not cleaned:
+        raise ProductCodeError("reason_required", "Enter a reason.")
+    assignment, _created = ClubModuleAssignment.objects.get_or_create(
         club=club,
         module_id=module_id,
-        defaults={
-            "enabled": enabled,
-            "assigned_by": user if getattr(user, "is_authenticated", False) else None,
-        },
+        defaults={"enabled": enabled},
     )
-    return assignment
+    if enabled:
+        return mark_enabled(assignment, user=user)
+    return mark_disabled(assignment, reason=cleaned[:255], user=user)

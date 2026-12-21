@@ -649,7 +649,8 @@
     "medicoReminderLast": "Dernier rappel le {date}",
     "medicoReminderColumn": "Dernier rappel",
     "noticeMedicoReminder": "Des membres en compétition peuvent avoir besoin d'un examen.",
-    "noticeFeeReminder": "Une cotisation est encore ouverte. Ouvrez la facturation pour attribuer une cotisation."
+    "noticeFeeReminder": "Une cotisation est encore ouverte. Ouvrez la facturation pour attribuer une cotisation.",
+    "noticeModuleSwitchedOff": "Un module a été désactivé. {reason}"
   },
   "ClubAdmin": {
     "expiresLabel": "Expire le",
@@ -2687,7 +2688,9 @@
     "onboardingClubRules": "Inclure le règlement du club",
     "onboardingClubRulesHint": "Quand c'est désactivé, le règlement du club n'apparaît ni sur le formulaire d'adhésion ni sur la fiche d'adhésion.",
     "onboardingFeePreview": "Ce que les candidats voient",
-    "onboardingFeeNote": "C'est ce que les candidats voient. Les factures sont toujours émises depuis les écrans des cotisations. Les factures d'aujourd'hui facturent encore le montant annuel complet à chaque échéance."
+    "onboardingFeeNote": "C'est ce que les candidats voient. Les factures sont toujours émises depuis les écrans des cotisations. Les factures d'aujourd'hui facturent encore le montant annuel complet à chaque échéance.",
+    "moduleSwitchedOff": "Désactivé",
+    "moduleSwitchedOffReason": "{reason} · {date}"
   },
   "LtfAdmin": {
     "expiresLabel": "Expire le",
@@ -3956,7 +3959,16 @@
     "accountInviteSentMany": "Invitations envoyées à {sent}. {missing} n'avaient pas d'adresse e-mail.",
     "accountCreatedFor": "Connexion créée pour {name}.",
     "accountCreatedCount": "{count} connexions créées.",
-    "accountInviteReplaces": "Envoyer une invitation remplace le lien du fichier enregistré."
+    "accountInviteReplaces": "Envoyer une invitation remplace le lien du fichier enregistré.",
+    "modulePurchaseSwitchedOff": "Désactivé",
+    "modulePurchaseStatusActive": "Actif",
+    "modulePurchaseStatusPending": "En attente",
+    "modulePurchaseStatusStopped": "Arrêté",
+    "modulePurchaseStatusCancelled": "Annulé",
+    "modulePurchaseNeedReason": "Indiquez un motif.",
+    "moduleClubManagement": "Gestion du club",
+    "moduleCompetition": "Compétition",
+    "moduleEventCalendar": "Calendrier des événements"
   },
   "ClubMgmt": {
     "useForInvoice": "Envoyer les factures ici",
@@ -5242,7 +5254,9 @@
     "licenseTypeRetiredLabel": "N'est plus proposé",
     "licenseTypeDeleteError": "Impossible de supprimer le type de licence.",
     "noLicenseTypesTitle": "Aucun type de licence",
-    "noLicenseTypesSubtitle": "Créez votre premier type de licence pour configurer les règles de commande."
+    "noLicenseTypesSubtitle": "Créez votre premier type de licence pour configurer les règles de commande.",
+    "modulesStatusSwitchedOff": "Désactivé",
+    "modulesCountSwitchedOff": "Désactivé"
   },
   "Events": {
     "calendarModuleOffTitle": "Module non disponible",
@@ -6164,7 +6178,7 @@
     "modulesMintedCompetition": "Code produit émis. Utilisez-le pour ouvrir la compétition.",
     "modulesRedeemed": "Code produit utilisé.",
     "modulesCatalogTitle": "Catalogue",
-    "modulesCatalogHint": "Ids de modules connus. L'aperçu et le calendrier des événements sont livrés. Les autres peuvent être autorisés mais n'ont pas encore d'écrans.",
+    "modulesCatalogHint": "La gestion du club, la compétition et le calendrier des événements sont livrés pour chaque club. L'aperçu est livré pour l'installation.",
     "modulesColModule": "Module",
     "modulesColId": "Id",
     "modulesColScope": "Portée",
@@ -6290,7 +6304,21 @@
     "auditPage": "Page {page}",
     "auditPrevious": "Précédent",
     "auditNext": "Suivant",
-    "backToAudit": "Retour au journal d'audit ops"
+    "backToAudit": "Retour au journal d'audit ops",
+    "modulesNamePreview": "Aperçu",
+    "modulesNameClubManagement": "Gestion du club",
+    "modulesNameCompetition": "Compétition",
+    "modulesNameCalendar": "Calendrier des événements",
+    "modulesRedemptionActive": "Actif",
+    "modulesRedemptionSuperseded": "Remplacé",
+    "modulesRedemptionRevoked": "Révoqué",
+    "modulesRedemptionExpired": "Expiré",
+    "modulesRedemptionInvalid": "Non valide",
+    "modulesSwitchOffTitle": "Désactiver ce module",
+    "modulesSwitchOffReason": "Motif",
+    "modulesSwitchOffConfirm": "Désactiver",
+    "modulesSwitchOffClose": "Fermer",
+    "modulesSwitchedOffReason": "{reason} · {date}"
   },
   "Dashboard": {
     "title": "Tableau de bord",

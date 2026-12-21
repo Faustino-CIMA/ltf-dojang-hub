@@ -371,6 +371,9 @@ export type ClubModuleFeeRow = {
   module_id: string;
   name: string;
   enabled: boolean;
+  switched_off?: boolean;
+  switched_off_reason?: string;
+  switched_off_at?: string | null;
   has_price: boolean;
   pricing_type: ModuleFeePricingType | null;
   amount: string | null;
@@ -1036,7 +1039,10 @@ export type ModuleOrderOffer = {
   minimum_amount?: string | null;
   maximum_amount?: string | null;
   active_member_count: number | null;
-  state: "available" | "on" | "open_invoice" | "not_entitled" | "no_price" | "blocked";
+  state: "available" | "on" | "open_invoice" | "not_entitled" | "no_price" | "blocked" | "switched_off";
+  switched_off?: boolean;
+  switched_off_reason?: string;
+  switched_off_at?: string | null;
   ends_at: string | null;
   blocked_module_names?: string[];
   invoice_id: number | null;
@@ -1911,13 +1917,14 @@ export function saveFinanceBudget(year: number, lines: Array<{ kind: string; cat
   });
 }
 
-export type ModuleMonitorStatus = "active" | "renewal_window" | "grace" | "readonly" | "unpaid";
+export type ModuleMonitorStatus = "active" | "renewal_window" | "grace" | "readonly" | "unpaid" | "switched_off";
 
 export type ModuleMonitorCounts = {
   active: number;
   renewing: number;
   grace: number;
   readonly: number;
+  switched_off: number;
   unpaid: number;
 };
 
@@ -1928,6 +1935,9 @@ export type ModuleMonitorRow = {
   name: string;
   module_ids: string[];
   status: ModuleMonitorStatus;
+  switched_off?: boolean;
+  switched_off_reason?: string;
+  switched_off_at?: string | null;
   ends_at: string | null;
   days_left: number | null;
   next_amount: string | null;

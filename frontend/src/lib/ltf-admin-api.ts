@@ -1053,6 +1053,9 @@ export type ModulePurchaseRow = {
   ends_at: string | null;
   automation_hold: string;
   switched_off: boolean;
+  switched_off_reason?: string;
+  switched_off_at?: string | null;
+  switched_off_by?: string;
   renewal_choice: string;
   source: string;
 };

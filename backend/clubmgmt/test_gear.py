@@ -122,7 +122,7 @@ class MemberGearApiTests(TestCase):
         )
         self.assertEqual(other.status_code, 403)
 
-        set_club_assignment(club=self.club, module_id=COMPETITION_MODULE_ID, enabled=False, user=self.ltf_admin)
+        set_club_assignment(club=self.club, module_id=COMPETITION_MODULE_ID, enabled=False, user=self.ltf_admin, reason="Closed")
         self._auth(self.club_admin)
         hidden = self.client.get(f"/api/club-management/gear/?member={self.athlete.id}")
         self.assertEqual(hidden.status_code, 403)
@@ -190,7 +190,7 @@ class MemberGearApiTests(TestCase):
         )
         self.assertEqual(invalid.status_code, 400)
 
-        set_club_assignment(club=self.club, module_id=COMPETITION_MODULE_ID, enabled=False, user=self.ltf_admin)
+        set_club_assignment(club=self.club, module_id=COMPETITION_MODULE_ID, enabled=False, user=self.ltf_admin, reason="Closed")
         hidden = self.client.get(f"/api/club-management/egear-brands/?club={self.club.id}")
         self.assertEqual(hidden.status_code, 403)
         self.club.refresh_from_db()

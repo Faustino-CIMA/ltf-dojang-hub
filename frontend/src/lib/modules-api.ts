@@ -30,6 +30,10 @@ export type ModuleAssignment = {
   club_id: number;
   module_id: string;
   enabled: boolean;
+  switched_off?: boolean;
+  switched_off_reason?: string;
+  switched_off_at?: string | null;
+  switched_off_by?: string;
 };
 
 export type ProductCodeRedemption = {
@@ -96,10 +100,10 @@ export function mintProductCode(modules: string[]) {
   });
 }
 
-export function setClubModuleAssignment(clubId: number, moduleId: string, enabled: boolean) {
+export function setClubModuleAssignment(clubId: number, moduleId: string, enabled: boolean, reason = "") {
   return apiRequest<ModuleAssignment>("/api/ops/modules/assignments/", {
     method: "PUT",
-    body: JSON.stringify({ club_id: clubId, module_id: moduleId, enabled }),
+    body: JSON.stringify({ club_id: clubId, module_id: moduleId, enabled, reason }),
   });
 }
 
