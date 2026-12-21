@@ -25,6 +25,7 @@ import { ProfilePhotoManager } from "@/components/profile-photo/profile-photo-ma
 import { readActiveDeskHeader } from "@/lib/active-desk";
 import { faceCheckEditorLabels } from "@/lib/face-check";
 import { MemberAccountBadge } from "@/components/members/member-account-badge";
+import { CompetingBadge } from "@/components/members/competing-badge";
 import { VerifiedBadge } from "@/components/members/verified-badge";
 import { clubMemberOverviewActions } from "@/components/members/club-member-overview-actions";
 import { DownloadMyData } from "@/components/members/download-my-data";
@@ -457,7 +458,8 @@ export default function ClubMemberDetailPage() {
                       }
                     />
                   ) : null}
-                  {member.is_competing && member.competing_badge ? (
+                  {member.is_competing ? <CompetingBadge label={commonT("competingBadge")} /> : null}
+                  {member.competing_badge ? (
                     <MedicoBadge
                       colour={member.competing_badge}
                       examinedOn={member.examined_on}

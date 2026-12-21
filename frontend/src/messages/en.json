@@ -493,6 +493,7 @@
     "medicoListTitle": "Club médico-sportif list",
     "medicoListHint": "Upload the club list. It is read and then discarded.",
     "medicoBadge": "Médico-sportif",
+    "competingBadge": "Competing",
     "medicoBadgeExam": "Examined on {date}.",
     "medicoBadgeYear": "Re-exam year {year}.",
     "medicoListFile": "Club list",

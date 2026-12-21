@@ -10,7 +10,7 @@ from datetime import date
 from django.conf import settings
 from django.utils import timezone
 
-from members.competing import _guardian_emails, _language, age_on, badge_colour
+from members.competing import _hello, age_on, badge_colour, guichet_url, guardian_recipients, member_display_name
 
 _ADMIN = {
     "en": (
@@ -208,37 +208,43 @@ def send_reminders(club, member_ids: list[int], actor, today: date | None = None
             continue
         from accounts.email_layout import STACK_LANGUAGES, render_system_email
 
-        sections = []
-        for language in STACK_LANGUAGES:
-            subject, sentence = _MEMBER[language]
-            sections.append(
-                {
-                    "language": language,
-                    "subject": subject,
-                    "paragraphs": [sentence],
-                    "action_label": "guichet.public.lu",
-                    "action_url": "https://guichet.public.lu",
-                    "reminder": {"summary": sentence},
-                }
-            )
-        html, text = render_system_email(
-            language="lb",
-            club=club,
-            subject=sections[0]["subject"],
-            why="club",
-            kind="medico_member",
-            sections=sections,
-        )
-        subject = sections[0]["subject"]
         age = age_on(member.date_of_birth, today)
-        if age is not None and age < 18:
-            addresses = _guardian_emails(member)
+        minor = age is not None and age < 18
+        if minor:
+            recipients = guardian_recipients(member)
         else:
-            addresses = [str(member.email or "").strip()] if str(member.email or "").strip() else []
-        if not addresses:
+            address = str(member.email or "").strip()
+            recipients = [(address, member_display_name(member))] if address else []
+        if not recipients:
             continue
-        for address in addresses:
-            send_resend_email(address, subject, html, text)
+        member_name = member_display_name(member)
+        for address, greeting_name in recipients:
+            sections = []
+            for language in STACK_LANGUAGES:
+                subject, sentence = _MEMBER[language]
+                hello = _hello(language, greeting_name)
+                if minor and member_name:
+                    sentence = f"{hello} {member_name}: {sentence}"
+                else:
+                    sentence = f"{hello} {sentence}"
+                sections.append(
+                    {
+                        "language": language,
+                        "subject": subject,
+                        "paragraphs": [sentence],
+                        "action_url": guichet_url(language),
+                        "reminder": {"summary": sentence},
+                    }
+                )
+            html, text = render_system_email(
+                language="lb",
+                club=club,
+                subject=sections[0]["subject"],
+                why="club",
+                kind="medico_member",
+                sections=sections,
+            )
+            send_resend_email(address, sections[0]["subject"], html, text)
         MedicoReminder.objects.update_or_create(
             member=member,
             season_year=season,

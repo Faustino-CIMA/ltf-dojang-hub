@@ -625,6 +625,7 @@
     "medicoListTitle": "Medico-sportif-Liste des Vereins",
     "medicoListHint": "Laden Sie die Vereinsliste hoch. Sie wird gelesen und dann verworfen.",
     "medicoBadge": "Médico-sportif",
+    "competingBadge": "Wettkampf",
     "medicoBadgeExam": "Untersucht am {date}.",
     "medicoBadgeYear": "Nachuntersuchungsjahr {year}.",
     "medicoListFile": "Vereinsliste",

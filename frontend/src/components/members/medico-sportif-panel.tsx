@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { CompetingBadge } from "@/components/members/competing-badge";
 import { MedicoBadge, type MedicoColour } from "@/components/members/medico-badge";
 import { Button } from "@/components/ui/button";
 import { FormPanel } from "@/components/ui/list-page-chrome";
@@ -112,16 +113,15 @@ export function MedicoSportifPanel<T extends CompetingFields>({
                 <button
                   key={value}
                   type="button"
-                  className="inline-flex size-[var(--control-height)] items-center justify-center rounded-[var(--radius-form)] border text-sm font-medium"
-                  style={
+                  className={`inline-flex size-[var(--control-height)] items-center justify-center rounded-[var(--radius-form)] border text-sm font-medium ${
                     digit === value
-                      ? {
-                          background: value === 3 ? "#fef2f2" : value === 0 ? "#ecfdf5" : "#fffbeb",
-                          borderColor: value === 3 ? "#fecaca" : value === 0 ? "#a7f3d0" : "#fde68a",
-                          color: value === 3 ? "#b91c1c" : value === 0 ? "#047857" : "#b45309",
-                        }
-                      : undefined
-                  }
+                      ? value === 3
+                        ? "badge-danger"
+                        : value === 0
+                          ? "badge-success"
+                          : "badge-warning"
+                      : "border-border"
+                  }`}
                   aria-pressed={digit === value}
                   onClick={() => setDigit(value)}
                 >
@@ -158,9 +158,12 @@ export function MedicoSportifPanel<T extends CompetingFields>({
           </div>
         ) : null}
       </div>
-      {member.is_competing && member.competing_badge ? (
-        <MedicoBadge colour={member.competing_badge} examinedOn={member.examined_on} reexamYear={member.reexam_year} />
-      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        {member.is_competing ? <CompetingBadge label={t("competingBadge")} /> : null}
+        {member.competing_badge ? (
+          <MedicoBadge colour={member.competing_badge} examinedOn={member.examined_on} reexamYear={member.reexam_year} />
+        ) : null}
+      </div>
     </FormPanel>
   );
 }

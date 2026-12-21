@@ -7,11 +7,18 @@ import { formatDisplayDate } from "@/lib/date-display";
 
 export type MedicoColour = "outline" | "green" | "amber" | "red";
 
-const PALETTE: Record<MedicoColour, { background: string; border: string; color: string }> = {
-  outline: { background: "#ffffff", border: "#cbd5e1", color: "#64748b" },
-  green: { background: "#ecfdf5", border: "#a7f3d0", color: "#047857" },
-  amber: { background: "#fffbeb", border: "#fde68a", color: "#b45309" },
-  red: { background: "#fef2f2", border: "#fecaca", color: "#b91c1c" },
+const TONE: Record<MedicoColour, string> = {
+  outline: "border-border bg-card text-muted",
+  green: "badge-success",
+  amber: "badge-warning",
+  red: "badge-danger",
+};
+
+const ICON: Record<MedicoColour, string> = {
+  outline: "text-muted",
+  green: "text-success",
+  amber: "text-warning",
+  red: "text-destructive",
 };
 
 export function medicoAccessibleLabel(
@@ -41,13 +48,11 @@ export function MedicoBadge({
   compact?: boolean;
 }) {
   const t = useTranslations("Common");
-  const paint = PALETTE[colour];
   const label = medicoAccessibleLabel(t, examinedOn, reexamYear);
-  const style = { background: paint.background, borderColor: paint.border, color: paint.color };
 
   if (compact) {
     return (
-      <span className="inline-flex items-center" style={{ color: paint.color }} title={label} aria-label={label} data-medico={colour}>
+      <span className={`inline-flex items-center ${ICON[colour]}`} title={label} aria-label={label} data-medico={colour}>
         <HeartPulse className="size-[13px]" aria-hidden />
       </span>
     );
@@ -55,8 +60,7 @@ export function MedicoBadge({
 
   return (
     <span
-      className="inline-flex h-5 items-center gap-1 rounded-[var(--radius-chip)] border px-1.5 text-xs font-medium"
-      style={style}
+      className={`inline-flex h-5 items-center gap-1 rounded-[var(--radius-chip)] border px-1.5 text-xs font-medium ${TONE[colour]}`}
       title={label}
       aria-label={label}
       data-medico={colour}

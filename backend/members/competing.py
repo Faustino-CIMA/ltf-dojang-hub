@@ -12,27 +12,51 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
 _GUARDIAN_RELATIONS = ("mother", "father", "guardian")
+_GUICHET = {
+    "en": "https://guichet.public.lu/en/citoyens/loisirs/activites-sportives/pratique-activite-sportive/controle-medico-sportif.html",
+    "fr": "https://guichet.public.lu/fr/citoyens/loisirs/activites-sportives/pratique-activite-sportive/controle-medico-sportif.html",
+    "de": "https://guichet.public.lu/de/citoyens/loisirs/activites-sportives/pratique-activite-sportive/controle-medico-sportif.html",
+    "lb": "https://guichet.public.lu/fr/citoyens/loisirs/activites-sportives/pratique-activite-sportive/controle-medico-sportif.html",
+}
 _NOTICE = {
     "en": (
         "A medical examination is now required",
         "A médico-sportif examination is now mandatory for a competition licence.",
-        "https://guichet.public.lu",
+        _GUICHET["en"],
     ),
     "fr": (
         "Un examen médical est maintenant exigé",
         "Un examen médico-sportif est maintenant obligatoire pour une licence de compétition.",
-        "https://guichet.public.lu",
+        _GUICHET["fr"],
     ),
     "de": (
         "Eine ärztliche Untersuchung ist jetzt erforderlich",
         "Eine médico-sportif Untersuchung ist jetzt für eine Wettkampflizenz Pflicht.",
-        "https://guichet.public.lu",
+        _GUICHET["de"],
     ),
     "lb": (
         "Eng medezinesch Untersuchung ass elo néideg",
         "Eng médico-sportif Untersuchung ass elo obligatoresch fir eng Kompetitiounslizenz.",
-        "https://guichet.public.lu",
+        _GUICHET["lb"],
     ),
+}
+_HELLO = {
+    "en": ("Hello {name},", "Hello,"),
+    "fr": ("Bonjour {name},", "Bonjour,"),
+    "de": ("Guten Tag {name},", "Guten Tag,"),
+    "lb": ("Moien {name},", "Moien,"),
+}
+_ADULT_LINE = {
+    "en": "{hello} You are now marked as competing, so a médico-sportif examination is required.",
+    "fr": "{hello} Vous êtes maintenant marqué comme membre en compétition, un examen médico-sportif est donc exigé.",
+    "de": "{hello} Sie sind jetzt als Wettkampfteilnehmer markiert, deshalb ist eine médico-sportif Untersuchung Pflicht.",
+    "lb": "{hello} Dir sidd elo als Member an der Competitioun markéiert, dofir ass eng médico-sportif Untersuchung obligatoresch.",
+}
+_MINOR_LINE = {
+    "en": "{hello} {member} is now marked as competing, so a médico-sportif examination is required.",
+    "fr": "{hello} {member} est maintenant marqué comme membre en compétition, un examen médico-sportif est donc exigé.",
+    "de": "{hello} {member} ist jetzt als Wettkampfteilnehmer markiert, deshalb ist eine médico-sportif Untersuchung Pflicht.",
+    "lb": "{hello} {member} ass elo als Member an der Competitioun markéiert, dofir ass eng médico-sportif Untersuchung obligatoresch.",
 }
 
 
@@ -192,7 +216,7 @@ def competing_payload(member, scope: dict) -> dict:
         payload["medico_digit"] = row.outcome if row is not None else None
         payload["examined_on"] = row.examined_on.isoformat() if row is not None else None
         payload["reexam_year"] = row.reexam_year if row is not None else None
-    if member.is_competing and can_colour:
+    if can_colour and (member.is_competing or row is not None):
         payload["competing_badge"] = badge_colour(
             row.outcome if row is not None else None,
             row.reexam_year if row is not None else None,
@@ -217,7 +241,43 @@ def store_outcome(member, digit: int, examined_on: date, reexam_year: int):
         member=member,
         defaults={"outcome": digit, "examined_on": examined_on, "reexam_year": reexam_year},
     )
+    member._state.fields_cache.pop("medico_outcome", None)
+    if has_valid_medico(member):
+        resolve_medico_exam_notice(member)
     return row
+
+
+def has_valid_medico(member, today: date | None = None) -> bool:
+    """True when a stored result is still inside its re-exam year."""
+    today = today or timezone.localdate()
+    row = _outcome_row(member)
+    if row is None or row.reexam_year is None:
+        return False
+    return today <= date(int(row.reexam_year), 12, 31)
+
+
+def resolve_medico_exam_notice(member) -> None:
+    from .models import AdminNotice
+
+    AdminNotice.objects.filter(
+        member=member,
+        kind=AdminNotice.Kind.MEDICO_EXAM,
+        resolved_at__isnull=True,
+    ).update(resolved_at=timezone.now())
+
+
+def member_display_name(member) -> str:
+    return f"{member.first_name} {member.last_name}".strip()
+
+
+def guichet_url(language: str) -> str:
+    return _GUICHET.get(language) or _GUICHET["fr"]
+
+
+def _hello(language: str, name: str) -> str:
+    named, blank = _HELLO[language]
+    cleaned = str(name or "").strip()
+    return named.format(name=cleaned) if cleaned else blank
 
 
 def _language(member) -> str:
@@ -226,17 +286,51 @@ def _language(member) -> str:
     return resolve_document_language(member=member, club=getattr(member, "club", None))
 
 
-def _guardian_emails(member) -> list[str]:
-    from clubmgmt.models import MemberContact
+def _remember(found: dict[str, tuple[str, str]], email: str, name: str) -> None:
+    address = str(email or "").strip()
+    if not address:
+        return
+    key = address.lower()
+    cleaned = str(name or "").strip()
+    previous = found.get(key)
+    if previous is None or (cleaned and not previous[1]):
+        found[key] = (address if previous is None else previous[0], cleaned or (previous[1] if previous else ""))
 
-    found = []
-    contacts = MemberContact.objects.filter(member=member, relation__in=_GUARDIAN_RELATIONS).select_related("person")
+
+def guardian_recipients(member) -> list[tuple[str, str]]:
+    """Guardian emails with the best name we have, one row per address."""
+    from clubmgmt.models import MemberContact
+    from clubmgmt.onboarding_models import OnboardingApplicant
+
+    found: dict[str, tuple[str, str]] = {}
+    contacts = MemberContact.objects.filter(member=member, relation__in=_GUARDIAN_RELATIONS).select_related(
+        "person", "person__converted_member"
+    )
     for contact in contacts:
-        for row in contact.person.emails.all():
-            address = str(row.email or "").strip()
-            if address and address not in found:
-                found.append(address)
-    return found
+        person = contact.person
+        name = f"{person.first_name} {person.last_name}".strip()
+        if not name and person.converted_member_id:
+            name = member_display_name(person.converted_member)
+        for row in person.emails.all():
+            _remember(found, row.email, name)
+    child_forms = OnboardingApplicant.objects.filter(member=member, role=OnboardingApplicant.Role.CHILD)
+    guardians = OnboardingApplicant.objects.filter(
+        submission_id__in=child_forms.values("submission_id"),
+        role=OnboardingApplicant.Role.GUARDIAN,
+    ).select_related("member", "submission")
+    for guardian in guardians:
+        name = member_display_name(guardian.member) if guardian.member_id else ""
+        email = ""
+        if guardian.member_id:
+            email = str(guardian.member.email or "")
+        if not email:
+            email = str(getattr(guardian.submission, "email", "") or "")
+        _remember(found, email, name)
+    return list(found.values())
+
+
+def _guardian_emails(member) -> list[str]:
+    return [email for email, _name in guardian_recipients(member)]
 
 
 def notify_competing_turned_on(member) -> None:
@@ -248,6 +342,8 @@ def notify_competing_turned_on(member) -> None:
     today = timezone.localdate()
     age = age_on(member.date_of_birth, today)
     if age is None or age < 7 or age > 50:
+        return
+    if has_valid_medico(member, today):
         return
     notice = AdminNotice.objects.filter(
         member=member,
@@ -265,35 +361,43 @@ def notify_competing_turned_on(member) -> None:
         notice.save(update_fields=["opened_at"])
     from accounts.email_layout import STACK_LANGUAGES, render_system_email
 
-    sections = []
-    for language in STACK_LANGUAGES:
-        subject, sentence, link = _NOTICE[language]
-        sections.append(
-            {
-                "language": language,
-                "subject": subject,
-                "paragraphs": [sentence],
-                "action_url": link,
-                "reminder": {"summary": sentence},
-            }
+    def send_to(address: str, greeting_name: str, minor: bool) -> None:
+        sections = []
+        member_name = member_display_name(member)
+        for language in STACK_LANGUAGES:
+            subject, _sentence, link = _NOTICE[language]
+            hello = _hello(language, greeting_name)
+            if minor:
+                sentence = _MINOR_LINE[language].format(hello=hello, member=member_name or "the member")
+            else:
+                sentence = _ADULT_LINE[language].format(hello=hello)
+            sections.append(
+                {
+                    "language": language,
+                    "subject": subject,
+                    "paragraphs": [sentence],
+                    "action_url": link,
+                    "reminder": {"summary": sentence},
+                }
+            )
+        html, text = render_system_email(
+            language="lb",
+            club=member.club,
+            subject=sections[0]["subject"],
+            why="federation",
+            federation=True,
+            kind="competing",
+            sections=sections,
         )
-    html, text = render_system_email(
-        language="lb",
-        club=member.club,
-        subject=sections[0]["subject"],
-        why="federation",
-        federation=True,
-        kind="competing",
-        sections=sections,
-    )
-    subject = sections[0]["subject"]
+        send_resend_email(address, sections[0]["subject"], html, text)
+
     if age < 18:
-        addresses = _guardian_emails(member)
-        if not addresses:
+        recipients = guardian_recipients(member)
+        if not recipients:
             member._guardian_email_missing = True
             return
-        for address in addresses:
-            send_resend_email(address, subject, html, text)
+        for address, name in recipients:
+            send_to(address, name, True)
         return
     if str(member.email or "").strip():
-        send_resend_email(member.email, subject, html, text)
+        send_to(member.email, member_display_name(member), False)
