@@ -30,8 +30,8 @@
 @page chapter:first { @top-right { content: none } @top-left { content: none } }
 
 html { font-family: Inter, "DejaVu Sans", sans-serif; font-size: 9.6pt; line-height: 1.5; color: var(--ink);
-       hyphens: auto; }
-body { margin: 0; counter-reset: chapter fig; }
+       hyphens: auto; overflow-wrap: anywhere; word-wrap: break-word; }
+body { margin: 0; counter-reset: chapter fig; max-width: 100%; }
 .cover-title { string-set: doctitle content(text); }
 .cover-foot span:last-child { string-set: doclang content(text); }
 
@@ -63,6 +63,7 @@ body { margin: 0; counter-reset: chapter fig; }
 .toc-l1 a::before { content: target-counter(attr(href), chapter, decimal) "  "; color: var(--accent); }
 .toc-l1:nth-last-child(-n+2) a::before { content: ""; }
 .toc-l2 { margin-left: 7mm; font-size: 9pt; margin-top: .6mm; }
+.toc-l2 a::before { content: target-counter(attr(href), chapter, decimal) "." target-counter(attr(href), section, decimal) "  "; color: var(--accent); }
 
 /* ---------- headings ---------- */
 h1, h2, h3, h4 { font-family: "Inter Display", Inter, sans-serif; color: var(--navy); line-height: 1.2; break-after: avoid; }
@@ -78,7 +79,8 @@ h4 { font-size: 9.8pt; margin: 4mm 0 1mm 0; }
 h1, h2, h3 { bookmark-level: none; }
 main h1, h1.unnumbered { bookmark-level: 1; }
 main h2 { bookmark-level: 2; }
-p { margin: 0 0 2.4mm 0; orphans: 3; widows: 3; }
+p { margin: 0 0 2.4mm 0; orphans: 3; widows: 3; overflow-wrap: anywhere; }
+li { overflow-wrap: anywhere; }
 .lead, main h1 + p { font-size: 10.6pt; color: #33414e; }
 a { color: var(--accent); text-decoration: none; }
 a.xref::after { content: " (" target-counter(attr(href), page) ")"; color: var(--muted); }
@@ -86,8 +88,8 @@ strong { font-weight: 650; color: #142231; }
 
 /* on-screen labels */
 .ui { font-weight: 600; color: #0b4d77; background: var(--accent-soft); border-radius: .8mm; padding: 0 .9mm;
-      white-space: nowrap; box-decoration-break: clone; }
-table .ui, .callout .ui { white-space: normal; }
+      white-space: normal; overflow-wrap: anywhere; box-decoration-break: clone; }
+table .ui, .callout .ui, .legend .ui, li .ui, p .ui { white-space: normal; }
 kbd { font: 600 8.4pt Inter; border: .25mm solid var(--line); border-bottom-width: .6mm; border-radius: .8mm; padding: 0 1mm; }
 code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.4pt; background: #f2f4f6; padding: 0 .8mm; border-radius: .6mm; }
 
@@ -113,11 +115,11 @@ figure.tall img { max-height: 175mm; }
 figure.wide img { max-height: 135mm; }
 figcaption { font-size: 8pt; color: var(--muted); margin-top: 1.6mm; text-align: center; }
 figcaption b { color: var(--navy); }
-.legend { font-size: 8.6pt; margin: -1mm 0 4mm 0; background: #f6f8fa; border-radius: 1.4mm; padding: 2mm 3mm .6mm 3mm; break-inside: avoid; }
+.legend { font-size: 8.6pt; margin: -1mm 0 4mm 0; background: #f6f8fa; border-radius: 1.4mm; padding: 2mm 3mm .6mm 3mm; break-inside: avoid; max-width: 100%; overflow-wrap: anywhere; }
 .legend ol { margin-bottom: 0; }
 
 /* callouts */
-.callout { border-left: 1.2mm solid; border-radius: 1.2mm; padding: 2.4mm 3.5mm 1mm 3.5mm; margin: 3mm 0 3.5mm 0; break-inside: avoid; font-size: 9pt; }
+.callout { border-left: 1.2mm solid; border-radius: 1.2mm; padding: 2.4mm 3.5mm 1mm 3.5mm; margin: 3mm 0 3.5mm 0; break-inside: avoid; font-size: 9pt; max-width: 100%; overflow-wrap: anywhere; }
 .callout-title { font: 750 7.6pt Inter; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 1mm; }
 .callout.tip { border-color: var(--tip); background: var(--tip-bg); } .callout.tip .callout-title { color: var(--tip); }
 .callout.warning { border-color: var(--warn); background: var(--warn-bg); } .callout.warning .callout-title { color: var(--warn); }
@@ -125,7 +127,8 @@ figcaption b { color: var(--navy); }
 .callout p:last-child, .callout ul:last-child { margin-bottom: 1.4mm; }
 
 /* tables */
-table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm 0; font-size: 8.5pt; break-inside: auto; }
+table { width: 100%; max-width: 100%; border-collapse: collapse; margin: 2mm 0 4mm 0; font-size: 8.5pt; break-inside: auto; }
+td, th { overflow-wrap: anywhere; word-wrap: break-word; }
 thead { display: table-header-group; }
 th { background: var(--navy); color: white; font-weight: 650; text-align: left; padding: 1.6mm 2mm; }
 td { border-bottom: .25mm solid var(--line); padding: 1.5mm 2mm; vertical-align: top; }

@@ -4,7 +4,8 @@ subtitle: Benotzerhandbuch fir Veräiner, Trainer an d'Federatioun
 cover_roles: Club-Admins · Trainer · LTF-Admin · LTF-Finanzen
 ui: lb
 html_lang: lb
-edition: Oktober 2026
+edition: Dezember 2026
+app_version: 0.13.1
 pdf_name: LTF-Dojang-Hub-Benotzerhandbuch-LB.pdf
 labels:
   manual: Benotzerhandbuch
@@ -62,7 +63,9 @@ index_terms:
   - Bezuelung = Bezuelungen?
   - Foto = Fotoen?
   - Drockerprofil = Drockerprofiller?|Verrécklung
-  - Drockpak = Drockpak|Post
+  - Drockpak = Drockpak|perséinlech-Pak
+  - Matdeelungen = Matdeelungen
+  - Bäitritt = Bäitritt|bäitrieden
   - Promotiounsregel = Promotioun|Stonnen
   - Accord fir d'Publikatioun = Accord
   - Qualité+ = Qualité\+
@@ -89,7 +92,7 @@ index_terms:
   - Op d'Säit gestallt = op d'Säit|geparkt
   - Ekipp = Ekippen?
 imprint: |
-  <p><strong>LTF Dojang Hub – Benotzerhandbuch</strong><br>Editioun Oktober 2026, fir d'App-Versioun 0.13.0.</p>
+  <p><strong>LTF Dojang Hub – Benotzerhandbuch</strong><br>Editioun Dezember 2026, fir d'App-Versioun 0.13.1.</p>
   <p>Erausginn fir d'Veräiner vun der Lëtzebuerger Taekwondo Federatioun (LTF). Op Englesch, Däitsch, Franséisch a Lëtzebuergesch disponibel.</p>
   <p>All Screenshots stamen aus enger Demo-Installatioun mat erfonnte Veräiner, Persounen a Montanten. Wann eppes enger richteger Persoun gläicht, ass dat Zoufall.</p>
   <p>Wierder an <span class="ui">bloe Këschtercher</span> sinn déi exakt Bezeechnungen, déi Dir an der lëtzebuergescher Versioun vun der App um Ecran gesitt. Déi rout nummeréiert Krees op de Screenshots ginn an der Lëscht ënner all Bild erkläert.</p>
@@ -230,16 +233,26 @@ All Säit huet dee selwechte Kader: de Menü lénks, eng Leescht uewen an d'Aarb
 <div class="legend" markdown="1">
 1. **Menü**. E bleift stoen, wärend Dir tëscht de Säite wiesselt. D'Gruppe sinn ënner anerem [[Common.navGroupClub]], [[Common.navGroupClubManagement]], [[Common.navGroupCompetition]] an [[Common.navGroupCalendar]]. Säite vun der Federatioun benotzen [[Common.navGroupLtfManagement]]. Dir gesitt nëmmen dat, wat Är Roll an d'Moduler vun Ärem Veräin erlaben.
 2. **Clubsteierung** – mécht e klengt Feld op, [[Common.selectedClubLabel]]. Wann d'Lëscht laang ass, tippt Dir an [[Common.clubSearchPlaceholder]]. All Säit weist dann de Veräin, deen Dir wielt.
-3. Ären Numm, Äre Benotzernumm an Är Roll, zum Beispill [[Common.roleClubAdmin]].
-4. **Sprooch** – [[Common.languageLabel]]. English, Français, Deutsch oder Lëtzebuergesch, zu all Moment.
-5. [[Auth.mfaSecurity]] – Authenticator, Erhuelungscoden, Passkeys, Passwuert an E-Mail-Coden.
-6. [[Common.signOut]]
-7. [[Common.sidebarCollapse]] – mécht de Menü schmuel, fir datt d'Tabellen méi Plaz hunn. Niewendrun steet d'App-Versioun.
+3. [[Common.noticesLabel]] – den Ëmschlag. Eng Zuel drop heescht, datt eppes waart. Kuckt [Matdeelungen](#notices).
+4. [[Common.help]] – mécht d'Hëllef fir déi Säit op, op där Dir sidd.
+5. [[Common.headerMore]] – Ären Numm an Är Roll, [[Common.languageLabel]], [[Auth.mfaSecurity]], [[Common.themeLabel]] an [[Common.signOut]].
+6. [[Common.sidebarCollapse]] – mécht de Menü schmuel, fir datt d'Tabellen méi Plaz hunn. Niewendrun steet d'App-Versioun.
+7. [[navSettings]] bleift ënnen am Menü ugepinnt fir Club-Admins, LTF-Admin, LTF-Finanzen an déi technesch Konsole.
 </div>
 
 D'Ännere vun engem Dossier mécht e Feld op der Säit op. D'Lëscht bleift derhannert. An enger Lëscht sëtzen d'Reienaktiounen an [[Common.rowActionsLabel]]. E Klick op eng Spalteniwwerschrëft sortéiert.
 
-An der Kappzeil gëtt et ausserdeem [[Common.themeLabel]]: [[Common.themeLight]], [[Common.themeDark]] oder [[Common.themeSystem]]. Déi ëffentlech Säite bleiwen schwaarz a rout. An der App setzt dës Wiel dat hellt oder däischtert Thema, och d'Wëllkommszeil.
+[[Common.headerMore]] enthält [[Common.themeLabel]]: [[Common.themeLight]], [[Common.themeDark]] oder [[Common.themeSystem]]. Déi ëffentlech Säite bleiwen schwaarz a rout. An der App setzt dës Wiel dat hellt oder däischtert Thema, och d'Wëllkommszeil.
+
+## Matdeelungen {#notices}
+
+Den Ëmschlag an der Kappzeil ass [[Common.noticesLabel]]. Maacht en op, fir ze gesinn, wat waart. Wann näischt waart, steet do [[Common.noticesEmpty]]. D'Lëscht follegt der Roll, déi Dir grad op hutt. E Wiessel vu Roll oder Veräin lued se nei.
+
+- E **Club-Admin** gesäit nëmmen de Veräin, deen elo gewielt ass: Fotoen zum Nokucken, Médico-sportif-Erënnerungen, Cotisatiounserënnerungen, an e Modul, dat ausgeschalt gouf, mam Grond. Eng Cotisatiounserënnerung mécht [[navBilling]] op.
+- **LTF-Admin** gesäit Fotoen aus alle Veräiner, a Médico-sportif-Erënnerungen nëmme fir Competitiounssportler. Cotisatiounserënnerunge bleiwen beim Veräin.
+- **LTF-Finanzen** gesäit Finanzpunkten; all Zeil mécht déi passend Finanzsäit op. Eng Lizenz, déi fir e spéidert Joer bezuelt ass, erschéngt als Informatioun, net als Warnung.
+
+![Matdeelunge fir de Club-Admin](fig:notices-club)
 
 > [!TIP]
 > Um Handy maacht Dir de Menü uewe lénks op.
@@ -294,19 +307,27 @@ Verschidden Deeler vun der App schalt d'LTF pro Veräin als Moduler fräi:
 
 - **Clubverwaltung** setzt [[navFinance]], [[navFamilies]], [[navTraining]], [[navPromotion]] an [[navShop]] ënner [[Common.navGroupClubManagement]] derbäi.
 - **Evenementskalenner** setzt [[Events.calendarTitle]] ënner [[Common.navGroupCalendar]] derbäi.
-- **Competitioun** ([[moduleCompetition]]) setzt [[navTeams]] ënner [[Common.navGroupCompetition]] derbäi. Kuckt [Ekippen a Competitioun](#club-teams).
+- [[moduleCompetition]] setzt [[navTeams]] ënner [[Common.navGroupCompetition]] derbäi. Kuckt [Ekippen a Competitioun](#club-teams).
 
 Och ouni Modul hutt Dir d'Säiten ënner [[Common.navGroupClub]]: Memberen, Lizenzen, Drécken an Transferten. Wann Iech e Modul feelt, frot d'LTF.
 
-D'LTF leet e Jorespräis fir d'Clubverwaltung an de Kalenner fest. Eng onbezuelt Rechnung schalt e Modul net aus. Club-Admins kënnen d'Schätzung am Veräinsprofil liesen. Kuckt [Käschte fir d'Veräiner](#club-fees) a [Profil](#profile-tab).
+D'LTF leet e Jorespräis fir d'Clubverwaltung, d'Competitioun, den Evenementskalenner an d'Päck vun dëse Moduler fest. Eng onbezuelt Rechnung schalt e Modul net aus. Club-Admins kënnen d'Schätzung am Veräinsprofil liesen an e Modul ënner [[navModules]] bestellen. Kuckt [Moduler vum Veräin](#club-modules) a [Käschte fir d'Veräiner](#club-fees).
 
-E Pak bënnt mindestens zwee vun dëse Moduler zu engem Pauschalpräis. Ënner [[moduleOrderOnTitle]] erschéngt e Pak nëmmen, wann dee Pak selwer kaaft gouf. E Pak, deen nëmmen e Modul enthält, dat Dir scho hutt, bleift an der Lëscht ënner [[moduleOrderChoose]] a seet [[moduleOrderModuleOn|name=Competition]]. E weist net d'Enddatum vun deem Modul a kann net nach eng Kéier bestallt ginn.
+E Pak bënnt mindestens zwee vun dëse Moduler zu engem Pauschalpräis. Wann e Modul am Pak scho un ass, weist de Pak [[moduleOrderBlocked]] a kann net nach eng Kéier bestallt ginn.
 
-![Scho un, an e Pak, deen net nach eng Kéier bestallt ka ginn](fig:module-order)
+Wann Ops oder LTF-Admin e Modul ausschalt, weisen all Modulsäiten [[ClubAdmin.moduleSwitchedOff]], och wann e Kaf nach en méi spéit Enddatum huet. Fir auszeschalten brauch et e [[Ops.modulesSwitchOffReason]]. De Veräin gesäit dëse Grond an eng Matdeelung, bis de Modul erëm un ass.
+
+## Moduler vum Veräin {#club-modules}
+
+Maacht [[navModules]] op, fir ze gesinn, wat un ass, e Modul oder e Pak ze bestellen, an e Grond fir d'Ausschalten ze liesen. De Modul geet un, wann seng Rechnung bezuelt ass. [[navSettings]] › [[clubSettingsModulesTab]] weist [[modulePricesTitle]], d'Schätzung fir dëse Veräin.
+
+![Moduler vum Veräin](fig:club-modules)
+
+![E Pak, deen net nach eng Kéier bestallt ka ginn](fig:module-order)
 
 <div class="legend" markdown="1">
-1. [[moduleOrderOnTitle]] – Moduler, déi scho un sinn, an e Pak eréischt nodeem dee Pak kaaft gouf.
-2. [[moduleOrderChoose]] – e Pak, deen e Modul enthält, deen scho un ass, bleift hei a kann net ugekräizt ginn.
+1. [[moduleStatusOn]] – e Modul, deen scho un ass.
+2. [[moduleOrderBlocked]] – e Pak, deen e Modul enthält, deen scho un ass. E kann net nach eng Kéier bestallt ginn.
 </div>
 
 # Trainer {#coaches}
@@ -362,13 +383,13 @@ Trainer gesinn d'ëffentlech Evenementer vum Veräin an och déi mat [[calendarV
 
 ## Iwwersiicht vum Veräin {#club-overview}
 
-[[navOverview]] ass Är Startsäit. Si geet op mat [[Home.welcomeLead]] an Ärem Virnumm. [[Home.welcomeAttention]] weist, wat op Iech waart, oder [[Home.welcomeAllClear]], wann näischt dran ass. D'Säit zielt och d'Memberen, d'Lizenzen an déi oppe Rechnungen. [[actionQueueTitle]] weist, wat waart, an all Zeil mécht déi richteg Säit op.
+[[navOverview]] ass Är Startsäit. Si geet op mat [[Home.welcomeLead]] an Ärem Virnumm. [[Home.welcomeAttention]] weist, wat op Iech waart, oder [[Home.welcomeAllClear]], wann näischt dran ass. D'Säit zielt och d'Memberen, d'Lizenzen an déi oppe Rechnungen. [[Home.welcomeAttention]] weist, wat waart, an all Zeil mécht déi richteg Säit op.
 
 ![D'Iwwersiicht vum Veräin](fig:club-overview)
 
 <div class="legend" markdown="1">
 1. [[refreshAction]] – lued d'Zuelen nei.
-2. [[actionQueueTitle]] – wann näischt dran steet, waart och näischt op Iech.
+2. [[Home.welcomeAttention]] – wann do [[Home.welcomeAllClear]] steet, waart näischt op Iech.
 </div>
 
 ## D'Memberlëscht {#members-list}
@@ -401,8 +422,22 @@ E Klick op en Numm mécht de Member op. De Menü [[Common.batchActionsLabel]] g�
 2. [[actionChangeStatus]] – Memberen aktiv oder inaktiv setzen.
 </div>
 
+E Club-Admin leet mat [[createUserAccounts]] e Zougang fir d'Membere vum eegene Veräin un. En LTF-Admin kann dat fir all Member maachen, och ouni Veräin.
+
+[[accountConfirm]] seet, wat ugeluecht gëtt a wie ausgelooss gëtt. [[accountNoEmailSent]] Ënner 16 gëtt et kee Zougang. Späichert en fehlend Gebuertsdatum fir d'éischt. Inaktiv Memberen ginn ausgelooss.
+
+Wann d'Zougäng do sinn, gëtt e Fichier mat de Linke fir déi éischt Umeldung gespäichert. [[accountFileWarning]] E schonn existente Zougang ze verlinken mécht dëse Fichier net. D'Memberlëscht an d'Memberkaart weisen [[accountBadgeNone]], [[accountBadgePending]], [[accountBadgeActive]] oder [[accountBadgeDisabled]].
+
 > [!WARNING]
-> Setzt e Member léiwer op **inaktiv**, amplaz en ze läschen. Beim Läsche ginn och seng Lizenzen geläscht; en inaktive Member behält seng Geschicht.
+> Setzt e Member léiwer op **inaktiv**, amplaz en ze läschen. En inaktive Member behält seng Geschicht. D'App refuséiert d'Läschen, soulaang eng oppe Rechnung, eng aktiv Lizenz, en oppene Transfer oder en nach lafende Drockoptrag drun hänkt. Wann d'Läsche erlaabt ass, verschwënnt den Memberdossier; scho geschéckte Rechnunge behalen den gedréckten Numm.
+
+## An de Veräi bäitrieden {#join}
+
+Leit kënnen ouni Zougang froen, an de Veräin ze kommen. Ënner [[navSettings]] › [[clubSettingsMembersTab]] maacht Dir [[clubSettingsOnboardingTab]] op. Schalt [[onboardingPublicLink]] un, späichert, a kopéiert [[onboardingLinkLabel]] oder luet de QR-Code erof. Dir kënnt och eng perséinlech Invitatioun schécken. Den éischte Schrëtt freet no der Sprooch. De Formulaire freet, wien bäitritt, d'Sécurité-social-Nummer, d'Publikatioun an eng Ënnerschrëft. Den ënnerschriwwene Formulaire waart ënner [[navDocuments]]. Do gutt Dir en zou. Eng Cotisatioun kann dann oder méi spéit gewielt ginn.
+
+![Déi ëffentlech Bäitrëttssäit](fig:join)
+
+![Bäitrëttsformulairen, déi op eng Decisioun waarden](fig:documents)
 
 ## E Member uleeën {#add-member}
 
@@ -430,7 +465,7 @@ Benotzt dat eng Kéier, wann Äre Veräin mat der App ufänkt, oder fir eng ganz
 ![Schrëtt 1 vum Import-Assistent](fig:import)
 
 > [!TIP]
-> Wann Är Datei eng Kolonn mam Enn vun der Memberschaft huet, benotzt [[Import.membershipYearRulesLabel]]: déi aktuell Memberen ginn als aktiv importéiert, a wie viru Joren opgehalen huet, gëtt iwwersprongen.
+> Wann Är Datei eng Kolonn mam Enn vun der Memberschaft huet, wielt [[Import.membershipYearRulesLabel]]: déi aktuell Memberen ginn als aktiv importéiert, a wie viru Joren opgehalen huet, gëtt iwwersprongen.
 
 > [!NOTE]
 > Dat ass den eegenen Import vum Veräin, fir e Veräin, deen d'App scho benotzt. Den éischten Import vun alle Veräiner duerch d'Federatioun ass eng aner Säit, d'[Éischt Ariichtung](#setup), an nëmmen den techneschen Administrateur gesäit se. Eidel Zellen läschen kee Wäert, deen scho gespäichert ass.
@@ -448,12 +483,11 @@ D'Säit vun engem Member huet sechs Ongleten.
 4. [[memberLicenseHistoryTab]]
 5. [[memberGradesTab]]
 6. [[memberClubMovementsTab]] – Wiessele vun engem Veräin an deen aneren.
-7. D'Iwwersiicht änneren. [[editAction]] mécht de Formulaire niewent der Lëscht op.
-8. [[photoChangeButton]] – mécht de Foto-Editor op (kuckt [D'Foto vun engem Member](#member-photo)).
-9. [[downloadStatementAction]] – e PDF mat de Rechnungen a Bezuelunge vum Member.
+7. [[editAction]] – mécht de Formulaire vun der Iwwersiicht op. En steet am Zeilemenü.
+8. [[downloadStatementAction]] – e PDF mat de Rechnungen a Bezuelunge vum Member.
 </div>
 
-Wann de Sportler an der Nationalequipe ass, weist d'Iwwersiicht [[nationalTeamBadge]] mat der Selektioun an der Saison. Dat kënnt Dir hei net änneren. De Veräin mécht net de Staff-Dossier vun der Federatioun op, an d'Nimm vun den Trainer stinn net op dëser Säit. D'Selektioun selwer féiert d'LTF. Kuckt [Nationalequipe](#national-team).
+Wann de Sportler an der Nationalequipe ass, weist d'Iwwersiicht [[nationalTeamBadge]] mat der Selektioun an der Saison. Dat kënnt Dir hei net änneren. De Veräin gesäit och den Numm an d'Roll vum Trainer fir dës Selektioun. Den private Staffdossier bleift bei der LTF. Kuckt [Nationalequipe](#national-team).
 
 Wann de Competitiounsmodul un ass, weist d'Iwwersiicht och [[teamsCardTitle]] an [[gearTitle]]. Gréisst a Gewiicht gi um Ekippeblat agedroen, net als Onglet hei. Kuckt [Gréisst a Gewiicht](#height-weight) an [Ekipementsgréissten](#equipment).
 
@@ -470,7 +504,17 @@ Wann de Competitiounsmodul un ass, weist d'Iwwersiicht och [[teamsCardTitle]] an
 4. [[ClubMgmt.contacts]] – Elteren, Tuteuren, Noutfallkontakter.
 </div>
 
-Doranner sinn och [[ClubMgmt.ssn]], [[ClubMgmt.joinedAt]], zwou Nationalitéiten, [[ClubMgmt.medicalNotes]], [[ClubMgmt.emails]], [[ClubMgmt.phones]], [[ClubMgmt.addresses]], [[ClubMgmt.mediaConsent]] an d'Datume vum [[ClubMgmt.checkups]]. Klickt zum Schluss op [[ClubMgmt.saveRecord]].
+Doranner sinn och [[ClubMgmt.ssn]], [[ClubMgmt.joinedAt]], zwou Nationalitéiten, [[ClubMgmt.emails]], [[ClubMgmt.phones]], [[ClubMgmt.addresses]] an [[ClubMgmt.mediaConsent]]. D'Sécurité-social-Nummer bleift verstoppt, bis Dir op [[Verification.showNumber]] klickt. No enger Kaartekontroll sinn d'Nummer an den Numm gespaart; kuckt [D'Identitéitskaart kontrolléieren](#card-check). Klickt zum Schluss op [[ClubMgmt.saveRecord]].
+
+## D'Identitéitskaart kontrolléieren {#card-check}
+
+Am Veräinsdossier start [[Verification.verifyMember]] eng Kaartekontroll. D'Nummer bleift verstoppt, bis Dir op [[Verification.showNumber]] klickt. Den Handy liest den Numm, d'Gebuertsdatum an d'Sécurité-social-Nummer. D'Bild gëtt net gehalen. Wann d'Kontroll passt, seet d'Säit [[Verification.verifiedTitle]], an dës Felder si gespaart. [[Verification.back]] ass den nächste Schrëtt. D'Opspären bleift zou, bis een d'Felder verbessere wëllt an e Grond agëtt.
+
+## Médico-sportif {#medico}
+
+Maacht [[navSettings]] › [[clubSettingsMedicoTab]] op. Luet d'Lëscht vum Veräin mat [[Common.medicoListFile]] erop. D'Datei gëtt gelies an duerno ewechgehäit. D'Virschau weist de Member, deen zougeuerdnet gouf, an eng Faarf. E Member, deen als Competitiounssportler markéiert ass, am Alter vun 7 bis 50, kritt eng Erënnerung, datt d'Ënnersichung fir eng Competitiounslizenz néideg ass. D'Häerzschlag-Zeechen op der Memberlëscht weist d'Resultat als Faarf, net als ausgeschriwwen Diagnos.
+
+![D'Médico-sportif-Lëscht vum Veräin](fig:medico)
 
 Bei enger Adress zu Lëtzebuerg tippt Dir eng Strooss oder e Postcode an a wielt e Virschlag. D'Lëscht ass dat offiziellt lëtzebuergescht Adressregëster. D'Wiel fëllt [[ClubMgmt.street]], [[ClubMgmt.houseNumber]], [[ClubMgmt.postalCode]] an [[ClubMgmt.locality]] a getrennte Felder. Am Stroossefeld bleift nëmmen den Numm vun der Strooss. Eng Hausnummer däerf e Buschtaf hunn, zum Beispill 12A.
 
@@ -486,10 +530,12 @@ D'Foto gëtt op d'Lizenzkaart gedréckt – e gutt Foto erspuert en neien Drock.
 1. Maacht de Member op a klickt op [[photoChangeButton]].
 2. Zitt e Bild an d'Feld, klickt op [[photoSelectFileButton]], oder klickt op [[photoCameraButton]] an duerno op [[photoCameraCaptureButton]].
 3. Stellt mat [[photoZoomLabel]] d'Gréisst an a verréckelt d'Bild, bis d'Gesiicht de 8:10-Rumm fëllt. D'[[photoPreviewTitle]] weist d'Resultat.
-4. Wann Dir wëllt, klickt op [[photoRemoveBackgroundButton]]. D'Faarf ënner [[photoBackgroundColorLabel]] setzt d'Federatioun a se gëtt fir Iech applizéiert. Eng Läischt weist de Fortschrëtt. Dir kënnt d'Foto och späicheren, wann d'Ewechhuelen net geet.
-5. Waart, bis d'Gesiichtskontroll seet, datt d'Foto gespäichert ka ginn. Si sicht eng Persoun, déi an d'Kamera kuckt. Wann d'Kontroll net lafe kann, kënnt Dir trotzdem späicheren, an de Club kuckt d'Foto no.
+4. [[photoRemoveBackgroundButton]] ass schonn ugekräizt. Den Hannergrond gëtt fir Iech ewechgeholl, an d'Faarf ënner [[photoBackgroundColorLabel]] setzt d'Federatioun. Huelt den Haken ewech, fir den ursprénglechen Hannergrond ze halen. Eng Läischt weist de Fortschrëtt. Dir kënnt d'Foto och späicheren, wann d'Ewechhuelen net geet.
+5. Waart, bis d'Gesiichtskontroll seet, datt d'Foto gespäichert ka ginn. Si sicht eng Persoun, déi an d'Kamera kuckt. Wann d'Kontroll net lafe kann, kënnt Dir trotzdem späicheren. Club-Admin an LTF-Admin kucken d'Foto allen zwee an [[Common.noticesLabel]] no.
 6. Kräizt [[photoConsentLabel]] un.
 7. Klickt op [[photoSaveButton]].
+
+![Den Foto-Editor, Hannergrond ewechhuelen ass schonn ugekräizt](fig:member-photo)
 
 > [!TIP]
 > Eng einfach Mauer, gutt Liicht an e grade Bléck an d'Kamera ginn dat bescht Resultat. JPEG-, PNG- an HEIC-Fotoe bis 10 MB ginn akzeptéiert.
@@ -504,7 +550,7 @@ All Sportler brauch all Joer eng LTF-Lizenz. Dir bestellt d'Lizenze fir e puer M
 3. Wielt d'[[yearLabel]]. Jee no der Reegel vun der Federatioun kënnt Dir fir dëst Joer bestellen oder fir d'nächst Joer virbestellen.
 4. Klickt ënner [[orderLicenseAvailableTypesTitle]] op e Lizenztyp, bei deem [[orderLicenseStatusAvailable]] steet.
 5. Kontrolléiert [[orderLicenseReviewTitle]]. Memberen, déi dës Lizenz schonn hunn, stinn ënner [[orderLicenseAlreadyLicensedTitle]]; klickt wann néideg op [[orderLicenseResolveDuplicatesAction]] oder [[orderLicenseResolveBlockedAction]].
-6. Klickt op [[orderLicenseButton|year=2026]].
+6. Klickt op de Knäppchen, deen d'Bestellung fir dat gewieltent Joer uleet.
 
 D'Säit weist [[orderLicenseSuccessTitle]]. D'Lizenze bleiwen [[statusPending]], bis d'LTF Är Bezuelung kritt an se aktivéiert huet.
 {: .result}
@@ -530,12 +576,6 @@ D'Bestellung an hir Rechnung erschéngen ënner [[navFinance]] › [[navOrders]]
 D'Kolonn [[expiresLabel]] benotzt déi selwecht Datumen wéi de Rescht vun der App. En Datum bannent 30 Deeg ass eng Warnung. En Datum, deen scho laanscht ass, ass gedämpt. D'Hoken op dëser Lëscht bleiwen beim Sichen, Filtere oder Bliederen.
 
 Op der Lizenzlëscht vun der Federatioun stinn Änneren a Läschen am Zeilemenü, an de Formulaire geet niewent der Lëscht op. Kuckt [Memberen, Lizenzen an Transferten](#ltf-licences).
-
-E Club-Admin leet mat [[createUserAccounts]] e Zougang fir d'Membere vum eegene Veräin un. En LTF-Admin kann dat fir all Member maachen, och ouni Veräin.
-
-[[accountConfirm]] seet, wat ugeluecht gëtt a wie ausgelooss gëtt. [[accountNoEmailSent]] Ënner 16 gëtt et kee Zougang. Späichert en fehlend Gebuertsdatum fir d'éischt. Inaktiv Memberen ginn ausgelooss.
-
-Wann d'Zougäng do sinn, gëtt e Fichier mat de Linke fir déi éischt Umeldung gespäichert. [[accountFileWarning]] E schonn existente Zougang ze verlinken mécht dëse Fichier net. D'Memberlëscht an d'Memberkaart weisen [[accountBadgeNone]], [[accountBadgePending]], [[accountBadgeActive]] oder [[accountBadgeDisabled]].
 
 ![D'Lizenzlëscht](fig:licences)
 
@@ -620,7 +660,7 @@ Mat [[familyInvoicePreview]] kontrolléiert Dir d'Montanten, ier Dir ofrechent.
 
 1. Gitt ënner [[membershipFee]] e [[feeName]] (zum Beispill „Erwuessener“) an e [[feeAmount]] an a klickt op [[saveFee]]. Leet eng Cotisatioun pro Zort un, z. B. Kanner, Erwuessener, Famill.
 2. Wann e Präis ännert, leet **keng** nei Cotisatioun un: maacht d'Cotisatioun op, gitt den neie Montant an den Datum [[priceFrom]] an a klickt op [[saveNewPrice]].
-3. Setzt ënner [[licenseFeeTitle]] de Montant fest, deen Dir de Memberen fir hir LTF-Lizenz rechent, oder loosst 0.00.
+3. Setzt ënner [[licenseFeeTitle]] de Montant fest, deen Dir de Memberen fir hir LTF-Lizenz rechent, oder loosst 0,00.
 4. Klickt ënner [[billingsTitle]] nëmmen dann op [[addBilling]], wann Dir d'Cotisatioun méi wéi eng Kéier am Joer verrechent (zum Beispill am Fréijoer). Wielt duerno ënner [[licenseFeeBilling]], op wéi enger Rechnung d'Lizenzkäschte stinn – kuckt [Wéini d'Lizenzkäschte gerechent ginn](#license-fee-season).
 5. Klickt ënner [[rebateRules]] fir de Rang 2, 3… op [[addRebate]]. Wielt [[rebateKindPercent]] oder [[rebateKindAmount]]. Kräizt [[rebateAppliesToLater]] un, fir datt all weidert Kand dee selwechte Rabatt kritt.
 
@@ -655,7 +695,7 @@ D'Stäter weisen elo [[billingInvoiced]]. Si wiesselen op [[billingPaid]], souba
 {: .result}
 
 > [!NOTE]
-> E Member mat enger Cotisatioun vun 0.00 kritt eng Rechnung vun 0,00, déi als bezuelt markéiert ass – als Beweis fir d'Memberschaft. Si ersetzt keng LTF-Lizenz.
+> E Member mat enger Cotisatioun vun 0,00 kritt eng Rechnung vun 0,00, déi als bezuelt markéiert ass – als Beweis fir d'Memberschaft. Si ersetzt keng LTF-Lizenz.
 
 ## Wéini d'Lizenzkäschte gerechent ginn {#license-fee-season}
 
@@ -693,6 +733,10 @@ Esou riicht Dir dat an:
 
 > [!TIP]
 > Frot d'Elteren, d'Rechnungsnummer an d'Kommunikatioun vun der Iwwerweisung ze schreiwen. Dann geet de Bankofgläich (kuckt hei drënner) bal vum selwen.
+
+## Eng Rechnung annuléieren, Gutschrëften an Zeréckbezuelungen {#invoice-cancel}
+
+Op enger Veräinsrechnung hält [[cancelInvoice]] dës Rechnung un. Eng Gutschrëft reduzéiert de Betrag, deen nach op ass. Wann d'Rechnung mat Kaart bezuelt gouf, kann eng Kaart-Zeréckbezuelung vun der Rechnung aus gestart ginn. Wann de Kaartenubidder net confirméiert, seet den Ecran dat, an Dir kënnt déi selwecht Zeréckbezuelung nach eng Kéier probéieren oder eng manuell Zeréckbezuelung erfaassen. Suen, déi ausserhalb vun der App fléissen, ginn mat [[refundRecord]] erfaasst.
 
 ## D'LTF bezuelen {#pay-ltf}
 
@@ -889,7 +933,7 @@ Wie besteet, kritt den neie Grad am Onglet [[memberGradesTab]] agedroen.
 
 ## Gréisst a Gewiicht {#height-weight}
 
-Um Ekippeblat klappt Dir eng Persoun op a maacht [[heightWeightTitle]] op. [[heightWeightHint]] Klickt op [[heightWeightAdd]] an notéiert e Gewiicht mat Datum, eng Gréisst, oder béides. Nëmmen dëse Veräin gesäit d'Moossen. Si ginn net op d'Lizenzkaart gedréckt.
+Um Ekippeblat klappt Dir eng Persoun op a maacht [[heightWeightTitle]] op. Klickt op [[heightWeightAdd]] an notéiert e Gewiicht mat Datum, eng Gréisst, oder béides. [[heightWeightHint]] Si ginn net op d'Lizenzkaart gedréckt.
 
 ![Gréisst a Gewiicht um Ekippeblat](fig:height-weight)
 
@@ -899,7 +943,7 @@ D'Gréisste stinn an dräi Gruppen: [[gearProtectors]], [[gearEgear]] an [[gearC
 
 De Veräin entscheet, wéi eng Kleeder e bestellt. Maacht [[navSettings]] › [[clubSettingsEquipmentTab]] op. Klickt ënner [[clothingSizesTitle]] op [[clothingAdd]] a gitt d'Gréissten an, déi Dir wierklech kaaft. [[clothingSizesHint]]
 
-Ënner [[egearBrandsTitle]] schalt Dir [[gearDaedo]] oder [[gearKpnp]] aus, wann de Veräin déi Mark net benotzt. [[egearBrandsHint]] Gréissten, déi scho bei de Memberen gespäichert sinn, bleiwen, och wann d'Mark ausgeschalt ass.
+Ënner [[egearBrandsTitle]] schalt Dir [[gearDaedo]] oder [[gearKpnp]] aus, wann de Veräin déi Mark net benotzt. [[egearBrandsHint]]
 
 ![Kleedergréissten a Marken vun der elektronescher Ausrüstung](fig:equipment)
 
@@ -995,20 +1039,20 @@ Maacht en Evenement op, wielt en Datum bei [[Events.calendarReminderOn]] a klick
 
 <p class="roles"><span class="chip">Club-Admin</span></p>
 
-[[navSettings]] huet véier Ongleten. Wann de Competitiounsmodul un ass, kënnt [[clubSettingsEquipmentTab]] als weideren Onglet derbäi. Kuckt [Ekipementsgréissten](#equipment).
+[[navSettings]] bleift ënnen am Veräinsmenü ugepinnt. D'Onglete sinn ënner anerem [[clubSettingsProfileTab]], [[clubSettingsAdminsTab]], [[clubSettingsTrainersTab]], [[clubSettingsCommitteeTab]] wann d'Clubverwaltung un ass, [[clubSettingsMembersTab]], [[clubSettingsPrintersTab]], [[clubSettingsMedicoTab]] wann dës Funktioun un ass, [[clubSettingsModulesTab]], [[clubSettingsFinanceTab]] wann d'Clubverwaltung un ass, an [[clubSettingsFeaturesTab]]. Wann de Competitiounsmodul un ass, kënnt [[clubSettingsEquipmentTab]] als weideren Onglet derbäi. Kuckt [Ekipementsgréissten](#equipment).
 
 ![Clubprofil](fig:club-profile)
 
 <div class="legend" markdown="1">
-1. [[clubSettingsProfileTab]] – Adress, E-Mail, Internetsite, IBAN, Sprooch.
+1. [[clubSettingsProfileTab]] – Adress, E-Mail, Internetsite a Sprooch.
 2. [[clubSettingsTrainersTab]]
 3. [[clubSettingsCommitteeTab]]
-4. [[clubSettingsPublicationTab]]
+4. [[clubSettingsMembersTab]] – Bäitrëtt, Accord fir d'Publikatioun a Cotisatiounen.
 </div>
 
 ## Profil {#profile-tab}
 
-Haalt [[clubEmailLabel]], [[clubWebsiteLabel]], [[ibanLabel]] an [[clubLanguageLabel]] korrekt: si stinn op de Rechnungen un Är Memberen, an d'LTF schreift Iech an där Sprooch. [[clubLanguageLabel]] kann English, Français, Deutsch oder Lëtzebuergesch sinn. [[clubLanguageHint]] E-Mailen a PDFe benotzen d'Sprooch, déi fir déi Persoun gewielt ass, soss dës Sprooch, soss Englesch. Franséisch seet licence. Däitsch seet Lizenz. Op Däitsch heescht d'Erfollegsrechnung Gewinn- und Verlustrechnung. Déi offiziell Subventiounslëschte bleiwen op Franséisch.
+Haalt [[clubEmailLabel]], [[clubWebsiteLabel]] an [[clubLanguageLabel]] korrekt. D'LTF schreift Iech an där Sprooch. [[clubLanguageLabel]] kann English, Français, Deutsch oder Lëtzebuergesch sinn. [[clubLanguageHint]] All ausgoend E-Mail steet a véier Sproochen, fir d'éischt Lëtzebuergesch, dann Englesch, Däitsch a Franséisch. PDFen an aner Dokumenter benotzen d'Sprooch, déi fir déi Persoun gewielt ass, soss dës Sprooch, soss Englesch. Franséisch seet licence. Däitsch seet Lizenz. Op Däitsch heescht d'Erfollegsrechnung Gewinn- und Verlustrechnung. Déi offiziell Subventiounslëschte bleiwen op Franséisch. Den IBAN vum Veräin steet bei de Bezuelweeër am Onglet Finanzen.
 
 Setzt [[federationLabel]] op [[federationWt]] oder [[federationItf]]. Gitt d'[[rcsNumberLabel]] an, wann de Veräin eng huet, zum Beispill B123456. [[headOfficeLabel]] ass de Sëtz, keng Trainingssall. D'Adress benotzt déi selwecht lëtzebuergesch Sich wéi eng Memberadress: Strooss, Nummer, Postcode an Uertschaft bleiwen getrennt. Kuckt [Den Dossier vum Veräin](#club-record).
 
@@ -1063,7 +1107,13 @@ Verlinkt Dir e Zougang mat engem Member, deen schonn e Federatiounsmandat huet, 
 
 ## Accord fir d'Publikatioun {#consent}
 
-[[clubSettingsPublicationTab]] weist e Raster mat de Memberen an de Kanäl (Internetsite, Press, Facebook, Instagram…). All Haken gëtt direkt gespäichert. Ier Dir Fotoe publizéiert, kräizt d'Kanäl un a luet [[publicationPdfList]] erof – esou kritt Dir d'Lëscht vun de Memberen, déi net gewise ginn däerfen.
+Maacht [[clubSettingsMembersTab]] op, dann [[clubSettingsPublicationTab]]. De Raster huet eng Wiel fir [[ClubMgmt.mediaSocial]], eng fir [[ClubMgmt.webpage]] an eng fir [[ClubMgmt.printMedia]]. All Haken gëtt direkt gespäichert. Ier Dir Fotoe publizéiert, kräizt d'Kanäl un a luet [[publicationPdfList]] erof – esou kritt Dir d'Lëscht vun de Memberen, déi net gewise ginn däerfen.
+
+## Funktiounen {#features}
+
+Maacht [[navSettings]] › [[clubSettingsFeaturesTab]] op. Schalt eng Funktioun aus, fir se ze verstoppen an hir Aktiounen ze stoppen. Déi bestehend Dossiere bleiwen. De Menü an d'Knäppercher änneren direkt, ouni nei ze lueden. LTF-Admin huet deeselwechten Onglet op der Säit [[LtfAdmin.navSettings]] vun der Federatioun.
+
+![Funktioune vum Veräin](fig:club-features)
 
 ## Club-Admins {#club-admins}
 
@@ -1104,7 +1154,11 @@ Eng Checklëscht fir de Benevole, deen net vill Zäit huet. All Zeil weist op de
 
 <p class="roles"><span class="chip">LTF-Admin</span></p>
 
-De Menü vun der Federatioun, ënner [[Common.navGroupLtfManagement]], enthält [[LtfAdmin.navOverview]], [[LtfAdmin.navClubs]], [[LtfAdmin.navClubAdmins]], [[LtfAdmin.navMemberTransfers]], [[LtfAdmin.navMembers]], [[LtfAdmin.navParkedMembers]], [[LtfAdmin.navNationalTeam]], [[LtfAdmin.navLicenses]], [[LtfAdmin.navLicenseCards]], [[LtfAdmin.navPrinting]], [[LtfAdmin.navLicenseTypes]] an [[LtfAdmin.navSettings]], dozou [[LtfAdmin.navCommittee]] an [[LtfAdmin.navCalendar]].
+De Menü vun der Federatioun, ënner [[Common.navGroupLtfManagement]], enthält [[LtfAdmin.navOverview]], [[LtfAdmin.navClubs]], [[LtfAdmin.navModulePurchases]], [[LtfAdmin.navMemberTransfers]], [[LtfAdmin.navMembers]], [[LtfAdmin.navParkedMembers]], [[LtfAdmin.navNationalTeam]], [[LtfAdmin.navLicenses]], [[LtfAdmin.navLicenseCards]] an [[LtfAdmin.navPrinting]], dozou [[LtfAdmin.navCalendar]]. [[LtfAdmin.navSettings]] bleift ënnen ugepinnt a enthält Club-Admins, de Comité, Drockerprofiller, de Profil vun der Federatioun an [[LtfAdmin.ltfSettingsFeaturesTab]].
+
+Den Ëmschlag [[Common.noticesLabel]] weist Fotoen aus alle Veräiner, a Médico-sportif-Erënnerungen nëmme fir Competitiounssportler. Cotisatiounserënnerunge stinn hei net. Kuckt [Matdeelungen](#notices).
+
+![Matdeelunge fir LTF-Admin](fig:notices-ltf)
 
 ## Iwwersiicht vun der Federatioun {#ltf-overview}
 
@@ -1132,7 +1186,7 @@ Nodeems Dir e Logo eropgelueden hutt, weist d'Säit eng Virschau. Wärend se lue
 
 - [[LtfAdmin.navMembers]] an [[LtfAdmin.navLicenses]] weisen all Veräiner zur selwechter Zäit. Grenzt d'Lëscht uewen iwwer d'Veräinsfeld an. E Klick op e Kolonnentitel sortéiert. An der Lizenzlëscht stinn [[editAction]] an [[deleteAction]] ënner [[Common.rowActionsLabel]], an Änneren mécht de Formulaire niewent der Lëscht op.
 - Filtert Memberen mat [[LtfAdmin.staffFilterStaff]], fir de Personal vun der Federatioun ze gesinn. Eng Persoun ouni Veräin gëtt als [[LtfAdmin.noClub]] gewisen. [[LtfAdmin.staffAddAction]] mécht de Formulaire niewent der Lëscht op. Loosst de Veräin op [[LtfAdmin.staffNoClubOption]], fir se als LTF-Personal ze lizenzéieren, ouni Veräinsbestellung an ouni Veräinsrechnung. [[LtfAdmin.staffIssueAction]] stellt d'Lizenz fir dat gewielt Joer aus. Dat lafend Joer ass direkt aktiv. Eng fréier Personallizenz leeft wéi eng Veräinslizenz of a steet duerno als ofgelaf.
-- [[LtfAdmin.navParkedMembers]] weist Persounen, déi bei engem Import op d'Säit gestallt goufen, bis Dir e Veräin an e Geschlecht zouweist oder d'Zeil läscht. [[LtfAdmin.parkedSubtitle]] Si stinn net an enger Veräinslëscht, enger Lizenz, enger Kaart, enger Ekipp oder enger Zuelung. Kuckt [Éischt Ariichtung](#setup).
+- [[LtfAdmin.navParkedMembers]] weist Persounen, déi bei engem Import op d'Säit gestallt goufen, bis Dir e Veräin an e Geschlecht zouweist oder d'Zeil läscht. Si stinn net an enger Veräinslëscht, enger Lizenz, enger Kaart, enger Ekipp oder enger Zuelung. Kuckt [Éischt Ariichtung](#setup).
 - [[LtfAdmin.navMemberTransfers]] weist déi lescht Clubwiesselen, Transferte mat engem Montant a méiglech Clubtouristen – Memberen, déi ongewéinlech dacks de Veräin gewiesselt hunn.
 
 ![Bäigesate Memberen, déi nach e Veräin brauchen](fig:parked-members)
@@ -1149,7 +1203,7 @@ Nodeems Dir e Logo eropgelueden hutt, weist d'Säit eng Virschau. Wärend se lue
 
 ## Nationalequipe {#national-team}
 
-[[LtfAdmin.navNationalTeam]] ass d'Säit vun der Federatioun fir d'Selektiounen. Den LTF-Admin kann se änneren. D'LTF-Finanzen kënnen déi selwecht Säit opmaachen an nëmme liesen. Veräiner gesinn dës Säit net. Bei engem Veräinsmember gesinn si nëmmen [[nationalTeamBadge]], mat Selektioun a Saison, an net dëse Staff-Dossier.
+[[LtfAdmin.navNationalTeam]] ass d'Säit vun der Federatioun fir d'Selektiounen. Den LTF-Admin kann se änneren. D'LTF-Finanzen kënnen déi selwecht Säit opmaachen an nëmme liesen. Veräiner maachen dës Säit net op. Bei engem Veräinsmember gesinn si [[nationalTeamBadge]], d'Selektoun, d'Saison an den Numm an d'Roll vum Trainer. Den private Staffdossier bleift hei.
 
 D'Säit huet dräi Deeler: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nationalTeamTabStaff]] an [[LtfAdmin.nationalTeamTabLevels]]. D'Filter benotzen [[LtfAdmin.nationalTeamSeason]], [[LtfAdmin.nationalTeamSquad]] an [[LtfAdmin.nationalTeamClub]]. Formulairë ginn niewent der Lëscht op.
 
@@ -1163,7 +1217,13 @@ D'Säit huet dräi Deeler: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.na
 
 ## Astellunge vun der Federatioun {#ltf-settings}
 
-[[LtfAdmin.navSettings]] enthält d'Adress an d'IBAN vun der Federatioun, de [[clubTouristThresholdLabel]] an d'Import-Optioun [[importPrefixRewriteLabel]]. Dozou kënnt d'[[LtfAdmin.rcsNumberLabel]] vun der Federatioun. D'Adress benotzt déi lëtzebuergesch Sich. [[LtfAdmin.federationOfficeHint]]
+[[LtfAdmin.navSettings]] enthält d'Adress vun der Federatioun, de [[clubTouristThresholdLabel]] an d'Import-Optioun [[importPrefixRewriteLabel]]. Dozou kënnt d'[[LtfAdmin.rcsNumberLabel]] vun der Federatioun. D'Adress benotzt déi lëtzebuergesch Sich. [[LtfAdmin.federationOfficeHint]] D'IBAN gëtt hei gewisen a vun LTF-Finanzen geännert. Den Onglet [[LtfAdmin.ltfSettingsFeaturesTab]] schalt Funktioune vun der Federatioun un oder aus. Eng ausgeschalte Funktioun ass verstoppt, an d'Dossiere bleiwen.
+
+## Modulkeef {#ltf-module-purchases}
+
+[[LtfAdmin.navModulePurchases]] weist, wat all Veräin kaaft huet. Dir kënnt e Kaf halen, verlängeren oder ausschalten. All Ofwäichung brauch e Grond. E Modul auszeschalten weist [[ClubAdmin.moduleSwitchedOff]] op de Veräinssäiten, mat dësem Grond, bis et erëm un ass.
+
+![Modulkeef](fig:ltf-module-purchases)
 
 ![Astellunge vun der Federatioun](fig:ltf-settings)
 
@@ -1171,21 +1231,25 @@ D'Säit huet dräi Deeler: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.na
 
 <p class="roles"><span class="chip">LTF-Finanzen</span></p>
 
-De Finanzmenü enthält [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navInvoices]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] an [[LtfFinance.navLicenseSettings]].
+De Finanzmenü enthält [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] an [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] bleift ënnen ugepinnt a enthält Lizenzpräisser, Käschte fir d'Veräiner, Modulkäschten a Bezuelweeër.
+
+Den Ëmschlag [[Common.noticesLabel]] weist Finanzpunkten. All Zeil mécht déi passend Finanzsäit op. Eng Lizenz, déi fir e spéidert Joer bezuelt ass, erschéngt als Informatioun. Kuckt [Matdeelungen](#notices).
+
+![Finanz-Matdeelungen](fig:notices-finance)
 
 ![D'Iwwersiicht vun de Finanzen](fig:fin-overview)
 
 ## Lizenzpräisser a Bestellfënsteren {#license-settings}
 
-Ënner [[LtfFinance.navLicenseSettings]] definéiert den Onglet [[settingsTabLicenseTypes]] all Lizenztyp mat senger [[currentYearWindowLabel]] a senger [[nextYearWindowLabel]]. [[settingsTabLicensePrices]] späichert d'Präisser mat hirer Geschicht: en neie Präis gëllt vu sengem Datum [[priceEffectiveFromLabel]] un.
+Maacht [[LtfFinance.navSettings]] op. D'Lizenzongleten enthalen [[settingsTabLicenseTypes]], deen all Lizenztyp mat senger [[currentYearWindowLabel]] a senger [[nextYearWindowLabel]] definéiert, an [[settingsTabLicensePrices]], deen d'Präisser mat hirer Geschicht späichert: en neie Präis gëllt vu sengem Datum [[priceEffectiveFromLabel]] un.
 
 ![Lizenz-Astellungen](fig:fin-settings)
 
 ## Käschte fir d'Veräiner {#club-fees}
 
-[[settingsTabClubFees]] weist, wat d'LTF de Veräiner rechent (Affiliatioun, Versécherung…): [[clubFeeCadenceAnnual]], [[clubFeeCadencePerMember]], [[clubFeeCadencePerEvent]] oder [[clubFeeCadenceOneOff]]. Maacht [[navBillClubs]] op, wielt d'[[clubFeeBillingYearLabel]], d'Käschten an d'Veräiner a klickt op [[clubFeeBillingSubmitYear|year=2026]]. E Veräin, deen fir dat Joer schonn eng Rechnung huet, gëtt iwwersprongen – Dir kënnt d'Ronn also ouni Risiko nach eng Kéier maachen. [[clubFeeBillingRecurringLabel]] widderhëlt d'Facturatioun all Mount oder all Joer.
+[[settingsTabClubFees]] weist, wat d'LTF de Veräiner rechent (Affiliatioun, Versécherung…): [[clubFeeCadenceAnnual]], [[clubFeeCadencePerMember]], [[clubFeeCadencePerEvent]] oder [[clubFeeCadenceOneOff]]. Maacht [[LtfFinance.navManualInvoice]] op, wielt d'[[clubFeeBillingYearLabel]], d'Käschten an d'Veräiner a klickt op de Knäppchen, deen d'Rechnunge fir dat Joer uleet. E Veräin, deen fir dat Joer schonn eng Rechnung huet, gëtt iwwersprongen – Dir kënnt d'Ronn also ouni Risiko nach eng Kéier maachen. [[clubFeeBillingRecurringLabel]] widderhëlt d'Facturatioun all Mount oder all Joer.
 
-[[settingsTabModuleFees]] ass de Jorespräis fir [[moduleClubManagement]] an den Evenementskalenner. [[moduleFeesTitle]]
+[[settingsTabModuleFees]] ass de Jorespräis fir [[moduleClubManagement]], [[moduleCompetition]], den Evenementskalenner an d'Päck vun dëse Moduler.
 
 Klickt op [[moduleFeeAdd]], wielt de Modul, dann [[moduleFeePricingFlat]] oder [[moduleFeePricingPerMember]], an tragt de Montant an.
 
@@ -1195,6 +1259,12 @@ En neie Präis gëllt vum Datum un, deen Dir wielt. Rechnungen, déi scho versch
 
 ![D'Käschte fir d'Veräiner ofrechnen](fig:fin-billing)
 
+## Moduler {#finance-modules}
+
+[[LtfFinance.navModules]] weist all Veräinsmodul, den Enddatum, déi reschtlech Deeg, den aktuelle Präis an all nach oppe Rechnung. Dir kënnt eng Iwwerweisung als bezuelt markéieren, e Modul ouni Bezuelung ginn, oder eng Zeréckbezuelung erfaassen. E Modul, dat ausgeschalt gouf, weist [[ClubAdmin.moduleSwitchedOff]] mam Grond.
+
+![Finanzmoduler](fig:fin-modules)
+
 ## Rechnungen, Bezuelungen a Gutschrëften {#ltf-invoices}
 
 1. Maacht [[LtfFinance.navInvoices]] op a klickt op eng Rechnung.
@@ -1202,11 +1272,11 @@ En neie Präis gëllt vum Datum un, deen Dir wielt. Rechnungen, déi scho versch
 3. Fir dat ze reduzéieren, wat e Veräin schëlleg ass, gitt e [[creditNoteAmountLabel]] an e [[creditNoteReasonLabel]] an a klickt op [[addCreditNoteAction]].
 4. Fir eng net bezuelt Rechnung nozefroen, klickt op [[sendReminderAction]]. [[lastRemindedAtLabel]] weist, wéini Dir dat déi leschte Kéier gemaach hutt.
 
-D'Somm an der E-Mail ass déi selwecht wéi um PDF. Eng bezuelt Rechnung nennt de bezuelte Montant. Eng Rechnung, déi net bezuelt ass, nennt de Montant, deen nach op ass. Dat gëllt och, wann eng Lizenzrechnung am selwechte Schrëtt als bezuelt markéiert a verschéckt gëtt. Eng Erënnerung nennt de Montant, deen nach op ass, net déi ursprénglech Somm. D'Wierder follegen der Sprooch vum Veräin oder der Sprooch, déi fir déi Persoun gewielt ass, soss Englesch. Kuckt [Profil](#profile-tab).
+D'Somm an der E-Mail ass déi selwecht wéi um PDF. Eng bezuelt Rechnung nennt de bezuelte Montant. Eng Rechnung, déi net bezuelt ass, nennt de Montant, deen nach op ass. Dat gëllt och, wann eng Lizenzrechnung am selwechte Schrëtt als bezuelt markéiert a verschéckt gëtt. Eng Erënnerung nennt de Montant, deen nach op ass, net déi ursprénglech Somm. D'E-Mail selwer steet op Lëtzebuergesch, Englesch, Däitsch a Franséisch. D'PDF benotzt d'Sprooch, déi fir déi Persoun gewielt ass, soss d'Sprooch vum Veräin, soss Englesch. Kuckt [Profil](#profile-tab).
 
 Ënner [[LtfFinance.navOrders]], [[LtfFinance.navInvoices]] an [[LtfFinance.navPayments]] bleift d'Sich op der Säit, an [[Common.filterGroupStatus]] geet als klengt Feld op. [[Common.resetFilters]] setzt en op all zréck. Dës Lëschten hunn keng Hoken. Kuckt [Lizenze bestellen](#order-licences).
 
-![D'Detailer vun enger Rechnung mat Gutschrëften](fig:fin-invoice)
+![Rechnunge vun der Federatioun](fig:fin-invoice)
 
 ## D'Comptabilitéit vun der Federatioun {#ltf-books}
 
@@ -1218,7 +1288,7 @@ D'Somm an der E-Mail ass déi selwecht wéi um PDF. Eng bezuelt Rechnung nennt d
 
 <p class="roles"><span class="chip">Superuser</span></p>
 
-Den techneschen Administrateur mécht d'[[Common.openOpsConsole]] op. Ënner Modules gitt Dir de Code an, deen d'LTF geschéckt huet, a bestätegt en. Duerno wielt Dir, wéi eng Deeler vun der App all Veräin benotzen dierf. D'Lëscht nennt och Deeler, fir déi et nach keng Säiten gëtt, wéi den Inventaire vun der Federatioun an d'Turnéieren. Déi kënnt Dir net aschalten. En Deel anzeschalten ass eppes anescht wéi säi Präis. D'Präisser fir d'Clubverwaltung an de Kalenner sinn d'[Modulkäschten](#club-fees). Eng net bezuelt Rechnung schalt den Deel net aus.
+Den techneschen Administrateur mécht d'[[Common.openOpsConsole]] op. [[navSettings]] bleift ënnen an dësem Menü ugepinnt. Ënner Modules gitt Dir de Code an, deen d'LTF geschéckt huet, a bestätegt en. Duerno wielt Dir, wéi eng Deeler vun der App all Veräin benotzen dierf. D'Lëscht nennt och Deeler, fir déi et nach keng Säiten gëtt, wéi den Inventaire vun der Federatioun an d'Turnéieren. Déi kënnt Dir net aschalten. En Deel anzeschalten ass eppes anescht wéi säi Präis. D'Präisser fir d'Clubverwaltung, d'Competitioun, de Kalenner an d'Päck sinn d'[Modulkäschten](#club-fees). Eng net bezuelt Rechnung schalt den Deel net aus. E Modul auszeschalte freet no [[Ops.modulesSwitchOffReason]] a weist dann [[ClubAdmin.moduleSwitchedOff]] mat dësem Grond.
 
 ![Ops – Moduler](fig:ops-modules)
 
@@ -1230,7 +1300,7 @@ Maacht déi technesch Konsole op. Wann d'Ariichtung nach op ass, féiert d'Iwwer
 
 ![Éischt Ariichtung](fig:setup)
 
-Dir bréngt dräi Dateien, der Rei no. Op dëser Säit gëtt keng E-Mail geschéckt, an E-Mail-Adressen an de Dateie ginn ignoréiert. [[Setup.summaryEmail]]
+Dir bréngt dräi Dateien, der Rei no. Op dëser Säit gëtt keng E-Mail geschéckt, an E-Mail-Adressen an de Dateie ginn ignoréiert.
 
 1. [[Setup.step_clubs]]. Luet den Export vun de Veräiner erop. Eng Zeil mam Numm LTF gëtt net als Veräin ugeluecht. D'Federatioun (WT oder ITF) ass nëmmen eng Vermutung aus dem Numm: ännert se, wann se falsch ass. Eng RCS-Nummer ass fräiwëlleg; wann Dir eng agitt, benotzt d'Form B123456. Klickt op [[Setup.confirmClubs]].
 2. [[Setup.step_members]]. Luet den Export vun de Memberen erop. Uerdnet d'Kolonnen zou, kuckt d'Virschau a bestätegt. Dat ass net den Import vum Veräin. Uerdnet d'Kolonn Member ID souwuel der WT-Lizenznummer wéi och der LTF-Lizenznummer zou. [[Import.autoMapButton]] mécht dat. Loosst Email ouni Zouuerdnung. Wann [[importPrefixRewriteLabel]] un ass, gëtt LUX- nëmme bei der LTF-Nummer zu LTF-. Aktiv oder inaktiv follegt dem Joer vum Enn vun der Memberschaft, net enger eegener Kolonn. Dëst Joer oder e spéidert Joer, an en eidelt Datum, sinn [[Setup.active]]. E fréiert Joer ass [[Setup.inactive]], an d'Persoun gëtt trotzdem importéiert. Wann den Enndatum net gelies ka ginn, wielt [[Setup.active]] oder [[Setup.inactive]], oder stellt d'Zeil op d'Säit. Rott net.

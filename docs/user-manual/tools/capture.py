@@ -37,12 +37,17 @@ def token(user, cache={}):
     req = urllib.request.Request(API + "/api/auth/login/", data=json.dumps({"username": user, "password": PWD}).encode(),
                                  headers={"Content-Type": "application/json"})
     import time
-    for attempt in range(5):
+    for attempt in range(8):
         try:
             cache[user] = json.load(urllib.request.urlopen(req))["token"]; break
-        except Exception:
-            if attempt == 4: raise
-            time.sleep(3)
+        except Exception as exc:
+            if attempt == 7: raise
+            wait = 8 if getattr(exc, "code", None) == 429 else 3
+            time.sleep(wait)
+    path = os.environ.get("LTF_TOKENS", "/tmp/manual-tokens.json")
+    saved = json.load(open(path)) if os.path.exists(path) else {}
+    saved[user] = cache[user]
+    json.dump(saved, open(path, "w"))
     return cache[user]
 
 def msg(cat, key):
@@ -133,6 +138,7 @@ def trim_bottom(png, keep=20):
 
 def expand_path(path, locale):
     return (path.replace("{SETUP_TOKEN}", os.environ.get("SETUP_TOKEN", ""))
+                .replace("{JOIN_TOKEN}", os.environ.get("JOIN_TOKEN", "missing-join-token"))
                 .replace("{LOCALE}", locale))
 
 def main():
@@ -164,7 +170,7 @@ def main():
                 page.wait_for_load_state("networkidle", timeout=15000)
             except Exception:
                 pass
-            page.wait_for_timeout(1500)
+            page.wait_for_timeout(2500)
             problems = []
             for st in fig.get("steps", []):
                 try:
