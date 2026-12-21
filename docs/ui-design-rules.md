@@ -87,6 +87,8 @@ Every import and every export uses the LTF member import preview: the same table
 
 ## 7. Notices
 
+The envelope inbox follows the active desk. On Club Admin it shows only the active club's photo reviews, medico reminders, and fee reminders. On LTF Admin it shows photo reviews for every club, and a medico reminder only when a competing athlete still needs the examination. It does not show a club fee reminder. On LTF Finance it shows the finance attention items, and a prepaid license for a later year stays info. Switching desk or club refetches the inbox. A member keeps the member notices.
+
 An explanation uses an info badge.
 
 An error or a failure uses `danger` or `warning`, and the sentence says what failed. An error is not an `info` notice.

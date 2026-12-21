@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from django.utils import timezone
 
-from accounts.desks import current_active_club, current_desk, holds_desk
+from accounts.desks import current_active_club, current_desk
 
 from .models import AdminNotice
 
@@ -52,11 +52,12 @@ def reviewer_mode(request) -> str:
         mode = "hidden"
     else:
         desk = current_desk()
-        if desk == "coach" or (desk is None and getattr(user, "role", None) == "coach"):
+        role = getattr(user, "role", None)
+        if desk == "coach" or (desk is None and role == "coach"):
             mode = "badge"
-        elif holds_desk(user, "ltf_admin"):
+        elif desk == "ltf_admin" or (desk is None and role == "ltf_admin"):
             mode = "decide_all"
-        elif getattr(user, "role", None) == "club_admin" or desk == "club_admin":
+        elif desk == "club_admin" or (desk is None and role == "club_admin"):
             mode = "decide_clubs"
         else:
             mode = "hidden"
@@ -213,4 +214,7 @@ def open_notices_for(request):
     user = _request_user(request)
     if user is None:
         return AdminNotice.objects.none()
+    active_club = current_active_club()
+    if active_club:
+        return rows.filter(club_id=active_club)
     return rows.filter(club_id__in=_club_ids(request, user))

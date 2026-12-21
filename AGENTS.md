@@ -74,6 +74,7 @@ These rules are mandatory for every change to this repo. If a rule blocks you, s
 - Check desktop and mobile, every state, and every role that sees the screen, with fake data, before the pull request is handed off.
 - After a person finishes an action (verify, approve, lock, or submit), the screen ends on a clear confirmation with the primary next step. A rare reversal (unlock, undo, or revoke) stays behind a secondary button or a closed disclosure. It is not an open form on that confirmation.
 - A reminder of any kind belongs under Notices, the envelope inbox, and on its own feature screen where that screen already exists, such as Billing. Do not put a reminder panel or banner on an unrelated list or overview, including Members and the club overview.
+- Notices follow the active desk. Club Admin sees only the active club. LTF Admin sees photo reviews, and medico reminders for competing athletes, and never a club fee reminder. LTF Finance sees the finance attention items. A desk or club switch refetches Notices.
 
 ## 9. PR description checklist
 - What changed and why, in plain words.

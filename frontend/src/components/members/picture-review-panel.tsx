@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { API_URL, apiRequest } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { readActiveDeskHeader } from "@/lib/active-desk";
+import { financeQueueLabelKey } from "@/lib/overview-attention";
 import { reviewShowsSkippedFaceCheck } from "@/lib/face-check";
 import { memberPhotoAspectRatio } from "@/lib/member-photo-frame";
 
@@ -25,12 +26,19 @@ type ReviewDetail = {
 };
 
 type AdminNotice = {
-  id: number;
+  id: number | string;
   kind: string;
-  member_id: number;
+  member_id: number | null;
   name: string;
   club_id: number | null;
+  key?: string;
+  count?: number;
+  year?: number;
+  severity?: "info" | "warning" | "critical";
+  href?: string;
 };
+
+const FINANCE_KINDS = new Set(["finance_attention"]);
 
 async function loadProtectedImage(url: string): Promise<string> {
   if (!url) return "";
@@ -216,9 +224,10 @@ export function AdminNoticeBell({
   audience = "admin",
 }: {
   namespace?: "ClubAdmin" | "LtfAdmin";
-  audience?: "admin" | "member";
+  audience?: "admin" | "member" | "finance";
 }) {
   const common = useTranslations("Common");
+  const finance = useTranslations("LtfFinance");
   const locale = useLocale();
   const router = useRouter();
   const [rows, setRows] = useState<AdminNotice[]>([]);
@@ -229,15 +238,22 @@ export function AdminNoticeBell({
     apiRequest<AdminNotice[]>("/api/notices/")
       .then((items) =>
         setRows(
-          items.filter((item) =>
-            audience === "member"
-              ? item.kind === "picture_rejected" || item.kind === "medico_exam"
-              : item.kind === "picture_review" || item.kind === "medico_reminder" || item.kind === "fee_reminder",
-          ),
+          items.filter((item) => {
+            if (audience === "member") {
+              return item.kind === "picture_rejected" || item.kind === "medico_exam";
+            }
+            if (audience === "finance") {
+              return FINANCE_KINDS.has(item.kind);
+            }
+            if (namespace === "LtfAdmin") {
+              return item.kind === "picture_review" || item.kind === "medico_reminder";
+            }
+            return item.kind === "picture_review" || item.kind === "medico_reminder" || item.kind === "fee_reminder";
+          }),
         ),
       )
       .catch(() => setRows([]));
-  }, [audience]);
+  }, [audience, namespace]);
 
   useEffect(() => {
     load();
@@ -249,12 +265,24 @@ export function AdminNoticeBell({
     }
   }, [listOpen, load]);
 
+  useEffect(() => {
+    const refresh = () => load();
+    window.addEventListener("desk-changed", refresh);
+    return () => window.removeEventListener("desk-changed", refresh);
+  }, [load]);
+
+  const badgeTone = rows.some((row) => row.severity === "critical")
+    ? "badge-danger"
+    : rows.some((row) => row.severity === "warning") || audience !== "finance"
+      ? "badge-warning"
+      : "badge-info";
+
   return (
     <>
       <Button type="button" variant="outline" size="icon" className="relative" aria-label={common("noticesLabel")} onClick={() => setListOpen(true)}>
         <Mail aria-hidden />
         {rows.length > 0 ? (
-          <span className="badge-warning absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs">
+          <span className={`${badgeTone} absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs`}>
             {rows.length}
           </span>
         ) : null}
@@ -266,11 +294,20 @@ export function AdminNoticeBell({
             <li key={row.id}>
               <button
                 type="button"
-                className="flex w-full items-center gap-2 rounded-[var(--radius-card)] border border-border px-3 py-2 text-left text-sm text-foreground"
+                className="flex w-full items-center gap-2 overflow-hidden rounded-[var(--radius-card)] border border-border px-3 py-2 text-left text-sm text-foreground"
                 onClick={() => {
+                  if (row.kind === "finance_attention" && row.href) {
+                    setListOpen(false);
+                    router.push(`/${locale}${row.href}`);
+                    return;
+                  }
                   if (row.kind === "medico_reminder") {
                     setListOpen(false);
-                    router.push(`/${locale}/dashboard/club/medico-reminders?club=${row.club_id ?? ""}`);
+                    router.push(
+                      namespace === "LtfAdmin"
+                        ? `/${locale}/dashboard/ltf/members`
+                        : `/${locale}/dashboard/club/medico-reminders?club=${row.club_id ?? ""}`,
+                    );
                     return;
                   }
                   if (row.kind === "fee_reminder") {
@@ -290,8 +327,21 @@ export function AdminNoticeBell({
                   setMemberId(row.member_id);
                 }}
               >
-                <ImageIcon aria-hidden className="size-4 text-muted" />
-                {row.kind === "fee_reminder"
+                {row.kind === "finance_attention" ? (
+                  <span
+                    aria-hidden
+                    className={`h-8 w-1 shrink-0 rounded-full ${
+                      row.severity === "critical" ? "bg-destructive" : row.severity === "warning" ? "bg-warning" : "bg-link"
+                    }`}
+                  />
+                ) : (
+                  <ImageIcon aria-hidden className="size-4 text-muted" />
+                )}
+                {row.kind === "finance_attention"
+                  ? row.key === "scheduled_licenses"
+                    ? finance("scheduledLicensesLine", { count: row.count ?? 0, year: row.year ?? "" })
+                    : finance(financeQueueLabelKey(row.key ?? ""), { count: row.count ?? 0 })
+                  : row.kind === "fee_reminder"
                   ? common("noticeFeeReminder")
                   : row.kind === "medico_reminder"
                   ? common("noticeMedicoReminder")
