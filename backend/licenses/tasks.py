@@ -14,7 +14,7 @@ from accounts.email_utils import send_resend_email
 from .history import expire_outdated_licenses, log_license_status_change
 from .validity import placeholder_activation_block, unlocked_duration_q
 from .models import FinanceAuditLog, Invoice, License, Order, PrintJob
-from .pdf_utils import build_invoice_context, invoice_balance_due_text, render_invoice_pdf
+from .pdf_utils import build_invoice_context, invoice_balance_due_text, invoice_download_filename, render_invoice_pdf
 from . import stripe_adapter
 from .print_jobs import execute_print_job_now
 from .services import apply_payment_and_activate
@@ -395,7 +395,7 @@ def _dispatch_invoice_email(
         sections=sections,
     )
     attachment = {
-        "filename": f"invoice_{invoice.invoice_number}.pdf",
+        "filename": invoice_download_filename(invoice),
         "content": base64.b64encode(pdf_bytes).decode("ascii"),
     }
     sent = True

@@ -138,7 +138,7 @@ class ModuleOrderTests(APITestCase):
         self.assertEqual(bundle_line.charged_amount, Decimal("100.00"))
         self.assertEqual(
             bundle_line.description,
-            "Competition pack — Club management, Competition",
+            "LTF Module Bundle - Competition pack — Club management, Competition",
         )
         self.assertFalse(
             ClubModuleAssignment.objects.filter(club=self.club, enabled=True).exists()
@@ -303,7 +303,7 @@ class ModuleOrderTests(APITestCase):
         self.assertEqual(ordered.status_code, status.HTTP_201_CREATED, ordered.content)
         invoice = Invoice.objects.get(id=ordered.data["invoice_id"])
         self.assertEqual(invoice.order.items.count(), 1)
-        self.assertTrue(invoice.order.items.get().description.startswith("Competition"))
+        self.assertTrue(invoice.order.items.get().description.startswith("LTF Module - Competition"))
         self.client.force_authenticate(user=self.finance)
         with patch("licenses.tasks.send_invoice_email.delay"):
             paid = self.client.post(
@@ -499,7 +499,7 @@ class ModuleOrderTests(APITestCase):
         self.assertFalse(context["club_invoice"])
         self.assertEqual(len(context["module_rows"]), 2)
         bundle_row = next(row for row in context["module_rows"] if "Competition pack" in row["label"])
-        self.assertEqual(bundle_row["label"], "Competition pack — Club management, Competition")
+        self.assertEqual(bundle_row["label"], "LTF Module Bundle - Competition pack — Club management, Competition")
         self.assertEqual(bundle_row["quantity"], 1)
         self.assertEqual(bundle_row["line_total"], "100,00 €")
         self.assertEqual(context["total_amount"], "140,00 €")

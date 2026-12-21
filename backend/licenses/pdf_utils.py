@@ -353,10 +353,10 @@ def _member_invoice_lines(member, language: str = "en") -> list[str]:
     return _pdf_address_lines(address, language)
 
 
-def _club_item_rows(items) -> list[dict]:
+def _club_item_rows(items, language: str | None = None) -> list[dict]:
     rows = []
     for item in items:
-        label = _ZERO_FAMILY_REBATE.sub("", invoice_item_label(item)).strip()
+        label = _ZERO_FAMILY_REBATE.sub("", invoice_item_label(item, language)).strip()
         size = ""
         if " · " in label:
             label, size = label.rsplit(" · ", 1)
@@ -437,13 +437,13 @@ def _is_federation_fee_invoice(invoice: Invoice) -> bool:
     return LICENSE not in categories and MODULE not in categories and CLUB_FEE in categories
 
 
-def _module_rows(items) -> list[dict]:
+def _module_rows(items, language: str | None = None) -> list[dict]:
     """One row per order line. A bundle stays one line."""
     rows = []
     for item in items:
         rows.append(
             {
-                "label": invoice_item_label(item),
+                "label": invoice_item_label(item, language),
                 "quantity": item.quantity,
                 "unit_price": euro_amount(item.price_snapshot),
                 "line_total": euro_amount(item.line_amount()),
@@ -452,24 +452,36 @@ def _module_rows(items) -> list[dict]:
     return rows
 
 
-def invoice_item_label(item) -> str:
+def invoice_item_label(item, language: str | None = None) -> str:
+    from .module_invoice_labels import (
+        club_document_language,
+        item_is_module_bundle,
+        item_is_module_line,
+        prefix_module_invoice_label,
+    )
+
     if getattr(item, "active_member_count", None) is not None or getattr(item, "minimum_applied", False):
         description = (item.description or "").strip()
-        if description:
-            return description
-    if item.license_id and item.license is not None:
+        label = description if description else ""
+    elif item.license_id and item.license is not None:
         license_type = item.license.license_type
         name = license_type.name if license_type is not None else (item.description or "License")
         year = item.license.year
-        return f"{name} {year}" if year else name
-    description = (item.description or "").strip()
-    year = item.billing_year
-    if description:
-        if year and str(year) not in description:
-            return f"{description} {year}"
-        return description
-    fee_name = item.fee_type.name if item.fee_type_id else "Fee"
-    return f"{fee_name} {year}" if year else fee_name
+        label = f"{name} {year}" if year else name
+    else:
+        description = (item.description or "").strip()
+        year = item.billing_year
+        if description:
+            label = f"{description} {year}" if year and str(year) not in description else description
+        else:
+            fee_name = item.fee_type.name if item.fee_type_id else "Fee"
+            label = f"{fee_name} {year}" if year else fee_name
+    if not label or not item_is_module_line(item):
+        return label
+    if language is None:
+        order = getattr(item, "order", None)
+        language = club_document_language(getattr(order, "club", None) if order is not None else None)
+    return prefix_module_invoice_label(label, bundle=item_is_module_bundle(item), language=language)
 
 
 _FILENAME_UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
@@ -484,66 +496,37 @@ def archive_filename_part(value: str) -> str:
     return text or "unknown"
 
 
-def _archive_day(value) -> str:
-    if value is None:
-        return "undated"
-    if hasattr(value, "tzinfo") and timezone.is_aware(value):
-        value = timezone.localtime(value)
-    if hasattr(value, "date") and not hasattr(value, "hour"):
-        return value.isoformat()
-    if hasattr(value, "date"):
-        return value.date().isoformat()
-    return "undated"
-
-
-def invoice_parties(invoice: Invoice) -> tuple[str, str]:
-    if invoice.order.ledger == Order.Ledger.FEDERATION:
-        from clubs.models import load_federation_profile
-
-        profile = load_federation_profile()
-        issuer = str(profile.name or "").strip() or _LTF_LETTERHEAD["name"]
-        recipient = invoice.club.name if invoice.club_id else ""
-        return issuer, recipient
-    issuer = invoice.club.name if invoice.club_id else ""
-    recipient = str(getattr(invoice, "bill_to_name", "") or "").strip() or _member_name(invoice.member)
-    return issuer, recipient
+def _number_pdf_filename(number, fallback: str) -> str:
+    text = str(number or "").strip()
+    if not text:
+        return fallback
+    safe = archive_filename_part(text)
+    if not safe or safe == "unknown":
+        return fallback
+    return f"{safe}.pdf"
 
 
 def invoice_download_filename(invoice: Invoice) -> str:
-    issuer, recipient = invoice_parties(invoice)
-    parts = [
-        archive_filename_part(invoice.invoice_number or f"invoice-{invoice.pk}"),
-        archive_filename_part(issuer),
-        archive_filename_part(recipient),
-        _archive_day(invoice.issued_at or invoice.created_at),
-    ]
-    if invoice.status == Invoice.Status.PAID:
-        parts.append("paid")
-    return "_".join(parts) + ".pdf"
+    return _number_pdf_filename(invoice.invoice_number, "invoice.pdf")
 
 
 def credit_note_download_filename(note) -> str:
-    invoice = note.invoice
-    issuer, recipient = invoice_parties(invoice)
-    parts = [
-        archive_filename_part(note.credit_number or f"credit-{note.pk}"),
-        archive_filename_part(issuer),
-        archive_filename_part(recipient),
-        _archive_day(note.created_at),
-    ]
-    return "_".join(parts) + ".pdf"
+    return _number_pdf_filename(getattr(note, "credit_number", None), "credit-note.pdf")
 
 
 def build_invoice_context(invoice: Invoice) -> dict:
     order = invoice.order
     items = order.items.select_related(
-        "license", "license__license_type", "license__member", "fee_type"
+        "license", "license__license_type", "license__member", "fee_type", "bundle", "order", "order__club"
     ).all()
+    from clubs.document_copy import resolve_document_language
+
+    doc_language = resolve_document_language(club=invoice.club)
     item_rows = []
     for item in items:
         item_rows.append(
             {
-                "label": invoice_item_label(item),
+                "label": invoice_item_label(item, doc_language),
                 "quantity": item.quantity,
                 "unit_price": item.price_snapshot,
                 "line_total": item.line_amount(),
@@ -553,9 +536,8 @@ def build_invoice_context(invoice: Invoice) -> dict:
 
     payment_methods = invoice_payment_methods(invoice)
     from clubs.document_copy import delivery_label as delivery_word
-    from clubs.document_copy import invoice_labels, license_word, resolve_document_language
+    from clubs.document_copy import invoice_labels, license_word
 
-    doc_language = resolve_document_language(club=invoice.club)
     labels = invoice_labels(doc_language)
     bill_to = None
     delivery_label = ""
@@ -584,8 +566,8 @@ def build_invoice_context(invoice: Invoice) -> dict:
     )
     club_invoice = order.ledger == Order.Ledger.CLUB and not license_invoice and not module_invoice
     license_rows = _license_rows(items, license_fallback=license_word(doc_language)) if license_invoice else []
-    module_rows = _module_rows(items) if module_invoice else []
-    club_rows = _club_item_rows(items) if club_invoice else []
+    module_rows = _module_rows(items, doc_language) if module_invoice else []
+    club_rows = _club_item_rows(items, doc_language) if club_invoice else []
     order_delivered = order.status == Order.Status.PAID
     invoice_paid = invoice.status == Invoice.Status.PAID
     if license_invoice or module_invoice:

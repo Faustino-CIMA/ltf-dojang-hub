@@ -208,7 +208,7 @@ class ModuleRenewalJobTests(APITestCase):
         self.assertIn(invoice.invoice_number, subject)
         self.assertIn("Pay by", text)
         self.assertIn("The PDF is attached", text)
-        self.assertEqual(attachments[0]["filename"], f"invoice_{invoice.invoice_number}.pdf")
+        self.assertEqual(attachments[0]["filename"], f"{invoice.invoice_number}.pdf")
         self.assertTrue(attachments[0]["content"])
         old_end = first.ends_at
         self.client.force_authenticate(user=self.finance)

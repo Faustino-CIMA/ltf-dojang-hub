@@ -52,10 +52,12 @@ def module_label(module_id: str) -> str:
     return spec.label if spec else module_id
 
 
-def _bundle_description(bundle: ModuleBundle, module_ids: list[str]) -> str:
+def _bundle_description(bundle: ModuleBundle, module_ids: list[str], language: str | None = None) -> str:
+    from .module_invoice_labels import prefix_module_invoice_label
+
     names = ", ".join(module_label(module_id) for module_id in module_ids)
     text = f"{bundle.name} — {names}" if names else bundle.name
-    return text[:255]
+    return prefix_module_invoice_label(text, bundle=True, language=language)
 
 
 def _invoice_of(order_item) -> Invoice | None:
@@ -403,6 +405,9 @@ def create_module_order(club, *, module_ids: list[str], bundle_ids: list[int], a
     as_of = timezone.localdate()
     year = as_of.year
     count = active_member_count(club.id, year)
+    from .module_invoice_labels import club_document_language, prefix_module_invoice_label
+
+    language = club_document_language(club)
     with transaction.atomic():
         type(club).objects.select_for_update().get(pk=club.pk)
         bundles = list(
@@ -464,18 +469,22 @@ def create_module_order(club, *, module_ids: list[str], bundle_ids: list[int], a
                 raise ModuleOrderError(f"{offer['name']} has no price yet.")
             per_member = price.pricing_type == ClubFeePrice.PricingType.PER_ACTIVE_MEMBER
             if per_member:
-                description = module_fee_line_description(
-                    name=module_label(module_id),
-                    year=year,
-                    pricing_type=price.pricing_type,
-                    amount=price.amount,
-                    active_members=count,
-                    minimum_applied=quoted["minimum_applied"],
-                    maximum_applied=quoted["maximum_applied"],
+                description = prefix_module_invoice_label(
+                    module_fee_line_description(
+                        name=module_label(module_id),
+                        year=year,
+                        pricing_type=price.pricing_type,
+                        amount=price.amount,
+                        active_members=count,
+                        minimum_applied=quoted["minimum_applied"],
+                        maximum_applied=quoted["maximum_applied"],
+                    ),
+                    bundle=False,
+                    language=language,
                 )
                 quantity = count if count > 0 else 1
             else:
-                description = module_label(module_id)
+                description = prefix_module_invoice_label(module_label(module_id), bundle=False, language=language)
                 quantity = 1
             lines.append(
                 {
@@ -510,7 +519,7 @@ def create_module_order(club, *, module_ids: list[str], bundle_ids: list[int], a
                     "fee_type": None,
                     "bundle": bundle,
                     "module_ids": module_list,
-                    "description": _bundle_description(bundle, module_list),
+                    "description": _bundle_description(bundle, module_list, language),
                     "price_snapshot": price.amount,
                     "quantity": 1,
                     "charged_amount": price.amount,
@@ -602,9 +611,12 @@ def create_module_order(club, *, module_ids: list[str], bundle_ids: list[int], a
 
 def build_renewal_line(purchase, as_of: date) -> dict | None:
     """Catalog price for the next period. None when the catalog has no price."""
+    from .module_invoice_labels import club_document_language, prefix_module_invoice_label
+
     module_ids = [str(module_id) for module_id in (purchase.module_ids or [])]
     year = as_of.year
     count = active_member_count(purchase.club_id, year)
+    language = club_document_language(purchase.club)
     if purchase.bundle_id:
         bundle = purchase.bundle
         price = ModuleBundlePrice.get_active_price(bundle=bundle, as_of=as_of) if bundle else None
@@ -615,7 +627,7 @@ def build_renewal_line(purchase, as_of: date) -> dict | None:
             "fee_type": None,
             "bundle": bundle,
             "module_ids": ordered or module_ids,
-            "description": _bundle_description(bundle, ordered or module_ids),
+            "description": _bundle_description(bundle, ordered or module_ids, language),
             "price_snapshot": price.amount,
             "quantity": 1,
             "charged_amount": price.amount,
@@ -643,18 +655,22 @@ def build_renewal_line(purchase, as_of: date) -> dict | None:
         return None
     per_member = price.pricing_type == ClubFeePrice.PricingType.PER_ACTIVE_MEMBER
     if per_member:
-        description = module_fee_line_description(
-            name=module_label(module_id),
-            year=year,
-            pricing_type=price.pricing_type,
-            amount=price.amount,
-            active_members=count,
-            minimum_applied=quoted["minimum_applied"],
-            maximum_applied=quoted["maximum_applied"],
+        description = prefix_module_invoice_label(
+            module_fee_line_description(
+                name=module_label(module_id),
+                year=year,
+                pricing_type=price.pricing_type,
+                amount=price.amount,
+                active_members=count,
+                minimum_applied=quoted["minimum_applied"],
+                maximum_applied=quoted["maximum_applied"],
+            ),
+            bundle=False,
+            language=language,
         )
         quantity = count if count > 0 else 1
     else:
-        description = module_label(module_id)
+        description = prefix_module_invoice_label(module_label(module_id), bundle=False, language=language)
         quantity = 1
     return {
         "fee_type": fee,

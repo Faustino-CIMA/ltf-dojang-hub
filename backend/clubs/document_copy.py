@@ -893,6 +893,28 @@ def invoice_labels(language: str | None) -> dict[str, str]:
     return labels
 
 
+_MODULE_INVOICE_PREFIX = {
+    "en": {"module": "LTF Module", "bundle": "LTF Module Bundle"},
+    "fr": {"module": "Module LTF", "bundle": "Pack de modules LTF"},
+    "de": {"module": "LTF-Modul", "bundle": "LTF-Modulpaket"},
+    "lb": {"module": "LTF-Modul", "bundle": "LTF-Modulpaket"},
+}
+
+
+def module_invoice_prefixes(language: str | None) -> tuple[str, str]:
+    labels = _pick(_MODULE_INVOICE_PREFIX, language)
+    return labels["module"], labels["bundle"]
+
+
+def module_invoice_prefix_values() -> tuple[str, ...]:
+    found: list[str] = []
+    for labels in _MODULE_INVOICE_PREFIX.values():
+        for value in (labels["bundle"], labels["module"]):
+            if value not in found:
+                found.append(value)
+    return tuple(found)
+
+
 _CREDIT_NOTE = {
     "en": {
         "title": "Credit note",
