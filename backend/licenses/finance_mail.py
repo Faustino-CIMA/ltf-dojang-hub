@@ -12,6 +12,8 @@ from accounts.email_layout import chrome, render_system_email
 from accounts.email_utils import send_resend_email
 from clubs.document_copy import document_language, resolve_document_language
 
+from .pdf_utils import credit_note_download_filename
+
 logger = logging.getLogger(__name__)
 
 COPY = {
@@ -207,7 +209,7 @@ def send_credit_note_email(note_id: int) -> bool:
             note.pdf_file.close()
             if raw:
                 attachment = {
-                    "filename": f"{note.credit_number}.pdf",
+                    "filename": credit_note_download_filename(note),
                     "content": base64.b64encode(raw).decode("ascii"),
                 }
         except OSError:

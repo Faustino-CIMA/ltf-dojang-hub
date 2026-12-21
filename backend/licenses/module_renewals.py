@@ -34,6 +34,7 @@ from .models import (
 )
 from .module_fees import BILLABLE_MODULE_IDS
 from .module_orders import _money, build_renewal_line, module_label
+from .pdf_utils import describe_module_invoice_line
 from .module_policy import reminder_offsets
 
 BATCH_LIMIT = 100
@@ -483,7 +484,11 @@ def _create_renewal_invoices(purchases: list[ModulePurchase], today) -> None:
                         license=None,
                         fee_type=line["fee_type"],
                         bundle=line["bundle"],
-                        description=line["description"],
+                        description=describe_module_invoice_line(
+                            line["description"],
+                            club,
+                            bundle=line["bundle"] is not None,
+                        ),
                         billing_club=club,
                         charge_active=False,
                         price_snapshot=line["price_snapshot"],
@@ -826,7 +831,11 @@ def issue_renewal_for_purchase(purchase: ModulePurchase, *, actor, today=None) -
             license=None,
             fee_type=line["fee_type"],
             bundle=line["bundle"],
-            description=line["description"],
+            description=describe_module_invoice_line(
+                line["description"],
+                locked.club,
+                bundle=line["bundle"] is not None,
+            ),
             billing_club=locked.club,
             charge_active=False,
             price_snapshot=line["price_snapshot"],

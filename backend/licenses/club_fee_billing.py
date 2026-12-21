@@ -26,6 +26,7 @@ from .module_fees import (
     module_fee_line_description,
     quote_price,
 )
+from .pdf_utils import describe_module_invoice_line
 from .services import cancel_pending_payments_for_invoice
 
 
@@ -150,14 +151,17 @@ def _plan_module_line(fee_type: ClubFeeType, club: Club, price: ClubFeePrice, pe
         quantity=quantity,
         month=None,
         year=period_year,
-        description=module_fee_line_description(
-            name=fee_type.name,
-            year=period_year,
-            pricing_type=price.pricing_type,
-            amount=price.amount,
-            active_members=count if per_member else None,
-            minimum_applied=quoted["minimum_applied"],
-            maximum_applied=quoted["maximum_applied"],
+        description=describe_module_invoice_line(
+            module_fee_line_description(
+                name=fee_type.name,
+                year=period_year,
+                pricing_type=price.pricing_type,
+                amount=price.amount,
+                active_members=count if per_member else None,
+                minimum_applied=quoted["minimum_applied"],
+                maximum_applied=quoted["maximum_applied"],
+            ),
+            club,
         ),
         price_snapshot=price.amount,
         charged_amount=quoted["charged_amount"],

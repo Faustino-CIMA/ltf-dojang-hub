@@ -27,6 +27,7 @@ from .models import (
     OrderItem,
 )
 from .module_fees import BILLABLE_MODULE_IDS, active_member_count, module_fee_line_description, quote_price
+from .pdf_utils import describe_module_invoice_line
 
 class ModuleOrderError(Exception):
     def __init__(self, detail: str):
@@ -535,12 +536,17 @@ def create_module_order(club, *, module_ids: list[str], bundle_ids: list[int], a
         )
         created_lines = []
         for line in lines:
+            invoiced = describe_module_invoice_line(
+                line["description"],
+                club,
+                bundle=line["bundle"] is not None,
+            )
             item = OrderItem.objects.create(
                 order=order,
                 license=None,
                 fee_type=line["fee_type"],
                 bundle=line["bundle"],
-                description=line["description"],
+                description=invoiced,
                 billing_club=club,
                 charge_active=False,
                 price_snapshot=line["price_snapshot"],
@@ -565,7 +571,7 @@ def create_module_order(club, *, module_ids: list[str], bundle_ids: list[int], a
             created_lines.append(
                 {
                     "purchase_id": purchase.id,
-                    "description": line["description"],
+                    "description": invoiced,
                     "amount": _money(line["charged_amount"]),
                 }
             )

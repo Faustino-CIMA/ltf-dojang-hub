@@ -76,6 +76,10 @@ class InvoiceEmailAmountTests(TestCase):
         send_invoice_email(invoice.id)
 
         text = self._sent_text(send)
+        self.assertEqual(
+            send.call_args.kwargs["attachments"][0]["filename"],
+            f"{invoice.invoice_number}.pdf",
+        )
         self.assertIn(f"Amount paid: {printed}", text)
         self.assertIn("80,00 €", text)
         self.assertNotIn("Amount due:", text)

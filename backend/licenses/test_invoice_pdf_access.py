@@ -101,7 +101,7 @@ class InvoicePdfDeskTests(APITestCase):
 
 
 class InvoiceArchiveTests(APITestCase):
-    def test_filename_transliterates_and_marks_a_paid_invoice(self):
+    def test_download_name_is_the_invoice_number_and_lists_shown_payment_methods(self):
         from datetime import datetime
 
         from licenses.pdf_utils import build_invoice_context, invoice_download_filename
@@ -142,10 +142,11 @@ class InvoiceArchiveTests(APITestCase):
             bill_to_name="KELLER Léa",
         )
         name = invoice_download_filename(invoice)
-        self.assertTrue(name.startswith(f"{invoice.invoice_number}_Example-Dojang_KELLER-Lea_2026-03-15_paid.pdf"))
+        self.assertEqual(name, f"{invoice.invoice_number}.pdf")
         self.assertNotIn(" ", name)
         self.assertNotIn("/", name)
-        self.assertNotIn("é", name)
+        self.assertNotIn("Example-Dojang", name)
+        self.assertNotIn("paid", name)
         from clubs.models import PaymentReception
 
         shown = PaymentReception.objects.create(
@@ -190,7 +191,8 @@ class InvoiceArchiveTests(APITestCase):
         own = self.client.get(f"/api/invoices/{invoice.id}/pdf/", HTTP_X_DESK="member")
         self.assertEqual(own.status_code, 200)
         self.assertIn("attachment", own["Content-Disposition"])
-        self.assertIn("_paid.pdf", own["Content-Disposition"])
+        self.assertIn(f"{invoice.invoice_number}.pdf", own["Content-Disposition"])
+        self.assertNotIn("_paid", own["Content-Disposition"])
         stranger = User.objects.create_user(username="archive-stranger", password="pass12345", role=User.Roles.MEMBER)
         other.user = stranger
         other.save(update_fields=["user"])
