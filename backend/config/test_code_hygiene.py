@@ -112,11 +112,17 @@ def _language(club):
 def _dispatch():
     from accounts.email_layout import brand_context
     from accounts.email_view import remember_email
+    from clubs.document_copy import email_copy
     from django.template.loader import render_to_string
     brand_context(None, True, "en")
     remember_email(kind="invoice", language="en")
+    email_copy("reset", "en")
     render_to_string("finance/invoice_email.html", {})
     render_to_string("finance/invoice_email.txt", {})
+
+def join_url(token, locale):
+    chosen = locale if locale in {"en": 1, "fr": 1, "de": 1, "lb": 1} else "en"
+    return chosen
 """
 
 
@@ -149,3 +155,5 @@ class EmailHelperHygieneTests(SimpleTestCase):
         self.assertIn("remember_email() builds a system email by hand — call accounts.email_layout.render_system_email", text)
         self.assertIn("rendering finance/invoice_email.html — call accounts.email_layout.render_system_email", text)
         self.assertIn("rendering finance/invoice_email.txt — call accounts.email_layout.render_system_email", text)
+        self.assertIn('picking a language with `in TABLE else "en"` — use clubs.document_copy.document_language', text)
+        self.assertIn("email_copy() builds one language by hand — call accounts.email_layout.render_system_email", text)

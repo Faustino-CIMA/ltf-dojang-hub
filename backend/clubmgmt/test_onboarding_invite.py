@@ -43,6 +43,16 @@ class JoinInviteTests(TestCase):
         self.assertEqual(opened.data["bound_email"], "")
         self.assertEqual(opened.data["name"], "Example Dojang")
 
+    def test_a_region_tag_keeps_the_join_language(self):
+        created = self.client.post(
+            f"/api/club-management/onboarding/invites/?club={self.club.id}&locale=fr-LU",
+            {},
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201, created.data)
+        self.assertIn("/fr/join/", created.data["url"])
+        self.assertNotIn("/en/join/", created.data["url"])
+
     @patch("clubmgmt.onboarding_invite.send_resend_email", return_value=(True, ""))
     def test_email_invite_is_single_use_and_a_new_one_revokes_the_old(self, mail):
         first = self.client.post(

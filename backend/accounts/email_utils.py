@@ -135,13 +135,6 @@ def _notice_mail(template, values, url, *, club=None, federation=False):
     return catalog_subject(template, **values), html, text
 
 
-def _email_context(template: str, language: str, context: dict, **values) -> tuple[dict, str]:
-    from clubs.document_copy import email_copy
-
-    copy = email_copy(template, language, **values)
-    return {**context, "copy": copy}, copy["subject"]
-
-
 def send_picture_rejected_email(*, to_email: str, language: str, name: str, reason: str, member_id: int) -> tuple[bool, str]:
     """Tell the guardian. Skip quietly when no address is stored. Never log the address."""
     if not str(to_email or "").strip():
@@ -248,26 +241,6 @@ def send_member_transfer_request_email(transfer, locale: str | None = None):
 
     locale_code = resolve_document_language(explicit=locale, club=transfer.to_club, prefer_club=True)
     member_name = _member_display_name(transfer.member)
-    context, subject = _email_context(
-        "transfer_request",
-        locale_code,
-        {
-            "member_name": member_name,
-            "from_club": transfer.from_club.name,
-            "to_club": transfer.to_club.name,
-            "fee_amount": transfer.fee_amount,
-            "fee_currency": transfer.fee_currency,
-            "has_fee": transfer.fee_amount > 0,
-            "note": transfer.note or "",
-            "action_url": _transfer_club_url(locale_code),
-        },
-        member=member_name,
-        from_club=transfer.from_club.name,
-        to_club=transfer.to_club.name,
-        fee_amount=transfer.fee_amount,
-        fee_currency=transfer.fee_currency,
-        note=transfer.note or "",
-    )
     subject, html, text = _notice_mail(
         "transfer_request",
         {
@@ -278,7 +251,7 @@ def send_member_transfer_request_email(transfer, locale: str | None = None):
             "fee_currency": transfer.fee_currency,
             "note": transfer.note or "",
         },
-        context["action_url"],
+        _transfer_club_url(locale_code),
         club=transfer.to_club,
     )
     sent_any = False
@@ -296,23 +269,6 @@ def send_member_transfer_fee_notice(transfer, locale: str | None = None):
 
     locale_code = resolve_document_language(explicit=locale, club=transfer.to_club, prefer_club=True)
     member_name = _member_display_name(transfer.member)
-    context, subject = _email_context(
-        "transfer_fee",
-        locale_code,
-        {
-            "member_name": member_name,
-            "from_club": transfer.from_club.name,
-            "to_club": transfer.to_club.name,
-            "fee_amount": transfer.fee_amount,
-            "fee_currency": transfer.fee_currency,
-            "action_url": _transfer_ltf_url(locale_code),
-        },
-        member=member_name,
-        from_club=transfer.from_club.name,
-        to_club=transfer.to_club.name,
-        fee_amount=transfer.fee_amount,
-        fee_currency=transfer.fee_currency,
-    )
     subject, html, text = _notice_mail(
         "transfer_fee",
         {
@@ -322,7 +278,7 @@ def send_member_transfer_fee_notice(transfer, locale: str | None = None):
             "fee_amount": transfer.fee_amount,
             "fee_currency": transfer.fee_currency,
         },
-        context["action_url"],
+        _transfer_ltf_url(locale_code),
         federation=True,
     )
     sent_any = False
@@ -340,21 +296,6 @@ def send_member_transfer_status_email(transfer, *, kind: str, locale: str | None
 
     locale_code = resolve_document_language(explicit=locale, club=transfer.to_club, prefer_club=True)
     member_name = _member_display_name(transfer.member)
-    context, subject = _email_context(
-        "transfer_status",
-        locale_code,
-        {
-            "member_name": member_name,
-            "from_club": transfer.from_club.name,
-            "to_club": transfer.to_club.name,
-            "kind": kind,
-            "action_url": _transfer_club_url(locale_code),
-        },
-        member=member_name,
-        from_club=transfer.from_club.name,
-        to_club=transfer.to_club.name,
-        kind=kind,
-    )
     subject, html, text = _notice_mail(
         "transfer_status",
         {
@@ -363,7 +304,7 @@ def send_member_transfer_status_email(transfer, *, kind: str, locale: str | None
             "to_club": transfer.to_club.name,
             "kind": kind,
         },
-        context["action_url"],
+        _transfer_club_url(locale_code),
         club=transfer.to_club,
     )
     recipients = _club_admin_emails(transfer.from_club)

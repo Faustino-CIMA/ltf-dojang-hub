@@ -3,20 +3,6 @@
 from accounts.email_utils import send_resend_email
 from clubs.document_copy import document_language
 
-SETUP_SUBJECTS = {
-    "en": "Set your LTF Dojang Hub password",
-    "fr": "Choisissez votre mot de passe LTF Dojang Hub",
-    "de": "Legen Sie Ihr LTF-Dojang-Hub-Passwort fest",
-    "lb": "Setzt Äert LTF Dojang Hub Passwuert",
-}
-
-RESET_SUBJECTS = {
-    "en": "Reset your LTF Dojang Hub password",
-    "fr": "Réinitialisez votre mot de passe LTF Dojang Hub",
-    "de": "Setzen Sie Ihr LTF-Dojang-Hub-Passwort zurück",
-    "lb": "Setzt Äert LTF Dojang Hub Passwuert zréck",
-}
-
 
 def _render(kind: str, locale: str, context: dict) -> tuple[str, str, str]:
     from accounts.email_layout import catalog_subject, render_system_email

@@ -15,6 +15,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.workbook.workbook import Workbook
 
+from clubs.document_copy import document_language
+
 # Data sheets, then the lists a later step may add. Unknown sheets follow.
 SHEET_ORDER = (
     "members",
@@ -240,7 +242,7 @@ def write_sheet(book: Workbook, name: str, keys: tuple[str, ...] | list[str], ti
 
 
 def write_instructions(book: Workbook, locale: str) -> None:
-    code = locale if locale in _INSTRUCTIONS else "en"
+    code = document_language(locale)
     sheet = book.create_sheet(INSTRUCTION_SHEET[code][:31], 0)
     for index, line in enumerate(_INSTRUCTIONS[code], start=1):
         cell = sheet.cell(index, 1, line)
