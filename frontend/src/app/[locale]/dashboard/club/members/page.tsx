@@ -32,6 +32,7 @@ import { Modal } from "@/components/ui/modal";
 import { RowActionMenu } from "@/components/ui/row-action-menu";
 import { MemberAccountBadge } from "@/components/members/member-account-badge";
 import { memberVerifyPath, verifyMemberMenuAction } from "@/components/members/verify-member-action";
+import { CompetingBadge } from "@/components/members/competing-badge";
 import { VerifiedBadge } from "@/components/members/verified-badge";
 import { MediaConsentBadge } from "@/components/members/media-consent-badge";
 import { MemberAccountPanel } from "@/components/members/member-account-panel";
@@ -1151,7 +1152,8 @@ export default function ClubAdminMembersPage() {
                         }
                       />
                     ) : null}
-                    {member.is_competing && member.competing_badge ? (
+                    {member.is_competing ? <CompetingBadge iconOnly label={common("competingBadge")} /> : null}
+                    {member.competing_badge ? (
                       <MedicoBadge
                         compact
                         colour={member.competing_badge}

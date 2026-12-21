@@ -328,7 +328,15 @@ export function AdminNoticeBell({
                     return;
                   }
                   if (row.kind === "medico_exam") {
-                    window.open("https://guichet.public.lu", "_blank", "noopener");
+                    window.open(
+                      locale === "de"
+                        ? "https://guichet.public.lu/de/citoyens/loisirs/activites-sportives/pratique-activite-sportive/controle-medico-sportif.html"
+                        : locale === "en"
+                          ? "https://guichet.public.lu/en/citoyens/loisirs/activites-sportives/pratique-activite-sportive/controle-medico-sportif.html"
+                          : "https://guichet.public.lu/fr/citoyens/loisirs/activites-sportives/pratique-activite-sportive/controle-medico-sportif.html",
+                      "_blank",
+                      "noopener",
+                    );
                     return;
                   }
                   if (audience === "member") {

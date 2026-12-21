@@ -21,20 +21,20 @@ describe("MedicoBadge", () => {
   it("paints the four states and never uses a medical word", () => {
     const { rerender } = render(<MedicoBadge colour="outline" />);
     const outline = screen.getByLabelText("Médico-sportif");
-    expect(outline).toHaveStyle({ background: "#ffffff", borderColor: "#cbd5e1", color: "#64748b" });
+    expect(outline.className).toContain("border-border");
     expect(outline).toHaveTextContent("Médico-sportif");
 
     rerender(<MedicoBadge colour="green" examinedOn="2026-03-02" reexamYear={2027} />);
     const green = screen.getByLabelText("Médico-sportif Examined on 02.03.2026. Re-exam year 2027.");
-    expect(green).toHaveStyle({ background: "#ecfdf5", color: "#047857" });
+    expect(green.className).toContain("badge-success");
     expect(green).toHaveAttribute("data-medico", "green");
 
     rerender(<MedicoBadge colour="amber" />);
-    expect(screen.getByLabelText("Médico-sportif")).toHaveStyle({ background: "#fffbeb", color: "#b45309" });
+    expect(screen.getByLabelText("Médico-sportif").className).toContain("badge-warning");
 
     rerender(<MedicoBadge colour="red" />);
     const red = screen.getByLabelText("Médico-sportif");
-    expect(red).toHaveStyle({ background: "#fef2f2", borderColor: "#fecaca", color: "#b91c1c" });
+    expect(red.className).toContain("badge-danger");
     expect(red.textContent).not.toMatch(FORBIDDEN);
   });
 

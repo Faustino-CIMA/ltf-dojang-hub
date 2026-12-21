@@ -32,4 +32,21 @@ describe("Médico-sportif placement", () => {
     expect(page).not.toContain("type=\"checkbox\"");
     expect(page).not.toMatch(/Apte|expired|Digit/);
   });
+
+  it("shows the médico badge from the stored result and the competing badge from the flag", () => {
+    const pages = [
+      "src/app/[locale]/dashboard/club/members/[id]/page.tsx",
+      "src/app/[locale]/dashboard/club/members/page.tsx",
+      "src/app/[locale]/dashboard/ltf/members/[id]/page.tsx",
+      "src/app/[locale]/dashboard/ltf/members/page.tsx",
+      "src/app/[locale]/dashboard/member/page.tsx",
+      "src/components/members/medico-sportif-panel.tsx",
+    ];
+    for (const page of pages) {
+      const text = source(page);
+      expect(text).not.toContain("is_competing &&");
+      expect(text).toContain("competing_badge");
+      expect(text).toContain("CompetingBadge");
+    }
+  });
 });

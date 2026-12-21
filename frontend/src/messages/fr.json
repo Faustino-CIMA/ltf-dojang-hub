@@ -625,6 +625,7 @@
     "medicoListTitle": "Liste médico-sportif du club",
     "medicoListHint": "Déposez la liste du club. Elle est lue, puis écartée.",
     "medicoBadge": "Médico-sportif",
+    "competingBadge": "En compétition",
     "medicoBadgeExam": "Examen le {date}.",
     "medicoBadgeYear": "Année de réexamen {year}.",
     "medicoListFile": "Liste du club",

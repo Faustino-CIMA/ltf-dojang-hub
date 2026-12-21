@@ -89,6 +89,74 @@ class CompetingBadgeTests(TestCase):
         )
         self.assertNotIn("competing_badge", off.data)
 
+    def test_a_stored_result_shows_the_badge_when_the_member_is_not_competing(self):
+        MedicoOutcome.objects.create(
+            member=self.member,
+            outcome=0,
+            examined_on=date(2026, 3, 2),
+            reexam_year=timezone.localdate().year + 1,
+        )
+        self.client.force_authenticate(user=self.admin)
+        seen = self.client.get(f"/api/members/{self.member.id}/", **self.header)
+        self.assertEqual(seen.status_code, 200, seen.data)
+        self.assertFalse(seen.data["is_competing"])
+        self.assertEqual(seen.data["competing_badge"], "green")
+
+    def test_an_expired_result_still_sends_the_competing_email(self):
+        MedicoOutcome.objects.create(
+            member=self.member,
+            outcome=0,
+            examined_on=date(2024, 3, 2),
+            reexam_year=timezone.localdate().year - 1,
+        )
+        self.client.force_authenticate(user=self.admin)
+        with patch("accounts.email_utils.send_resend_email", return_value=(True, "")) as mailed:
+            turned = self.client.patch(
+                f"/api/members/{self.member.id}/", {"is_competing": True}, format="json", **self.header
+            )
+        self.assertEqual(turned.status_code, 200, turned.data)
+        self.assertEqual(mailed.call_count, 1)
+        self.assertTrue(
+            AdminNotice.objects.filter(member=self.member, kind=AdminNotice.Kind.MEDICO_EXAM, resolved_at__isnull=True).exists()
+        )
+
+    def test_a_valid_result_skips_the_competing_email_and_the_notice(self):
+        MedicoOutcome.objects.create(
+            member=self.member,
+            outcome=0,
+            examined_on=date(2026, 3, 2),
+            reexam_year=timezone.localdate().year + 1,
+        )
+        self.client.force_authenticate(user=self.admin)
+        with patch("accounts.email_utils.send_resend_email", return_value=(True, "")) as mailed:
+            turned = self.client.patch(
+                f"/api/members/{self.member.id}/", {"is_competing": True}, format="json", **self.header
+            )
+        self.assertEqual(turned.status_code, 200, turned.data)
+        self.assertEqual(mailed.call_count, 0)
+        self.assertFalse(
+            AdminNotice.objects.filter(member=self.member, kind=AdminNotice.Kind.MEDICO_EXAM).exists()
+        )
+
+    def test_storing_a_valid_result_resolves_the_medico_notice(self):
+        self.client.force_authenticate(user=self.admin)
+        with patch("accounts.email_utils.send_resend_email", return_value=(True, "")):
+            self.client.patch(f"/api/members/{self.member.id}/", {"is_competing": True}, format="json", **self.header)
+        self.assertTrue(
+            AdminNotice.objects.filter(member=self.member, kind=AdminNotice.Kind.MEDICO_EXAM, resolved_at__isnull=True).exists()
+        )
+        self.client.force_authenticate(user=self.ltf)
+        stored = self.client.put(
+            f"/api/members/{self.member.id}/medico-outcome/",
+            {"digit": 0, "examined_on": "2026-03-02", "reexam_year": timezone.localdate().year + 1},
+            format="json",
+            HTTP_X_DESK="ltf_admin",
+        )
+        self.assertEqual(stored.status_code, 200, stored.data)
+        self.assertFalse(
+            AdminNotice.objects.filter(member=self.member, kind=AdminNotice.Kind.MEDICO_EXAM, resolved_at__isnull=True).exists()
+        )
+
     def test_turning_the_flag_on_notifies_only_from_7_through_50(self):
         young = Member.objects.create(
             club=self.club, first_name="Ada", last_name="Keller", date_of_birth=_years_ago(6), email="ada.keller@example.test"
@@ -101,7 +169,8 @@ class CompetingBadgeTests(TestCase):
             )
         self.assertEqual(child.status_code, 200, child.data)
         self.assertEqual([call.args[0] for call in mailed.call_args_list], ["lea.keller@example.test"])
-        self.assertIn("https://guichet.public.lu", mailed.call_args.args[2])
+        self.assertIn("controle-medico-sportif.html", mailed.call_args.args[2])
+        self.assertIn("Hello Lea KELLER", mailed.call_args.args[2])
         self.assertNotIn("Apte", mailed.call_args.args[2])
         self.assertTrue(
             AdminNotice.objects.filter(member=self.member, kind=AdminNotice.Kind.MEDICO_EXAM, resolved_at__isnull=True).exists()
@@ -128,6 +197,8 @@ class CompetingBadgeTests(TestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(mailed.call_count, 1)
         self.assertEqual(mailed.call_args.args[0], "lea.keller@example.test")
+        self.assertIn("Hello Lea KELLER", mailed.call_args.args[2])
+        self.assertIn("Noa KELLER", mailed.call_args.args[2])
         self.assertNotIn("noa.keller@example.test", mailed.call_args.args[2])
         alone = Member.objects.create(
             club=self.club, first_name="Bea", last_name="Keller", date_of_birth=_years_ago(10), email="bea@example.test"

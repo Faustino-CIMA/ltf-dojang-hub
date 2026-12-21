@@ -25,6 +25,7 @@ import { LtfAdminLayout } from "@/components/ltf-admin/ltf-admin-layout";
 import { staffFunctionLabel as staffFunctionText } from "@/lib/ltf-staff-label";
 import { LtfStaffPanel, type StaffPanelMode } from "@/components/ltf-admin/ltf-staff-panel";
 import { MemberAccountBadge } from "@/components/members/member-account-badge";
+import { CompetingBadge } from "@/components/members/competing-badge";
 import { VerifiedBadge } from "@/components/members/verified-badge";
 import { MemberAccountPanel } from "@/components/members/member-account-panel";
 import { Button } from "@/components/ui/button";
@@ -350,7 +351,8 @@ export default function LtfMemberDetailPage() {
                         }
                       />
                       {member.card_verified ? <VerifiedBadge label={verifyT("badge")} /> : null}
-                      {member.is_competing && member.competing_badge ? (
+                      {member.is_competing ? <CompetingBadge label={commonT("competingBadge")} /> : null}
+                      {member.competing_badge ? (
                         <MedicoBadge
                           colour={member.competing_badge}
                           examinedOn={member.examined_on}
