@@ -4,7 +4,8 @@ subtitle: Benutzerhandbuch für Vereine, Trainer und den Verband
 cover_roles: Club-Admins · Trainer · LTF Admin · LTF Finance
 ui: en
 html_lang: de
-edition: Oktober 2026
+edition: Dezember 2026
+app_version: 0.13.1
 pdf_name: LTF-Dojang-Hub-Benutzerhandbuch-DE.pdf
 labels:
   manual: Benutzerhandbuch
@@ -62,7 +63,9 @@ index_terms:
   - Zahlung = Zahlungen?
   - Foto = Fotos?
   - Druckerprofil = Druckerprofile?|Versatz
-  - Druckpaket = Druckpaket|Post
+  - Druckpaket = Druckpaket|Übergabepaket
+  - Hinweise = Hinweise
+  - Beitritt = Beitritt|beitreten
   - Beförderungsregel = Beförderung|Pflichtstunden
   - Veröffentlichungseinwilligung = Einwilligung
   - Qualité+ = Qualité\+
@@ -89,7 +92,7 @@ index_terms:
   - Geparkt = geparkt|parken
   - Mannschaft = Mannschaften?
 imprint: |
-  <p><strong>LTF Dojang Hub – Benutzerhandbuch</strong><br>Ausgabe Oktober 2026, für App-Version 0.13.0.</p>
+  <p><strong>LTF Dojang Hub – Benutzerhandbuch</strong><br>Ausgabe Dezember 2026, für App-Version 0.13.1.</p>
   <p>Herausgegeben für die Vereine der Luxemburger Taekwondo-Föderation (LTF). Erhältlich auf Englisch, Deutsch, Französisch und Luxemburgisch.</p>
   <p>Alle Bildschirmfotos stammen aus einer Demo-Installation mit erfundenen Vereinen, Personen und Beträgen. Ähnlichkeiten mit realen Personen sind zufällig.</p>
   <p>Die blauen Kästchen in diesem Handbuch sind die <strong>englischen Beschriftungen</strong> der Bildschirmfotos. In der App können Sie auch Deutsch, Französisch oder Lëtzebuergesch wählen. Das Glossar nennt dazu die luxemburgische Beschriftung.</p>
@@ -230,16 +233,26 @@ Jede Seite hat denselben Rahmen: das Menü links, eine Leiste oben und den Arbei
 <div class="legend" markdown="1">
 1. **Menü**. Es bleibt stehen, während Sie zwischen den Seiten wechseln. Die Gruppen sind unter anderem [[Common.navGroupClub]], [[Common.navGroupClubManagement]], [[Common.navGroupCompetition]] und [[Common.navGroupCalendar]]. Verbandsseiten nutzen [[Common.navGroupLtfManagement]]. Sie sehen nur, was Ihre Rolle und die Module Ihres Vereins erlauben.
 2. **Vereinssteuerung** – öffnet ein kleines Feld, [[Common.selectedClubLabel]]. Ist die Liste lang, tippen Sie in [[Common.clubSearchPlaceholder]]. Alle Seiten zeigen dann den Verein, den Sie wählen.
-3. Ihr Name, Ihr Benutzername und Ihre Rolle, zum Beispiel [[Common.roleClubAdmin]].
-4. **Sprache** – [[Common.languageLabel]]. English, Français, Deutsch oder Lëtzebuergesch, jederzeit.
-5. [[Auth.mfaSecurity]] – Authenticator, Wiederherstellungscodes, Passkeys, Passwort und E-Mail-Codes.
-6. [[Common.signOut]] (Abmelden)
-7. [[Common.sidebarCollapse]] – macht das Menü schmal, damit Tabellen mehr Platz haben. Daneben steht die App-Version.
+3. [[Common.noticesLabel]] – der Umschlag. Eine Zahl darauf heißt, dass etwas wartet. Siehe [Hinweise](#notices).
+4. [[Common.help]] – öffnet die Hilfe zur aktuellen Seite.
+5. [[Common.headerMore]] – Ihr Name und Ihre Rolle, [[Common.languageLabel]], [[Auth.mfaSecurity]], [[Common.themeLabel]] und [[Common.signOut]].
+6. [[Common.sidebarCollapse]] – macht das Menü schmal, damit Tabellen mehr Platz haben. Daneben steht die App-Version.
+7. [[navSettings]] bleibt unten im Menü für Club-Admins, LTF Admin, LTF Finance und die technische Konsole angeheftet.
 </div>
 
 Beim Bearbeiten öffnet sich das Formular neben der Liste. Die Liste bleibt stehen. Die Aktionen einer Zeile stehen in [[Common.rowActionsLabel]]. Ein Klick auf eine Spaltenüberschrift sortiert.
 
-In der Kopfzeile gibt es außerdem [[Common.themeLabel]]: [[Common.themeLight]], [[Common.themeDark]] oder [[Common.themeSystem]]. Die öffentlichen Seiten bleiben schwarz und rot. In der App gilt diese Wahl für die helle oder dunkle Darstellung, auch für die Begrüßung.
+[[Common.headerMore]] enthält [[Common.themeLabel]]: [[Common.themeLight]], [[Common.themeDark]] oder [[Common.themeSystem]]. Die öffentlichen Seiten bleiben schwarz und rot. In der App gilt diese Wahl für die helle oder dunkle Darstellung, auch für die Begrüßung.
+
+## Hinweise {#notices}
+
+Der Umschlag in der Kopfzeile ist [[Common.noticesLabel]]. Öffnen Sie ihn, um zu sehen, was wartet. Wenn nichts wartet, steht dort [[Common.noticesEmpty]]. Die Liste folgt der Rolle, die Sie gerade offen haben. Ein Rollen- oder Vereinswechsel lädt sie neu.
+
+- Ein **Club-Admin** sieht nur den gerade gewählten Verein: Fotos zur Prüfung, Médico-sportif-Erinnerungen, Beitragserinnerungen und ein ausgeschaltetes Modul mit dem Grund. Eine Beitragserinnerung öffnet [[navBilling]].
+- **LTF Admin** sieht Fotoprüfungen aller Vereine und Médico-sportif-Erinnerungen nur für Wettkampfsportler. Beitragserinnerungen bleiben beim Verein.
+- **LTF Finance** sieht Finanzpunkte; jede Zeile öffnet die passende Finanzseite. Eine für ein späteres Jahr bezahlte Lizenz erscheint als Hinweis, nicht als Warnung.
+
+![Hinweise für den Club-Admin](fig:notices-club)
 
 > [!TIP]
 > Auf dem Handy öffnen Sie das Menü oben links.
@@ -294,19 +307,27 @@ Die LTF schaltet Teile der App für jeden Verein frei. In diesem Handbuch heiße
 
 - **Vereinsverwaltung** ergänzt [[navFinance]], [[navFamilies]], [[navTraining]], [[navPromotion]] und [[navShop]] unter [[Common.navGroupClubManagement]].
 - **Veranstaltungskalender** ergänzt [[Events.calendarTitle]] unter [[Common.navGroupCalendar]].
-- **Wettkampf** ([[moduleCompetition]]) ergänzt [[navTeams]] unter [[Common.navGroupCompetition]]. Siehe [Mannschaften und Wettkampf](#club-teams).
+- [[moduleCompetition]] ergänzt [[navTeams]] unter [[Common.navGroupCompetition]]. Siehe [Mannschaften und Wettkampf](#club-teams).
 
 Ohne diese Teile bleiben Ihnen die Seiten unter [[Common.navGroupClub]]: Mitglieder, Lizenzen, Druck und Transfers. Fehlt eine Seite, fragen Sie die LTF.
 
-Die LTF setzt einen Jahrespreis für Vereinsverwaltung und Kalender. Eine unbezahlte Rechnung schaltet ein Modul nicht aus. Club-Admins lesen die Schätzung im Vereinsprofil. Siehe [Vereinsgebühren](#club-fees) und [Profil](#profile-tab).
+Die LTF setzt einen Jahrespreis für Vereinsverwaltung, Wettkampf, den Veranstaltungskalender und für Pakete dieser Module. Eine unbezahlte Rechnung schaltet ein Modul nicht aus. Club-Admins lesen die Schätzung im Vereinsprofil und bestellen ein Modul unter [[navModules]]. Siehe [Vereinsmodule](#club-modules) und [Vereinsgebühren](#club-fees).
 
-Ein Paket sind zwei oder mehr dieser Module zu einem Preis. Unter [[moduleOrderOnTitle]] steht ein Paket nur, wenn genau dieses Paket gekauft wurde. Ein Paket, das nur ein Modul überlappt, das Sie schon haben, bleibt unter [[moduleOrderChoose]] und zeigt [[moduleOrderModuleOn|name=Competition]]. Es nennt nicht das Enddatum dieses Moduls, und Sie können es nicht noch einmal bestellen.
+Ein Paket sind zwei oder mehr dieser Module zu einem Preis. Wenn ein Modul im Paket schon an ist, zeigt das Paket [[moduleOrderBlocked]], und Sie können es nicht noch einmal bestellen.
 
-![Bereits an, und ein Paket, das nicht noch einmal bestellt werden kann](fig:module-order)
+Wenn Ops oder LTF Admin ein Modul ausschaltet, zeigen alle Modulseiten [[ClubAdmin.moduleSwitchedOff]], auch wenn ein Kauf noch ein späteres Enddatum hat. Zum Ausschalten braucht es einen [[Ops.modulesSwitchOffReason]]. Der Verein sieht diesen Grund und einen Hinweis, bis das Modul wieder an ist.
+
+## Vereinsmodule {#club-modules}
+
+Öffnen Sie [[navModules]], um zu sehen, was an ist, ein Modul oder ein Paket zu bestellen und einen Ausschaltgrund zu lesen. Das Modul geht an, wenn die Rechnung bezahlt ist. [[navSettings]] › [[clubSettingsModulesTab]] zeigt [[modulePricesTitle]], die Schätzung für diesen Verein.
+
+![Vereinsmodule](fig:club-modules)
+
+![Ein Paket, das nicht noch einmal bestellt werden kann](fig:module-order)
 
 <div class="legend" markdown="1">
-1. [[moduleOrderOnTitle]] – Module, die schon an sind, und ein Paket erst, nachdem dieses Paket gekauft wurde.
-2. [[moduleOrderChoose]] – ein Paket, das ein schon aktives Modul enthält, bleibt hier und kann nicht angehakt werden.
+1. [[moduleStatusOn]] – ein Modul, das schon an ist.
+2. [[moduleOrderBlocked]] – ein Paket, das ein schon aktives Modul enthält. Sie können es nicht noch einmal bestellen.
 </div>
 
 # Trainer {#coaches}
@@ -362,13 +383,13 @@ Trainer sehen öffentliche Vereinstermine und zusätzlich [[calendarVisibility_i
 
 ## Vereinsübersicht {#club-overview}
 
-[[navOverview]] ist Ihre Startseite. Sie öffnet mit [[Home.welcomeLead]] und Ihrem Vornamen. [[Home.welcomeAttention]] zeigt, was auf Sie wartet, oder [[Home.welcomeAllClear]], wenn nichts ansteht. Die Seite zählt außerdem Mitglieder, Lizenzen und offene Rechnungen. [[actionQueueTitle]] listet, was wartet, und jede Zeile öffnet die passende Seite.
+[[navOverview]] ist Ihre Startseite. Sie öffnet mit [[Home.welcomeLead]] und Ihrem Vornamen. [[Home.welcomeAttention]] zeigt, was auf Sie wartet, oder [[Home.welcomeAllClear]], wenn nichts ansteht. Die Seite zählt außerdem Mitglieder, Lizenzen und offene Rechnungen. [[Home.welcomeAttention]] listet, was wartet, und jede Zeile öffnet die passende Seite.
 
 ![Die Vereinsübersicht](fig:club-overview)
 
 <div class="legend" markdown="1">
 1. [[refreshAction]] – lädt die Zahlen neu.
-2. [[actionQueueTitle]] – steht dort „All clear“, wartet nichts auf Sie.
+2. [[Home.welcomeAttention]] – steht dort [[Home.welcomeAllClear]], wartet nichts auf Sie.
 </div>
 
 ## Die Mitgliederliste {#members-list}
@@ -407,8 +428,22 @@ Ein Klick auf einen Namen öffnet das Mitglied. Das Menü [[Common.batchActionsL
 2. [[actionChangeStatus]] – Mitglieder aktiv oder inaktiv setzen.
 </div>
 
+Ein Club-Admin legt mit [[createUserAccounts]] einen Zugang für die eigenen Vereinsmitglieder an. Ein LTF-Admin kann das für jedes Mitglied tun, auch ohne Verein.
+
+[[accountConfirm]] sagt, was angelegt wird und wer ausgelassen wird. [[accountNoEmailSent]] Unter 16 gibt es keinen Zugang. Speichern Sie ein fehlendes Geburtsdatum zuerst. Inaktive Mitglieder werden ausgelassen.
+
+Wenn die Zugänge da sind, wird eine Datei mit den Links für die erste Anmeldung gespeichert. [[accountFileWarning]] Einen schon vorhandenen Zugang zu verknüpfen erzeugt diese Datei nicht. Die Mitgliederliste und die Mitgliedskarte zeigen [[accountBadgeNone]], [[accountBadgePending]], [[accountBadgeActive]] oder [[accountBadgeDisabled]].
+
 > [!WARNING]
-> Setzen Sie ein Mitglied lieber auf **inaktiv**, statt es zu löschen. Beim Löschen werden auch seine Lizenzen gelöscht; ein inaktives Mitglied behält seine Historie.
+> Setzen Sie ein Mitglied lieber auf **inaktiv**, statt es zu löschen. Ein inaktives Mitglied behält seine Historie. Die App lehnt das Löschen ab, solange eine offene Rechnung, eine aktive Lizenz, ein ausstehender Transfer oder ein noch laufender Druckauftrag daran hängt. Ist das Löschen erlaubt, verschwindet der Mitgliedsdatensatz; schon gesendete Rechnungen behalten den gedruckten Namen.
+
+## Dem Verein beitreten {#join}
+
+Personen können ohne Zugang um Aufnahme bitten. Unter [[navSettings]] › [[clubSettingsMembersTab]] öffnen Sie [[clubSettingsOnboardingTab]]. Schalten Sie [[onboardingPublicLink]] ein, speichern Sie und kopieren Sie [[onboardingLinkLabel]] oder laden Sie den QR-Code herunter. Sie können auch eine persönliche Einladung senden. Der erste Schritt fragt nach der Sprache. Das Formular fragt, wer beitritt, die Sozialversicherungsnummer, die Veröffentlichung und eine Unterschrift. Das unterschriebene Formular wartet unter [[navDocuments]]. Dort genehmigen Sie es. Ein Mitgliedsbeitrag kann dann oder später gewählt werden.
+
+![Die öffentliche Beitrittsseite](fig:join)
+
+![Aufnahmeformulare, die auf eine Entscheidung warten](fig:documents)
 
 ## Ein Mitglied anlegen {#add-member}
 
@@ -436,7 +471,7 @@ Nutzen Sie das einmal beim Start Ihres Vereins mit der App oder um eine ganze Gr
 ![Schritt 1 des Import-Assistenten](fig:import)
 
 > [!TIP]
-> Enthält Ihre Datei eine Spalte mit dem Ende der Mitgliedschaft, nutzen Sie [[Import.membershipYearRulesLabel]]: aktuelle Mitglieder werden aktiv importiert, wer vor Jahren ausgetreten ist, wird übersprungen.
+> Enthält Ihre Datei eine Spalte mit dem Ende der Mitgliedschaft, wählen Sie [[Import.membershipYearRulesLabel]]: aktuelle Mitglieder werden aktiv importiert, wer vor Jahren ausgetreten ist, wird übersprungen.
 
 > [!NOTE]
 > Das ist der eigene Import des Vereins, für einen Verein, der die App schon nutzt. Der erste Import aller Vereine durch den Verband ist eine andere Seite, die [Ersteinrichtung](#setup), und nur der technische Administrator sieht sie. Leere Zellen löschen keinen Wert, der schon gespeichert ist.
@@ -454,12 +489,11 @@ Die Seite eines Mitglieds hat sechs Reiter.
 4. [[memberLicenseHistoryTab]] (Lizenzhistorie)
 5. [[memberGradesTab]] (Grade)
 6. [[memberClubMovementsTab]] – Wechsel zwischen Vereinen.
-7. Übersicht bearbeiten. [[editAction]] öffnet das Formular neben der Liste.
-8. [[photoChangeButton]] – öffnet den Foto-Editor (siehe [Das Foto eines Mitglieds](#member-photo)).
-9. [[downloadStatementAction]] – ein PDF mit den Rechnungen und Zahlungen des Mitglieds.
+7. [[editAction]] – öffnet das Formular der Übersicht. Es steht im Zeilenmenü.
+8. [[downloadStatementAction]] – ein PDF mit den Rechnungen und Zahlungen des Mitglieds.
 </div>
 
-Steht der Sportler in der Nationalmannschaft, zeigt die Übersicht [[nationalTeamBadge]] mit Kader und Saison. Das können Sie hier nicht ändern. Der Verein öffnet nicht die Betreuerakte des Verbands, und Trainernamen stehen auf dieser Seite nicht. Den Kader selbst führt die LTF. Siehe [Nationalmannschaft](#national-team).
+Steht der Sportler in der Nationalmannschaft, zeigt die Übersicht [[nationalTeamBadge]] mit Kader und Saison. Das können Sie hier nicht ändern. Der Verein sieht außerdem Name und Rolle des Trainers für diesen Kader. Die private Betreuerakte bleibt bei der LTF. Siehe [Nationalmannschaft](#national-team).
 
 Ist das Wettkampfmodul an, zeigt die Übersicht außerdem [[teamsCardTitle]] und [[gearTitle]]. Größe und Gewicht stehen auf dem Mannschaftsblatt, nicht als eigener Reiter. Siehe [Größe und Gewicht](#height-weight) und [Ausrüstungsgrößen](#equipment).
 
@@ -476,7 +510,17 @@ Ist das Wettkampfmodul an, zeigt die Übersicht außerdem [[teamsCardTitle]] und
 4. [[ClubMgmt.contacts]] – Eltern, Vormund, Notfallkontakte.
 </div>
 
-Dazu kommen [[ClubMgmt.ssn]], [[ClubMgmt.joinedAt]], zwei Staatsangehörigkeiten, [[ClubMgmt.medicalNotes]], [[ClubMgmt.emails]], [[ClubMgmt.phones]], [[ClubMgmt.addresses]], [[ClubMgmt.mediaConsent]] und die Termine der [[ClubMgmt.checkups]]. Klicken Sie zum Schluss auf [[ClubMgmt.saveRecord]].
+Dazu kommen [[ClubMgmt.ssn]], [[ClubMgmt.joinedAt]], zwei Staatsangehörigkeiten, [[ClubMgmt.emails]], [[ClubMgmt.phones]], [[ClubMgmt.addresses]] und [[ClubMgmt.mediaConsent]]. Die Sozialversicherungsnummer bleibt verborgen, bis Sie auf [[Verification.showNumber]] klicken. Nach einer Kartenprüfung sind Nummer und Name gesperrt; siehe [Ausweis prüfen](#card-check). Klicken Sie zum Schluss auf [[ClubMgmt.saveRecord]].
+
+## Ausweis prüfen {#card-check}
+
+In der Vereinsakte startet [[Verification.verifyMember]] eine Kartenprüfung. Die Nummer bleibt verborgen, bis Sie auf [[Verification.showNumber]] klicken. Das Handy liest Name, Geburtsdatum und Sozialversicherungsnummer. Das Bild wird nicht behalten. Stimmt die Prüfung, sagt die Seite [[Verification.verifiedTitle]], und diese Felder sind gesperrt. [[Verification.back]] ist der nächste Schritt. Entsperren bleibt geschlossen, bis jemand die Felder berichtigen will und einen Grund einträgt.
+
+## Médico-sportif {#medico}
+
+Öffnen Sie [[navSettings]] › [[clubSettingsMedicoTab]]. Laden Sie die Vereinsliste mit [[Common.medicoListFile]] hoch. Die Datei wird gelesen und dann verworfen. Die Vorschau zeigt das zugeordnete Mitglied und eine Farbe. Ein als Wettkämpfer markiertes Mitglied im Alter von 7 bis 50 Jahren erhält eine Erinnerung, dass die Untersuchung für eine Wettkampflizenz nötig ist. Das Herzschlag-Zeichen in der Mitgliederliste zeigt das Ergebnis als Farbe, nicht als ausgeschriebene Diagnose.
+
+![Die Médico-sportif-Liste des Vereins](fig:medico)
 
 Bei einer Adresse in Luxemburg tippen Sie eine Straße oder eine Postleitzahl und wählen einen Vorschlag. Die Liste ist das amtliche luxemburgische Adressregister. Die Auswahl füllt [[ClubMgmt.street]], [[ClubMgmt.houseNumber]], [[ClubMgmt.postalCode]] und [[ClubMgmt.locality]] in getrennte Felder. Im Straßenfeld bleibt nur der Straßenname. Eine Hausnummer darf einen Buchstaben enthalten, zum Beispiel 12A.
 
@@ -492,10 +536,12 @@ Das Foto wird auf die Lizenzkarte gedruckt – ein gutes Foto erspart einen Neud
 1. Öffnen Sie das Mitglied und klicken Sie auf [[photoChangeButton]].
 2. Ziehen Sie ein Bild in das Feld, klicken Sie auf [[photoSelectFileButton]] oder auf [[photoCameraButton]] und dann auf [[photoCameraCaptureButton]].
 3. Stellen Sie mit [[photoZoomLabel]] die Größe ein und verschieben Sie das Bild, bis das Gesicht den 8:10-Rahmen füllt. Der Bereich [[photoPreviewTitle]] zeigt das Ergebnis.
-4. Klicken Sie bei Bedarf auf [[photoRemoveBackgroundButton]]. Die Farbe unter [[photoBackgroundColorLabel]] legt der Verband fest und sie wird für Sie angewendet. Ein Balken zeigt den Fortschritt. Das Foto kann auch gespeichert werden, wenn das Entfernen fehlschlägt.
-5. Warten Sie, bis die Gesichtsprüfung sagt, dass das Foto gespeichert werden kann. Sie sucht eine Person, die in die Kamera schaut. Wenn die Prüfung nicht laufen kann, können Sie trotzdem speichern, und der Verein prüft das Foto.
+4. [[photoRemoveBackgroundButton]] ist schon angehakt. Der Hintergrund wird für Sie entfernt, und die Farbe unter [[photoBackgroundColorLabel]] legt der Verband fest. Entfernen Sie das Häkchen, um den ursprünglichen Hintergrund zu behalten. Ein Balken zeigt den Fortschritt. Das Foto kann auch gespeichert werden, wenn das Entfernen fehlschlägt.
+5. Warten Sie, bis die Gesichtsprüfung sagt, dass das Foto gespeichert werden kann. Sie sucht eine Person, die in die Kamera schaut. Wenn die Prüfung nicht laufen kann, können Sie trotzdem speichern. Club-Admin und LTF Admin prüfen das Foto beide in [[Common.noticesLabel]].
 6. Setzen Sie das Häkchen bei [[photoConsentLabel]].
 7. Klicken Sie auf [[photoSaveButton]].
+
+![Der Foto-Editor, Hintergrund entfernen ist schon angehakt](fig:member-photo)
 
 > [!TIP]
 > Eine einfarbige Wand, gutes Licht und ein gerader Blick in die Kamera ergeben das beste Ergebnis. Angenommen werden JPEG-, PNG- und HEIC-Fotos bis 10 MB.
@@ -510,7 +556,7 @@ Jeder Sportler braucht jedes Jahr eine LTF-Lizenz. Sie bestellen Lizenzen für m
 3. Wählen Sie das [[yearLabel]]. Je nach Verbandsregel können Sie für dieses Jahr bestellen oder für nächstes Jahr vorbestellen.
 4. Klicken Sie unter [[orderLicenseAvailableTypesTitle]] auf einen Lizenztyp mit dem Vermerk [[orderLicenseStatusAvailable]].
 5. Prüfen Sie [[orderLicenseReviewTitle]]. Mitglieder, die diese Lizenz schon haben, stehen unter [[orderLicenseAlreadyLicensedTitle]]; klicken Sie bei Bedarf auf [[orderLicenseResolveDuplicatesAction]] oder [[orderLicenseResolveBlockedAction]].
-6. Klicken Sie auf [[orderLicenseButton|year=2026]].
+6. Klicken Sie auf die Schaltfläche, die die Bestellung für das gewählte Jahr anlegt.
 
 Die Seite zeigt [[orderLicenseSuccessTitle]]. Die Lizenzen bleiben [[statusPending]] (ausstehend), bis die LTF Ihre Zahlung erhalten und sie aktiviert hat.
 {: .result}
@@ -536,12 +582,6 @@ Bestellung und Rechnung erscheinen unter [[navFinance]] › [[navOrders]] und [[
 Die Spalte [[expiresLabel]] nutzt dieselben Daten wie der Rest der App. Ein Datum innerhalb von 30 Tagen ist eine Warnung. Ein schon vergangenes Datum ist blass. Haken auf dieser Liste bleiben beim Suchen, Filtern oder Blättern.
 
 In der Lizenzliste des Verbands sitzen Bearbeiten und Löschen im Zeilenmenü, und das Formular öffnet sich neben der Liste. Siehe [Mitglieder, Lizenzen und Transfers](#ltf-licences).
-
-Ein Club-Admin legt mit [[createUserAccounts]] einen Zugang für die eigenen Vereinsmitglieder an. Ein LTF-Admin kann das für jedes Mitglied tun, auch ohne Verein.
-
-[[accountConfirm]] sagt, was angelegt wird und wer ausgelassen wird. [[accountNoEmailSent]] Unter 16 gibt es keinen Zugang. Speichern Sie ein fehlendes Geburtsdatum zuerst. Inaktive Mitglieder werden ausgelassen.
-
-Wenn die Zugänge da sind, wird eine Datei mit den Links für die erste Anmeldung gespeichert. [[accountFileWarning]] Einen schon vorhandenen Zugang zu verknüpfen erzeugt diese Datei nicht. Die Mitgliederliste und die Mitgliedskarte zeigen [[accountBadgeNone]], [[accountBadgePending]], [[accountBadgeActive]] oder [[accountBadgeDisabled]].
 
 ![Die Lizenzliste](fig:licences)
 
@@ -626,7 +666,7 @@ Mit [[familyInvoicePreview]] prüfen Sie die Beträge vor der Abrechnung.
 
 1. Geben Sie unter [[membershipFee]] einen [[feeName]] (zum Beispiel „Erwachsene“) und einen [[feeAmount]] ein und klicken Sie auf [[saveFee]]. Legen Sie einen Beitrag pro Beitragsart an, etwa Kinder, Erwachsene, Familie.
 2. Ändert sich ein Preis, legen Sie **keinen** neuen Beitrag an: Öffnen Sie den Beitrag, geben Sie den neuen Betrag und das Datum [[priceFrom]] ein und klicken Sie auf [[saveNewPrice]].
-3. Legen Sie unter [[licenseFeeTitle]] den Betrag fest, den Sie den Mitgliedern für die LTF-Lizenz berechnen, oder lassen Sie 0.00.
+3. Legen Sie unter [[licenseFeeTitle]] den Betrag fest, den Sie den Mitgliedern für die LTF-Lizenz berechnen, oder lassen Sie 0,00.
 4. Klicken Sie unter [[billingsTitle]] nur dann auf [[addBilling]], wenn Sie den Mitgliedsbeitrag mehrmals im Jahr abrechnen (zum Beispiel im Frühjahr). Wählen Sie dann unter [[licenseFeeBilling]], auf welcher Rechnung die Lizenzgebühr steht – siehe [Wann die Lizenzgebühr berechnet wird](#license-fee-season).
 5. Klicken Sie unter [[rebateRules]] für Rang 2, 3 … auf [[addRebate]]. Wählen Sie [[rebateKindPercent]] oder [[rebateKindAmount]]. Setzen Sie das Häkchen bei [[rebateAppliesToLater]], damit jedes weitere Kind denselben Rabatt erhält.
 
@@ -661,7 +701,7 @@ Die Haushalte zeigen nun [[billingInvoiced]]. Sie wechseln zu [[billingPaid]], s
 {: .result}
 
 > [!NOTE]
-> Ein Mitglied mit einem Beitrag von 0.00 erhält eine als bezahlt markierte Rechnung über 0,00 – als Nachweis der Mitgliedschaft. Sie ersetzt keine LTF-Lizenz.
+> Ein Mitglied mit einem Beitrag von 0,00 erhält eine als bezahlt markierte Rechnung über 0,00 – als Nachweis der Mitgliedschaft. Sie ersetzt keine LTF-Lizenz.
 
 ## Wann die Lizenzgebühr berechnet wird {#license-fee-season}
 
@@ -699,6 +739,10 @@ So richten Sie das ein:
 
 > [!TIP]
 > Bitten Sie die Eltern, die Rechnungsnummer im Verwendungszweck anzugeben. Dann gelingt der Bankabgleich (siehe unten) fast automatisch.
+
+## Rechnung stornieren, Gutschriften und Erstattungen {#invoice-cancel}
+
+Auf einer Vereinsrechnung stoppt [[cancelInvoice]] diese Rechnung. Eine Gutschrift verringert den noch offenen Betrag. Wurde die Rechnung mit Karte bezahlt, kann eine Kartenerstattung von der Rechnung aus gestartet werden. Bestätigt der Kartenanbieter nicht, sagt der Bildschirm das, und Sie können dieselbe Erstattung erneut versuchen oder eine manuelle Erstattung erfassen. Geld, das außerhalb der App fließt, wird mit [[refundRecord]] erfasst.
 
 ## Die LTF bezahlen {#pay-ltf}
 
@@ -895,7 +939,7 @@ Unter [[navMembers]] listet [[teamsFilterNone]] Mitglieder, die in keiner Mannsc
 
 ## Größe und Gewicht {#height-weight}
 
-Klappen Sie auf dem Mannschaftsblatt eine Person auf und öffnen Sie [[heightWeightTitle]]. [[heightWeightHint]] Klicken Sie auf [[heightWeightAdd]] und erfassen Sie ein datiertes Gewicht, eine Größe oder beides. Nur dieser Verein sieht die Messungen. Sie werden nicht auf die Lizenzkarte gedruckt.
+Klappen Sie auf dem Mannschaftsblatt eine Person auf und öffnen Sie [[heightWeightTitle]]. Klicken Sie auf [[heightWeightAdd]] und erfassen Sie ein datiertes Gewicht, eine Größe oder beides. [[heightWeightHint]] Sie werden nicht auf die Lizenzkarte gedruckt.
 
 ![Größe und Gewicht auf dem Mannschaftsblatt](fig:height-weight)
 
@@ -905,7 +949,7 @@ Die Größen stehen in drei Gruppen: [[gearProtectors]], [[gearEgear]] und [[gea
 
 Der Verein legt fest, welche Kleidung er bestellt. Öffnen Sie [[navSettings]] › [[clubSettingsEquipmentTab]]. Klicken Sie unter [[clothingSizesTitle]] auf [[clothingAdd]] und tragen Sie die Größen ein, die Sie wirklich kaufen. [[clothingSizesHint]]
 
-Schalten Sie unter [[egearBrandsTitle]] [[gearDaedo]] oder [[gearKpnp]] aus, wenn der Verein diese Marke nicht nutzt. [[egearBrandsHint]] Größen, die schon bei Mitgliedern gespeichert sind, bleiben – auch wenn die Marke ausgeschaltet ist.
+Schalten Sie unter [[egearBrandsTitle]] [[gearDaedo]] oder [[gearKpnp]] aus, wenn der Verein diese Marke nicht nutzt. [[egearBrandsHint]]
 
 ![Kleidergrößen und Marken der elektronischen Ausrüstung](fig:equipment)
 
@@ -1001,20 +1045,20 @@ Den Kalender teilen sich die LTF und alle Vereine. Jeder Termin legt fest, wer i
 
 <p class="roles"><span class="chip">Club-Admin</span></p>
 
-[[navSettings]] hat vier Reiter. Ist das Wettkampfmodul an, kommt [[clubSettingsEquipmentTab]] als weiterer Reiter hinzu. Siehe [Ausrüstungsgrößen](#equipment).
+[[navSettings]] bleibt unten im Vereinsmenü angeheftet. Die Reiter umfassen [[clubSettingsProfileTab]], [[clubSettingsAdminsTab]], [[clubSettingsTrainersTab]], [[clubSettingsCommitteeTab]] wenn die Vereinsverwaltung an ist, [[clubSettingsMembersTab]], [[clubSettingsPrintersTab]], [[clubSettingsMedicoTab]] wenn diese Funktion an ist, [[clubSettingsModulesTab]], [[clubSettingsFinanceTab]] wenn die Vereinsverwaltung an ist, und [[clubSettingsFeaturesTab]]. Ist das Wettkampfmodul an, kommt [[clubSettingsEquipmentTab]] als weiterer Reiter hinzu. Siehe [Ausrüstungsgrößen](#equipment).
 
 ![Vereinsprofil](fig:club-profile)
 
 <div class="legend" markdown="1">
-1. [[clubSettingsProfileTab]] – Adresse, E-Mail, Website, IBAN, Sprache.
+1. [[clubSettingsProfileTab]] – Adresse, E-Mail, Website und Sprache.
 2. [[clubSettingsTrainersTab]] (Trainer)
 3. [[clubSettingsCommitteeTab]] (Vorstand)
-4. [[clubSettingsPublicationTab]] (Veröffentlichungseinwilligung)
+4. [[clubSettingsMembersTab]] – Aufnahme, Veröffentlichungseinwilligung und Mitgliedsbeiträge.
 </div>
 
 ## Profil {#profile-tab}
 
-Halten Sie [[clubEmailLabel]], [[clubWebsiteLabel]], [[ibanLabel]] und [[clubLanguageLabel]] korrekt: Sie stehen auf den Rechnungen an Ihre Mitglieder, und die LTF schreibt Ihnen in dieser Sprache. [[clubLanguageLabel]] kann English, Français, Deutsch oder Lëtzebuergesch sein. [[clubLanguageHint]] E-Mails und PDFs nutzen die für diese Person gewählte Sprache, sonst diese Sprache, sonst Englisch. Französisch sagt licence. Deutsch sagt Lizenz. Auf Deutsch heißt die Erfolgsrechnung Gewinn- und Verlustrechnung. Die amtlichen Subventionslisten bleiben auf Französisch.
+Halten Sie [[clubEmailLabel]], [[clubWebsiteLabel]] und [[clubLanguageLabel]] korrekt. Die LTF schreibt Ihnen in dieser Sprache. [[clubLanguageLabel]] kann English, Français, Deutsch oder Lëtzebuergesch sein. [[clubLanguageHint]] Jede ausgehende E-Mail steht in vier Sprachen, zuerst Luxemburgisch, dann Englisch, Deutsch und Französisch. PDFs und andere Dokumente nutzen die für diese Person gewählte Sprache, sonst diese Sprache, sonst Englisch. Französisch sagt licence. Deutsch sagt Lizenz. Auf Deutsch heißt die Erfolgsrechnung Gewinn- und Verlustrechnung. Die amtlichen Subventionslisten bleiben auf Französisch. Die IBAN des Vereins steht bei den Zahlungswegen im Reiter Finanzen.
 
 Setzen Sie [[federationLabel]] auf [[federationWt]] oder [[federationItf]]. Tragen Sie die [[rcsNumberLabel]] ein, wenn der Verein eine hat, zum Beispiel B123456. [[headOfficeLabel]] ist der Sitz, keine Trainingshalle. Die Adresse nutzt dieselbe luxemburgische Suche wie eine Mitgliedsadresse: Straße, Nummer, Postleitzahl und Ort bleiben getrennt. Siehe [Die Vereinsakte](#club-record).
 
@@ -1069,7 +1113,13 @@ Verknüpfen Sie einen Zugang mit einem Mitglied, das schon ein Verbandsamt hat, 
 
 ## Veröffentlichungseinwilligung {#consent}
 
-[[clubSettingsPublicationTab]] zeigt ein Raster aus Mitgliedern und Kanälen (Website, Printmedien, Facebook, Instagram …). Jedes Häkchen wird sofort gespeichert. Bevor Sie Fotos veröffentlichen, haken Sie die Kanäle an und laden Sie [[publicationPdfList]] herunter – so erhalten Sie die Liste der Mitglieder, die nicht gezeigt werden dürfen.
+Öffnen Sie [[clubSettingsMembersTab]], dann [[clubSettingsPublicationTab]]. Das Raster hat eine Wahl für [[ClubMgmt.mediaSocial]], eine für [[ClubMgmt.webpage]] und eine für [[ClubMgmt.printMedia]]. Jedes Häkchen wird sofort gespeichert. Bevor Sie Fotos veröffentlichen, haken Sie die Kanäle an und laden Sie [[publicationPdfList]] herunter – so erhalten Sie die Liste der Mitglieder, die nicht gezeigt werden dürfen.
+
+## Funktionen {#features}
+
+Öffnen Sie [[navSettings]] › [[clubSettingsFeaturesTab]]. Schalten Sie eine Funktion aus, um sie zu verbergen und ihre Aktionen zu stoppen. Vorhandene Datensätze bleiben. Menü und Schaltflächen ändern sich sofort, ohne Neuladen. LTF Admin hat denselben Reiter auf der Verbandsseite [[LtfAdmin.navSettings]].
+
+![Vereinsfunktionen](fig:club-features)
 
 ## Club-Admins {#club-admins}
 
@@ -1110,7 +1160,11 @@ Eine Checkliste für vielbeschäftigte Ehrenamtliche. Jede Zeile verweist auf de
 
 <p class="roles"><span class="chip">LTF Admin</span></p>
 
-Das Verbandsmenü, unter [[Common.navGroupLtfManagement]], enthält [[LtfAdmin.navOverview]], [[LtfAdmin.navClubs]], [[LtfAdmin.navClubAdmins]], [[LtfAdmin.navMemberTransfers]], [[LtfAdmin.navMembers]], [[LtfAdmin.navParkedMembers]], [[LtfAdmin.navNationalTeam]], [[LtfAdmin.navLicenses]], [[LtfAdmin.navLicenseCards]], [[LtfAdmin.navPrinting]], [[LtfAdmin.navLicenseTypes]] und [[LtfAdmin.navSettings]], dazu [[LtfAdmin.navCommittee]] und [[LtfAdmin.navCalendar]].
+Das Verbandsmenü, unter [[Common.navGroupLtfManagement]], enthält [[LtfAdmin.navOverview]], [[LtfAdmin.navClubs]], [[LtfAdmin.navModulePurchases]], [[LtfAdmin.navMemberTransfers]], [[LtfAdmin.navMembers]], [[LtfAdmin.navParkedMembers]], [[LtfAdmin.navNationalTeam]], [[LtfAdmin.navLicenses]], [[LtfAdmin.navLicenseCards]] und [[LtfAdmin.navPrinting]], dazu [[LtfAdmin.navCalendar]]. [[LtfAdmin.navSettings]] bleibt unten angeheftet und enthält Club-Admins, den Vorstand, Druckerprofile, das Verbandsprofil und [[LtfAdmin.ltfSettingsFeaturesTab]].
+
+Der Umschlag [[Common.noticesLabel]] zeigt Fotoprüfungen aller Vereine und Médico-sportif-Erinnerungen für Wettkampfsportler. Beitragserinnerungen erscheinen hier nicht. Siehe [Hinweise](#notices).
+
+![Hinweise für LTF Admin](fig:notices-ltf)
 
 ## Verbandsübersicht {#ltf-overview}
 
@@ -1138,7 +1192,7 @@ Nach dem Hochladen eines Logos zeigt die Seite eine Vorschau. Während sie lädt
 
 - [[LtfAdmin.navMembers]] und [[LtfAdmin.navLicenses]] zeigen alle Vereine auf einmal. Grenzen Sie die Liste oben über das Vereinsfeld ein. Ein Klick auf eine Spaltenüberschrift sortiert. In der Lizenzliste stehen [[editAction]] und [[deleteAction]] in [[Common.rowActionsLabel]], und Bearbeiten öffnet das Formular neben der Liste.
 - Filtern Sie Mitglieder mit [[LtfAdmin.staffFilterStaff]], um das Verbandspersonal zu sehen. Eine Person ohne Verein wird als [[LtfAdmin.noClub]] angezeigt. [[LtfAdmin.staffAddAction]] öffnet das Formular neben der Liste. Lassen Sie den Verein auf [[LtfAdmin.staffNoClubOption]], um die Person als LTF-Personal zu lizenzieren, ohne Vereinsbestellung und ohne Vereinsrechnung. [[LtfAdmin.staffIssueAction]] stellt die Lizenz für das gewählte Jahr aus. Das laufende Jahr ist sofort aktiv. Eine frühere Personallizenz läuft wie eine Vereinslizenz ab und steht danach als abgelaufen.
-- [[LtfAdmin.navParkedMembers]] listet Personen, die bei einem Import beiseitegelegt wurden, bis Sie einen Verein und ein Geschlecht zuweisen oder die Zeile löschen. [[LtfAdmin.parkedSubtitle]] Sie stehen nicht in einer Vereinsliste, einer Lizenz, einer Karte, einer Mannschaft oder einer Zählung. Siehe [Ersteinrichtung](#setup).
+- [[LtfAdmin.navParkedMembers]] listet Personen, die bei einem Import beiseitegelegt wurden, bis Sie einen Verein und ein Geschlecht zuweisen oder die Zeile löschen. Sie stehen nicht in einer Vereinsliste, einer Lizenz, einer Karte, einer Mannschaft oder einer Zählung. Siehe [Ersteinrichtung](#setup).
 - [[LtfAdmin.navMemberTransfers]] listet die letzten Vereinswechsel, Transfers mit Ablöse und mögliche Vereinstouristen – Mitglieder, die ungewöhnlich oft den Verein gewechselt haben.
 
 ![Beiseitegelegte Mitglieder, die noch einen Verein brauchen](fig:parked-members)
@@ -1155,7 +1209,7 @@ Nach dem Hochladen eines Logos zeigt die Seite eine Vorschau. Während sie lädt
 
 ## Nationalmannschaft {#national-team}
 
-[[LtfAdmin.navNationalTeam]] ist die Seite des Verbands für die Kader. LTF Admin kann sie ändern. LTF Finance kann dieselbe Seite öffnen und nur lesen. Vereine sehen diese Seite nicht. Bei einem Vereinsmitglied sehen sie nur [[nationalTeamBadge]], mit Kader und Saison, und nicht diese Betreuerakte.
+[[LtfAdmin.navNationalTeam]] ist die Seite des Verbands für die Kader. LTF Admin kann sie ändern. LTF Finance kann dieselbe Seite öffnen und nur lesen. Vereine öffnen diese Seite nicht. Bei einem Vereinsmitglied sehen sie [[nationalTeamBadge]], den Kader, die Saison sowie Name und Rolle des Trainers. Die private Betreuerakte bleibt hier.
 
 Die Seite hat drei Teile: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nationalTeamTabStaff]] und [[LtfAdmin.nationalTeamTabLevels]]. Die Filter nutzen [[LtfAdmin.nationalTeamSeason]], [[LtfAdmin.nationalTeamSquad]] und [[LtfAdmin.nationalTeamClub]]. Formulare öffnen sich neben der Liste.
 
@@ -1169,7 +1223,13 @@ Die Seite hat drei Teile: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nat
 
 ## Verbandseinstellungen {#ltf-settings}
 
-[[LtfAdmin.navSettings]] enthält Adresse und IBAN des Verbands, den [[clubTouristThresholdLabel]] und die Import-Option [[importPrefixRewriteLabel]]. Dazu kommt die [[LtfAdmin.rcsNumberLabel]] des Verbands. Die Adresse nutzt die luxemburgische Suche. [[LtfAdmin.federationOfficeHint]]
+[[LtfAdmin.navSettings]] enthält die Adresse des Verbands, den [[clubTouristThresholdLabel]] und die Import-Option [[importPrefixRewriteLabel]]. Dazu kommt die [[LtfAdmin.rcsNumberLabel]] des Verbands. Die Adresse nutzt die luxemburgische Suche. [[LtfAdmin.federationOfficeHint]] Die IBAN wird hier angezeigt und von LTF Finance geändert. Der Reiter [[LtfAdmin.ltfSettingsFeaturesTab]] schaltet Verbandsfunktionen ein oder aus. Eine ausgeschaltete Funktion ist verborgen, die Datensätze bleiben.
+
+## Modulkäufe {#ltf-module-purchases}
+
+[[LtfAdmin.navModulePurchases]] listet, was jeder Verein gekauft hat. Sie können einen Kauf halten, verlängern oder ausschalten. Jede Abweichung braucht einen Grund. Ein ausgeschaltetes Modul zeigt [[ClubAdmin.moduleSwitchedOff]] auf den Vereinsseiten, mit diesem Grund, bis es wieder an ist.
+
+![Modulkäufe](fig:ltf-module-purchases)
 
 ![Verbandseinstellungen](fig:ltf-settings)
 
@@ -1177,21 +1237,25 @@ Die Seite hat drei Teile: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nat
 
 <p class="roles"><span class="chip">LTF Finance</span></p>
 
-Das Finanzmenü enthält [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navInvoices]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] und [[LtfFinance.navLicenseSettings]].
+Das Finanzmenü enthält [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] und [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] bleibt unten angeheftet und enthält Lizenzpreise, Vereinsgebühren, Modulgebühren und Zahlungswege.
+
+Der Umschlag [[Common.noticesLabel]] listet Finanzpunkte. Jede Zeile öffnet die passende Finanzseite. Eine für ein späteres Jahr bezahlte Lizenz erscheint als Hinweis. Siehe [Hinweise](#notices).
+
+![Finanzhinweise](fig:notices-finance)
 
 ![Die Finanzübersicht](fig:fin-overview)
 
 ## Lizenzpreise und Bestellfenster {#license-settings}
 
-Unter [[LtfFinance.navLicenseSettings]] definiert der Reiter [[settingsTabLicenseTypes]] jeden Lizenztyp mit seinem [[currentYearWindowLabel]] und [[nextYearWindowLabel]]. [[settingsTabLicensePrices]] speichert Preise mit Verlauf: Ein neuer Preis gilt ab seinem Datum [[priceEffectiveFromLabel]].
+Öffnen Sie [[LtfFinance.navSettings]]. Die Lizenzreiter umfassen [[settingsTabLicenseTypes]], der jeden Lizenztyp mit seinem [[currentYearWindowLabel]] und [[nextYearWindowLabel]] definiert, und [[settingsTabLicensePrices]], der Preise mit Verlauf speichert: Ein neuer Preis gilt ab seinem Datum [[priceEffectiveFromLabel]].
 
 ![Lizenzeinstellungen](fig:fin-settings)
 
 ## Vereinsgebühren {#club-fees}
 
-[[settingsTabClubFees]] listet, was die LTF den Vereinen berechnet (Mitgliedschaft im Verband, Versicherung …): [[clubFeeCadenceAnnual]], [[clubFeeCadencePerMember]], [[clubFeeCadencePerEvent]] oder [[clubFeeCadenceOneOff]]. Öffnen Sie [[navBillClubs]], wählen Sie das [[clubFeeBillingYearLabel]], die Gebühren und die Vereine und klicken Sie auf [[clubFeeBillingSubmitYear|year=2026]]. Ein Verein, der für dieses Jahr schon eine Rechnung hat, wird übersprungen – Sie können den Lauf also gefahrlos wiederholen. [[clubFeeBillingRecurringLabel]] wiederholt die Abrechnung monatlich oder jährlich.
+[[settingsTabClubFees]] listet, was die LTF den Vereinen berechnet (Mitgliedschaft im Verband, Versicherung …): [[clubFeeCadenceAnnual]], [[clubFeeCadencePerMember]], [[clubFeeCadencePerEvent]] oder [[clubFeeCadenceOneOff]]. Öffnen Sie [[LtfFinance.navManualInvoice]], wählen Sie das [[clubFeeBillingYearLabel]], die Gebühren und die Vereine und klicken Sie auf die Schaltfläche, die die Rechnungen für dieses Jahr anlegt. Ein Verein, der für dieses Jahr schon eine Rechnung hat, wird übersprungen – Sie können den Lauf also gefahrlos wiederholen. [[clubFeeBillingRecurringLabel]] wiederholt die Abrechnung monatlich oder jährlich.
 
-[[settingsTabModuleFees]] ist der Jahrespreis für [[moduleClubManagement]] und den Veranstaltungskalender. [[moduleFeesTitle]]
+[[settingsTabModuleFees]] ist der Jahrespreis für [[moduleClubManagement]], [[moduleCompetition]], den Veranstaltungskalender und Pakete dieser Module.
 
 Klicken Sie auf [[moduleFeeAdd]], wählen Sie das Modul, dann [[moduleFeePricingFlat]] oder [[moduleFeePricingPerMember]], und tragen Sie den Betrag ein.
 
@@ -1201,6 +1265,12 @@ Ein neuer Preis gilt ab dem Datum, das Sie wählen. Schon verschickte Rechnungen
 
 ![Vereinsgebühren abrechnen](fig:fin-billing)
 
+## Module {#finance-modules}
+
+[[LtfFinance.navModules]] listet jedes Vereinsmodul, das Enddatum, die verbleibenden Tage, den aktuellen Preis und jede offene Rechnung. Sie können eine Überweisung als bezahlt markieren, ein Modul ohne Zahlung gewähren oder eine Erstattung erfassen. Ein ausgeschaltetes Modul zeigt [[ClubAdmin.moduleSwitchedOff]] mit dem Grund.
+
+![Finanzmodule](fig:fin-modules)
+
 ## Rechnungen, Zahlungen und Gutschriften {#ltf-invoices}
 
 1. Öffnen Sie [[LtfFinance.navInvoices]] und klicken Sie auf eine Rechnung.
@@ -1208,11 +1278,11 @@ Ein neuer Preis gilt ab dem Datum, das Sie wählen. Schon verschickte Rechnungen
 3. Um den offenen Betrag eines Vereins zu verringern, geben Sie [[creditNoteAmountLabel]] und [[creditNoteReasonLabel]] ein und klicken Sie auf [[addCreditNoteAction]].
 4. Um eine offene Rechnung anzumahnen, klicken Sie auf [[sendReminderAction]]. [[lastRemindedAtLabel]] zeigt, wann Sie das zuletzt getan haben.
 
-Die Summe in der Rechnungs-E-Mail entspricht der Summe auf dem PDF. Eine bezahlte Rechnung nennt den bezahlten Betrag. Eine Rechnung, die nicht bezahlt ist, nennt den fälligen Betrag. Das gilt auch, wenn eine Lizenzrechnung im selben Schritt als bezahlt markiert und verschickt wird. Eine Erinnerung nennt den noch offenen Betrag, nicht die ursprüngliche Summe. Die Wörter folgen der Sprache des Vereins oder der für diese Person gewählten Sprache, sonst Englisch.
+Die Summe in der Rechnungs-E-Mail entspricht der Summe auf dem PDF. Eine bezahlte Rechnung nennt den bezahlten Betrag. Eine Rechnung, die nicht bezahlt ist, nennt den fälligen Betrag. Das gilt auch, wenn eine Lizenzrechnung im selben Schritt als bezahlt markiert und verschickt wird. Eine Erinnerung nennt den noch offenen Betrag, nicht die ursprüngliche Summe. Die E-Mail selbst steht auf Luxemburgisch, Englisch, Deutsch und Französisch. Das PDF nutzt die für diese Person gewählte Sprache, sonst die Vereinssprache, sonst Englisch.
 
 Unter [[LtfFinance.navOrders]], [[LtfFinance.navInvoices]] und [[LtfFinance.navPayments]] bleibt die Suche auf der Seite, und [[Common.filterGroupStatus]] öffnet sich als kleines Feld. [[Common.resetFilters]] stellt ihn auf alle zurück. Diese Listen haben keine Haken. Siehe [Lizenzen bestellen](#order-licences).
 
-![Rechnungsdetails mit Gutschriften](fig:fin-invoice)
+![Rechnungen des Verbands](fig:fin-invoice)
 
 ## Die Bücher des Verbands {#ltf-books}
 
@@ -1224,7 +1294,7 @@ Unter [[LtfFinance.navOrders]], [[LtfFinance.navInvoices]] und [[LtfFinance.navP
 
 <p class="roles"><span class="chip">Superuser</span></p>
 
-Der technische Administrator öffnet die [[Common.openOpsConsole]]. Unter Modules geben Sie den Code ein, den die LTF geschickt hat, und bestätigen ihn. Danach wählen Sie, welche Teile der App jeder Verein nutzen darf. Die Liste nennt auch Teile, für die es noch keine Seiten gibt, etwa das Verbandsinventar und Turniere. Die können Sie nicht einschalten. Einen Teil einzuschalten ist etwas anderes als sein Preis. Die Preise für Vereinsverwaltung und Kalender sind die [Modulgebühren](#club-fees). Eine unbezahlte Rechnung schaltet den Teil nicht aus.
+Der technische Administrator öffnet die [[Common.openOpsConsole]]. [[navSettings]] bleibt unten in diesem Menü angeheftet. Unter Modules geben Sie den Code ein, den die LTF geschickt hat, und bestätigen ihn. Danach wählen Sie, welche Teile der App jeder Verein nutzen darf. Die Liste nennt auch Teile, für die es noch keine Seiten gibt, etwa das Verbandsinventar und Turniere. Die können Sie nicht einschalten. Einen Teil einzuschalten ist etwas anderes als sein Preis. Die Preise für Vereinsverwaltung, Wettkampf, Kalender und Pakete sind die [Modulgebühren](#club-fees). Eine unbezahlte Rechnung schaltet den Teil nicht aus. Ein Modul auszuschalten fragt nach [[Ops.modulesSwitchOffReason]] und zeigt dann [[ClubAdmin.moduleSwitchedOff]] mit diesem Grund.
 
 ![Ops – Module](fig:ops-modules)
 
@@ -1236,7 +1306,7 @@ Der technische Administrator öffnet die [[Common.openOpsConsole]]. Unter Module
 
 ![Ersteinrichtung](fig:setup)
 
-Sie bringen drei Dateien, der Reihe nach. Auf dieser Seite wird keine E-Mail verschickt, und E-Mail-Adressen in den Dateien werden ignoriert. [[Setup.summaryEmail]]
+Sie bringen drei Dateien, der Reihe nach. Auf dieser Seite wird keine E-Mail verschickt, und E-Mail-Adressen in den Dateien werden ignoriert.
 
 1. [[Setup.step_clubs]]. Laden Sie den Vereinexport hoch. Eine Zeile mit dem Namen LTF wird nicht als Verein angelegt. Der Verband (WT oder ITF) ist nur eine Vermutung aus dem Namen: ändern Sie sie, wenn sie falsch ist. Eine RCS-Nummer ist freiwillig; wenn Sie eine eintragen, nutzen Sie die Form B123456. Klicken Sie auf [[Setup.confirmClubs]].
 2. [[Setup.step_members]]. Laden Sie den Mitgliederexport hoch. Ordnen Sie die Spalten zu, prüfen Sie die Vorschau und bestätigen Sie. Das ist nicht der Vereinsimport. Ordnen Sie die Spalte Member ID sowohl der WT-Lizenznummer als auch der LTF-Lizenznummer zu. [[Import.autoMapButton]] erledigt das. Lassen Sie Email unzugeordnet. Ist [[importPrefixRewriteLabel]] an, wird LUX- nur bei der LTF-Nummer zu LTF-. Aktiv oder inaktiv folgt dem Jahr des Mitgliedschaftsendes, nicht einer eigenen Spalte. Dieses Jahr oder ein späteres Jahr, und ein leeres Datum, sind [[Setup.active]]. Ein früheres Jahr ist [[Setup.inactive]], und die Person wird trotzdem importiert. Lässt sich das Enddatum nicht lesen, wählen Sie [[Setup.active]] oder [[Setup.inactive]], oder legen Sie die Zeile beiseite. Raten Sie nicht.

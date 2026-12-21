@@ -27,7 +27,12 @@ import yaml, markdown
 from jinja2 import Environment, FileSystemLoader
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MSG_DIR = os.environ.get("LTF_MESSAGES", os.path.join(HERE, "..", "repo", "frontend", "src", "messages"))
+_DEFAULT_MSG = os.path.join(HERE, "..", "..", "frontend", "src", "messages")
+_LEGACY_MSG = os.path.join(HERE, "..", "repo", "frontend", "src", "messages")
+MSG_DIR = os.environ.get(
+    "LTF_MESSAGES",
+    _DEFAULT_MSG if os.path.isdir(_DEFAULT_MSG) else _LEGACY_MSG,
+)
 LANGS = ["en", "de", "fr", "lb"]
 NS_ORDER = ["ClubAdmin", "ClubMgmt", "Events", "Member", "LtfAdmin", "LtfFinance", "Import", "Common",
             "Auth", "Reset", "Verify", "Ops", "Dashboard", "Checkout", "About", "Home"]
@@ -167,14 +172,19 @@ def build(lang, check_only=False):
     body_html = table_classes(body_html)
     body_html = auto_index(body_html, meta.get("index_terms", []), ctx)
     toc = headings(body_html)
-    # index: group by term, sorted with locale-friendly key
+    # index: group by term, case-insensitive, sorted with locale-friendly key
     groups = {}
+    display = {}
     for term, anchor in ctx.index:
-        groups.setdefault(term, []).append(anchor)   # capped after layout (pass 2)
+        key = term.casefold()
+        groups.setdefault(key, []).append(anchor)
+        current = display.get(key)
+        if current is None or (term[:1].isupper() and not current[:1].isupper()):
+            display[key] = term
     def sortkey(t):
         import unicodedata
         return unicodedata.normalize("NFD", t.lower()).encode("ascii", "ignore").decode()
-    index = sorted(groups.items(), key=lambda kv: sortkey(kv[0]))
+    index = sorted(((display[k], groups[k]) for k in groups), key=lambda kv: sortkey(kv[0]))
     letters = []
     for term, anchors in index:
         L = sortkey(term)[:1].upper()
@@ -206,8 +216,7 @@ def build(lang, check_only=False):
     # pass 1: lay out with every index mark, find the page of each mark
     doc = render(letters)
     page_of = {a: i for i, pg in enumerate(doc.pages) for a in pg.anchors}
-    # pass 2: one reference per page per term, at most index_max_refs references
-    cap = int(meta.get("index_max_refs", 6))
+    # pass 2: one reference per page per term. Keep every page; do not drop chapters.
     letters2 = []
     for L, items in letters:
         out = []
@@ -218,8 +227,11 @@ def build(lang, check_only=False):
                 if pg is None or pg in seen:
                     continue
                 seen.add(pg); keep.append(a)
-            out.append((term, keep[:cap]))
-        letters2.append((L, out))
+            keep.sort(key=lambda a: page_of.get(a, 0))
+            if keep:
+                out.append((term, keep))
+        if out:
+            letters2.append((L, out))
     pdf = os.path.join(HERE, meta["pdf_name"])
     render(letters2).write_pdf(pdf)
     print(f"{lang}: {pdf}  ({len(ctx.figs)} figures, {len(toc)} headings, {len(ctx.index)} index marks)")

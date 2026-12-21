@@ -61,21 +61,18 @@
    5,
    6,
    7,
-   8,
-   9
+   8
   ],
   "problems": []
  },
  "member-record": {
   "found": [
    1,
+   2,
    3,
    4
   ],
-  "problems": [
-   "step ('scroll', ('tc', 'ClubMgmt.memberFeeLabel')): Locator.scroll_into_view_if_needed: Timeout 5000ms exceeded.",
-   "ann 2 ('tc', 'ClubMgmt.memberFeeLabel'): Locator.bounding_box: Timeout 3000ms exceeded."
-  ]
+  "problems": []
  },
  "member-licence": {
   "found": [],
@@ -442,6 +439,63 @@
  "ops-desks": {
   "found": [
    1
+  ],
+  "problems": []
+ },
+ "notices-club": {
+  "found": [
+   1
+  ],
+  "problems": []
+ },
+ "notices-ltf": {
+  "found": [
+   1
+  ],
+  "problems": []
+ },
+ "notices-finance": {
+  "found": [
+   1
+  ],
+  "problems": []
+ },
+ "club-modules": {
+  "found": [],
+  "problems": []
+ },
+ "club-features": {
+  "found": [
+   1
+  ],
+  "problems": []
+ },
+ "join": {
+  "found": [],
+  "problems": []
+ },
+ "documents": {
+  "found": [],
+  "problems": []
+ },
+ "medico": {
+  "found": [
+   1
+  ],
+  "problems": []
+ },
+ "ltf-module-purchases": {
+  "found": [],
+  "problems": []
+ },
+ "fin-modules": {
+  "found": [],
+  "problems": []
+ },
+ "member-photo": {
+  "found": [
+   1,
+   2
   ],
   "problems": []
  }

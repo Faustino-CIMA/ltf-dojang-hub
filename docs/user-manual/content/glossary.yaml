@@ -15,7 +15,7 @@
   fr: {term: Membre, text: "Sportif d'un club. Un administrateur peut créer un identifiant à partir de 16 ans. Les parents n'en ont pas. Le club garde les données."}
   lb: {term: Member, text: "Sportler vun engem Veräin. E Club-Admin kann ab 16 e Zougang uleeën. Elteren hu kee Zougang. De Veräin hält d'Donnéeën."}
 - key: Common.roleLtfAdmin
-  en: {term: LTF Admin, text: "Federation office. Manages clubs, licences, cards, the national team and the federation calendar."}
+  en: {term: LTF Admin, text: "Federation office. Manages clubs, licenses, cards, the national team and the federation calendar."}
   de: {term: LTF-Admin, text: "Verbandsbüro. Verwaltet Vereine, Lizenzen, Karten, die Nationalmannschaft und den Verbandskalender."}
   fr: {term: Admin LTF, text: "Secrétariat de la fédération. Gère les clubs, les licences, les cartes, l'équipe nationale et le calendrier fédéral."}
   lb: {term: LTF-Admin, text: "Büro vun der Federatioun. Geréiert Veräiner, Lizenzen, Kaarten, d'Nationalequipe an de Kalenner vun der Federatioun."}
@@ -25,12 +25,12 @@
   fr: {term: Finances LTF, text: "Trésorier de la fédération. Prix, factures aux clubs, paiements et comptabilité fédérale."}
   lb: {term: LTF-Finanzen, text: "Keesseminister vun der Federatioun. Präisser, Rechnungen un d'Veräiner, Bezuelungen a Comptabilitéit."}
 - key: navLicenses
-  en: {term: Licence, text: "Yearly LTF licence an athlete needs to train and compete. Pending until the LTF has been paid."}
+  en: {term: License, text: "Yearly LTF license an athlete needs to train and compete. Pending until the LTF has been paid."}
   de: {term: Lizenz, text: "Jährliche LTF-Lizenz, die ein Sportler zum Trainieren und für Wettkämpfe braucht. Ausstehend, bis die LTF bezahlt ist."}
   fr: {term: Licence, text: "Licence LTF annuelle nécessaire pour s'entraîner et participer aux compétitions. En attente jusqu'au paiement à la LTF."}
   lb: {term: Lizenz, text: "Jäerlech LTF-Lizenz, déi e Sportler fir ze trainéieren an op Concoursen ze goen brauch. Ausstoend, bis d'LTF bezuelt ass."}
 - key: LtfAdmin.navLicenseCards
-  en: {term: Licence card, text: "Printed card with photo, grade, licence number and QR code."}
+  en: {term: License card, text: "Printed card with photo, grade, license number and QR code."}
   de: {term: Lizenzkarte, text: "Gedruckte Karte mit Foto, Grad, Lizenznummer und QR-Code."}
   fr: {term: Carte de licence, text: "Carte imprimée avec photo, grade, numéro de licence et code QR."}
   lb: {term: Lizenzkaart, text: "Gedréckte Kaart mat Foto, Grad, Lizenznummer a QR-Code."}
@@ -55,7 +55,7 @@
   fr: {term: Cotisation, text: "Cotisation annuelle du club, définie dans la liste de prix et facturée à chaque facturation."}
   lb: {term: Cotisatioun, text: "Jäerleche Bäitrag vum Veräin, an der Präislëscht festgeluecht an op all Facturatioun gerechent."}
 - key: ClubMgmt.licenseFeeTitle
-  en: {term: Licence fee, text: "Amount the club charges a member for their LTF licence, once per season, normally on the first bill of the season."}
+  en: {term: License fee, text: "Amount the club charges a member for their LTF license, once per season, normally on the first bill of the season."}
   de: {term: Lizenzgebühr, text: "Betrag, den der Verein einem Mitglied für die LTF-Lizenz berechnet; einmal pro Saison, normalerweise mit der ersten Rechnung der Saison."}
   fr: {term: Frais de licence, text: "Montant que le club facture au membre pour sa licence LTF, une fois par saison, normalement sur la première facture de la saison."}
   lb: {term: Lizenzkäschten, text: "Montant, deen de Veräin engem Member fir seng LTF-Lizenz rechent, eemol pro Saison, normalerweis mat der éischter Rechnung vun der Saison."}
@@ -134,7 +134,7 @@
   de: {term: Veröffentlichungseinwilligung, text: "Ob Fotos eines Mitglieds auf der Website, in Printmedien oder sozialen Netzwerken erscheinen dürfen."}
   fr: {term: Consentement de publication, text: "Si la photo d'un membre peut paraître sur le site, dans la presse ou sur les réseaux sociaux."}
   lb: {term: Accord fir d'Publikatioun, text: "Ob d'Fotoe vun engem Member um Internetsite, an der Press oder op sozialen Netzwierker däerfe gewise ginn."}
-- key: ClubMgmt.checkups
+- key: Common.medicoBadge
   en: {term: Médico sportif, text: "Sports medical check-up; its date is kept in the club record."}
   de: {term: Médico sportif, text: "Sportärztliche Untersuchung; das Datum steht in der Vereinsakte."}
   fr: {term: Médico-sportif, text: "Examen médico-sportif ; la date est conservée dans le dossier du club."}
@@ -155,15 +155,15 @@
   fr: {term: Module, text: "Une partie de l'application que la LTF active pour un club, par ex. la gestion du club, le calendrier ou la compétition. Une facture impayée ne la désactive pas."}
   lb: {term: Modul, text: "En Deel vun der App, deen d'LTF fir e Veräin aschalt, z. B. Clubverwaltung, Kalenner oder Competitioun. Eng net bezuelt Rechnung schalt en net aus."}
 - key: LtfFinance.moduleFeesTitle
-  en: {term: Module fee, text: "Yearly price LTF Finance sets for club management and the event calendar, as a flat amount or per active member. Club admins can read the estimate."}
-  de: {term: Modulgebühr, text: "Jahrespreis, den LTF-Finanzen für Vereinsverwaltung und Veranstaltungskalender festlegen, als Pauschale oder je aktivem Mitglied. Club-Admins können die Schätzung lesen."}
-  fr: {term: Frais de module, text: "Prix annuel fixé par les finances LTF pour la gestion du club et le calendrier, forfaitaire ou par membre actif. Les administrateurs de club peuvent lire l'estimation."}
-  lb: {term: Modulkäscht, text: "Jorespräis, deen d'LTF-Finanzen fir d'Clubverwaltung an de Kalenner festleeën, als Pauschal oder pro aktivem Member. Club-Admins kënnen d'Schätzung liesen."}
+  en: {term: Module fee, text: "Yearly price LTF Finance sets for club management, competition, the event calendar, and bundles, as a flat amount or per active member. Club admins can read the estimate."}
+  de: {term: Modulgebühr, text: "Jahrespreis, den LTF-Finanzen für Vereinsverwaltung, Wettkampf, Veranstaltungskalender und Bündel festlegen, als Pauschale oder je aktivem Mitglied. Club-Admins können die Schätzung lesen."}
+  fr: {term: Frais de module, text: "Prix annuel fixé par les finances LTF pour la gestion du club, la compétition, le calendrier et les lots, forfaitaire ou par membre actif. Les administrateurs de club peuvent lire l'estimation."}
+  lb: {term: Modulkäscht, text: "Jorespräis, deen d'LTF-Finanzen fir d'Clubverwaltung, d'Competitioun, de Kalenner an d'Päck festleeën, als Pauschal oder pro aktivem Member. Club-Admins kënnen d'Schätzung liesen."}
 - key: LtfAdmin.navNationalTeam
-  en: {term: National team, text: "The federation page for squads, age class, weight and staff. Clubs only see a label with the squad and the season, and cannot change it."}
-  de: {term: Nationalmannschaft, text: "Die Verbandsseite für Kader, Altersklasse, Gewicht und Betreuer. Vereine sehen nur eine Kennzeichnung mit Kader und Saison und können sie nicht ändern."}
-  fr: {term: Équipe nationale, text: "La page de la fédération pour les sélections, la classe d'âge, le poids et le staff. Les clubs ne voient qu'une mention avec la sélection et la saison, et ne peuvent pas la modifier."}
-  lb: {term: Nationalequipe, text: "D'Säit vun der Federatioun fir Selektiounen, Altersklass, Gewiicht a Staff. Veräiner gesinn nëmmen eng Kennzeechnung mat Selektioun a Saison a kënnen se net änneren."}
+  en: {term: National team, text: "The federation page for squads, age class, weight and staff. On a club member, the club sees the squad, the season, and the coach name and role. The private staff file stays with the LTF."}
+  de: {term: Nationalmannschaft, text: "Die Verbandsseite für Kader, Altersklasse, Gewicht und Betreuer. Auf einem Vereinsmitglied sieht der Verein Kader, Saison sowie Name und Rolle des Trainers. Die private Betreuerakte bleibt bei der LTF."}
+  fr: {term: Équipe nationale, text: "La page de la fédération pour les sélections, la classe d'âge, le poids et le staff. Sur un membre du club, le club voit la sélection, la saison, ainsi que le nom et le rôle de l'entraîneur. Le dossier privé du staff reste à la LTF."}
+  lb: {term: Nationalequipe, text: "D'Säit vun der Federatioun fir Selektiounen, Altersklass, Gewiicht a Staff. Op engem Veräinsmember gesäit de Veräin d'Selektoun, d'Saison an den Numm an d'Roll vum Trainer. Den private Staffdossier bleift bei der LTF."}
 - key: navTeams
   en: {term: Team, text: "Club squad for Kyorugi or Poomsae, under the competition module. Roster, weigh-in, poomsae groups and history."}
   de: {term: Mannschaft, text: "Vereinskader für Kyorugi oder Poomsae, im Wettkampfmodul. Aufgebot, Wiegen, Poomsae-Gruppen und Verlauf."}
@@ -179,8 +179,8 @@
   de: {term: Rolle, text: "Die Liste der Rollen eines Zugangs. Steht in der Kopfzeile Desks, wenn Sie wechseln können. Bei nur einer Rolle steht dort nur der Rollenname. Eine Rolle mit View only kann lesen und nicht speichern."}
   fr: {term: Rôle, text: "La liste des rôles d'un identifiant. L'en-tête affiche Desks quand vous pouvez passer de l'un à l'autre. Avec un seul rôle, l'en-tête n'affiche que ce rôle. Un rôle View only permet de consulter, pas d'enregistrer."}
   lb: {term: Roll, text: "D'Lëscht vun de Rollen op engem Zougang. An der Kappzeil steet Schreifdëscher, wann Dir wiessle kënnt. Mat enger Roll steet do just den Numm. Eng Roll mat Nëmme kucken kann liesen a net späicheren."}
-- key: moduleOrderOnTitle
-  en: {term: Already on, text: "Modules already switched on for the club. A bundle is listed here only when that bundle itself was bought."}
-  de: {term: Already on, text: "Module, die für den Verein schon an sind. Ein Bündel steht hier nur, wenn genau dieses Bündel gekauft wurde."}
-  fr: {term: Already on, text: "Modules déjà activés pour le club. Un lot n'apparaît ici que si ce lot lui-même a été acheté."}
-  lb: {term: Scho un, text: "Moduler, déi fir de Veräin scho un sinn. E Pak steet hei nëmmen, wann genau dee Pak kaaft gouf."}
+- key: moduleOrderBlocked
+  en: {term: Already on, text: "A bundle that overlaps a module already on. The club cannot order that bundle again."}
+  de: {term: Already on, text: "Ein Bündel, das ein schon aktives Modul enthält. Der Verein kann dieses Bündel nicht noch einmal bestellen."}
+  fr: {term: Already on, text: "Un lot qui recouvre un module déjà actif. Le club ne peut pas commander ce lot à nouveau."}
+  lb: {term: Scho un, text: "E Pak, deen e Modul enthält, deen scho un ass. De Veräin kann dee Pak net nach eng Kéier bestellen."}

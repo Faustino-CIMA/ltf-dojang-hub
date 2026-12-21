@@ -4,7 +4,8 @@ subtitle: User manual for clubs, coaches and the federation
 cover_roles: Club admins · Coaches · LTF Admin · LTF Finance
 ui: en
 html_lang: en
-edition: October 2026
+edition: December 2026
+app_version: 0.13.1
 pdf_name: LTF-Dojang-Hub-User-Manual-EN.pdf
 labels:
   manual: User manual
@@ -62,7 +63,9 @@ index_terms:
   - Payment = payments?
   - Photo = photos?|picture
   - Printer profile = printer profiles?|offset
-  - Print pack = print pack|postal
+  - Print pack = print pack|print postal
+  - Notices = notices
+  - Join = join(ing)?|enrol
   - Promotion rule = promotion|required hours
   - Publication consent = publication consent|consent
   - Qualité+ = Qualit\u00e9\+|Qualité\+
@@ -89,7 +92,7 @@ index_terms:
   - Parked = parked
   - Team = teams?
 imprint: |
-  <p><strong>LTF Dojang Hub – User manual</strong><br>Edition October 2026, for app version 0.13.0.</p>
+  <p><strong>LTF Dojang Hub – User manual</strong><br>Edition December 2026, for app version 0.13.1.</p>
   <p>Published for the clubs of the Luxembourg Taekwondo Federation (LTF). Available in English, German, French and Luxembourgish.</p>
   <p>All screenshots were taken from a demonstration installation filled with invented clubs, people and amounts. Any resemblance to real people is coincidental.</p>
   <p>Words in <span class="ui">blue boxes</span> are the exact labels you see on screen. Numbered red circles in the screenshots are explained in the list under each picture.</p>
@@ -230,16 +233,28 @@ Every page has the same frame: the menu on the left, a bar across the top and th
 <div class="legend" markdown="1">
 1. **Menu**. It stays in place while you move between pages. Groups include [[Common.navGroupClub]], [[Common.navGroupClubManagement]], [[Common.navGroupCompetition]] and [[Common.navGroupCalendar]]. Federation pages use [[Common.navGroupLtfManagement]]. You only see what your role and your club's modules allow.
 2. **Club control** – opens a small panel, [[Common.selectedClubLabel]]. When the list is long, type in [[Common.clubSearchPlaceholder]]. Every page then shows the club you pick.
-3. Your name, your username and your role, for example [[Common.roleClubAdmin]].
-4. **Language** – [[Common.languageLabel]]. English, Français, Deutsch, or Lëtzebuergesch, at any time.
-5. [[Auth.mfaSecurity]] – authenticator, recovery codes, passkeys, password, and email codes.
-6. [[Common.signOut]]
-7. [[Common.sidebarCollapse]] – makes the menu narrow to give tables more room. The app version is shown next to it.
+3. [[Common.noticesLabel]] – the envelope. A number on it means something is waiting. See [Notices](#notices).
+4. [[Common.help]] – opens help for the page you are on.
+5. [[Common.headerMore]] – your name and role, [[Common.languageLabel]], [[Auth.mfaSecurity]], [[Common.themeLabel]] and [[Common.signOut]].
+6. [[Common.sidebarCollapse]] – makes the menu narrow to give tables more room. The app version is shown next to it.
+7. [[navSettings]] stays pinned at the bottom of the menu for club admins, LTF Admin, LTF Finance and the technical console.
 </div>
 
 Editing a record opens beside the list. The list stays where it is. On a list, the actions for one row are in [[Common.rowActionsLabel]]. Click a column heading to sort.
 
-The header also has [[Common.themeLabel]]: [[Common.themeLight]], [[Common.themeDark]] or [[Common.themeSystem]]. The public pages stay black and red. Inside, this choice sets the light or dark display, including the welcome line.
+[[Common.headerMore]] holds [[Common.themeLabel]]: [[Common.themeLight]], [[Common.themeDark]] or [[Common.themeSystem]]. The public pages stay black and red. Inside, this choice sets the light or dark display, including the welcome line.
+
+## Notices {#notices}
+
+The envelope in the header is [[Common.noticesLabel]]. Open it to see what is waiting. If nothing is waiting, it says [[Common.noticesEmpty]]. The list follows the role you have open. Changing role or club reloads it.
+
+- A **club admin** sees only the club currently selected: photos waiting for review, médico-sportif reminders, membership-fee reminders, and a module that was switched off, with the reason. A fee reminder opens [[navBilling]].
+- **LTF Admin** sees photo reviews from every club, and médico-sportif reminders for competing athletes only. Club fee reminders stay with the club.
+- **LTF Finance** sees finance items, each opening the matching finance page. A license paid for a later year is shown as information, not as a warning.
+
+![Notices for the club admin](fig:notices-club)
+
+
 
 > [!TIP]
 > On a phone, open the menu from the top left.
@@ -290,23 +305,31 @@ What each club role sees in the club menu:
 
 ## Modules: why some menus are missing {#modules}
 
-The LTF turns parts of the app on for each club. This manual calls those parts {{modules}}.
+The LTF turns parts of the app on for each club. This manual calls those parts {{Modules}}.
 
 - **Club management** adds [[navFinance]], [[navFamilies]], [[navTraining]], [[navPromotion]] and [[navShop]] under [[Common.navGroupClubManagement]].
 - **Event calendar** adds [[Events.calendarTitle]] under [[Common.navGroupCalendar]].
-- **Competition** ([[moduleCompetition]]) adds [[navTeams]] under [[Common.navGroupCompetition]]. See [Teams and competition](#club-teams).
+- [[moduleCompetition]] adds [[navTeams]] under [[Common.navGroupCompetition]]. See [Teams and competition](#club-teams).
 
 With none of these on, you still have the [[Common.navGroupClub]] pages: members, licenses, printing and transfers. Ask the LTF if a page you need is missing.
 
-The LTF sets a yearly price for club management and the calendar. An unpaid invoice does not turn a module off. Club admins can read the estimate on the club profile. See [Club fees](#club-fees) and [Profile](#profile-tab).
+The LTF sets a yearly price for club management, competition, the event calendar, and for bundles of those modules. An unpaid invoice does not turn a module off. Club admins can read the estimate on the club profile and order a module from [[navModules]]. See [Club modules](#club-modules) and [Club fees](#club-fees).
 
-A bundle is two or more of those modules at one price. Under [[moduleOrderOnTitle]], a bundle is listed only when that bundle itself was bought. A bundle that only overlaps a module you already have stays under [[moduleOrderChoose]], and it says [[moduleOrderModuleOn|name=Competition]]. It does not show that module's end date, and you cannot order it again.
+A bundle is two or more of those modules at one price. If a module in the bundle is already on, the bundle shows [[moduleOrderBlocked]] and you cannot order it again.
 
-![Already on, and a bundle that cannot be ordered again](fig:module-order)
+When Ops or LTF Admin switches a module off, every modules screen shows [[ClubAdmin.moduleSwitchedOff]], even if a purchase still has a later end date. Switching off needs a [[Ops.modulesSwitchOffReason]]. The club sees that reason and a notice until the module is on again.
+
+## Club modules {#club-modules}
+
+Open [[navModules]] to see what is on, order a module or a bundle, and read a switched-off reason. The module switches on when its invoice is paid. [[navSettings]] › [[clubSettingsModulesTab]] shows [[modulePricesTitle]], the estimate for this club.
+
+![Club modules](fig:club-modules)
+
+![A bundle that cannot be ordered again](fig:module-order)
 
 <div class="legend" markdown="1">
-1. [[moduleOrderOnTitle]] – modules already on, and a bundle only after that bundle was bought.
-2. [[moduleOrderChoose]] – a bundle that overlaps a module already on stays here, and you cannot tick it.
+1. [[moduleStatusOn]] – a module that is already on.
+2. [[moduleOrderBlocked]] – a bundle that overlaps a module already on. You cannot order it again.
 </div>
 
 # Coaches {#coaches}
@@ -362,13 +385,13 @@ Coaches see public club events and also [[calendarVisibility_internal]] ones, so
 
 ## Club overview {#club-overview}
 
-[[navOverview]] is your start page. It opens with [[Home.welcomeLead]] and your first name. [[Home.welcomeAttention]] lists what needs you, or [[Home.welcomeAllClear]] when nothing does. The page also counts members, licenses and open invoices. [[actionQueueTitle]] lists what is waiting, and each line opens the right page.
+[[navOverview]] is your start page. It opens with [[Home.welcomeLead]] and your first name. [[Home.welcomeAttention]] lists what needs you, or [[Home.welcomeAllClear]] when nothing does. The page also counts members, licenses and open invoices. [[Home.welcomeAttention]] lists what is waiting, and each line opens the right page.
 
 ![The club overview](fig:club-overview)
 
 <div class="legend" markdown="1">
 1. [[refreshAction]] – reloads the numbers.
-2. [[actionQueueTitle]] – when it says “All clear”, nothing is waiting.
+2. [[Home.welcomeAttention]] – when it says [[Home.welcomeAllClear]], nothing is waiting.
 </div>
 
 ## The members list {#members-list}
@@ -407,8 +430,22 @@ Click a name to open the member. The [[Common.batchActionsLabel]] menu works on 
 2. [[actionChangeStatus]] – make members active or inactive.
 </div>
 
+A club admin creates a sign-in for the club's own members with [[createUserAccounts]]. An LTF admin can do it for every member, including someone with no club.
+
+[[accountConfirm]] says what will be created and who is skipped. [[accountNoEmailSent]] There is no sign-in under 16. Save a missing date of birth first. Inactive members are skipped.
+
+When the sign-ins exist, a file of first-sign-in links is saved. [[accountFileWarning]] Linking a sign-in that already exists does not make that file. The members list and the member card show [[accountBadgeNone]], [[accountBadgePending]], [[accountBadgeActive]] or [[accountBadgeDisabled]].
+
 > [!WARNING]
-> Prefer making a member **inactive** to deleting. Deleting also deletes the member's licenses; an inactive member keeps their history.
+> Prefer making a member **inactive** to deleting. An inactive member keeps their history. The app refuses to delete a member while an open invoice, an active license, a pending transfer, or a print job still in progress is attached. When delete is allowed, the member record goes; invoices already sent keep the name that was printed on them.
+
+## Joining the club {#join}
+
+People can ask to join without a sign-in. In [[navSettings]] › [[clubSettingsMembersTab]], open [[clubSettingsOnboardingTab]]. Turn on [[onboardingPublicLink]], save, and copy [[onboardingLinkLabel]] or download the QR code. You can also send a personal invite. The first step asks for the language. The form asks who is joining, the social security number, publication choices, and a signature. The signed form waits under [[navDocuments]]. Approve it there. A membership fee can be chosen then or later.
+
+![The public join page](fig:join)
+
+![Enrolment forms waiting for a decision](fig:documents)
 
 ## Adding a member {#add-member}
 
@@ -436,7 +473,7 @@ Use this once, when your club starts with the app, or to add a whole group.
 ![The first step of the import](fig:import)
 
 > [!TIP]
-> If your file has a membership end date column, use [[Import.membershipYearRulesLabel]] to import current members as active and skip people who left years ago.
+> If your file has a membership end date column, choose [[Import.membershipYearRulesLabel]] to import current members as active and skip people who left years ago.
 
 > [!NOTE]
 > This is the club's own import, for a club that already uses the app. The federation's first import of every club is a different page, [First-run setup](#setup), and only the technical administrator sees it. Empty cells never wipe a value that is already stored.
@@ -454,12 +491,11 @@ A member's page has six tabs.
 4. [[memberLicenseHistoryTab]]
 5. [[memberGradesTab]]
 6. [[memberClubMovementsTab]] – transfers between clubs.
-7. Edit the overview. [[editAction]] opens beside the list.
-8. [[photoChangeButton]] – opens the photo editor (see [A member's photo](#member-photo)).
-9. [[downloadStatementAction]] – a PDF of the member's invoices and payments.
+7. [[editAction]] – opens the overview form. It sits in the row menu.
+8. [[downloadStatementAction]] – a PDF of the member's invoices and payments.
 </div>
 
-If the athlete is on the national team, the overview shows [[nationalTeamBadge]] with the squad and the season. You cannot change it here. The club does not open the federation's staff file, and coach names are not listed on this page. The squad itself is kept by the LTF. See [National team](#national-team).
+If the athlete is on the national team, the overview shows [[nationalTeamBadge]] with the squad and the season. You cannot change it here. The club also sees the coach name and role for that squad. The private staff file stays with the LTF. See [National team](#national-team).
 
 When the competition module is on, the overview also shows [[teamsCardTitle]] and [[gearTitle]]. Height and weight are recorded on the team sheet, not as a tab here. See [Height and weight](#height-weight) and [Equipment sizes](#equipment).
 
@@ -476,7 +512,17 @@ When the competition module is on, the overview also shows [[teamsCardTitle]] an
 4. [[ClubMgmt.contacts]] – parents, guardians, emergency contacts.
 </div>
 
-It also contains [[ClubMgmt.ssn]], [[ClubMgmt.joinedAt]], two nationalities, [[ClubMgmt.medicalNotes]], [[ClubMgmt.emails]], [[ClubMgmt.phones]], [[ClubMgmt.addresses]], [[ClubMgmt.mediaConsent]] and the [[ClubMgmt.checkups]] dates. Click [[ClubMgmt.saveRecord]] when you are done.
+It also contains [[ClubMgmt.ssn]], [[ClubMgmt.joinedAt]], two nationalities, [[ClubMgmt.emails]], [[ClubMgmt.phones]], [[ClubMgmt.addresses]] and [[ClubMgmt.mediaConsent]]. The social security number is hidden until you click [[Verification.showNumber]]. After a card check the number and the name are locked; see [Checking the identity card](#card-check). Click [[ClubMgmt.saveRecord]] when you are done.
+
+## Checking the identity card {#card-check}
+
+On the club record, [[Verification.verifyMember]] starts a card check. The number stays hidden until you click [[Verification.showNumber]]. The phone reads the name, the date of birth and the social security number. The picture is not kept. When the check matches, the page says [[Verification.verifiedTitle]] and those fields lock. [[Verification.back]] is the next step. Unlock stays closed until someone asks to correct the fields and enters a reason.
+
+## Médico-sportif {#medico}
+
+Open [[navSettings]] › [[clubSettingsMedicoTab]]. Upload the club list with [[Common.medicoListFile]]. The file is read and then discarded. The preview shows the matched member and a colour. A member marked as competing, aged 7 to 50, gets a reminder that the examination is needed for a competition license. The heart-pulse badge on the member list shows the result as a colour, not as a written diagnosis.
+
+![The club médico-sportif list](fig:medico)
 
 For an address in Luxembourg, type a street or a postcode and pick a suggestion. The list is the official Luxembourg address register. Choosing one fills [[ClubMgmt.street]], [[ClubMgmt.houseNumber]], [[ClubMgmt.postalCode]] and [[ClubMgmt.locality]] as separate fields. The street box keeps only the street name. A house number may include a letter, for example 12A.
 
@@ -492,10 +538,12 @@ The photo is printed on the license card, so a good photo saves a reprint.
 1. Open the member and click [[photoChangeButton]].
 2. Drop a picture into the box, click [[photoSelectFileButton]], or click [[photoCameraButton]] and then [[photoCameraCaptureButton]].
 3. Use [[photoZoomLabel]] and drag the picture until the face fills the 8:10 frame. The [[photoPreviewTitle]] shows the result.
-4. If you like, click [[photoRemoveBackgroundButton]]. The colour under [[photoBackgroundColorLabel]] is set by the federation and is applied for you. A bar shows the progress. You can still save the photo if removal fails.
-5. Wait until the face check says the photo can be saved. It looks for one person, facing the camera. If the check cannot run, you can still save, and the club reviews the photo.
+4. [[photoRemoveBackgroundButton]] is already ticked. The background is removed for you, and the colour under [[photoBackgroundColorLabel]] is set by the federation. Untick the box to keep the original background. A bar shows the progress. You can still save the photo if removal fails.
+5. Wait until the face check says the photo can be saved. It looks for one person, facing the camera. If the check cannot run, you can still save. The club admin and LTF Admin both review the photo in [[Common.noticesLabel]].
 6. Tick [[photoConsentLabel]].
 7. Click [[photoSaveButton]].
+
+![The photo editor, with background removal already ticked](fig:member-photo)
 
 > [!TIP]
 > A plain wall, good light and a straight look into the camera give the best result. JPEG, PNG and HEIC photos up to 10 MB are accepted.
@@ -510,7 +558,7 @@ Every athlete needs a yearly LTF {{license}}. You order licenses for several mem
 3. Choose the [[yearLabel]]. Depending on federation policy you can order for this year or pre-order for next year.
 4. Under [[orderLicenseAvailableTypesTitle]], click a license type marked [[orderLicenseStatusAvailable]].
 5. Check [[orderLicenseReviewTitle]]. Members who already have this license are listed under [[orderLicenseAlreadyLicensedTitle]]; click [[orderLicenseResolveDuplicatesAction]] or [[orderLicenseResolveBlockedAction]] if needed.
-6. Click [[orderLicenseButton|year=2026]].
+6. Click the button that creates the order for the year you chose.
 
 The page shows [[orderLicenseSuccessTitle]]. The licenses are [[statusPending]] until the LTF has received your payment and activated them.
 {: .result}
@@ -536,12 +584,6 @@ The order and its invoice appear under [[navFinance]] › [[navOrders]] and [[na
 The [[expiresLabel]] column uses the same dates as the rest of the app. A date within 30 days is a warning. A date already past is muted. Ticks on this list stay when you search, filter or change page.
 
 On the federation's own license list, edit and delete sit in the row menu, and the form opens beside the list. See [Members, licenses and transfers](#ltf-licences).
-
-A club admin creates a sign-in for the club's own members with [[createUserAccounts]]. An LTF admin can do it for every member, including someone with no club.
-
-[[accountConfirm]] says what will be created and who is skipped. [[accountNoEmailSent]] There is no sign-in under 16. Save a missing date of birth first. Inactive members are skipped.
-
-When the sign-ins exist, a file of first-sign-in links is saved. [[accountFileWarning]] Linking a sign-in that already exists does not make that file. The members list and the member card show [[accountBadgeNone]], [[accountBadgePending]], [[accountBadgeActive]] or [[accountBadgeDisabled]].
 
 ![The licenses list](fig:licences)
 
@@ -605,7 +647,7 @@ Under [[navFinance]] you find the club's books. The tabs across the top are: [[n
 
 ## Who may record payments {#payment-permission}
 
-{{Payments}} and other changes to the club's books need a **current committee office**: [[paymentsRecordDenied]] Make sure the committee is up to date in [[navSettings]] › [[clubSettingsCommitteeTab]] (see [Committee](#committee)).
+{{Payment}} and other changes to the club's books need a **current committee office**: [[paymentsRecordDenied]] Make sure the committee is up to date in [[navSettings]] › [[clubSettingsCommitteeTab]] (see [Committee](#committee)).
 
 ## Families and rebates {#families}
 
@@ -661,7 +703,7 @@ The households now show [[billingInvoiced]]. They turn [[billingPaid]] when you 
 {: .result}
 
 > [!NOTE]
-> A member with a fee of 0.00 gets a bill of 0,00 marked paid, as proof of membership. This does not replace an LTF license.
+> A member with a fee of 0.00 gets a bill of 0.00 marked paid, as proof of membership. This does not replace an LTF license.
 
 ## When the license fee is charged {#license-fee-season}
 
@@ -699,6 +741,10 @@ To set this up:
 
 > [!TIP]
 > Ask parents to put the invoice number in the transfer communication. It makes bank matching (below) almost automatic.
+
+## Cancelling an invoice, credit notes and refunds {#invoice-cancel}
+
+On a club invoice, [[cancelInvoice]] stops that bill. A credit note reduces what is still owed. If the invoice was paid by card, a card refund can be started from the invoice. If the card provider does not confirm, the screen says so and you can try the same refund again or record a manual refund. Money that moves outside the app is recorded with [[refundRecord]].
 
 ## Paying the LTF {#pay-ltf}
 
@@ -895,7 +941,7 @@ On [[navMembers]], [[teamsFilterNone]] lists members who are not on a team.
 
 ## Height and weight {#height-weight}
 
-On the team sheet, expand a person and open [[heightWeightTitle]]. [[heightWeightHint]] Click [[heightWeightAdd]] and record a dated weight, a height, or both. Only this club can see the measurements. They are not printed on the license card.
+On the team sheet, expand a person and open [[heightWeightTitle]]. Click [[heightWeightAdd]] and record a dated weight, a height, or both. [[heightWeightHint]] They are not printed on the license card.
 
 ![Height and weight on the team sheet](fig:height-weight)
 
@@ -905,7 +951,7 @@ Sizes are kept in three groups: [[gearProtectors]], [[gearEgear]] and [[gearClot
 
 The club decides which clothes it orders. Open [[navSettings]] › [[clubSettingsEquipmentTab]]. Under [[clothingSizesTitle]], click [[clothingAdd]] and enter the sizes you actually buy. [[clothingSizesHint]]
 
-Under [[egearBrandsTitle]], switch [[gearDaedo]] or [[gearKpnp]] off if the club does not use that brand. [[egearBrandsHint]] Sizes already stored on members stay, including when the brand is switched off.
+Under [[egearBrandsTitle]], switch [[gearDaedo]] or [[gearKpnp]] off if the club does not use that brand. [[egearBrandsHint]]
 
 ![Clothing sizes and electronic-gear brands](fig:equipment)
 
@@ -1001,20 +1047,20 @@ Open an event, choose a date in [[Events.calendarReminderOn]] and click [[Events
 
 <p class="roles"><span class="chip">Club admin</span></p>
 
-[[navSettings]] has four tabs. When the competition module is on, [[clubSettingsEquipmentTab]] is a further tab. See [Equipment sizes](#equipment).
+[[navSettings]] stays pinned at the bottom of the club menu. The tabs include [[clubSettingsProfileTab]], [[clubSettingsAdminsTab]], [[clubSettingsTrainersTab]], [[clubSettingsCommitteeTab]] when club management is on, [[clubSettingsMembersTab]], [[clubSettingsPrintersTab]], [[clubSettingsMedicoTab]] when that feature is on, [[clubSettingsModulesTab]], [[clubSettingsFinanceTab]] when club management is on, and [[clubSettingsFeaturesTab]]. When the competition module is on, [[clubSettingsEquipmentTab]] is a further tab. See [Equipment sizes](#equipment).
 
 ![Club profile](fig:club-profile)
 
 <div class="legend" markdown="1">
-1. [[clubSettingsProfileTab]] – address, email, website, IBAN, language.
+1. [[clubSettingsProfileTab]] – address, email, website and language.
 2. [[clubSettingsTrainersTab]]
 3. [[clubSettingsCommitteeTab]]
-4. [[clubSettingsPublicationTab]]
+4. [[clubSettingsMembersTab]] – onboarding, publication consent and membership fees.
 </div>
 
 ## Profile {#profile-tab}
 
-Keep the [[clubEmailLabel]], [[clubWebsiteLabel]], [[ibanLabel]] and [[clubLanguageLabel]] correct: they are printed on the invoices you send to members, and the LTF writes to you in that language. [[clubLanguageLabel]] can be English, Français, Deutsch, or Lëtzebuergesch. [[clubLanguageHint]] Emails and PDFs use the language chosen for that person, otherwise this language, otherwise English. French says licence. German says Lizenz. In German the income statement is Gewinn- und Verlustrechnung. The official subsidy lists stay in French.
+Keep the [[clubEmailLabel]], [[clubWebsiteLabel]] and [[clubLanguageLabel]] correct. The LTF writes to you in that language. [[clubLanguageLabel]] can be English, Français, Deutsch, or Lëtzebuergesch. [[clubLanguageHint]] Every outgoing email is stacked in four languages, Luxembourgish first, then English, German and French. PDFs and other documents use the language chosen for that person, otherwise this language, otherwise English. French says licence. German says Lizenz. In German the income statement is Gewinn- und Verlustrechnung. The official subsidy lists stay in French. The club IBAN is kept with the payment methods on the Finance tab.
 
 Set [[federationLabel]] to [[federationWt]] or [[federationItf]]. Enter the [[rcsNumberLabel]] when the club has one, for example B123456. [[headOfficeLabel]] is the registered office, not a training hall. It uses the same Luxembourg address lookup as a member address: street, number, postcode and locality stay separate. See [The club record](#club-record).
 
@@ -1069,7 +1115,13 @@ Linking a sign-in to a member who already holds a federation office opens the fe
 
 ## Publication consent {#consent}
 
-[[clubSettingsPublicationTab]] shows a grid of members and channels (website, print media, Facebook, Instagram…). Each tick is saved immediately. Before posting photos, tick the channels and download [[publicationPdfList]] to get the list of members who must not be shown.
+Open [[clubSettingsMembersTab]], then [[clubSettingsPublicationTab]]. The grid has one choice for [[ClubMgmt.mediaSocial]], one for [[ClubMgmt.webpage]] and one for [[ClubMgmt.printMedia]]. Each tick is saved immediately. Before posting photos, tick the channels and download [[publicationPdfList]] to get the list of members who must not be shown.
+
+## Features {#features}
+
+Open [[navSettings]] › [[clubSettingsFeaturesTab]]. Turn a feature off to hide it and stop its actions. Existing records stay. The menu and the buttons change at once, without a reload. LTF Admin has the same kind of tab on the federation [[LtfAdmin.navSettings]] page.
+
+![Club features](fig:club-features)
 
 ## Club admins {#club-admins}
 
@@ -1110,7 +1162,11 @@ A checklist for the busy volunteer. Each line links to the section that explains
 
 <p class="roles"><span class="chip">LTF Admin</span></p>
 
-The federation menu, under [[Common.navGroupLtfManagement]], contains [[LtfAdmin.navOverview]], [[LtfAdmin.navClubs]], [[LtfAdmin.navClubAdmins]], [[LtfAdmin.navMemberTransfers]], [[LtfAdmin.navMembers]], [[LtfAdmin.navParkedMembers]], [[LtfAdmin.navNationalTeam]], [[LtfAdmin.navLicenses]], [[LtfAdmin.navLicenseCards]], [[LtfAdmin.navPrinting]], [[LtfAdmin.navLicenseTypes]] and [[LtfAdmin.navSettings]], plus [[LtfAdmin.navCommittee]] and [[LtfAdmin.navCalendar]].
+The federation menu, under [[Common.navGroupLtfManagement]], contains [[LtfAdmin.navOverview]], [[LtfAdmin.navClubs]], [[LtfAdmin.navModulePurchases]], [[LtfAdmin.navMemberTransfers]], [[LtfAdmin.navMembers]], [[LtfAdmin.navParkedMembers]], [[LtfAdmin.navNationalTeam]], [[LtfAdmin.navLicenses]], [[LtfAdmin.navLicenseCards]] and [[LtfAdmin.navPrinting]], plus [[LtfAdmin.navCalendar]]. [[LtfAdmin.navSettings]] stays pinned at the bottom and holds club admins, the committee, printer profiles, the federation profile and [[LtfAdmin.ltfSettingsFeaturesTab]].
+
+The envelope [[Common.noticesLabel]] shows photo reviews from every club, and médico-sportif reminders for competing athletes. Club fee reminders do not appear here. See [Notices](#notices).
+
+![Notices for LTF Admin](fig:notices-ltf)
 
 ## Federation overview {#ltf-overview}
 
@@ -1138,7 +1194,7 @@ After you upload a logo, the page shows a preview. While it loads, it says [[Com
 
 - [[LtfAdmin.navMembers]] and [[LtfAdmin.navLicenses]] show all clubs at once. Use the club panel at the top to narrow the list. Click a column heading to sort. On the license list, [[editAction]] and [[deleteAction]] are in [[Common.rowActionsLabel]], and edit opens beside the list.
 - Filter members with [[LtfAdmin.staffFilterStaff]] to see federation staff. A person with no club is shown as [[LtfAdmin.noClub]]. [[LtfAdmin.staffAddAction]] opens beside the list. Leave the club on [[LtfAdmin.staffNoClubOption]] to license them as LTF staff, with no club order and no club invoice. [[LtfAdmin.staffIssueAction]] issues the license for the year you choose. The current year is active at once. A past staff license expires like a club license and then shows as expired.
-- [[LtfAdmin.navParkedMembers]] lists people saved during an import until you assign a club and a sex, or delete the row. [[LtfAdmin.parkedSubtitle]] They are not in a club list, a license, a card, a team or a count. See [First-run setup](#setup).
+- [[LtfAdmin.navParkedMembers]] lists people saved during an import until you assign a club and a sex, or delete the row. They are not in a club list, a license, a card, a team or a count. See [First-run setup](#setup).
 - [[LtfAdmin.navMemberTransfers]] lists recent club changes, transfers with a fee and possible {{club tourists}} – members who changed club unusually often.
 
 ![Parked members waiting for a club](fig:parked-members)
@@ -1155,7 +1211,7 @@ After you upload a logo, the page shows a preview. While it loads, it says [[Com
 
 ## National team {#national-team}
 
-[[LtfAdmin.navNationalTeam]] is the federation's page for the squads. LTF Admin can change it. LTF Finance can open the same page and only read it. Clubs do not see this page. On a club member they only see [[nationalTeamBadge]], with the squad and the season, and not this staff file.
+[[LtfAdmin.navNationalTeam]] is the federation's page for the squads. LTF Admin can change it. LTF Finance can open the same page and only read it. Clubs do not open this page. On a club member they see [[nationalTeamBadge]], the squad, the season, and the coach name and role. The private staff file stays here.
 
 The page has three parts: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nationalTeamTabStaff]] and [[LtfAdmin.nationalTeamTabLevels]]. Filters use [[LtfAdmin.nationalTeamSeason]], [[LtfAdmin.nationalTeamSquad]] and [[LtfAdmin.nationalTeamClub]]. Forms open beside the list.
 
@@ -1169,7 +1225,13 @@ The page has three parts: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nat
 
 ## Federation settings {#ltf-settings}
 
-[[LtfAdmin.navSettings]] holds the federation address and IBAN, the [[clubTouristThresholdLabel]] and the import option [[importPrefixRewriteLabel]]. It also holds the federation's [[LtfAdmin.rcsNumberLabel]]. The address uses the Luxembourg lookup. [[LtfAdmin.federationOfficeHint]]
+[[LtfAdmin.navSettings]] holds the federation address, the [[clubTouristThresholdLabel]] and the import option [[importPrefixRewriteLabel]]. It also holds the federation's [[LtfAdmin.rcsNumberLabel]]. The address uses the Luxembourg lookup. [[LtfAdmin.federationOfficeHint]] The IBAN is shown here and is edited by LTF Finance. The [[LtfAdmin.ltfSettingsFeaturesTab]] tab turns federation features on or off. A feature that is off is hidden, and the records stay.
+
+## Module purchases {#ltf-module-purchases}
+
+[[LtfAdmin.navModulePurchases]] lists what each club bought. You can hold, extend or switch a purchase. Any override needs a reason. Switching a module off shows [[ClubAdmin.moduleSwitchedOff]] on the club screens, with that reason, until it is on again.
+
+![Module purchases](fig:ltf-module-purchases)
 
 ![Federation settings](fig:ltf-settings)
 
@@ -1177,21 +1239,25 @@ The page has three parts: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nat
 
 <p class="roles"><span class="chip">LTF Finance</span></p>
 
-The finance menu contains [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navInvoices]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] and [[LtfFinance.navLicenseSettings]].
+The finance menu contains [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] and [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] stays pinned at the bottom and holds license prices, club fees, module fees and payment methods.
+
+The envelope [[Common.noticesLabel]] lists finance items. Each line opens the matching finance page. A license paid for a later year is shown as information. See [Notices](#notices).
+
+![Finance notices](fig:notices-finance)
 
 ![The finance overview](fig:fin-overview)
 
 ## License prices and ordering windows {#license-settings}
 
-In [[LtfFinance.navLicenseSettings]], the tab [[settingsTabLicenseTypes]] defines each type and its [[currentYearWindowLabel]] and [[nextYearWindowLabel]]. [[settingsTabLicensePrices]] stores prices with history: a new price applies from its [[priceEffectiveFromLabel]] date.
+Open [[LtfFinance.navSettings]]. The licenses tabs include [[settingsTabLicenseTypes]], which defines each type and its [[currentYearWindowLabel]] and [[nextYearWindowLabel]], and [[settingsTabLicensePrices]], which stores prices with history: a new price applies from its [[priceEffectiveFromLabel]] date.
 
 ![License settings](fig:fin-settings)
 
 ## Club fees {#club-fees}
 
-[[settingsTabClubFees]] lists what the LTF charges clubs (affiliation, insurance…), [[clubFeeCadenceAnnual]], [[clubFeeCadencePerMember]], [[clubFeeCadencePerEvent]] or [[clubFeeCadenceOneOff]]. Open [[navBillClubs]], choose the [[clubFeeBillingYearLabel]], the fees and the clubs, and click [[clubFeeBillingSubmitYear|year=2026]]. A club already invoiced for that year is skipped, so you can run it again safely. [[clubFeeBillingRecurringLabel]] repeats the billing monthly or yearly.
+[[settingsTabClubFees]] lists what the LTF charges clubs (affiliation, insurance…), [[clubFeeCadenceAnnual]], [[clubFeeCadencePerMember]], [[clubFeeCadencePerEvent]] or [[clubFeeCadenceOneOff]]. Open [[LtfFinance.navManualInvoice]], choose the [[clubFeeBillingYearLabel]], the fees and the clubs, and click the button that creates the invoices for that year. A club already invoiced for that year is skipped, so you can run it again safely. [[clubFeeBillingRecurringLabel]] repeats the billing monthly or yearly.
 
-[[settingsTabModuleFees]] is the yearly price for [[moduleClubManagement]] and the event calendar. [[moduleFeesTitle]]
+[[settingsTabModuleFees]] is the yearly price for [[moduleClubManagement]], [[moduleCompetition]], the event calendar, and bundles of those modules.
 
 Click [[moduleFeeAdd]], choose the module, then [[moduleFeePricingFlat]] or [[moduleFeePricingPerMember]], and type the amount.
 
@@ -1201,6 +1267,12 @@ A new price starts on the date you choose. Invoices already sent stay as they ar
 
 ![Billing club fees](fig:fin-billing)
 
+## Modules {#finance-modules}
+
+[[LtfFinance.navModules]] lists each club module, the end date, the days left, the current price and any unpaid invoice. You can mark a bank transfer paid, grant a module without payment, or record a refund. A module that was switched off shows [[ClubAdmin.moduleSwitchedOff]] with the reason.
+
+![Finance modules](fig:fin-modules)
+
 ## Invoices, payments and credit notes {#ltf-invoices}
 
 1. Open [[LtfFinance.navInvoices]] and click an invoice.
@@ -1208,11 +1280,11 @@ A new price starts on the date you choose. Invoices already sent stay as they ar
 3. To reduce what a club owes, enter a [[creditNoteAmountLabel]] and [[creditNoteReasonLabel]] and click [[addCreditNoteAction]].
 4. To chase an unpaid invoice, click [[sendReminderAction]]. [[lastRemindedAtLabel]] shows when you last did.
 
-The total in the email is the same total as on the PDF. A paid invoice says the amount paid. An invoice that is not paid says the amount due. That includes a license invoice marked paid in the same step as the email. A reminder states the amount still due, not the original total. The wording follows the club's language, or the language chosen for that person, otherwise English. See [Profile](#profile-tab).
+The total in the email is the same total as on the PDF. A paid invoice says the amount paid. An invoice that is not paid says the amount due. That includes a license invoice marked paid in the same step as the email. A reminder states the amount still due, not the original total. The email itself is stacked in Luxembourgish, English, German and French. The PDF uses the language chosen for that person, otherwise the club language, otherwise English. See [Profile](#profile-tab).
 
 On [[LtfFinance.navOrders]], [[LtfFinance.navInvoices]], and [[LtfFinance.navPayments]], search stays on the page and [[Common.filterGroupStatus]] opens as a small panel. [[Common.resetFilters]] returns it to all. Those lists do not tick rows. See [Ordering licenses](#order-licences).
 
-![Invoice details with credit notes](fig:fin-invoice)
+![Federation invoices](fig:fin-invoice)
 
 ## Federation books {#ltf-books}
 
@@ -1224,7 +1296,7 @@ On [[LtfFinance.navOrders]], [[LtfFinance.navInvoices]], and [[LtfFinance.navPay
 
 <p class="roles"><span class="chip">Superuser</span></p>
 
-The technical administrator opens the [[Common.openOpsConsole]]. Under Modules, enter the code the LTF sent you and confirm it. Then choose the parts of the app each club may use. The list also names parts that have no pages yet, such as federation inventory and tournaments. You cannot turn those on. Turning a part on is separate from its price. Prices for club management and the calendar are [module fees](#club-fees). An unpaid invoice does not turn the part off.
+The technical administrator opens the [[Common.openOpsConsole]]. [[navSettings]] stays pinned at the bottom of that menu. Under Modules, enter the code the LTF sent you and confirm it. Then choose the parts of the app each club may use. The list also names parts that have no pages yet, such as federation inventory and tournaments. You cannot turn those on. Turning a part on is separate from its price. Prices for club management, competition, the calendar and bundles are [module fees](#club-fees). An unpaid invoice does not turn the part off. Switching a module off asks for [[Ops.modulesSwitchOffReason]] and then shows [[ClubAdmin.moduleSwitchedOff]] with that reason.
 
 ![Ops – modules](fig:ops-modules)
 
@@ -1236,7 +1308,7 @@ Open the technical console. If setup is still open, the overview sends you to th
 
 ![First-run setup](fig:setup)
 
-You bring in three files, in order. Nothing on this page sends an email, and email addresses in the files are ignored. [[Setup.summaryEmail]]
+You bring in three files, in order. Nothing on this page sends an email, and email addresses in the files are ignored.
 
 1. [[Setup.step_clubs]]. Upload the club export. A row named LTF is not created as a club. Federation (WT or ITF) is only a guess from the name: change it if it is wrong. An RCS number is optional; if you type one, use the form B123456. Click [[Setup.confirmClubs]].
 2. [[Setup.step_members]]. Upload the member export. Match the columns, check the preview, then confirm. This is not the club import. Match the Member ID column to both the WT license id and the LTF license id. [[Import.autoMapButton]] does that. Leave Email unmatched. If [[importPrefixRewriteLabel]] is on, LUX- becomes LTF- on the LTF id only. Active or inactive follows the membership end year, not a separate column. This year or a later year, and a blank date, are [[Setup.active]]. An earlier year is [[Setup.inactive]], and the person is still imported. If the end date cannot be read, choose [[Setup.active]] or [[Setup.inactive]], or park the row. Do not guess.
