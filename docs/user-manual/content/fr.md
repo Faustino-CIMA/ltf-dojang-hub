@@ -65,6 +65,8 @@ index_terms:
   - Profil d'imprimante = profils? d'imprimante|décalage
   - Lot d'impression = lot d'impression|liasse
   - Avis = avis
+  - Compétition = compétition|compétiteur
+  - Médico-sportif = médico-sportif|medico-sportif
   - Inscription = inscription|rejoindre
   - Règle de promotion = promotion|heures requises
   - Consentement de publication = consentement
@@ -411,6 +413,8 @@ Les entraîneurs voient les événements publics du club et aussi les événemen
 
 La colonne [[sexLabel]] est un petit ♂ ou ♀. Cliquez sur un en-tête de colonne pour trier. [[membersMenuLabel]] et le menu de ligne s'ouvrent en petits panneaux.
 
+Un petit trophée après un nom est [[Common.competingBadge]] : le membre est marqué comme compétiteur. Le signe cœur-pouls est [[Common.medicoBadge]]. Il montre le résultat par une couleur, pas par un diagnostic écrit. Il apparaît dès qu'un résultat est enregistré, même si le membre n'est pas marqué comme compétiteur. Un compétiteur sans résultat, ou avec un résultat qui n'est plus valable, montre encore le signe en contour. La liste des membres LTF utilise les deux mêmes signes.
+
 La recherche reste sur la page. Les autres filtres s'ouvrent depuis [[Common.filterGroupStatus]], [[Common.filterGroupUser]] et [[Common.filterGroupPerson]]. [[Common.filterGroupUser]] est [[accountFilterNone]], [[accountFilterPending]], [[accountFilterActive]] ou [[accountFilterDisabled]]. Sur la liste LTF, [[Common.filterGroupPerson]] est [[LtfAdmin.staffFilterAll]], [[LtfAdmin.staffFilterClub]] ou [[LtfAdmin.staffFilterStaff]]. Sur la liste du club, [[Common.filterGroupPerson]] est le filtre d'équipe quand la compétition est activée, y compris [[teamsFilterNone]]. [[Common.resetFilters]] les ramène au départ habituel. Une coche reste quand vous cherchez, filtrez ou changez de page, jusqu'à [[clearSelection]] ou la fin de l'action. [[selectedMembersCountLabel|count=2]] compte aussi les lignes qui ne sont pas sur cette page. Les mêmes coches restent sur les listes de membres du club et de la LTF, les listes de licences du club et de la LTF, la liste des clubs LTF, les utilisateurs ops, les personnes mises de côté et la facturation du club. Le nombre de lignes peut être 50, 150, 300 ou toutes. Les tableaux de licences ont une colonne [[expiresLabel]]. Une date dans les 30 jours est un avertissement. Une date déjà passée est atténuée.
 
 Cliquez sur un nom pour ouvrir le membre. Le menu [[Common.batchActionsLabel]] agit sur tous les membres cochés à la fois :
@@ -491,6 +495,8 @@ Si le sportif est en équipe nationale, l'aperçu montre [[nationalTeamBadge]] a
 
 Quand le module compétition est activé, l'aperçu montre aussi [[teamsCardTitle]] et [[gearTitle]]. La taille et le poids sont notés sur la feuille d'équipe, pas dans un onglet ici. Voir [Taille et poids](#height-weight) et [Tailles d'équipement](#equipment).
 
+Quand le membre est marqué comme compétiteur, l'aperçu montre [[Common.competingBadge]]. [[Common.medicoBadge]] apparaît dès qu'un résultat est enregistré, y compris si le membre n'est pas marqué comme compétiteur. Un compétiteur sans résultat encore valable montre encore le badge en contour.
+
 ### Le dossier du club {#club-record}
 
 [[memberClubRecordTab]] contient les informations dont le club a besoin au quotidien. Tout est facultatif : remplissez ce que vous utilisez.
@@ -506,15 +512,33 @@ Quand le module compétition est activé, l'aperçu montre aussi [[teamsCardTitl
 
 On y trouve aussi [[ClubMgmt.ssn]], [[ClubMgmt.joinedAt]], deux nationalités, [[ClubMgmt.emails]], [[ClubMgmt.phones]], [[ClubMgmt.addresses]] et [[ClubMgmt.mediaConsent]]. Le numéro de sécurité sociale reste masqué jusqu'à ce que vous cliquiez sur [[Verification.showNumber]]. Après un contrôle de carte, le numéro et le nom sont verrouillés ; voir [Contrôler la carte d'identité](#card-check). Cliquez sur [[ClubMgmt.saveRecord]] pour terminer.
 
+Sous le dossier du club, le panneau médico-sportif permet de cocher [[Common.isCompeting]] et d'enregistrer un résultat avec [[Common.medicoEnterManually]]. Voir [Médico-sportif](#medico).
+
 ## Contrôler la carte d'identité {#card-check}
 
 Dans le dossier du club, [[Verification.verifyMember]] lance un contrôle de carte. Le numéro reste masqué jusqu'à ce que vous cliquiez sur [[Verification.showNumber]]. Le téléphone lit le nom, la date de naissance et le numéro de sécurité sociale. L'image n'est pas conservée. Si le contrôle correspond, la page dit [[Verification.verifiedTitle]] et ces champs sont verrouillés. [[Verification.back]] est l'étape suivante. Le déverrouillage reste fermé jusqu'à ce que quelqu'un demande à corriger les champs et saisisse un motif.
 
 ## Médico-sportif {#medico}
 
-Ouvrez [[navSettings]] › [[clubSettingsMedicoTab]]. Téléversez la liste du club avec [[Common.medicoListFile]]. Le fichier est lu puis écarté. L'aperçu montre le membre associé et une couleur. Un membre marqué comme compétiteur, âgé de 7 à 50 ans, reçoit un rappel que l'examen est nécessaire pour une licence de compétition. Le badge cœur-pouls sur la liste des membres montre le résultat par une couleur, pas par un diagnostic écrit.
+Ouvrez [[navSettings]] › [[clubSettingsMedicoTab]]. Téléversez la liste du club avec [[Common.medicoListFile]]. Le fichier est lu puis écarté. L'aperçu montre le membre associé et une couleur.
 
 ![La liste médico-sportive du club](fig:medico)
+
+Sur la page du membre, ouvrez [[memberClubRecordTab]]. Le panneau médico-sportif se trouve sous le dossier du club. Cochez [[Common.isCompeting]] quand le membre participe aux compétitions. Enregistrez un résultat avec [[Common.medicoEnterManually]] : la date de l'examen, l'année de réexamen et le résultat. Le résultat lui-même n'apparaît que par une couleur.
+
+![Le panneau médico-sportif d'un membre](fig:medico-panel)
+
+<div class="legend" markdown="1">
+1. [[Common.isCompeting]] – marque le membre comme compétiteur.
+2. [[Common.competingBadge]] – le trophée bleu, tant que le membre est marqué comme compétiteur.
+3. [[Common.medicoBadge]] – le résultat par une couleur, pas par un diagnostic écrit.
+</div>
+
+Un membre marqué comme compétiteur, âgé de 7 à 50 ans, est informé que l'examen est nécessaire pour une licence de compétition. Si un résultat encore valable est déjà enregistré, cocher [[Common.isCompeting]] n'envoie pas cet e-mail et n'ouvre pas d'avis. Enregistrer un résultat encore valable ferme tout avis d'examen encore ouvert.
+
+L'e-mail salue le membre par son nom. Pour un membre de moins de 18 ans, il part au tuteur, salue le tuteur par son nom et nomme l'enfant. Chaque partie linguistique renvoie à la page médico-sportive de Guichet.lu. La partie luxembourgeoise utilise la page française.
+
+[[Common.medicoBadge]] apparaît dès qu'un résultat est enregistré, même si le membre n'est pas marqué comme compétiteur. Un compétiteur sans résultat, ou avec un résultat qui n'est plus valable, montre encore le badge en contour. [[Common.competingBadge]] apparaît dès que le membre est marqué comme compétiteur. Les mêmes signes apparaissent sur les listes de membres du club et de la LTF, l'aperçu, le panneau médico-sportif et la page d'un membre.
 
 Pour une adresse au Luxembourg, saisissez une rue ou un code postal et choisissez une suggestion. La liste est le registre officiel des adresses luxembourgeoises. Le choix remplit [[ClubMgmt.street]], [[ClubMgmt.houseNumber]], [[ClubMgmt.postalCode]] et [[ClubMgmt.locality]] dans des champs séparés. Le champ rue ne garde que le nom de la rue. Un numéro peut comprendre une lettre, par exemple 12A.
 
@@ -1184,7 +1208,7 @@ Après le téléversement d'un logo, la page affiche un aperçu. Pendant le char
 
 ## Membres, licences et transferts {#ltf-licences}
 
-- [[LtfAdmin.navMembers]] et [[LtfAdmin.navLicenses]] affichent tous les clubs à la fois. Réduisez la liste avec le sélecteur de club en haut. Cliquez sur un en-tête de colonne pour trier. Dans la liste des licences, [[editAction]] et [[deleteAction]] sont dans [[Common.rowActionsLabel]], et la modification ouvre le formulaire à côté de la liste.
+- [[LtfAdmin.navMembers]] et [[LtfAdmin.navLicenses]] affichent tous les clubs à la fois. Réduisez la liste avec le sélecteur de club en haut. Cliquez sur un en-tête de colonne pour trier. Dans la liste des licences, [[editAction]] et [[deleteAction]] sont dans [[Common.rowActionsLabel]], et la modification ouvre le formulaire à côté de la liste. Dans la liste des membres, un petit trophée après le nom est [[Common.competingBadge]]. Le signe cœur-pouls est [[Common.medicoBadge]]. Voir [Médico-sportif](#medico).
 - Filtrez les membres avec [[LtfAdmin.staffFilterStaff]] pour voir le personnel de la fédération. Une personne sans club est indiquée par [[LtfAdmin.noClub]]. [[LtfAdmin.staffAddAction]] ouvre le formulaire à côté de la liste. Laissez le club sur [[LtfAdmin.staffNoClubOption]] pour la licencier comme personnel LTF, sans commande de club et sans facture de club. [[LtfAdmin.staffIssueAction]] délivre la licence pour l'année choisie. L'année en cours est active tout de suite. Une licence de personnel d'une année passée expire comme une licence de club, puis s'affiche comme expirée.
 - [[LtfAdmin.navParkedMembers]] liste les personnes mises de côté pendant un import, jusqu'à ce que vous leur attribuiez un club et un sexe, ou que vous supprimiez la ligne. Elles ne figurent pas dans une liste de club, une licence, une carte, une équipe ou un décompte. Voir [Première installation](#setup).
 - [[LtfAdmin.navMemberTransfers]] liste les derniers changements de club, les transferts avec indemnité et les éventuels « touristes de club » – des membres qui ont changé de club anormalement souvent.
@@ -1322,7 +1346,7 @@ Les personnes mises de côté sont revues plus tard sous [[LtfAdmin.navParkedMem
 Vérifiez le nom d'utilisateur (ce n'est pas toujours votre adresse e-mail) et le mot de passe. Si la page indique que votre e-mail n'est pas confirmé, voir [Confirmer votre adresse e-mail](#verify-email). Mot de passe oublié ? Voir [Mot de passe oublié](#forgotten-password).
 
 ### Les membres ou les parents peuvent-ils se connecter ?
-Les parents, non. Un membre à partir de 16 ans peut se connecter une fois qu'un administrateur de club ou la LTF a créé l'identifiant. L'e-mail part seulement quand vous envoyez le lien. Les plus jeunes n'ont pas d'identifiant. Le club tient les données à jour. Voir [Rôles](#roles).
+Les parents, non. Un membre à partir de 16 ans peut se connecter une fois qu'un administrateur de club ou la LTF a créé l'identifiant. L'e-mail part seulement quand vous envoyez le lien. Les plus jeunes n'ont pas d'identifiant. Le club tient les données à jour. Voir [Rôles](#roles). Un membre qui peut se connecter voit [[Common.competingBadge]] et [[Common.medicoBadge]] sur sa propre page.
 
 ### Un menu décrit ici est absent.
 Votre rôle ou les modules de votre club ne le comprennent pas. Voir [Rôles](#roles) et [Modules](#modules).

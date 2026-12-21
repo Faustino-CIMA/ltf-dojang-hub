@@ -134,11 +134,16 @@
   de: {term: Veröffentlichungseinwilligung, text: "Ob Fotos eines Mitglieds auf der Website, in Printmedien oder sozialen Netzwerken erscheinen dürfen."}
   fr: {term: Consentement de publication, text: "Si la photo d'un membre peut paraître sur le site, dans la presse ou sur les réseaux sociaux."}
   lb: {term: Accord fir d'Publikatioun, text: "Ob d'Fotoe vun engem Member um Internetsite, an der Press oder op sozialen Netzwierker däerfe gewise ginn."}
+- key: Common.competingBadge
+  en: {term: Competing, text: "Blue trophy badge for a member who is marked as taking part in competitions."}
+  de: {term: Competing, text: "Blaues Pokalzeichen für ein Mitglied, das als Wettkämpfer markiert ist."}
+  fr: {term: Competing, text: "Trophée bleu pour un membre marqué comme participant aux compétitions."}
+  lb: {term: Kompetitioun, text: "Bloe Coupe fir e Member, deen als Competitiounssportler markéiert ass."}
 - key: Common.medicoBadge
-  en: {term: Médico sportif, text: "Sports medical check-up; its date is kept in the club record."}
-  de: {term: Médico sportif, text: "Sportärztliche Untersuchung; das Datum steht in der Vereinsakte."}
-  fr: {term: Médico-sportif, text: "Examen médico-sportif ; la date est conservée dans le dossier du club."}
-  lb: {term: Médico sportif, text: "Sportmedezinesch Ënnersichung; den Datum steet am Dossier vum Veräin."}
+  en: {term: Médico sportif, text: "Heart-pulse badge for the sports medical result, shown as a colour. It appears as soon as a result is stored."}
+  de: {term: Médico sportif, text: "Herzschlag-Zeichen für das sportärztliche Ergebnis, als Farbe. Es erscheint, sobald ein Ergebnis gespeichert ist."}
+  fr: {term: Médico-sportif, text: "Badge cœur-pouls pour le résultat médico-sportif, montré par une couleur. Il apparaît dès qu'un résultat est enregistré."}
+  lb: {term: Médico sportif, text: "Häerzschlag-Zeechen fir d'Resultat vun der Sportuntersuchung, als Faarf. Et erschéngt, soubal e Resultat gespäichert ass."}
 - key: clubTouristThresholdLabel
   en: {term: Club tourist, text: "Member flagged by the LTF after many club changes; transfers still work."}
   de: {term: Vereinstourist, text: "Mitglied, das nach vielen Vereinswechseln markiert wird; Transfers bleiben möglich."}

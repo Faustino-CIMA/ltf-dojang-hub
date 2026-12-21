@@ -65,6 +65,8 @@ index_terms:
   - Drockerprofil = Drockerprofiller?|Verrécklung
   - Drockpak = Drockpak|perséinlech-Pak
   - Matdeelungen = Matdeelungen
+  - Competitioun = Competitioun|Competitiounssportler
+  - Médico-sportif = Médico-sportif|medico-sportif
   - Bäitritt = Bäitritt|bäitrieden
   - Promotiounsregel = Promotioun|Stonnen
   - Accord fir d'Publikatioun = Accord
@@ -411,6 +413,8 @@ Trainer gesinn d'ëffentlech Evenementer vum Veräin an och déi mat [[calendarV
 
 D'Kolonn [[sexLabel]] ass e klengt ♂ oder ♀. E Klick op e Kolonnentitel sortéiert. [[membersMenuLabel]] an d'Zeilemenü ginn als kleng Felder op.
 
+E klenge Coupe hannert engem Numm ass [[Common.competingBadge]]: de Member ass als Competitiounssportler markéiert. D'Häerzschlag-Zeechen ass [[Common.medicoBadge]]. Et weist d'Resultat als Faarf, net als ausgeschriwwen Diagnos. Et erschéngt, soubal e Resultat gespäichert ass, och wann de Member net als Competitiounssportler markéiert ass. E Competitiounssportler ouni Resultat, oder mat engem Resultat dat net méi gëllt, weist nach ëmmer d'Konturzeechen. D'LTF-Memberlëscht benotzt déi selwecht zwou Zeechen.
+
 D'Sich bleift op der Säit. Déi aner Filtere ginn iwwer [[Common.filterGroupStatus]], [[Common.filterGroupUser]] a [[Common.filterGroupPerson]] op. [[Common.filterGroupUser]] ass [[accountFilterNone]], [[accountFilterPending]], [[accountFilterActive]] oder [[accountFilterDisabled]]. Op der LTF-Lëscht ass [[Common.filterGroupPerson]] [[LtfAdmin.staffFilterAll]], [[LtfAdmin.staffFilterClub]] oder [[LtfAdmin.staffFilterStaff]]. Op der Veräinslëscht ass [[Common.filterGroupPerson]] den Ekippefilter, wann d'Competitioun un ass, inklusiv [[teamsFilterNone]]. [[Common.resetFilters]] bréngt de gewinnten Ufank. En Hoken bleift beim Sichen, Filtere oder Bliederen, bis Dir [[clearSelection]] oder d'Aktioun fäerdeg maacht. [[selectedMembersCountLabel|count=2]] zielt och Zeilen, déi net op dëser Säit stinn. Déi selwecht Hoken bleiwen op de Memberlëschte vum Veräin an der LTF, de Lizenzlëschte vum Veräin an der LTF, der LTF-Veräinslëscht, den Ops-Benotzer, de bei-geluechte Persounen an der Veräinsfacturatioun. D'Zeile pro Säit kënnen 50, 150, 300 oder all sinn. Lizenzlëschten hunn eng Kolonn [[expiresLabel]]. En Datum bannent 30 Deeg ass eng Warnung. En Datum, deen scho laanscht ass, ass gedämpt.
 
 E Klick op en Numm mécht de Member op. De Menü [[Common.batchActionsLabel]] gëllt fir all ugekräizte Memberen zur selwechter Zäit:
@@ -491,6 +495,8 @@ Wann de Sportler an der Nationalequipe ass, weist d'Iwwersiicht [[nationalTeamBa
 
 Wann de Competitiounsmodul un ass, weist d'Iwwersiicht och [[teamsCardTitle]] an [[gearTitle]]. Gréisst a Gewiicht gi um Ekippeblat agedroen, net als Onglet hei. Kuckt [Gréisst a Gewiicht](#height-weight) an [Ekipementsgréissten](#equipment).
 
+Wann de Member als Competitiounssportler markéiert ass, weist d'Iwwersiicht [[Common.competingBadge]]. [[Common.medicoBadge]] erschéngt, soubal e Resultat gespäichert ass, och wann de Member net als Competitiounssportler markéiert ass. E Competitiounssportler ouni gültegt Resultat weist nach ëmmer d'Konturzeechen.
+
 ### Den Dossier vum Veräin {#club-record}
 
 [[memberClubRecordTab]] enthält d'Informatiounen, déi de Veräin am Alldag brauch. Alles ass fräiwëlleg; fëllt aus, wat Dir benotzt.
@@ -506,15 +512,33 @@ Wann de Competitiounsmodul un ass, weist d'Iwwersiicht och [[teamsCardTitle]] an
 
 Doranner sinn och [[ClubMgmt.ssn]], [[ClubMgmt.joinedAt]], zwou Nationalitéiten, [[ClubMgmt.emails]], [[ClubMgmt.phones]], [[ClubMgmt.addresses]] an [[ClubMgmt.mediaConsent]]. D'Sécurité-social-Nummer bleift verstoppt, bis Dir op [[Verification.showNumber]] klickt. No enger Kaartekontroll sinn d'Nummer an den Numm gespaart; kuckt [D'Identitéitskaart kontrolléieren](#card-check). Klickt zum Schluss op [[ClubMgmt.saveRecord]].
 
+Ënner dem Dossier vum Veräin kënnt Dir am Médico-sportif-Feld [[Common.isCompeting]] ukräizen an e Resultat mat [[Common.medicoEnterManually]] späicheren. Kuckt [Médico-sportif](#medico).
+
 ## D'Identitéitskaart kontrolléieren {#card-check}
 
 Am Veräinsdossier start [[Verification.verifyMember]] eng Kaartekontroll. D'Nummer bleift verstoppt, bis Dir op [[Verification.showNumber]] klickt. Den Handy liest den Numm, d'Gebuertsdatum an d'Sécurité-social-Nummer. D'Bild gëtt net gehalen. Wann d'Kontroll passt, seet d'Säit [[Verification.verifiedTitle]], an dës Felder si gespaart. [[Verification.back]] ass den nächste Schrëtt. D'Opspären bleift zou, bis een d'Felder verbessere wëllt an e Grond agëtt.
 
 ## Médico-sportif {#medico}
 
-Maacht [[navSettings]] › [[clubSettingsMedicoTab]] op. Luet d'Lëscht vum Veräin mat [[Common.medicoListFile]] erop. D'Datei gëtt gelies an duerno ewechgehäit. D'Virschau weist de Member, deen zougeuerdnet gouf, an eng Faarf. E Member, deen als Competitiounssportler markéiert ass, am Alter vun 7 bis 50, kritt eng Erënnerung, datt d'Ënnersichung fir eng Competitiounslizenz néideg ass. D'Häerzschlag-Zeechen op der Memberlëscht weist d'Resultat als Faarf, net als ausgeschriwwen Diagnos.
+Maacht [[navSettings]] › [[clubSettingsMedicoTab]] op. Luet d'Lëscht vum Veräin mat [[Common.medicoListFile]] erop. D'Datei gëtt gelies an duerno ewechgehäit. D'Virschau weist de Member, deen zougeuerdnet gouf, an eng Faarf.
 
 ![D'Médico-sportif-Lëscht vum Veräin](fig:medico)
+
+Op der Membersäit maacht Dir [[memberClubRecordTab]] op. D'Médico-sportif-Feld steet ënner dem Dossier vum Veräin. Kräizt [[Common.isCompeting]] un, wann de Member u Competitiounen deelhëlt. Späichert e Resultat mat [[Common.medicoEnterManually]]: den Datum vun der Ënnersichung, d'Joer vun der Nënnersichung an d'Resultat. D'Resultat selwer gëtt nëmmen als Faarf gewisen.
+
+![D'Médico-sportif-Feld bei engem Member](fig:medico-panel)
+
+<div class="legend" markdown="1">
+1. [[Common.isCompeting]] – markéiert de Member als Competitiounssportler.
+2. [[Common.competingBadge]] – de bloe Coupe, soulaang de Member als Competitiounssportler markéiert ass.
+3. [[Common.medicoBadge]] – d'Resultat als Faarf, net als ausgeschriwwen Diagnos.
+</div>
+
+E Member, deen als Competitiounssportler markéiert ass, am Alter vun 7 bis 50, gëtt gesot, datt d'Ënnersichung fir eng Kompetitiounslizenz néideg ass. Wann schonn e gültegt Resultat gespäichert ass, schéckt d'Aschalten vun [[Common.isCompeting]] dës E-Mail net a mécht keng Matdeelung op. E gespäichert gültegt Resultat mécht eng oppen Ënnersichungsmatdeelung zou.
+
+D'E-Mail begréisst de Member mam Numm. Bei engem Member ënner 18 geet se un den Tuteur, begréisst den Tuteur mam Numm a nennt d'Kand. All Sproochdeel verweist op d'Médico-sportif-Säit vu Guichet.lu. De lëtzebuergeschen Deel benotzt déi franséisch Säit.
+
+[[Common.medicoBadge]] erschéngt, soubal e Resultat gespäichert ass, och wann de Member net als Competitiounssportler markéiert ass. E Competitiounssportler ouni Resultat, oder mat engem Resultat dat net méi gëllt, weist nach ëmmer d'Konturzeechen. [[Common.competingBadge]] erschéngt, soubal de Member als Competitiounssportler markéiert ass. Déi selwecht Zeechen stinn op de Memberlëschte vum Veräin an der LTF, an der Iwwersiicht, am Médico-sportif-Feld an op der eegener Säit vun engem Member.
 
 Bei enger Adress zu Lëtzebuerg tippt Dir eng Strooss oder e Postcode an a wielt e Virschlag. D'Lëscht ass dat offiziellt lëtzebuergescht Adressregëster. D'Wiel fëllt [[ClubMgmt.street]], [[ClubMgmt.houseNumber]], [[ClubMgmt.postalCode]] an [[ClubMgmt.locality]] a getrennte Felder. Am Stroossefeld bleift nëmmen den Numm vun der Strooss. Eng Hausnummer däerf e Buschtaf hunn, zum Beispill 12A.
 
@@ -1184,7 +1208,7 @@ Nodeems Dir e Logo eropgelueden hutt, weist d'Säit eng Virschau. Wärend se lue
 
 ## Memberen, Lizenzen an Transferten {#ltf-licences}
 
-- [[LtfAdmin.navMembers]] an [[LtfAdmin.navLicenses]] weisen all Veräiner zur selwechter Zäit. Grenzt d'Lëscht uewen iwwer d'Veräinsfeld an. E Klick op e Kolonnentitel sortéiert. An der Lizenzlëscht stinn [[editAction]] an [[deleteAction]] ënner [[Common.rowActionsLabel]], an Änneren mécht de Formulaire niewent der Lëscht op.
+- [[LtfAdmin.navMembers]] an [[LtfAdmin.navLicenses]] weisen all Veräiner zur selwechter Zäit. Grenzt d'Lëscht uewen iwwer d'Veräinsfeld an. E Klick op e Kolonnentitel sortéiert. An der Lizenzlëscht stinn [[editAction]] an [[deleteAction]] ënner [[Common.rowActionsLabel]], an Änneren mécht de Formulaire niewent der Lëscht op. An der Memberlëscht ass e klenge Coupe hannert dem Numm [[Common.competingBadge]]. D'Häerzschlag-Zeechen ass [[Common.medicoBadge]]. Kuckt [Médico-sportif](#medico).
 - Filtert Memberen mat [[LtfAdmin.staffFilterStaff]], fir de Personal vun der Federatioun ze gesinn. Eng Persoun ouni Veräin gëtt als [[LtfAdmin.noClub]] gewisen. [[LtfAdmin.staffAddAction]] mécht de Formulaire niewent der Lëscht op. Loosst de Veräin op [[LtfAdmin.staffNoClubOption]], fir se als LTF-Personal ze lizenzéieren, ouni Veräinsbestellung an ouni Veräinsrechnung. [[LtfAdmin.staffIssueAction]] stellt d'Lizenz fir dat gewielt Joer aus. Dat lafend Joer ass direkt aktiv. Eng fréier Personallizenz leeft wéi eng Veräinslizenz of a steet duerno als ofgelaf.
 - [[LtfAdmin.navParkedMembers]] weist Persounen, déi bei engem Import op d'Säit gestallt goufen, bis Dir e Veräin an e Geschlecht zouweist oder d'Zeil läscht. Si stinn net an enger Veräinslëscht, enger Lizenz, enger Kaart, enger Ekipp oder enger Zuelung. Kuckt [Éischt Ariichtung](#setup).
 - [[LtfAdmin.navMemberTransfers]] weist déi lescht Clubwiesselen, Transferte mat engem Montant a méiglech Clubtouristen – Memberen, déi ongewéinlech dacks de Veräin gewiesselt hunn.
@@ -1322,7 +1346,7 @@ Persounen, déi op d'Säit gestallt sinn, kuckt Dir méi spéit ënner [[LtfAdmi
 Kontrolléiert de Benotzernumm (dat ass net ëmmer Är E-Mail-Adress) an d'Passwuert. Wann d'Säit seet, datt Är E-Mail net bestätegt ass, kuckt [Är E-Mail-Adress bestätegen](#verify-email). Passwuert vergiess? Kuckt [Passwuert vergiess](#forgotten-password).
 
 ### Kënne Memberen oder Elteren sech aloggen?
-Elteren net. E Member ab 16 kann sech aloggen, soubal e Club-Admin oder d'LTF de Zougang ugeluecht huet. D'E-Mail geet eréischt eraus, wann Dir de Link schéckt. Méi jonk Memberen hu kee Zougang. De Veräin hält d'Donnéeën um neiste Stand. Kuckt [Rollen](#roles).
+Elteren net. E Member ab 16 kann sech aloggen, soubal e Club-Admin oder d'LTF de Zougang ugeluecht huet. D'E-Mail geet eréischt eraus, wann Dir de Link schéckt. Méi jonk Memberen hu kee Zougang. De Veräin hält d'Donnéeën um neiste Stand. Kuckt [Rollen](#roles). E Member, dee sech alogge kann, gesäit [[Common.competingBadge]] an [[Common.medicoBadge]] op der eegener Säit.
 
 ### E Menüpunkt, deen hei beschriwwen ass, feelt.
 Är Roll oder d'Moduler vun Ärem Veräin enthalen en net. Kuckt [Rollen](#roles) a [Moduler](#modules).
