@@ -65,6 +65,8 @@ index_terms:
   - Druckerprofil = Druckerprofile?|Versatz
   - Druckpaket = Druckpaket|Übergabepaket
   - Hinweise = Hinweise
+  - Wettkampf = Wettkampf|Wettkämpfer
+  - Médico-sportif = Médico-sportif|medico-sportif
   - Beitritt = Beitritt|beitreten
   - Beförderungsregel = Beförderung|Pflichtstunden
   - Veröffentlichungseinwilligung = Einwilligung
@@ -411,6 +413,8 @@ Trainer sehen öffentliche Vereinstermine und zusätzlich [[calendarVisibility_i
 
 Die Spalte [[sexLabel]] ist ein kleines ♂ oder ♀. Ein Klick auf eine Spaltenüberschrift sortiert. [[membersMenuLabel]] und das Zeilenmenü öffnen sich als kleine Felder.
 
+Ein kleines Pokalzeichen hinter einem Namen ist [[Common.competingBadge]]: das Mitglied ist als Wettkämpfer markiert. Das Herzschlag-Zeichen ist [[Common.medicoBadge]]. Es zeigt das Ergebnis als Farbe, nicht als ausgeschriebene Diagnose. Es erscheint, sobald ein Ergebnis gespeichert ist, auch wenn das Mitglied nicht als Wettkämpfer markiert ist. Ein Wettkämpfer ohne Ergebnis, oder mit einem Ergebnis, das nicht mehr gilt, zeigt weiter das Umrisszeichen. Die LTF-Mitgliederliste nutzt dieselben zwei Zeichen.
+
 Die Suche bleibt auf der Seite. Die übrigen Filter öffnen sich über [[Common.filterGroupStatus]], [[Common.filterGroupUser]] und [[Common.filterGroupPerson]].
 
 [[Common.filterGroupUser]] ist [[accountFilterNone]], [[accountFilterPending]], [[accountFilterActive]] oder [[accountFilterDisabled]]. In der LTF-Liste ist [[Common.filterGroupPerson]] [[LtfAdmin.staffFilterAll]], [[LtfAdmin.staffFilterClub]] oder [[LtfAdmin.staffFilterStaff]]. In der Vereinsliste ist [[Common.filterGroupPerson]] der Mannschaftsfilter, wenn Wettkampf an ist, einschließlich [[teamsFilterNone]]. [[Common.resetFilters]] setzt die Filter auf den üblichen Anfang zurück.
@@ -497,6 +501,8 @@ Steht der Sportler in der Nationalmannschaft, zeigt die Übersicht [[nationalTea
 
 Ist das Wettkampfmodul an, zeigt die Übersicht außerdem [[teamsCardTitle]] und [[gearTitle]]. Größe und Gewicht stehen auf dem Mannschaftsblatt, nicht als eigener Reiter. Siehe [Größe und Gewicht](#height-weight) und [Ausrüstungsgrößen](#equipment).
 
+Ist das Mitglied als Wettkämpfer markiert, zeigt die Übersicht [[Common.competingBadge]]. [[Common.medicoBadge]] erscheint, sobald ein Ergebnis gespeichert ist, auch wenn das Mitglied nicht als Wettkämpfer markiert ist. Ein Wettkämpfer ohne gültiges Ergebnis zeigt weiter das Umrisszeichen.
+
 ### Die Vereinsakte {#club-record}
 
 [[memberClubRecordTab]] enthält die Angaben, die der Verein im Alltag braucht. Alles ist freiwillig; füllen Sie aus, was Sie nutzen.
@@ -512,15 +518,33 @@ Ist das Wettkampfmodul an, zeigt die Übersicht außerdem [[teamsCardTitle]] und
 
 Dazu kommen [[ClubMgmt.ssn]], [[ClubMgmt.joinedAt]], zwei Staatsangehörigkeiten, [[ClubMgmt.emails]], [[ClubMgmt.phones]], [[ClubMgmt.addresses]] und [[ClubMgmt.mediaConsent]]. Die Sozialversicherungsnummer bleibt verborgen, bis Sie auf [[Verification.showNumber]] klicken. Nach einer Kartenprüfung sind Nummer und Name gesperrt; siehe [Ausweis prüfen](#card-check). Klicken Sie zum Schluss auf [[ClubMgmt.saveRecord]].
 
+Unter der Vereinsakte können Sie im Médico-sportif-Feld [[Common.isCompeting]] setzen und mit [[Common.medicoEnterManually]] ein Ergebnis speichern. Siehe [Médico-sportif](#medico).
+
 ## Ausweis prüfen {#card-check}
 
 In der Vereinsakte startet [[Verification.verifyMember]] eine Kartenprüfung. Die Nummer bleibt verborgen, bis Sie auf [[Verification.showNumber]] klicken. Das Handy liest Name, Geburtsdatum und Sozialversicherungsnummer. Das Bild wird nicht behalten. Stimmt die Prüfung, sagt die Seite [[Verification.verifiedTitle]], und diese Felder sind gesperrt. [[Verification.back]] ist der nächste Schritt. Entsperren bleibt geschlossen, bis jemand die Felder berichtigen will und einen Grund einträgt.
 
 ## Médico-sportif {#medico}
 
-Öffnen Sie [[navSettings]] › [[clubSettingsMedicoTab]]. Laden Sie die Vereinsliste mit [[Common.medicoListFile]] hoch. Die Datei wird gelesen und dann verworfen. Die Vorschau zeigt das zugeordnete Mitglied und eine Farbe. Ein als Wettkämpfer markiertes Mitglied im Alter von 7 bis 50 Jahren erhält eine Erinnerung, dass die Untersuchung für eine Wettkampflizenz nötig ist. Das Herzschlag-Zeichen in der Mitgliederliste zeigt das Ergebnis als Farbe, nicht als ausgeschriebene Diagnose.
+Öffnen Sie [[navSettings]] › [[clubSettingsMedicoTab]]. Laden Sie die Vereinsliste mit [[Common.medicoListFile]] hoch. Die Datei wird gelesen und dann verworfen. Die Vorschau zeigt das zugeordnete Mitglied und eine Farbe.
 
 ![Die Médico-sportif-Liste des Vereins](fig:medico)
+
+Öffnen Sie auf der Mitgliedsseite [[memberClubRecordTab]]. Das Médico-sportif-Feld steht unter der Vereinsakte. Setzen Sie [[Common.isCompeting]], wenn das Mitglied an Wettkämpfen teilnimmt. Speichern Sie ein Ergebnis mit [[Common.medicoEnterManually]]: das Untersuchungsdatum, das Jahr der Nachuntersuchung und das Ergebnis. Das Ergebnis selbst erscheint nur als Farbe.
+
+![Das Médico-sportif-Feld bei einem Mitglied](fig:medico-panel)
+
+<div class="legend" markdown="1">
+1. [[Common.isCompeting]] – markiert das Mitglied als Wettkämpfer.
+2. [[Common.competingBadge]] – der blaue Pokal, solange das Mitglied als Wettkämpfer markiert ist.
+3. [[Common.medicoBadge]] – das Ergebnis als Farbe, nicht als ausgeschriebene Diagnose.
+</div>
+
+Ein als Wettkämpfer markiertes Mitglied im Alter von 7 bis 50 Jahren erfährt, dass die Untersuchung für eine Wettkampflizenz nötig ist. Liegt schon ein gültiges Ergebnis vor, schickt das Einschalten von [[Common.isCompeting]] diese E-Mail nicht und öffnet keinen Hinweis. Ein gespeichertes gültiges Ergebnis schließt einen offenen Untersuchungshinweis.
+
+Die E-Mail begrüßt das Mitglied mit Namen. Bei einem Mitglied unter 18 geht sie an den Vormund, begrüßt den Vormund mit Namen und nennt das Kind. Jeder Sprachteil verweist auf die Médico-sportif-Seite von Guichet.lu. Der luxemburgische Teil nutzt die französische Seite.
+
+[[Common.medicoBadge]] erscheint, sobald ein Ergebnis gespeichert ist, auch wenn das Mitglied nicht als Wettkämpfer markiert ist. Ein Wettkämpfer ohne Ergebnis, oder mit einem Ergebnis, das nicht mehr gilt, zeigt weiter das Umrisszeichen. [[Common.competingBadge]] erscheint, sobald das Mitglied als Wettkämpfer markiert ist. Dieselben Zeichen stehen in den Mitgliederlisten von Verein und LTF, in der Übersicht, im Médico-sportif-Feld und auf der eigenen Seite eines Mitglieds.
 
 Bei einer Adresse in Luxemburg tippen Sie eine Straße oder eine Postleitzahl und wählen einen Vorschlag. Die Liste ist das amtliche luxemburgische Adressregister. Die Auswahl füllt [[ClubMgmt.street]], [[ClubMgmt.houseNumber]], [[ClubMgmt.postalCode]] und [[ClubMgmt.locality]] in getrennte Felder. Im Straßenfeld bleibt nur der Straßenname. Eine Hausnummer darf einen Buchstaben enthalten, zum Beispiel 12A.
 
@@ -1190,7 +1214,7 @@ Nach dem Hochladen eines Logos zeigt die Seite eine Vorschau. Während sie lädt
 
 ## Mitglieder, Lizenzen und Transfers {#ltf-licences}
 
-- [[LtfAdmin.navMembers]] und [[LtfAdmin.navLicenses]] zeigen alle Vereine auf einmal. Grenzen Sie die Liste oben über das Vereinsfeld ein. Ein Klick auf eine Spaltenüberschrift sortiert. In der Lizenzliste stehen [[editAction]] und [[deleteAction]] in [[Common.rowActionsLabel]], und Bearbeiten öffnet das Formular neben der Liste.
+- [[LtfAdmin.navMembers]] und [[LtfAdmin.navLicenses]] zeigen alle Vereine auf einmal. Grenzen Sie die Liste oben über das Vereinsfeld ein. Ein Klick auf eine Spaltenüberschrift sortiert. In der Lizenzliste stehen [[editAction]] und [[deleteAction]] in [[Common.rowActionsLabel]], und Bearbeiten öffnet das Formular neben der Liste. In der Mitgliederliste ist ein kleines Pokalzeichen hinter dem Namen [[Common.competingBadge]]. Das Herzschlag-Zeichen ist [[Common.medicoBadge]]. Siehe [Médico-sportif](#medico).
 - Filtern Sie Mitglieder mit [[LtfAdmin.staffFilterStaff]], um das Verbandspersonal zu sehen. Eine Person ohne Verein wird als [[LtfAdmin.noClub]] angezeigt. [[LtfAdmin.staffAddAction]] öffnet das Formular neben der Liste. Lassen Sie den Verein auf [[LtfAdmin.staffNoClubOption]], um die Person als LTF-Personal zu lizenzieren, ohne Vereinsbestellung und ohne Vereinsrechnung. [[LtfAdmin.staffIssueAction]] stellt die Lizenz für das gewählte Jahr aus. Das laufende Jahr ist sofort aktiv. Eine frühere Personallizenz läuft wie eine Vereinslizenz ab und steht danach als abgelaufen.
 - [[LtfAdmin.navParkedMembers]] listet Personen, die bei einem Import beiseitegelegt wurden, bis Sie einen Verein und ein Geschlecht zuweisen oder die Zeile löschen. Sie stehen nicht in einer Vereinsliste, einer Lizenz, einer Karte, einer Mannschaft oder einer Zählung. Siehe [Ersteinrichtung](#setup).
 - [[LtfAdmin.navMemberTransfers]] listet die letzten Vereinswechsel, Transfers mit Ablöse und mögliche Vereinstouristen – Mitglieder, die ungewöhnlich oft den Verein gewechselt haben.
@@ -1328,7 +1352,7 @@ Beiseitegelegte Personen prüfen Sie später unter [[LtfAdmin.navParkedMembers]]
 Prüfen Sie den Benutzernamen (das ist nicht immer Ihre E-Mail-Adresse) und das Passwort. Meldet die Seite, dass Ihre E-Mail nicht bestätigt ist, siehe [E-Mail-Adresse bestätigen](#verify-email). Passwort vergessen? Siehe [Passwort vergessen](#forgotten-password).
 
 ### Können sich Mitglieder oder Eltern anmelden?
-Eltern nicht. Ein Mitglied ab 16 kann sich anmelden, sobald ein Club-Admin oder die LTF den Zugang angelegt hat. Die E-Mail geht erst hinaus, wenn Sie den Link schicken. Jüngere Mitglieder haben keinen Zugang. Der Verein hält die Daten aktuell. Siehe [Rollen](#roles).
+Eltern nicht. Ein Mitglied ab 16 kann sich anmelden, sobald ein Club-Admin oder die LTF den Zugang angelegt hat. Die E-Mail geht erst hinaus, wenn Sie den Link schicken. Jüngere Mitglieder haben keinen Zugang. Der Verein hält die Daten aktuell. Siehe [Rollen](#roles). Ein Mitglied, das sich anmelden kann, sieht [[Common.competingBadge]] und [[Common.medicoBadge]] auf der eigenen Seite.
 
 ### Ein hier beschriebener Menüpunkt fehlt.
 Ihre Rolle oder die Module Ihres Vereins enthalten ihn nicht. Siehe [Rollen](#roles) und [Module](#modules).

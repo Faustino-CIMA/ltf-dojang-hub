@@ -65,6 +65,8 @@ index_terms:
   - Printer profile = printer profiles?|offset
   - Print pack = print pack|print postal
   - Notices = notices
+  - Competing = competing
+  - Médico-sportif = médico-sportif|medico-sportif
   - Join = join(ing)?|enrol
   - Promotion rule = promotion|required hours
   - Publication consent = publication consent|consent
@@ -413,6 +415,8 @@ Coaches see public club events and also [[calendarVisibility_internal]] ones, so
 
 The [[sexLabel]] column is a small ♂ or ♀. Click a column heading to sort. [[membersMenuLabel]] and the row menu open as small panels.
 
+A small trophy after a name is [[Common.competingBadge]]: the member is marked as competing. The heart-pulse mark is [[Common.medicoBadge]]. It shows the result as a colour, not as a written diagnosis. It appears as soon as a result is stored, even when the member is not marked as competing. A competing member with no result, or with a result that is no longer current, still shows the outline mark. The LTF members list uses the same two marks.
+
 Search stays on the page. The other filters open from [[Common.filterGroupStatus]], [[Common.filterGroupUser]] and [[Common.filterGroupPerson]].
 
 [[Common.filterGroupUser]] is [[accountFilterNone]], [[accountFilterPending]], [[accountFilterActive]] or [[accountFilterDisabled]]. On the LTF list, [[Common.filterGroupPerson]] is [[LtfAdmin.staffFilterAll]], [[LtfAdmin.staffFilterClub]] or [[LtfAdmin.staffFilterStaff]]. On the club list, [[Common.filterGroupPerson]] is the team filter when competition is on, including [[teamsFilterNone]]. [[Common.resetFilters]] puts the filters back to the usual start.
@@ -499,6 +503,8 @@ If the athlete is on the national team, the overview shows [[nationalTeamBadge]]
 
 When the competition module is on, the overview also shows [[teamsCardTitle]] and [[gearTitle]]. Height and weight are recorded on the team sheet, not as a tab here. See [Height and weight](#height-weight) and [Equipment sizes](#equipment).
 
+When the member is marked as competing, the overview shows [[Common.competingBadge]]. [[Common.medicoBadge]] appears as soon as a result is stored, including when the member is not marked as competing. A competing member with no current result still shows the outline badge.
+
 ### The club record {#club-record}
 
 [[memberClubRecordTab]] holds the details the club needs for daily life. Everything is optional; fill in what you use.
@@ -514,15 +520,33 @@ When the competition module is on, the overview also shows [[teamsCardTitle]] an
 
 It also contains [[ClubMgmt.ssn]], [[ClubMgmt.joinedAt]], two nationalities, [[ClubMgmt.emails]], [[ClubMgmt.phones]], [[ClubMgmt.addresses]] and [[ClubMgmt.mediaConsent]]. The social security number is hidden until you click [[Verification.showNumber]]. After a card check the number and the name are locked; see [Checking the identity card](#card-check). Click [[ClubMgmt.saveRecord]] when you are done.
 
+Under the club record, the médico-sportif panel lets you tick [[Common.isCompeting]] and store a result with [[Common.medicoEnterManually]]. See [Médico-sportif](#medico).
+
 ## Checking the identity card {#card-check}
 
 On the club record, [[Verification.verifyMember]] starts a card check. The number stays hidden until you click [[Verification.showNumber]]. The phone reads the name, the date of birth and the social security number. The picture is not kept. When the check matches, the page says [[Verification.verifiedTitle]] and those fields lock. [[Verification.back]] is the next step. Unlock stays closed until someone asks to correct the fields and enters a reason.
 
 ## Médico-sportif {#medico}
 
-Open [[navSettings]] › [[clubSettingsMedicoTab]]. Upload the club list with [[Common.medicoListFile]]. The file is read and then discarded. The preview shows the matched member and a colour. A member marked as competing, aged 7 to 50, gets a reminder that the examination is needed for a competition license. The heart-pulse badge on the member list shows the result as a colour, not as a written diagnosis.
+Open [[navSettings]] › [[clubSettingsMedicoTab]]. Upload the club list with [[Common.medicoListFile]]. The file is read and then discarded. The preview shows the matched member and a colour.
 
 ![The club médico-sportif list](fig:medico)
+
+On the member page, open [[memberClubRecordTab]]. The médico-sportif panel sits under the club record. Tick [[Common.isCompeting]] when the member takes part in competitions. Store a result with [[Common.medicoEnterManually]]: the examination date, the re-exam year and the result. The result is shown only as a colour.
+
+![The médico-sportif panel on a member](fig:medico-panel)
+
+<div class="legend" markdown="1">
+1. [[Common.isCompeting]] – marks the member as competing.
+2. [[Common.competingBadge]] – the blue trophy, shown while the member is marked as competing.
+3. [[Common.medicoBadge]] – the result as a colour, not as a written diagnosis.
+</div>
+
+A member marked as competing, aged 7 to 50, is told that the examination is needed for a competition license. If a current result is already stored, turning [[Common.isCompeting]] on does not send that email and does not open a notice. Saving a current result closes any open examination notice.
+
+The email greets the member by name. For a member under 18, it goes to the guardian, greets the guardian by name and names the child. Each language section links to the Guichet.lu médico-sportif page. The Luxembourgish section uses the French page.
+
+[[Common.medicoBadge]] appears as soon as a result is stored, even when the member is not marked as competing. A competing member with no result, or with a result that is no longer current, still shows the outline badge. [[Common.competingBadge]] appears whenever the member is marked as competing. The same marks appear on the club and LTF member lists, the member overview, the médico-sportif panel and a member's own page.
 
 For an address in Luxembourg, type a street or a postcode and pick a suggestion. The list is the official Luxembourg address register. Choosing one fills [[ClubMgmt.street]], [[ClubMgmt.houseNumber]], [[ClubMgmt.postalCode]] and [[ClubMgmt.locality]] as separate fields. The street box keeps only the street name. A house number may include a letter, for example 12A.
 
@@ -1192,7 +1216,7 @@ After you upload a logo, the page shows a preview. While it loads, it says [[Com
 
 ## Members, licenses and transfers {#ltf-licences}
 
-- [[LtfAdmin.navMembers]] and [[LtfAdmin.navLicenses]] show all clubs at once. Use the club panel at the top to narrow the list. Click a column heading to sort. On the license list, [[editAction]] and [[deleteAction]] are in [[Common.rowActionsLabel]], and edit opens beside the list.
+- [[LtfAdmin.navMembers]] and [[LtfAdmin.navLicenses]] show all clubs at once. Use the club panel at the top to narrow the list. Click a column heading to sort. On the license list, [[editAction]] and [[deleteAction]] are in [[Common.rowActionsLabel]], and edit opens beside the list. On the members list, a small trophy after the name is [[Common.competingBadge]]. The heart-pulse mark is [[Common.medicoBadge]]. See [Médico-sportif](#medico).
 - Filter members with [[LtfAdmin.staffFilterStaff]] to see federation staff. A person with no club is shown as [[LtfAdmin.noClub]]. [[LtfAdmin.staffAddAction]] opens beside the list. Leave the club on [[LtfAdmin.staffNoClubOption]] to license them as LTF staff, with no club order and no club invoice. [[LtfAdmin.staffIssueAction]] issues the license for the year you choose. The current year is active at once. A past staff license expires like a club license and then shows as expired.
 - [[LtfAdmin.navParkedMembers]] lists people saved during an import until you assign a club and a sex, or delete the row. They are not in a club list, a license, a card, a team or a count. See [First-run setup](#setup).
 - [[LtfAdmin.navMemberTransfers]] lists recent club changes, transfers with a fee and possible {{club tourists}} – members who changed club unusually often.
@@ -1330,7 +1354,7 @@ Parked people are reviewed later under [[LtfAdmin.navParkedMembers]]. They stay 
 Check the username (it is not always your email) and the password. If the page says your email isn't verified, see [Verifying your email](#verify-email). If you forgot your password, see [Forgotten password](#forgotten-password).
 
 ### Can members or parents sign in?
-Parents cannot. A member aged 16 or over can sign in after a club admin or the LTF creates the sign-in. Nothing is emailed until you send the link. Younger members have no sign-in. The club keeps the data up to date. See [Roles](#roles).
+Parents cannot. A member aged 16 or over can sign in after a club admin or the LTF creates the sign-in. Nothing is emailed until you send the link. Younger members have no sign-in. The club keeps the data up to date. See [Roles](#roles). A member who can sign in sees [[Common.competingBadge]] and [[Common.medicoBadge]] on their own page.
 
 ### A menu item described here is missing.
 Your role or your club's modules do not include it. See [Roles](#roles) and [Modules](#modules).
