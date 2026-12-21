@@ -64,10 +64,27 @@ describe("Module purchase overrides", () => {
     const date = screen.getByLabelText(/modulePurchaseEndLabel/);
     expect(date).toBeRequired();
     fireEvent.change(date, { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "modulePurchaseSave" }));
-    expect(onNotice).toHaveBeenCalledWith("error", "modulePurchaseNeedDate");
+    fireEvent.change(screen.getByLabelText(/modulePurchaseReason/), { target: { value: "Season end" } });
+    expect(screen.getByRole("button", { name: "modulePurchaseSave" })).toBeDisabled();
     expect(onOverride).not.toHaveBeenCalled();
     fireEvent.click(screen.getByLabelText("modulePurchaseKeepOpen"));
     expect(screen.getByLabelText(/modulePurchaseEndLabel/)).not.toBeRequired();
+  });
+
+  it("shows Switched off and the reason instead of Active", () => {
+    render(
+      <ModulePurchaseOverrides
+        clubs={[{ id: 2, name: "Override Club" }]}
+        clubId="2"
+        purchases={[{ ...purchase, switched_off: true, switched_off_reason: "Closed for the season" }]}
+        audits={[]}
+        onSelectClub={jest.fn()}
+        onOverride={jest.fn()}
+        onNotice={jest.fn()}
+      />,
+    );
+    expect(screen.getByText("modulePurchaseSwitchedOff")).toBeInTheDocument();
+    expect(screen.getByText("Closed for the season")).toBeInTheDocument();
+    expect(screen.queryByText("active")).not.toBeInTheDocument();
   });
 });

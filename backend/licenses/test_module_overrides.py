@@ -76,9 +76,10 @@ class ModuleOverrideTests(APITestCase):
         self.client.force_authenticate(user=self.admin)
 
     def _override(self, action, **extra):
+        payload = {"action": action, "reason": "Checked by LTF", **extra}
         return self.client.post(
             f"/api/module-purchases/{self.purchase.id}/override/",
-            {"action": action, **extra},
+            payload,
             format="json",
         )
 

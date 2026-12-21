@@ -7,11 +7,13 @@ import { Copy, KeyRound } from "lucide-react";
 import { EntityTable } from "@/components/club-admin/entity-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ActionNotices } from "@/components/ui/list-page-chrome";
+import { ActionNotices, AppTextarea, FormPanel } from "@/components/ui/list-page-chrome";
+import { Label } from "@/components/ui/label";
+import { SidePanel } from "@/components/ui/side-panel";
 import { LoadingCardGrid } from "@/components/ui/loading-card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Switch } from "@/components/ui/switch";
-import { formatDisplayDateTime } from "@/lib/date-display";
+import { formatDisplayDate, formatDisplayDateTime } from "@/lib/date-display";
 import {
   getOpsModules,
   mintProductCode,
@@ -35,6 +37,8 @@ export function OpsModulesDesk() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [switchingOff, setSwitchingOff] = useState<{ clubId: number; moduleId: string; clubName: string } | null>(null);
+  const [reason, setReason] = useState("");
 
   const load = useCallback(async () => {
     setErrorMessage(null);
@@ -135,14 +139,52 @@ export function OpsModulesDesk() {
     }
   };
 
-  const toggleAssignment = async (clubId: number, moduleId: string, enabled: boolean) => {
+  const toggleAssignment = async (clubId: number, moduleId: string, enabled: boolean, clubName: string) => {
+    if (!enabled) {
+      setReason("");
+      setSwitchingOff({ clubId, moduleId, clubName });
+      return;
+    }
     setErrorMessage(null);
     try {
-      await setClubModuleAssignment(clubId, moduleId, enabled);
+      await setClubModuleAssignment(clubId, moduleId, true);
       await load();
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : t("saveError"));
     }
+  };
+
+  const confirmSwitchOff = async () => {
+    if (!switchingOff || !reason.trim()) return;
+    setBusy(true);
+    setErrorMessage(null);
+    try {
+      await setClubModuleAssignment(switchingOff.clubId, switchingOff.moduleId, false, reason.trim());
+      setSwitchingOff(null);
+      setReason("");
+      await load();
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : t("saveError"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const moduleName = (moduleId: string, fallback: string) => {
+    if (moduleId === "club_management") return t("modulesNameClubManagement");
+    if (moduleId === "competition") return t("modulesNameCompetition");
+    if (moduleId === "event_calendar") return t("modulesNameCalendar");
+    if (moduleId === "preview") return t("modulesNamePreview");
+    return fallback;
+  };
+
+  const redemptionStatus = (status: string) => {
+    if (status === "active") return t("modulesRedemptionActive");
+    if (status === "superseded") return t("modulesRedemptionSuperseded");
+    if (status === "revoked") return t("modulesRedemptionRevoked");
+    if (status === "expired") return t("modulesRedemptionExpired");
+    if (status === "invalid") return t("modulesRedemptionInvalid");
+    return status;
   };
 
   const assignmentEnabled = (clubId: number, moduleId: string) =>
@@ -168,7 +210,7 @@ export function OpsModulesDesk() {
         <LoadingCardGrid title={t("modulesTitle")} description={t("modulesSubtitle")} />
       ) : (
       <>
-      <section className="app-panel p-3">
+      <FormPanel>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-foreground">{t("modulesInstallId")}</p>
@@ -186,9 +228,9 @@ export function OpsModulesDesk() {
             {t("modulesCopyInstallId")}
           </Button>
         </div>
-      </section>
+      </FormPanel>
 
-      <section className="app-panel p-3">
+      <FormPanel>
         <div className="mb-3 flex items-center gap-2">
           <KeyRound className="size-4 text-muted" aria-hidden />
           <h2 className="text-lg font-semibold text-foreground">{t("modulesRedeemTitle")}</h2>
@@ -202,7 +244,12 @@ export function OpsModulesDesk() {
             className="font-mono"
             aria-label={t("modulesCodePlaceholder")}
           />
-          <Button type="button" variant="primary" onClick={() => void redeem()} disabled={busy || !code.trim()}>
+          <Button
+            type="button"
+            variant={code.trim() ? "primary" : "outline"}
+            onClick={() => void redeem()}
+            disabled={busy || !code.trim()}
+          >
             {t("modulesRedeemAction")}
           </Button>
           {data?.can_mint_locally ? (
@@ -222,16 +269,19 @@ export function OpsModulesDesk() {
             </>
           ) : null}
         </div>
-      </section>
+      </FormPanel>
 
-      <section>
+      <FormPanel>
         <h2 className="text-lg font-semibold text-foreground">{t("modulesCatalogTitle")}</h2>
         <p className="mt-1 text-sm text-muted">{t("modulesCatalogHint")}</p>
         <div className="mt-3">
           <EntityTable
             columns={[
-              { key: "label", header: t("modulesColModule") },
-              { key: "id", header: t("modulesColId") },
+              {
+                key: "label",
+                header: t("modulesColModule"),
+                render: (row) => moduleName(row.id, row.label),
+              },
               {
                 key: "scope",
                 header: t("modulesColScope"),
@@ -258,52 +308,54 @@ export function OpsModulesDesk() {
             rows={data?.modules ?? []}
           />
         </div>
-      </section>
+      </FormPanel>
 
-      <section>
+      <FormPanel>
         <h2 className="text-lg font-semibold text-foreground">{t("modulesMatrixTitle")}</h2>
         <p className="mt-1 text-sm text-muted">{t("modulesMatrixHint")}</p>
         {perClubEntitled.length === 0 ? (
           <p className="mt-3 text-sm text-muted">{t("modulesMatrixEmpty")}</p>
         ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[40rem] border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-[var(--border)] text-left">
-                  <th className="px-3 py-2 font-semibold text-foreground">{t("modulesColClub")}</th>
-                  {perClubEntitled.map((mod) => (
-                    <th key={mod.id} className="px-3 py-2 font-semibold text-foreground">
-                      {mod.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {(data?.clubs ?? []).map((club) => (
-                  <tr key={club.id} className="border-b border-[var(--border)]">
-                    <td className="px-3 py-2 text-foreground">{club.name}</td>
-                    {perClubEntitled.map((mod) => {
-                      const checked = assignmentEnabled(club.id, mod.id);
-                      return (
-                        <td key={mod.id} className="px-3 py-2">
-                          <Switch
-                            id={`mod-${club.id}-${mod.id}`}
-                            checked={checked}
-                            onCheckedChange={(next) => void toggleAssignment(club.id, mod.id, next)}
-                            label={checked ? t("modulesOn") : t("modulesOff")}
-                          />
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-3">
+            <EntityTable
+              rows={(data?.clubs ?? []).map((club) => ({ ...club, id: club.id }))}
+              columns={[
+                { key: "name", header: t("modulesColClub") },
+                ...perClubEntitled.map((mod) => ({
+                  key: mod.id,
+                  header: moduleName(mod.id, mod.label),
+                  render: (club: { id: number; name: string }) => {
+                    const checked = assignmentEnabled(club.id, mod.id);
+                    const assignment = data?.assignments.find(
+                      (row) => row.club_id === club.id && row.module_id === mod.id,
+                    );
+                    return (
+                      <div className="space-y-1">
+                        <Switch
+                          id={`mod-${club.id}-${mod.id}`}
+                          checked={checked}
+                          onCheckedChange={(next) => void toggleAssignment(club.id, mod.id, next, club.name)}
+                          label={checked ? t("modulesOn") : t("modulesOff")}
+                        />
+                        {!checked && assignment?.switched_off_reason ? (
+                          <p className="text-xs text-muted">
+                            {t("modulesSwitchedOffReason", {
+                              reason: assignment.switched_off_reason,
+                              date: assignment.switched_off_at ? formatDisplayDate(assignment.switched_off_at) : "",
+                            })}
+                          </p>
+                        ) : null}
+                      </div>
+                    );
+                  },
+                })),
+              ]}
+            />
           </div>
         )}
-      </section>
+      </FormPanel>
 
-      <section>
+      <FormPanel>
         <h2 className="text-lg font-semibold text-foreground">{t("modulesRedemptionsTitle")}</h2>
         <div className="mt-3">
           <EntityTable
@@ -312,12 +364,12 @@ export function OpsModulesDesk() {
               {
                 key: "modules",
                 header: t("modulesColModule"),
-                render: (row) => row.modules.join(", "),
+                render: (row) => row.modules.map((moduleId) => moduleName(moduleId, moduleId)).join(", "),
               },
               {
                 key: "status",
                 header: t("colStatus"),
-                render: (row) => <StatusBadge label={row.status} tone={toneForStatus(row.status)} />,
+                render: (row) => <StatusBadge label={redemptionStatus(row.status)} tone={toneForStatus(row.status)} />,
               },
               {
                 key: "redeemed_at",
@@ -333,7 +385,34 @@ export function OpsModulesDesk() {
             rows={(data?.redemptions ?? []).map((row) => ({ ...row, id: row.jti }))}
           />
         </div>
-      </section>
+      </FormPanel>
+      <SidePanel
+        open={switchingOff !== null}
+        title={t("modulesSwitchOffTitle")}
+        closeLabel={t("modulesSwitchOffClose")}
+        onClose={() => setSwitchingOff(null)}
+        footer={
+          <Button
+            type="button"
+            variant={reason.trim() ? "primary" : "outline"}
+            disabled={busy || !reason.trim()}
+            onClick={() => void confirmSwitchOff()}
+          >
+            {t("modulesSwitchOffConfirm")}
+          </Button>
+        }
+      >
+        <div className="space-y-2">
+          <Label htmlFor="module-switch-off-reason" required>
+            {t("modulesSwitchOffReason")}
+          </Label>
+          <AppTextarea
+            id="module-switch-off-reason"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        </div>
+      </SidePanel>
       </>
       )}
     </>

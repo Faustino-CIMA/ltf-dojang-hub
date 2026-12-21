@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from members.models import Member
 from modules.entitlements import is_club_assigned
+from modules.switch_off import switch_off_fields
 from modules.registry import (
     CLUB_MANAGEMENT_MODULE_ID,
     COMPETITION_MODULE_ID,
@@ -122,6 +123,7 @@ def module_fee_quote(club, *, as_of=None, year: int | None = None) -> dict:
             "module_id": module_id,
             "name": spec.label if spec else module_id,
             "enabled": is_club_assigned(module_id, club.id),
+            **switch_off_fields(club.id, module_id, include_who=False),
             "has_price": price is not None,
             "pricing_type": price.pricing_type if price else None,
             "amount": f"{_money(price.amount)}" if price else None,

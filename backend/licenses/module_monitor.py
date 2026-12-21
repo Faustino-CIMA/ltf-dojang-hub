@@ -112,11 +112,27 @@ def monitor_payload(*, today: date | None = None, status: str = "", query: str =
     for purchase in purchases:
         if purchase.status == ModulePurchase.Status.PENDING and _unpaid_invoice(purchase) is None:
             continue
+        from modules.switch_off import assignment_for, is_switched_off
+
+        module_ids = [str(module_id) for module_id in (purchase.module_ids or [])]
+        switched = purchase.switched_off_at is not None or (
+            bool(module_ids) and all(is_switched_off(purchase.club_id, module_id) for module_id in module_ids)
+        )
         row_status, days_left = (
             ("unpaid", None)
             if purchase.status == ModulePurchase.Status.PENDING
             else _status_for(purchase, today, settings_row)
         )
+        reason = ""
+        switched_at = None
+        if switched and purchase.status != ModulePurchase.Status.PENDING:
+            row_status = "switched_off"
+            for module_id in module_ids:
+                assignment = assignment_for(purchase.club_id, module_id)
+                if assignment is not None and not assignment.enabled:
+                    reason = assignment.disabled_reason
+                    switched_at = assignment.disabled_at.isoformat() if assignment.disabled_at else None
+                    break
         invoice = _unpaid_invoice(purchase)
         refundable = _refundable_invoice(purchase)
         quote = _quote(purchase, today)
@@ -126,8 +142,11 @@ def monitor_payload(*, today: date | None = None, status: str = "", query: str =
                 "club_id": purchase.club_id,
                 "club_name": purchase.club.name,
                 "name": purchase.description or module_label((purchase.module_ids or [""])[0]),
-                "module_ids": [str(module_id) for module_id in (purchase.module_ids or [])],
+                "module_ids": module_ids,
                 "status": row_status,
+                "switched_off": switched,
+                "switched_off_reason": reason,
+                "switched_off_at": switched_at,
                 "ends_at": purchase.ends_at.isoformat() if purchase.ends_at else None,
                 "days_left": days_left,
                 "next_amount": quote["next_amount"],
@@ -147,6 +166,7 @@ def monitor_payload(*, today: date | None = None, status: str = "", query: str =
         "renewing": sum(1 for row in rows if row["status"] == "renewal_window"),
         "grace": sum(1 for row in rows if row["status"] == "grace"),
         "readonly": sum(1 for row in rows if row["status"] == "readonly"),
+        "switched_off": sum(1 for row in rows if row["status"] == "switched_off"),
         "unpaid": sum(1 for row in rows if row["invoice_id"]),
     }
     needle = query.strip().lower()

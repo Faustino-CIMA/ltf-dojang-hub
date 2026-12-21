@@ -36,6 +36,9 @@ const quote: ClubModuleFeeQuote = {
       module_id: "event_calendar",
       name: "Event calendar",
       enabled: false,
+      switched_off: true,
+      switched_off_reason: "Closed for the season",
+      switched_off_at: "2026-12-02",
       has_price: true,
       pricing_type: "flat",
       amount: "40.00",
@@ -72,7 +75,8 @@ describe("Club profile module prices", () => {
     expect(screen.getByRole("heading", { name: "modulePricesTitle" })).toBeInTheDocument();
     expect(screen.getByText("modulePricesEstimateHint")).toBeInTheDocument();
     expect(screen.getAllByText("modulePricesOn").length).toBeGreaterThan(0);
-    expect(screen.getByText("modulePricesOff")).toBeInTheDocument();
+    expect(screen.getByText("moduleSwitchedOff")).toBeInTheDocument();
+    expect(screen.getByText("moduleSwitchedOffReason:Closed for the season|02.12.2026")).toBeInTheDocument();
     expect(
       screen.getByText("modulePricesCalculation:48|€2.00|€96.00 modulePricesMinimumLine:€150.00|€150.00")
     ).toBeInTheDocument();

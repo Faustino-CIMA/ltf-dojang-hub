@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { FormPanel } from "@/components/ui/list-page-chrome";
+import { AppTextarea, FormPanel } from "@/components/ui/list-page-chrome";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { PopoverSelect } from "@/components/ui/popover-select";
 import { RowActionMenu } from "@/components/ui/row-action-menu";
 import { SidePanel } from "@/components/ui/side-panel";
@@ -59,6 +60,10 @@ export function ModulePurchaseOverrides({
 
   const saveEdit = async () => {
     if (!editing) return;
+    if (!reason.trim()) {
+      onNotice("error", t("modulePurchaseNeedReason"));
+      return;
+    }
     if (!keepOpen && !endsAt) {
       onNotice("error", t("modulePurchaseNeedDate"));
       return;
@@ -81,7 +86,7 @@ export function ModulePurchaseOverrides({
   };
 
   const saveConfirm = async () => {
-    if (!confirming) return;
+    if (!confirming || !reason.trim()) return;
     setBusy(true);
     try {
       await onOverride(confirming.purchase.id, confirming.action, { reason });
@@ -99,13 +104,7 @@ export function ModulePurchaseOverrides({
   return (
     <div className="space-y-3">
       <FormPanel>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-section text-foreground">{t("modulePurchaseTitle")}</h2>
-            <p className="mt-1 max-w-2xl text-sm text-muted">{t("modulePurchaseSubtitle")}</p>
-          </div>
-        </div>
-        <div className="mt-6 max-w-md space-y-2">
+        <div className="mt-3 max-w-md space-y-2">
           <Label required>{t("modulePurchaseClub")}</Label>
           <PopoverSelect
             ariaLabel={t("modulePurchaseClub")}
@@ -116,11 +115,11 @@ export function ModulePurchaseOverrides({
           />
         </div>
         {!clubId ? (
-          <p className="mt-6 text-sm text-muted">{t("modulePurchaseEmpty")}</p>
+          <p className="mt-3 text-sm text-muted">{t("modulePurchaseEmpty")}</p>
         ) : purchases.length === 0 ? (
-          <p className="mt-6 text-sm text-muted">{t("modulePurchaseNone")}</p>
+          <p className="mt-3 text-sm text-muted">{t("modulePurchaseNone")}</p>
         ) : (
-          <div className="mt-6">
+          <div className="mt-3">
             <EntityTable
               clientSort
               sort={sort}
@@ -139,7 +138,7 @@ export function ModulePurchaseOverrides({
                   header: t("modulePurchaseModules"),
                   sortable: true,
                   sortValue: (row) => row.module_ids.join(","),
-                  render: (row) => row.module_ids.join(", "),
+                  render: (row) => row.module_ids.map((moduleId) => moduleLabel(t, moduleId)).join(", "),
                 },
                 {
                   key: "ends",
@@ -153,14 +152,29 @@ export function ModulePurchaseOverrides({
                   header: t("modulePurchaseStatus"),
                   sortable: true,
                   sortValue: (row) => row.status,
-                  render: (row) => (row.switched_off ? t("modulePurchaseSwitchOff") : row.status),
+                  render: (row) => (
+                    <div className="space-y-1">
+                      <StatusBadge
+                        label={row.switched_off ? t("modulePurchaseSwitchedOff") : statusLabel(t, row.status)}
+                        tone={row.switched_off ? "warning" : row.status === "active" ? "success" : "neutral"}
+                      />
+                      {row.switched_off && row.switched_off_reason ? (
+                        <p className="text-xs text-muted">{row.switched_off_reason}</p>
+                      ) : null}
+                    </div>
+                  ),
                 },
                 {
                   key: "hold",
                   header: t("modulePurchaseHold"),
                   sortable: true,
                   sortValue: (row) => (row.automation_hold ? 1 : 0),
-                  render: (row) => (row.automation_hold ? t("modulePurchaseHeld") : t("modulePurchaseOpen")),
+                  render: (row) => (
+                    <StatusBadge
+                      label={row.automation_hold ? t("modulePurchaseHeld") : t("modulePurchaseOpen")}
+                      tone={row.automation_hold ? "warning" : "neutral"}
+                    />
+                  ),
                 },
                 {
                   key: "actions",
@@ -237,7 +251,7 @@ export function ModulePurchaseOverrides({
         {!clubId || audits.length === 0 ? (
           <p className="mt-3 text-sm text-muted">{t("modulePurchaseAuditEmpty")}</p>
         ) : (
-          <div className="mt-6">
+          <div className="mt-3">
             <EntityTable
               clientSort
               sort={auditSort}
@@ -263,7 +277,7 @@ export function ModulePurchaseOverrides({
                   header: t("modulePurchaseAuditAction"),
                   sortable: true,
                   sortValue: (row) => row.action,
-                  render: (row) => row.action,
+                  render: (row) => actionLabel(t, row.action),
                 },
                 {
                   key: "before",
@@ -294,7 +308,12 @@ export function ModulePurchaseOverrides({
         onClose={() => setEditing(null)}
         footer={
           <>
-            <Button type="button" onClick={() => void saveEdit()} disabled={busy}>
+            <Button
+              type="button"
+              variant={reason.trim() && (keepOpen || endsAt) ? "primary" : "outline"}
+              onClick={() => void saveEdit()}
+              disabled={busy || !reason.trim() || (!keepOpen && !endsAt)}
+            >
               {busy ? t("modulePurchaseSaving") : t("modulePurchaseSave")}
             </Button>
           </>
@@ -323,8 +342,10 @@ export function ModulePurchaseOverrides({
             <Label htmlFor="module-purchase-open">{t("modulePurchaseKeepOpen")}</Label>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="module-purchase-reason">{t("modulePurchaseReason")}</Label>
-            <Input
+            <Label htmlFor="module-purchase-reason" required>
+              {t("modulePurchaseReason")}
+            </Label>
+            <AppTextarea
               id="module-purchase-reason"
               value={reason}
               placeholder={t("modulePurchaseReasonHint")}
@@ -344,9 +365,9 @@ export function ModulePurchaseOverrides({
           <>
             <Button
               type="button"
-              variant={confirming?.action === "cancel" ? "destructive" : "primary"}
+              variant={reason.trim() ? (confirming?.action === "cancel" ? "destructive" : "primary") : "outline"}
               onClick={() => void saveConfirm()}
-              disabled={busy}
+              disabled={busy || !reason.trim()}
             >
               {t("modulePurchaseConfirm")}
             </Button>
@@ -354,8 +375,10 @@ export function ModulePurchaseOverrides({
         }
       >
         <div className="space-y-2">
-          <Label htmlFor="module-purchase-confirm-reason">{t("modulePurchaseReason")}</Label>
-          <Input
+          <Label htmlFor="module-purchase-confirm-reason" required>
+            {t("modulePurchaseReason")}
+          </Label>
+          <AppTextarea
             id="module-purchase-confirm-reason"
             value={reason}
             placeholder={t("modulePurchaseReasonHint")}
@@ -365,4 +388,30 @@ export function ModulePurchaseOverrides({
       </SidePanel>
     </div>
   );
+}
+
+function moduleLabel(t: (key: string) => string, moduleId: string) {
+  if (moduleId === "club_management") return t("moduleClubManagement");
+  if (moduleId === "competition") return t("moduleCompetition");
+  if (moduleId === "event_calendar") return t("moduleEventCalendar");
+  return moduleId;
+}
+
+function statusLabel(t: (key: string) => string, status: string) {
+  if (status === "active") return t("modulePurchaseStatusActive");
+  if (status === "pending") return t("modulePurchaseStatusPending");
+  if (status === "stopped") return t("modulePurchaseStatusStopped");
+  if (status === "cancelled") return t("modulePurchaseStatusCancelled");
+  return status;
+}
+
+function actionLabel(t: (key: string) => string, action: string) {
+  if (action === "switch_on") return t("modulePurchaseSwitchOn");
+  if (action === "switch_off") return t("modulePurchaseSwitchOff");
+  if (action === "set_end") return t("modulePurchaseEdit");
+  if (action === "keep_open") return t("modulePurchaseKeepOpen");
+  if (action === "waive") return t("modulePurchaseWaive");
+  if (action === "cancel") return t("modulePurchaseCancel");
+  if (action === "clear_hold") return t("modulePurchaseClearHold");
+  return action;
 }

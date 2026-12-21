@@ -72,6 +72,10 @@ def _coverage(club) -> dict:
     assigned = set(
         ClubModuleAssignment.objects.filter(club=club, enabled=True).values_list("module_id", flat=True)
     )
+    switched_off = {
+        row.module_id: row
+        for row in ClubModuleAssignment.objects.filter(club=club, enabled=False).select_related("disabled_by")
+    }
     ever_purchased: set[str] = set()
     active_until: dict[str, date | None] = {}
     open_for_module: dict[str, Invoice] = {}
@@ -125,6 +129,7 @@ def _coverage(club) -> dict:
                     active_for_bundle[bundle_id] = purchase.ends_at
     return {
         "assigned": assigned,
+        "switched_off": switched_off,
         "ever_purchased": ever_purchased,
         "active_until": active_until,
         "open_for_module": open_for_module,
@@ -133,7 +138,20 @@ def _coverage(club) -> dict:
     }
 
 
+def _offer_switch_off(module_id: str, coverage: dict) -> dict:
+    row = coverage.get("switched_off", {}).get(module_id)
+    if row is None:
+        return {"switched_off": False, "switched_off_reason": "", "switched_off_at": None}
+    return {
+        "switched_off": True,
+        "switched_off_reason": row.disabled_reason,
+        "switched_off_at": row.disabled_at.isoformat() if row.disabled_at else None,
+    }
+
+
 def _module_state(module_id: str, coverage: dict) -> tuple[str, date | None, Invoice | None]:
+    if module_id in coverage.get("switched_off", {}):
+        return "switched_off", None, None
     invoice = coverage["open_for_module"].get(module_id)
     if invoice is not None:
         return "open_invoice", None, invoice
@@ -265,6 +283,7 @@ def module_order_catalog(club, *, include_unentitled: bool = False, as_of: date 
                 "invoice_number": invoice.invoice_number if invoice else None,
                 "blocked_module_names": [],
                 "comparison": None,
+                **_offer_switch_off(module_id, coverage),
             }
         )
 
@@ -284,8 +303,11 @@ def module_order_catalog(club, *, include_unentitled: bool = False, as_of: date 
             for module_id in module_ids
             if _module_state(module_id, coverage)[0] in {"on", "open_invoice"}
         ]
+        switched_ids = [module_id for module_id in module_ids if module_id in coverage.get("switched_off", {})]
         if invoice is not None:
             state = "open_invoice"
+        elif switched_ids:
+            state = "switched_off"
         elif bundle.id in coverage["active_for_bundle"]:
             state = "on"
             ends_at = coverage["active_for_bundle"][bundle.id]
@@ -317,6 +339,7 @@ def module_order_catalog(club, *, include_unentitled: bool = False, as_of: date 
                 "invoice_id": invoice.id if invoice else None,
                 "invoice_number": invoice.invoice_number if invoice else None,
                 "blocked_module_names": blocking_names if state == "blocked" else [],
+                **_offer_switch_off(switched_ids[0] if switched_ids else "", coverage),
                 "comparison": _comparison(
                     module_ids,
                     fees,
@@ -344,6 +367,8 @@ def _reject_if_unavailable(offer_state: str, name: str) -> None:
         raise ModuleOrderError(f"{name} already has an open invoice.")
     if offer_state in {"on", "blocked"}:
         raise ModuleOrderError(f"{name} is already on for this club.")
+    if offer_state == "switched_off":
+        raise ModuleOrderError(f"{name} is switched off for this club.")
     if offer_state == "not_entitled":
         raise ModuleOrderError(f"{name} is not available on this installation.")
     if offer_state == "no_price":
@@ -648,13 +673,15 @@ def build_renewal_line(purchase, as_of: date) -> dict | None:
 
 
 def _grant_modules(purchase, actor) -> None:
-    assigned_by = actor if getattr(actor, "is_authenticated", False) else None
+    from modules.switch_off import mark_enabled
+
     for module_id in [str(module_id) for module_id in (purchase.module_ids or [])]:
-        ClubModuleAssignment.objects.update_or_create(
+        assignment, _created = ClubModuleAssignment.objects.get_or_create(
             club=purchase.club,
             module_id=module_id,
-            defaults={"enabled": True, "assigned_by": assigned_by},
+            defaults={"enabled": True},
         )
+        mark_enabled(assignment, user=actor)
 
 
 def activate_module_purchases(order, *, actor=None) -> list[int]:

@@ -1115,6 +1115,7 @@ class AdminNoticeListView(APIView):
     def get(self, request):
         from accounts.desks import current_desk
 
+        from .models import AdminNotice
         from .notices import MEDICO_REMINDER, PICTURE_REVIEW, member_rejection_notices, open_notices_for, reviewer_mode
 
         desk = current_desk()
@@ -1134,6 +1135,7 @@ class AdminNoticeListView(APIView):
             if mode == "decide_clubs":
                 sync_fee_notices_for(request)
                 kinds.append(FEE_REMINDER)
+                kinds.append(AdminNotice.Kind.MODULE_SWITCHED_OFF)
             notices = open_notices_for(request).filter(kind__in=kinds)
             if mode == "decide_all":
                 notices = _ltf_medico_notices(notices)
@@ -1153,6 +1155,8 @@ class AdminNoticeListView(APIView):
                     "name": name,
                     "club_id": notice.club_id,
                     "opened_at": notice.opened_at,
+                    "reason": notice.reason if notice.kind == AdminNotice.Kind.MODULE_SWITCHED_OFF else "",
+                    "module_id": notice.decision if notice.kind == AdminNotice.Kind.MODULE_SWITCHED_OFF else "",
                 }
             )
         return Response(rows)

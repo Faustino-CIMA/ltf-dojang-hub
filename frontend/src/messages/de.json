@@ -649,7 +649,8 @@
     "medicoReminderLast": "Zuletzt erinnert am {date}",
     "medicoReminderColumn": "Letzte Erinnerung",
     "noticeMedicoReminder": "Wettkampfteilnehmer können eine Untersuchung brauchen.",
-    "noticeFeeReminder": "Ein Mitgliedsbeitrag ist noch offen. Öffnen Sie die Abrechnung, um einen Beitrag zuzuweisen."
+    "noticeFeeReminder": "Ein Mitgliedsbeitrag ist noch offen. Öffnen Sie die Abrechnung, um einen Beitrag zuzuweisen.",
+    "noticeModuleSwitchedOff": "Ein Modul wurde ausgeschaltet. {reason}"
   },
   "ClubAdmin": {
     "expiresLabel": "Läuft ab",
@@ -2687,7 +2688,9 @@
     "onboardingClubRules": "Vereinsregeln aufnehmen",
     "onboardingClubRulesHint": "Wenn dies aus ist, fehlen die Vereinsregeln auf dem Aufnahmeformular und auf dem Mitgliedsantrag.",
     "onboardingFeePreview": "Was Bewerber sehen",
-    "onboardingFeeNote": "Das sehen die Bewerber. Rechnungen werden weiterhin über die Beitragsseiten erstellt. Heutige Rechnungen berechnen weiterhin den vollen Jahresbetrag bei jeder Abrechnung."
+    "onboardingFeeNote": "Das sehen die Bewerber. Rechnungen werden weiterhin über die Beitragsseiten erstellt. Heutige Rechnungen berechnen weiterhin den vollen Jahresbetrag bei jeder Abrechnung.",
+    "moduleSwitchedOff": "Ausgeschaltet",
+    "moduleSwitchedOffReason": "{reason} · {date}"
   },
   "LtfAdmin": {
     "expiresLabel": "Läuft ab",
@@ -3956,7 +3959,16 @@
     "accountInviteSentMany": "Einladungen an {sent} gesendet. {missing} hatten keine E-Mail-Adresse.",
     "accountCreatedFor": "Anmeldung erstellt für {name}.",
     "accountCreatedCount": "{count} Anmeldungen erstellt.",
-    "accountInviteReplaces": "Eine Einladung ersetzt den Link in der gespeicherten Datei."
+    "accountInviteReplaces": "Eine Einladung ersetzt den Link in der gespeicherten Datei.",
+    "modulePurchaseSwitchedOff": "Ausgeschaltet",
+    "modulePurchaseStatusActive": "Aktiv",
+    "modulePurchaseStatusPending": "Ausstehend",
+    "modulePurchaseStatusStopped": "Gestoppt",
+    "modulePurchaseStatusCancelled": "Storniert",
+    "modulePurchaseNeedReason": "Geben Sie einen Grund ein.",
+    "moduleClubManagement": "Clubverwaltung",
+    "moduleCompetition": "Wettkampf",
+    "moduleEventCalendar": "Veranstaltungskalender"
   },
   "ClubMgmt": {
     "useForInvoice": "Rechnungen hierhin schicken",
@@ -5242,7 +5254,9 @@
     "licenseTypeRetiredLabel": "Wird nicht mehr angeboten",
     "licenseTypeDeleteError": "Die Lizenzart konnte nicht gelöscht werden.",
     "noLicenseTypesTitle": "Keine Lizenzart gefunden",
-    "noLicenseTypesSubtitle": "Legen Sie Ihre erste Lizenzart an, um die Bestellregeln einzurichten."
+    "noLicenseTypesSubtitle": "Legen Sie Ihre erste Lizenzart an, um die Bestellregeln einzurichten.",
+    "modulesStatusSwitchedOff": "Ausgeschaltet",
+    "modulesCountSwitchedOff": "Ausgeschaltet"
   },
   "Events": {
     "calendarModuleOffTitle": "Modul nicht verfügbar",
@@ -6164,7 +6178,7 @@
     "modulesMintedCompetition": "Produktcode erzeugt. Lösen Sie ihn ein, um den Wettkampf freizuschalten.",
     "modulesRedeemed": "Produktcode eingelöst.",
     "modulesCatalogTitle": "Katalog",
-    "modulesCatalogHint": "Bekannte Modul-IDs. Vorschau und Veranstaltungskalender sind ausgeliefert. Andere können berechtigt sein, haben aber noch keine Bildschirme.",
+    "modulesCatalogHint": "Clubverwaltung, Wettkampf und Veranstaltungskalender sind für jeden Club ausgeliefert. Die Vorschau ist für die Installation ausgeliefert.",
     "modulesColModule": "Modul",
     "modulesColId": "ID",
     "modulesColScope": "Bereich",
@@ -6290,7 +6304,21 @@
     "auditPage": "Seite {page}",
     "auditPrevious": "Zurück",
     "auditNext": "Weiter",
-    "backToAudit": "Zurück zum Ops-Prüfprotokoll"
+    "backToAudit": "Zurück zum Ops-Prüfprotokoll",
+    "modulesNamePreview": "Vorschau",
+    "modulesNameClubManagement": "Clubverwaltung",
+    "modulesNameCompetition": "Wettkampf",
+    "modulesNameCalendar": "Veranstaltungskalender",
+    "modulesRedemptionActive": "Aktiv",
+    "modulesRedemptionSuperseded": "Ersetzt",
+    "modulesRedemptionRevoked": "Widerrufen",
+    "modulesRedemptionExpired": "Abgelaufen",
+    "modulesRedemptionInvalid": "Ungültig",
+    "modulesSwitchOffTitle": "Dieses Modul ausschalten",
+    "modulesSwitchOffReason": "Grund",
+    "modulesSwitchOffConfirm": "Ausschalten",
+    "modulesSwitchOffClose": "Schließen",
+    "modulesSwitchedOffReason": "{reason} · {date}"
   },
   "Dashboard": {
     "title": "Übersicht",

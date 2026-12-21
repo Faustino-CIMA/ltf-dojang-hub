@@ -186,15 +186,20 @@ def _still_granted(purchase: ModulePurchase, module_id: str, today) -> bool:
     return False
 
 
-def release_modules(purchase: ModulePurchase, today) -> None:
+def release_modules(purchase: ModulePurchase, today, *, reason: str = "", actor=None) -> None:
+    from modules.switch_off import mark_disabled
+
     for module_id in [str(item) for item in (purchase.module_ids or [])]:
         if _still_granted(purchase, module_id, today):
             continue
-        ClubModuleAssignment.objects.filter(
+        assignment = ClubModuleAssignment.objects.filter(
             club_id=purchase.club_id,
             module_id=module_id,
             enabled=True,
-        ).update(enabled=False)
+        ).first()
+        if assignment is None:
+            continue
+        mark_disabled(assignment, reason=(reason or "Switched off").strip()[:255], user=actor)
 
 
 def choice_url(purchase: ModulePurchase, choice: str) -> str:
@@ -733,7 +738,14 @@ def subscription_counters(club, today=None) -> list[dict]:
         .order_by("ends_at", "id")
     )
     rows = []
+    from modules.switch_off import is_switched_off
+
     for purchase in purchases:
+        module_ids = [str(module_id) for module_id in (purchase.module_ids or [])]
+        if purchase.switched_off_at is not None or (
+            module_ids and all(is_switched_off(club.id, module_id) for module_id in module_ids)
+        ):
+            continue
         line = build_renewal_line(purchase, today)
         invoice = live_renewal_invoice(purchase)
         due = can_renew(purchase, today, settings_row)

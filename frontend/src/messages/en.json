@@ -517,7 +517,8 @@
     "medicoReminderLast": "Last reminded {date}",
     "medicoReminderColumn": "Last reminder",
     "noticeMedicoReminder": "Competing members may need an examination.",
-    "noticeFeeReminder": "A membership fee is still open. Open billing to assign a fee."
+    "noticeFeeReminder": "A membership fee is still open. Open billing to assign a fee.",
+    "noticeModuleSwitchedOff": "A module was switched off. {reason}"
   },
   "Auth": {
     "loginTitle": "Sign in",
@@ -833,7 +834,7 @@
     "modulesMintedCompetition": "Product code minted. Redeem it to unlock competition.",
     "modulesRedeemed": "Product code redeemed.",
     "modulesCatalogTitle": "Catalog",
-    "modulesCatalogHint": "Known module ids. Preview and Event calendar are shipped. Others can be entitled but have no screens yet.",
+    "modulesCatalogHint": "Club management, Competition, and Event calendar are shipped for each club. Preview is shipped for the install.",
     "modulesColModule": "Module",
     "modulesColId": "Id",
     "modulesColScope": "Scope",
@@ -974,7 +975,21 @@
     "auditPage": "Page {page}",
     "auditPrevious": "Previous",
     "auditNext": "Next",
-    "backToAudit": "Back to ops audit"
+    "backToAudit": "Back to ops audit",
+    "modulesNamePreview": "Preview",
+    "modulesNameClubManagement": "Club management",
+    "modulesNameCompetition": "Competition",
+    "modulesNameCalendar": "Event calendar",
+    "modulesRedemptionActive": "Active",
+    "modulesRedemptionSuperseded": "Replaced",
+    "modulesRedemptionRevoked": "Revoked",
+    "modulesRedemptionExpired": "Expired",
+    "modulesRedemptionInvalid": "Not valid",
+    "modulesSwitchOffTitle": "Switch off this module",
+    "modulesSwitchOffReason": "Reason",
+    "modulesSwitchOffConfirm": "Switch off",
+    "modulesSwitchOffClose": "Close",
+    "modulesSwitchedOffReason": "{reason} · {date}"
   },
   "Verify": {
     "title": "Verify your email",
@@ -3065,7 +3080,9 @@
     "onboardingClubRules": "Include club rules",
     "onboardingClubRulesHint": "When this is off, club rules stay off the join form and off the enrolment PDF.",
     "onboardingFeePreview": "What applicants see",
-    "onboardingFeeNote": "This is what applicants see. Invoices are still issued from the fee screens. Today's invoices still charge the full yearly amount on each billing."
+    "onboardingFeeNote": "This is what applicants see. Invoices are still issued from the fee screens. Today's invoices still charge the full yearly amount on each billing.",
+    "moduleSwitchedOff": "Switched off",
+    "moduleSwitchedOffReason": "{reason} · {date}"
   },
   "LtfFinance": {
     "navOverview": "Overview",
@@ -3828,7 +3845,9 @@
     "moduleCompetition": "Competition",
     "moduleEventCalendar": "Event calendar",
     "clubFeeSwitchedOff": "Club fee switched off. Invoices already sent stay as they are.",
-    "navNationalTeam": "National team"
+    "navNationalTeam": "National team",
+    "modulesStatusSwitchedOff": "Switched off",
+    "modulesCountSwitchedOff": "Switched off"
   },
   "LtfAdmin": {
     "federationLabel": "Federation",
@@ -5097,7 +5116,16 @@
     "accountInviteSentMany": "Invitations sent to {sent}. {missing} had no email address.",
     "accountCreatedFor": "Login created for {name}.",
     "accountCreatedCount": "{count} logins created.",
-    "accountInviteReplaces": "Sending an invitation replaces the link in the saved file."
+    "accountInviteReplaces": "Sending an invitation replaces the link in the saved file.",
+    "modulePurchaseSwitchedOff": "Switched off",
+    "modulePurchaseStatusActive": "Active",
+    "modulePurchaseStatusPending": "Pending",
+    "modulePurchaseStatusStopped": "Stopped",
+    "modulePurchaseStatusCancelled": "Cancelled",
+    "modulePurchaseNeedReason": "Enter a reason.",
+    "moduleClubManagement": "Club management",
+    "moduleCompetition": "Competition",
+    "moduleEventCalendar": "Event calendar"
   },
   "Member": {
     "title": "My history",

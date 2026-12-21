@@ -99,6 +99,15 @@ class ClubModuleAssignment(models.Model):
         related_name="club_module_assignments",
     )
     assigned_at = models.DateTimeField(auto_now=True)
+    disabled_reason = models.CharField(max_length=255, blank=True)
+    disabled_at = models.DateTimeField(null=True, blank=True)
+    disabled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="club_modules_disabled",
+    )
 
     class Meta:
         constraints = [

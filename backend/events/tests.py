@@ -74,6 +74,7 @@ class EventCalendarTests(TestCase):
             module_id=EVENT_CALENDAR_MODULE_ID,
             enabled=enabled,
             user=self.ltf_admin,
+            reason="" if enabled else "Closed",
         )
 
     def _payload(self, **overrides):

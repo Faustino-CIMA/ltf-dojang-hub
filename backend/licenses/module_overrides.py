@@ -71,6 +71,8 @@ def apply_module_override(purchase: ModulePurchase, *, action: str, actor, ends_
     if action not in allowed:
         raise ModuleOverrideError("Choose an override.")
     reason = (reason or "").strip()[:255]
+    if not reason:
+        raise ModuleOverrideError("Enter a reason.")
     today = timezone.localdate()
     with transaction.atomic():
         locked = ModulePurchase.objects.select_for_update().get(pk=purchase.pk)
@@ -84,7 +86,7 @@ def apply_module_override(purchase: ModulePurchase, *, action: str, actor, ends_
                 locked.status = ModulePurchase.Status.ACTIVE
             locked.automation_hold = HOLD
         elif action == ModulePurchaseOverride.Action.SWITCH_OFF:
-            release_modules(locked, today)
+            release_modules(locked, today, reason=reason, actor=actor)
             locked.switched_off_at = timezone.now()
             locked.automation_hold = HOLD
         elif action == ModulePurchaseOverride.Action.KEEP_OPEN:
@@ -108,7 +110,7 @@ def apply_module_override(purchase: ModulePurchase, *, action: str, actor, ends_
             locked.status = ModulePurchase.Status.ACTIVE
             locked.automation_hold = HOLD
         elif action == ModulePurchaseOverride.Action.CANCEL:
-            release_modules(locked, today)
+            release_modules(locked, today, reason=reason, actor=actor)
             locked.status = ModulePurchase.Status.CANCELLED
             locked.switched_off_at = timezone.now()
             locked.automation_hold = HOLD
@@ -146,12 +148,47 @@ class ModulePurchaseAdminSerializer(serializers.ModelSerializer):
             "ends_at",
             "automation_hold",
             "switched_off",
+            "switched_off_reason",
+            "switched_off_at",
+            "switched_off_by",
             "renewal_choice",
             "source",
         ]
 
     def get_switched_off(self, obj: ModulePurchase) -> bool:
-        return obj.switched_off_at is not None
+        if obj.switched_off_at is not None:
+            return True
+        from modules.switch_off import is_switched_off
+
+        module_ids = [str(module_id) for module_id in (obj.module_ids or [])]
+        return bool(module_ids) and all(is_switched_off(obj.club_id, module_id) for module_id in module_ids)
+
+    switched_off_reason = serializers.SerializerMethodField()
+    switched_off_at = serializers.SerializerMethodField()
+    switched_off_by = serializers.SerializerMethodField()
+
+    def _switch_row(self, obj: ModulePurchase):
+        from modules.switch_off import assignment_for
+
+        for module_id in [str(item) for item in (obj.module_ids or [])]:
+            row = assignment_for(obj.club_id, module_id)
+            if row is not None and not row.enabled:
+                return row
+        return None
+
+    def get_switched_off_reason(self, obj: ModulePurchase) -> str:
+        row = self._switch_row(obj)
+        return row.disabled_reason if row is not None else ""
+
+    def get_switched_off_at(self, obj: ModulePurchase):
+        row = self._switch_row(obj)
+        return row.disabled_at.isoformat() if row is not None and row.disabled_at else None
+
+    def get_switched_off_by(self, obj: ModulePurchase) -> str:
+        from modules.switch_off import admin_display_name
+
+        row = self._switch_row(obj)
+        return admin_display_name(row.disabled_by) if row is not None else ""
 
 
 class ModulePurchaseOverrideSerializer(serializers.ModelSerializer):
@@ -175,9 +212,9 @@ class ModulePurchaseOverrideSerializer(serializers.ModelSerializer):
         ]
 
     def get_actor_name(self, obj: ModulePurchaseOverride) -> str:
-        if obj.actor_id is None:
-            return ""
-        return obj.actor.get_username()
+        from modules.switch_off import admin_display_name
+
+        return admin_display_name(obj.actor)
 
 
 class ModulePurchaseAdminViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):

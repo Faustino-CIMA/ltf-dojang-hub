@@ -45,13 +45,19 @@ class OpsModulesView(views.APIView):
             for row in ProductCodeRedemption.objects.all()[:50]
         ]
         clubs = list(Club.objects.order_by("name").values("id", "name", "is_active"))
+        from .switch_off import admin_display_name
+
         assignments = [
             {
                 "club_id": row.club_id,
                 "module_id": row.module_id,
                 "enabled": row.enabled,
+                "switched_off": not row.enabled,
+                "switched_off_reason": row.disabled_reason if not row.enabled else "",
+                "switched_off_at": row.disabled_at.isoformat() if not row.enabled and row.disabled_at else None,
+                "switched_off_by": admin_display_name(row.disabled_by) if not row.enabled else "",
             }
-            for row in ClubModuleAssignment.objects.all()
+            for row in ClubModuleAssignment.objects.select_related("disabled_by")
         ]
         payload = status_for_user(request.user)
         payload.update(
@@ -140,6 +146,9 @@ class OpsAssignmentView(views.APIView):
         club_id = request.data.get("club_id")
         module_id = canonical_module_id(str(request.data.get("module_id") or "").strip())
         enabled = bool(request.data.get("enabled"))
+        reason = str(request.data.get("reason") or "").strip()
+        if not enabled and not reason:
+            raise ValidationError({"reason": "Enter a reason."})
         if not club_id:
             raise ValidationError({"club_id": "Select a club."})
         spec = get_spec(module_id)
@@ -150,7 +159,7 @@ class OpsAssignmentView(views.APIView):
             raise ValidationError({"club_id": "Club not found."})
         try:
             assignment = set_club_assignment(
-                club=club, module_id=module_id, enabled=enabled, user=request.user
+                club=club, module_id=module_id, enabled=enabled, user=request.user, reason=reason
             )
         except ProductCodeError as exc:
             raise ValidationError({"module_id": str(exc)}) from exc
@@ -160,7 +169,7 @@ class OpsAssignmentView(views.APIView):
             message=f"{'Enabled' if enabled else 'Disabled'} {module_id} for {club.name}.",
             target_type="club_module",
             target_id=f"{club.id}:{module_id}",
-            metadata={"club_id": club.id, "module_id": module_id, "enabled": enabled},
+            metadata={"club_id": club.id, "module_id": module_id, "enabled": enabled, "reason": reason},
         )
         return response.Response(
             {
