@@ -7,6 +7,7 @@ import { ImportStatusBadge, type ImportBadgeTone } from "@/components/import/wiz
 import { PopoverSelect } from "@/components/ui/popover-select";
 import { isListedDuplicate } from "@/lib/import-choices";
 import type { ImportRow } from "@/lib/club-data-import";
+import { formatDisplayDate } from "@/lib/date-display";
 
 type FilterId = "all" | "create" | "update" | "skip" | "error";
 
@@ -78,7 +79,10 @@ export function ClubImportPreview({
     }
     return summary;
   }, [listed]);
-  const visible = filter === "all" ? listed : listed.filter((row) => outcome(row) === filter);
+  const sheets = Array.from(new Set(listed.map((row) => row.sheet)));
+  const [sheetFilter, setSheetFilter] = useState("all");
+  const sheetRows = sheetFilter === "all" ? listed : listed.filter((row) => row.sheet === sheetFilter);
+  const visible = filter === "all" ? sheetRows : sheetRows.filter((row) => outcome(row) === filter);
   const filters: Array<{ id: FilterId; label: string }> = [
     { id: "all", label: t("dataImportFilterAll") },
     { id: "create", label: t("dataImportStatusCreate") },
@@ -108,10 +112,23 @@ export function ClubImportPreview({
           );
         })}
       </div>
+      {sheets.length > 1 ? (
+        <PopoverSelect
+          ariaLabel={t("dataImportColumnSheet")}
+          className="w-full sm:w-64"
+          value={sheetFilter}
+          onValueChange={setSheetFilter}
+          options={[
+            { value: "all", label: t("dataImportFilterAll") },
+            ...sheets.map((sheet) => ({ value: sheet, label: t(`dataImportSheet_${sheet}`) })),
+          ]}
+        />
+      ) : null}
       <div className="max-h-[520px] overflow-auto rounded-[var(--radius-form)] border border-border">
-        <table className="w-full text-sm">
+        <table className="app-data-table w-full text-sm">
           <thead className="bg-secondary text-left text-xs uppercase text-muted">
             <tr>
+              {sheets.length > 1 ? <th className="px-2 py-2 font-medium">{t("dataImportColumnSheet")}</th> : null}
               <th className="px-2 py-2 font-medium">{t("dataImportColumnRow")}</th>
               <th className="px-2 py-2 font-medium">{t("dataImportColumnStatus")}</th>
               <th className="px-2 py-2 font-medium">{t("dataImportColumnMember")}</th>
@@ -126,7 +143,13 @@ export function ClubImportPreview({
               const choice = actions?.[`${row.sheet}:${row.line}`] || row.action;
               const data = Object.entries(row.preview)
                 .filter(([key, value]) => value && !HIDDEN_PREVIEW.has(key))
-                .map(([key, value]) => `${key}: ${value}`)
+                .map(([key, value]) => {
+                  const labelKey = `dataImportField_${key}`;
+                  const translated = t(labelKey);
+                  const label = translated === labelKey ? key : translated;
+                  const shown = /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDisplayDate(value) : value;
+                  return `${label}: ${shown}`;
+                })
                 .join(", ");
               const actionLabel =
                 row.action === "update"
@@ -138,6 +161,7 @@ export function ClubImportPreview({
                       : t("dataImportCreate");
               return (
                 <tr key={`${row.sheet}-${row.line}`} className="border-t border-border text-foreground">
+                  {sheets.length > 1 ? <td className="px-2 py-2 align-top">{t(`dataImportSheet_${row.sheet}`)}</td> : null}
                   <td className="px-2 py-2 align-top">{row.line}</td>
                   <td className="px-2 py-2 align-top">
                     <ImportStatusBadge

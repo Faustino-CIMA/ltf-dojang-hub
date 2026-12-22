@@ -37,6 +37,41 @@ _SUFFIXES = {
 }
 
 
+def _sheet_list(raw) -> list[str] | None:
+    if raw in (None, ""):
+        return None
+    if isinstance(raw, (list, tuple)):
+        return [str(item).strip() for item in raw if str(item).strip()]
+    return [part.strip() for part in str(raw).split(",") if part.strip()]
+
+
+def _parse_options(data) -> dict:
+    sheet_map = data.get("sheet_map") or {}
+    if isinstance(sheet_map, str):
+        import json
+
+        try:
+            sheet_map = json.loads(sheet_map)
+        except json.JSONDecodeError:
+            sheet_map = {}
+    if not isinstance(sheet_map, dict):
+        sheet_map = {}
+    return {
+        "csv_sheet": str(data.get("csv_sheet") or "members"),
+        "sheet_map": {str(key): str(value) for key, value in sheet_map.items()},
+        "include": _sheet_list(data.get("sheets") or data.get("include")),
+    }
+
+
+def _actions_with_parse(actions: dict, data) -> dict:
+    stored = dict(actions)
+    options = _parse_options(data)
+    stored["__csv_sheet"] = options["csv_sheet"]
+    stored["__sheet_map"] = options["sheet_map"]
+    stored["__include"] = options["include"] or []
+    return stored
+
+
 def _file_error(exc: ImportFileError):
     body = {"detail": exc.code}
     if exc.sheets:
@@ -82,14 +117,18 @@ class ClubDataImportTemplateView(APIView):
         from modules.registry import CLUB_MANAGEMENT_MODULE_ID
 
         household = is_club_assigned(CLUB_MANAGEMENT_MODULE_ID, club.id)
-        if file_format == "csv":
-            payload = build_template_csv(locale, household=household)
-            content_type = "application/zip"
-            extension = "zip"
-        else:
-            payload = build_template_xlsx(locale, household=household)
-            content_type = _FORMATS["xlsx"]
-            extension = "xlsx"
+        selected = _sheet_list(request.query_params.get("sheets"))
+        try:
+            if file_format == "csv":
+                payload = build_template_csv(locale, household=household, sheets=selected)
+                content_type = "application/zip"
+                extension = "zip"
+            else:
+                payload = build_template_xlsx(locale, household=household, sheets=selected)
+                content_type = _FORMATS["xlsx"]
+                extension = "xlsx"
+        except ImportFileError as exc:
+            return _file_error(exc)
         response = HttpResponse(payload, content_type=content_type)
         response["Content-Disposition"] = f'attachment; filename="club-import-template.{extension}"'
         return response
@@ -117,7 +156,7 @@ class ClubDataImportUploadView(APIView):
             return Response({"detail": "The file is larger than 5 MB."}, status=400)
         payload = upload.read()
         try:
-            parsed = parse_upload(payload, _SUFFIXES[suffix])
+            parsed = parse_upload(payload, _SUFFIXES[suffix], **_parse_options(request.data))
         except ImportFileError as exc:
             return _file_error(exc)
         from django.core.files.base import ContentFile
@@ -140,6 +179,25 @@ class ClubDataImportUploadView(APIView):
             batch_id=stored.id,
         )
         return Response({"id": stored.id, **described}, status=201)
+
+
+class ClubDataImportDescribeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, upload_id: int):
+        club, error = _club(request)
+        if error is not None:
+            return error
+        stored = ClubDataImportUpload.objects.filter(pk=upload_id, club_id=club.id).first()
+        if stored is None:
+            return Response({"detail": "This file is no longer available."}, status=404)
+        try:
+            parsed = parse_upload(stored.stored.read(), stored.file_format, **_parse_options(request.data))
+        except ImportFileError as exc:
+            return _file_error(exc)
+        finally:
+            stored.stored.close()
+        return Response({"id": stored.id, **describe_upload(parsed, club.id)})
 
 
 class ClubDataImportCheckView(APIView):
@@ -166,11 +224,13 @@ def _check(request, upload_id: int, *, dry_run: bool):
         return Response({"detail": "This file is no longer available."}, status=404)
     try:
         payload = stored.stored.read()
-        parsed = parse_upload(payload, stored.file_format)
+        parsed = parse_upload(payload, stored.file_format, **_parse_options(request.data))
     except ImportFileError as exc:
         return _file_error(exc)
     finally:
         stored.stored.close()
+    if parsed.get("unmatched"):
+        return Response({"detail": "Assign each sheet before checking.", "unmatched": parsed["unmatched"]}, status=400)
     mapping = request.data.get("mapping") or {}
     actions = request.data.get("actions") or {}
     if not isinstance(mapping, dict) or not isinstance(actions, dict):
@@ -232,11 +292,13 @@ class ClubDataImportCommitView(APIView):
         if not isinstance(mapping, dict) or not isinstance(actions, dict):
             return Response({"detail": "The column mapping is not valid."}, status=400)
         try:
-            parsed = parse_upload(stored.stored.read(), stored.file_format)
+            parsed = parse_upload(stored.stored.read(), stored.file_format, **_parse_options(request.data))
         except ImportFileError as exc:
             return _file_error(exc)
         finally:
             stored.stored.close()
+        if parsed.get("unmatched"):
+            return Response({"detail": "Assign each sheet before checking.", "unmatched": parsed["unmatched"]}, status=400)
         report, _decisions = review_upload(parsed, club.id, mapping, actions)
         workable = report["counts"]["create"] + report["counts"]["update"] + report["counts"].get("remove", 0)
         if report["counts"]["error"] or workable < 1:
@@ -246,10 +308,10 @@ class ClubDataImportCommitView(APIView):
             upload=stored,
             requested_by=request.user,
             mapping=mapping,
-            actions=actions,
+            actions=_actions_with_parse(actions, request.data),
             grades_included=report["grades_included"],
             numbers_included=report["numbers_included"],
-            rows_total=sum(report["counts"].values()),
+            rows_total=report["counts"]["ok"] + report["counts"]["warning"] + report["counts"]["error"],
         )
         _audit(
             request,

@@ -16,6 +16,13 @@ export type ImportUpload = {
   warnings: { code: string; sheet?: string }[];
   numbers_included: boolean;
   sheets: ImportSheet[];
+  unmatched?: { name: string; headers: string[] }[];
+};
+
+export type ImportParseOptions = {
+  csvSheet?: string;
+  sheets?: string[];
+  sheetMap?: Record<string, string>;
 };
 
 export type ImportRow = {
@@ -81,9 +88,10 @@ function saveBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-export async function downloadImportTemplate(fileFormat: "csv" | "xlsx", locale: string) {
+export async function downloadImportTemplate(fileFormat: "csv" | "xlsx", locale: string, sheets: string[] = []) {
+  const selected = sheets.length ? `&sheets=${encodeURIComponent(sheets.join(","))}` : "";
   const response = await authorizedFetch(
-    `/api/club-data/import/template/?file_format=${fileFormat}&locale=${encodeURIComponent(locale)}`,
+    `/api/club-data/import/template/?file_format=${fileFormat}&locale=${encodeURIComponent(locale)}${selected}`,
   );
   if (!response.ok) {
     await rejectUnlessOk(response);
@@ -92,9 +100,18 @@ export async function downloadImportTemplate(fileFormat: "csv" | "xlsx", locale:
   saveBlob(blob, fileFormat === "csv" ? "club-import-template.zip" : "club-import-template.xlsx");
 }
 
-export async function uploadImportFile(file: File): Promise<ImportUpload> {
+export async function uploadImportFile(file: File, options: ImportParseOptions = {}): Promise<ImportUpload> {
   const body = new FormData();
   body.append("file", file);
+  if (options.csvSheet) {
+    body.append("csv_sheet", options.csvSheet);
+  }
+  if (options.sheets?.length) {
+    body.append("sheets", options.sheets.join(","));
+  }
+  if (options.sheetMap) {
+    body.append("sheet_map", JSON.stringify(options.sheetMap));
+  }
   const response = await authorizedFetch("/api/club-data/import/", { method: "POST", body });
   if (!response.ok) {
     await rejectUnlessOk(response);
@@ -118,17 +135,40 @@ export async function saveImportMapping(payload: {
   }
 }
 
+export async function describeImport(uploadId: number, options: ImportParseOptions): Promise<ImportUpload> {
+  const response = await authorizedFetch(`/api/club-data/import/${uploadId}/describe/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      csv_sheet: options.csvSheet,
+      sheets: options.sheets,
+      sheet_map: options.sheetMap,
+    }),
+  });
+  if (!response.ok) {
+    await rejectUnlessOk(response);
+  }
+  return (await response.json()) as ImportUpload;
+}
+
 export async function checkImport(
   uploadId: number,
   mapping: Record<string, Record<string, string>>,
   actions: Record<string, string>,
   dryRun: boolean,
+  options: ImportParseOptions = {},
 ): Promise<ImportReport> {
   const path = dryRun ? "dry-run" : "check";
   const response = await authorizedFetch(`/api/club-data/import/${uploadId}/${path}/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ mapping, actions }),
+    body: JSON.stringify({
+      mapping,
+      actions,
+      csv_sheet: options.csvSheet,
+      sheets: options.sheets,
+      sheet_map: options.sheetMap,
+    }),
   });
   if (!response.ok) {
     await rejectUnlessOk(response);
@@ -155,11 +195,18 @@ export async function commitImport(
   uploadId: number,
   mapping: Record<string, Record<string, string>>,
   actions: Record<string, string>,
+  options: ImportParseOptions = {},
 ): Promise<ImportBatch> {
   const response = await authorizedFetch(`/api/club-data/import/${uploadId}/commit/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ mapping, actions }),
+    body: JSON.stringify({
+      mapping,
+      actions,
+      csv_sheet: options.csvSheet,
+      sheets: options.sheets,
+      sheet_map: options.sheetMap,
+    }),
   });
   if (!response.ok) {
     await rejectUnlessOk(response);

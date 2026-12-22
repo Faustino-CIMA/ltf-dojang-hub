@@ -63,8 +63,15 @@ def commit_club_data_import(batch_id: int) -> None:
         return
     try:
         payload = batch.upload.stored.read()
-        parsed = parse_upload(payload, batch.upload.file_format)
-        report, decisions = review_upload(parsed, batch.club_id, batch.mapping or {}, batch.actions or {})
+        actions = dict(batch.actions or {})
+        parsed = parse_upload(
+            payload,
+            batch.upload.file_format,
+            csv_sheet=str(actions.get("__csv_sheet") or "members"),
+            sheet_map=actions.get("__sheet_map") if isinstance(actions.get("__sheet_map"), dict) else {},
+            include=actions.get("__include") if isinstance(actions.get("__include"), list) else None,
+        )
+        report, decisions = review_upload(parsed, batch.club_id, batch.mapping or {}, actions)
         workable = report["counts"]["create"] + report["counts"]["update"] + report["counts"].get("remove", 0)
         if report["counts"]["error"] or workable < 1:
             batch.status = ClubDataImportBatch.Status.FAILED

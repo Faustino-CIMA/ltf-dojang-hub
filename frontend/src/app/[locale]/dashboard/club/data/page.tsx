@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Award, Contact, Download, House, IdCard, Mail, Upload, Users } from "lucide-react";
 
@@ -24,6 +24,8 @@ import {
 export default function ClubDataPage() {
   const t = useTranslations("ClubAdmin");
   const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const locale = pathname?.split("/")[1] || "en";
   const [summary, setSummary] = useState<ClubDataSummary | null>(null);
   const [members, setMembers] = useState(true);
@@ -36,7 +38,18 @@ export default function ClubDataPage() {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [tab, setTab] = useState<"export" | "import">("export");
+  const tab = searchParams.get("tab") === "import" ? "import" : "export";
+
+  function setTab(next: "export" | "import") {
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === "export") {
+      params.delete("tab");
+    } else {
+      params.set("tab", "import");
+    }
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -123,7 +136,7 @@ export default function ClubDataPage() {
             { value: "import", label: t("dataImportTab"), icon: Upload },
           ]}
         />
-        {tab === "import" ? <ClubDataImport locale={locale} /> : null}
+        {tab === "import" ? <ClubDataImport locale={locale} managed={managed} /> : null}
         {tab === "export" ? (
         <>
         <ActionNotices error={errorMessage} onDismiss={() => setErrorMessage(null)} />
@@ -187,10 +200,12 @@ export default function ClubDataPage() {
             {progress == null ? t("dataPreparing") : t("dataPreparingProgress", { percent: progress })}
           </p>
         ) : null}
-        <Button type="button" className="w-full sm:w-auto" disabled={selected === 0 || busy} onClick={() => void download()}>
+        {selected === 0 || busy ? null : (
+        <Button type="button" className="w-full sm:w-auto" onClick={() => void download()}>
           <Download aria-hidden />
           {prepare ? t("dataPrepare") : t("dataDownload")}
         </Button>
+        )}
         </>
         ) : null}
       </div>
