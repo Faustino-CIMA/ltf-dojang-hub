@@ -295,7 +295,7 @@ What each club role sees in the club menu:
 | [[navTraining]] | yes ¹ | yes |
 | [[navTeams]] | when the competition module is on | when the competition module is on |
 | [[Events.calendarTitle]] | yes | yes |
-| [[navOverview]], [[navMembers]], [[navLicenses]], [[navPrintJobs]], [[navTransfers]], [[navPromotion]] | – ² | yes |
+| [[navOverview]], [[navMembers]], [[navData]], [[navLicenses]], [[navPrintJobs]], [[navTransfers]], [[navPromotion]] | – ² | yes |
 | [[navFinance]], [[navFamilies]], [[navShop]] | – | yes |
 | [[navClubAdmins]], [[navSettings]] | – | yes |
 {: .matrix}
@@ -461,26 +461,46 @@ People can ask to join without a sign-in. In [[navSettings]] › [[clubSettingsM
 
 ![Creating a member](fig:member-new)
 
-## Importing members from a spreadsheet {#import}
+## Importing club data from a file {#import}
 
-Use this once, when your club starts with the app, or to add a whole group.
+Use this when your club starts with the app, or to add or refresh members, licenses and grades together.
 {: .lead}
 
-1. Save your list as a CSV file (one row per person, one column per field).
-2. In [[navMembers]], open [[membersMenuLabel]] and click [[Import.importMembers]].
-3. [[Import.sourceStepTitle]]: under [[Import.updateModeLabel]], leave [[Import.updateModeCreateOnly]] or choose [[Import.updateModeCreateAndUpdate]] when the file should refresh people already in the club. [[Import.updateModeHint]] Choose the [[Import.dateFormatLabel]] used in your file and click [[Import.chooseFileButton]]. Click [[Import.continueToMapping]].
-4. [[Import.mappingStepTitle]]: for each field of the app, pick the matching column of your file. [[Import.autoMapButton]] does most of the work. All fields marked [[Import.requiredBadge]] must be mapped.
-5. [[Import.previewStepTitle]]: click [[Import.previewButton]]. Each row is [[Import.statusReady]], [[Import.statusDuplicate]], [[Import.statusInvalid]] or [[Import.statusSkipped]]. The same [[Import.updateModeLabel]] choice is on this step. Fix your file or change the action for a row.
-6. [[Import.confirmStepTitle]]: click [[Import.startImport]].
-7. [[Import.resultStepTitle]] shows what was created, updated and skipped. The success line reads [[Import.importSuccessMessage|created=12;updated=3;skipped=1]].
+[[navData]] has two tabs: [[dataExportTab]] downloads the club lists, and [[dataImportTab]] brings a file back in. Open [[dataImportTab]]. You can bookmark that tab, or send the link to another club admin.
 
-![The first step of the import](fig:import)
+The import has four steps: [[dataImportStep_file]], [[dataImportStep_map]], [[dataImportStep_review]] and [[dataImportStep_done]].
 
-> [!TIP]
-> If your file has a membership end date column, choose [[Import.membershipYearRulesLabel]] to import current members as active and skip people who left years ago.
+1. Under [[dataImportDatasets]], tick the lists you want: [[dataImportSheet_members]], [[dataImportSheet_licences]] and [[dataImportSheet_grades]]. When club management is on, you can also tick [[dataEmails]], [[dataContacts]] and [[dataFamilies]].
+2. Click [[dataImportTemplateXlsx]] or [[dataImportTemplateCsv]]. The template holds only the lists you ticked. [[dataImportTemplateHint]]
+3. Fill the file: one row per person or record, one column per field. Keep the heading row.
+4. Click [[dataImportDropFile]], or drop the file on that box. [[dataImportReplaceFile]] chooses another file. [[dataImportRemoveFile]] clears it.
+5. If the file is a CSV and more than one list is ticked, choose [[dataImportCsvTarget]] so the app knows which list the file belongs to.
+6. Click [[dataImportUpload]].
+
+![Choose the lists and upload the file](fig:import)
+
+If an Excel sheet name is not recognised, [[dataImportAssignSheets]] lets you match it to a list, or choose [[dataImportSkipSheet]]. Then click [[dataImportContinue]].
+
+On [[dataImportStep_map]], each column of your file sits beside [[dataImportSampleValues]] from the first rows, so you can see what the column holds. Pick the matching [[dataImportTargetField]]. A field marked with a star is required. The page warns you with [[dataImportMissingRequired|fields=Last name]] or [[dataImportDuplicateTarget]] until every required field is mapped once. Type a [[dataImportMappingName]] and click [[dataImportSaveMapping]] to reuse that mapping later from [[dataImportSavedList]]. When a date could be read as day-month or month-day, choose [[dataImportDateFormat]]. Dates written with hyphens, and belt names such as `1. Dan`, are read and stored in the usual form.
+
+![Map each column, with sample values](fig:import-map)
+
+Click [[dataImportCheck]]. Nothing is saved yet. The page says [[dataImportNothingSaved]]
+
+On [[dataImportStep_review]], each row is [[dataImportStatusCreate]], [[dataImportStatusUpdate]], [[dataImportStatusSkip]] or [[dataImportStatusError]]. An update shows the stored value, then the new value. A large file shows only the first rows, with errors and possible duplicates first ([[dataImportPreviewTruncated]]). [[dataImportApplyUpdate]] and [[dataImportApplySkip]] set every matching duplicate at once, including rows that are not on screen.
+
+Sex must be M or F. Words such as Male, Female, Homme, Femme, Männlich and Weiblich are stored as M or F. Any other value is refused: [[dataImportCode_bad_sex]]
+
+If some rows have errors, click [[dataImportDownloadErrors]] to save those rows, fix the file, or tick [[dataImportSkipErrors|count=1]] to import the valid rows anyway.
+
+![Review the rows before anything is saved](fig:import-review)
+
+Click the import button. [[dataImportStep_done]] shows [[dataImportProgress|done=2;total=3]] while the file is saved, then [[dataImportFinished]] with [[dataImportResultCounts|created=1;updated=1;skipped=1;errors=0]].
+
+![The finished import](fig:import-done)
 
 > [!NOTE]
-> This is the club's own import, for a club that already uses the app. The federation's first import of every club is a different page, [First-run setup](#setup), and only the technical administrator sees it. Empty cells never wipe a value that is already stored.
+> [[dataImportWhichScreen]] [[Import.importMembers]] stays in [[membersMenuLabel]] on [[navMembers]] for a simple list of people. This is the club's own import, for a club that already uses the app. The federation's first import of every club is a different page, [First-run setup](#setup), and only the technical administrator sees it. Empty cells never wipe a value that is already stored.
 
 ## The member record {#member-record}
 
@@ -1326,7 +1346,7 @@ The technical administrator opens the [[Common.openOpsConsole]]. [[navSettings]]
 
 ## First-run setup {#setup}
 
-[[Setup.title]] is for the technical administrator, once, before the federation works in the app. It is not the club import in [Importing members](#import). It is hidden on the demonstration installation, and it locks when you finish.
+[[Setup.title]] is for the technical administrator, once, before the federation works in the app. It is not the club import in [Importing club data](#import). It is hidden on the demonstration installation, and it locks when you finish.
 
 Open the technical console. If setup is still open, the overview sends you to this page, and a bar at the top offers [[Setup.finishSetupBanner]]. [[Setup.welcomeBody]]
 

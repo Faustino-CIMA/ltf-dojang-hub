@@ -293,7 +293,7 @@ Was jede Vereinsrolle im Vereinsmenü sieht:
 | [[navTraining]] | ja ¹ | ja |
 | [[navTeams]] | wenn das Wettkampfmodul an ist | wenn das Wettkampfmodul an ist |
 | [[Events.calendarTitle]] | ja | ja |
-| [[navOverview]], [[navMembers]], [[navLicenses]], [[navPrintJobs]], [[navTransfers]], [[navPromotion]] | – ² | ja |
+| [[navOverview]], [[navMembers]], [[navData]], [[navLicenses]], [[navPrintJobs]], [[navTransfers]], [[navPromotion]] | – ² | ja |
 | [[navFinance]], [[navFamilies]], [[navShop]] | – | ja |
 | [[navClubAdmins]], [[navSettings]] | – | ja |
 {: .matrix}
@@ -459,26 +459,46 @@ Personen können ohne Zugang um Aufnahme bitten. Unter [[navSettings]] › [[clu
 
 ![Ein Mitglied anlegen](fig:member-new)
 
-## Mitglieder aus einer Tabelle importieren {#import}
+## Vereinsdaten aus einer Datei importieren {#import}
 
-Nutzen Sie das einmal beim Start Ihres Vereins mit der App oder um eine ganze Gruppe hinzuzufügen.
+Nutzen Sie das beim Start Ihres Vereins mit der App oder um Mitglieder, Lizenzen und Grade zusammen anzulegen oder zu aktualisieren.
 {: .lead}
 
-1. Speichern Sie Ihre Liste als CSV-Datei (eine Zeile pro Person, eine Spalte pro Feld).
-2. Öffnen Sie unter [[navMembers]] das Menü [[membersMenuLabel]] und klicken Sie auf [[Import.importMembers]].
-3. [[Import.sourceStepTitle]]: Unter [[Import.updateModeLabel]] lassen Sie [[Import.updateModeCreateOnly]] oder wählen Sie [[Import.updateModeCreateAndUpdate]], wenn die Datei Personen aktualisieren soll, die schon im Verein sind. [[Import.updateModeHint]] Wählen Sie das [[Import.dateFormatLabel]] Ihrer Datei und klicken Sie auf [[Import.chooseFileButton]]. Klicken Sie auf [[Import.continueToMapping]].
-4. [[Import.mappingStepTitle]]: Wählen Sie für jedes Feld der App die passende Spalte Ihrer Datei. [[Import.autoMapButton]] erledigt das meiste. Alle mit [[Import.requiredBadge]] markierten Felder müssen zugeordnet sein.
-5. [[Import.previewStepTitle]]: Klicken Sie auf [[Import.previewButton]]. Jede Zeile ist [[Import.statusReady]], [[Import.statusDuplicate]], [[Import.statusInvalid]] oder [[Import.statusSkipped]]. Dieselbe Wahl [[Import.updateModeLabel]] steht auch auf diesem Schritt. Korrigieren Sie Ihre Datei oder ändern Sie die Aktion für eine Zeile.
-6. [[Import.confirmStepTitle]]: Klicken Sie auf [[Import.startImport]].
-7. [[Import.resultStepTitle]] zeigt, was angelegt, aktualisiert und übersprungen wurde. Die Erfolgszeile lautet [[Import.importSuccessMessage|created=12;updated=3;skipped=1]].
+[[navData]] hat zwei Reiter: [[dataExportTab]] lädt die Vereinslisten herunter, [[dataImportTab]] liest eine Datei wieder ein. Öffnen Sie [[dataImportTab]]. Diesen Reiter können Sie als Lesezeichen speichern oder den Link an einen anderen Club-Admin schicken.
 
-![Schritt 1 des Import-Assistenten](fig:import)
+Der Import hat vier Schritte: [[dataImportStep_file]], [[dataImportStep_map]], [[dataImportStep_review]] und [[dataImportStep_done]].
 
-> [!TIP]
-> Enthält Ihre Datei eine Spalte mit dem Ende der Mitgliedschaft, wählen Sie [[Import.membershipYearRulesLabel]]: aktuelle Mitglieder werden aktiv importiert, wer vor Jahren ausgetreten ist, wird übersprungen.
+1. Unter [[dataImportDatasets]] kreuzen Sie die Listen an, die Sie brauchen: [[dataImportSheet_members]], [[dataImportSheet_licences]] und [[dataImportSheet_grades]]. Ist die Vereinsverwaltung an, können Sie auch [[dataEmails]], [[dataContacts]] und [[dataFamilies]] ankreuzen.
+2. Klicken Sie auf [[dataImportTemplateXlsx]] oder [[dataImportTemplateCsv]]. Die Vorlage enthält nur die angekreuzten Listen. [[dataImportTemplateHint]]
+3. Füllen Sie die Datei: eine Zeile pro Person oder Datensatz, eine Spalte pro Feld. Lassen Sie die Kopfzeile stehen.
+4. Klicken Sie auf [[dataImportDropFile]], oder legen Sie die Datei auf diesem Feld ab. [[dataImportReplaceFile]] wählt eine andere Datei. [[dataImportRemoveFile]] nimmt sie wieder weg.
+5. Ist die Datei eine CSV und sind mehrere Listen angekreuzt, wählen Sie [[dataImportCsvTarget]], damit die App weiß, zu welcher Liste die Datei gehört.
+6. Klicken Sie auf [[dataImportUpload]].
+
+![Listen wählen und die Datei hochladen](fig:import)
+
+Wird ein Excel-Blattname nicht erkannt, ordnen Sie es unter [[dataImportAssignSheets]] einer Liste zu, oder wählen Sie [[dataImportSkipSheet]]. Klicken Sie dann auf [[dataImportContinue]].
+
+Unter [[dataImportStep_map]] steht neben jeder Spalte Ihrer Datei [[dataImportSampleValues]] aus den ersten Zeilen, damit Sie sehen, was die Spalte enthält. Wählen Sie das passende [[dataImportTargetField]]. Ein Feld mit Stern ist Pflicht. Die Seite warnt mit [[dataImportMissingRequired|fields=Last name]] oder [[dataImportDuplicateTarget]], bis jedes Pflichtfeld einmal zugeordnet ist. Tippen Sie einen [[dataImportMappingName]] und klicken Sie auf [[dataImportSaveMapping]], um die Zuordnung später unter [[dataImportSavedList]] wiederzuverwenden. Kann ein Datum als Tag-Monat oder Monat-Tag gelesen werden, wählen Sie [[dataImportDateFormat]]. Daten mit Bindestrichen und Gürtelnamen wie `1. Dan` werden gelesen und in der üblichen Form gespeichert.
+
+![Jede Spalte zuordnen, mit Beispielwerten](fig:import-map)
+
+Klicken Sie auf [[dataImportCheck]]. Es wird noch nichts gespeichert. Die Seite sagt [[dataImportNothingSaved]]
+
+Unter [[dataImportStep_review]] ist jede Zeile [[dataImportStatusCreate]], [[dataImportStatusUpdate]], [[dataImportStatusSkip]] oder [[dataImportStatusError]]. Eine Aktualisierung zeigt den gespeicherten Wert, dann den neuen Wert. Eine große Datei zeigt nur die ersten Zeilen, Fehler und mögliche Duplikate zuerst ([[dataImportPreviewTruncated]]). [[dataImportApplyUpdate]] und [[dataImportApplySkip]] setzen jedes passende Duplikat auf einmal, auch Zeilen, die nicht auf dem Bildschirm stehen.
+
+Das Geschlecht muss M oder F sein. Wörter wie Male, Female, Homme, Femme, Männlich und Weiblich werden als M oder F gespeichert. Jeder andere Wert wird abgelehnt: [[dataImportCode_bad_sex]]
+
+Haben einige Zeilen Fehler, klicken Sie auf [[dataImportDownloadErrors]], um diese Zeilen zu speichern, korrigieren Sie die Datei, oder kreuzen Sie [[dataImportSkipErrors|count=1]] an, um die gültigen Zeilen trotzdem zu importieren.
+
+![Die Zeilen prüfen, bevor etwas gespeichert wird](fig:import-review)
+
+Klicken Sie auf die Import-Schaltfläche. [[dataImportStep_done]] zeigt [[dataImportProgress|done=2;total=3]], während die Datei gespeichert wird, dann [[dataImportFinished]] mit [[dataImportResultCounts|created=1;updated=1;skipped=1;errors=0]].
+
+![Der abgeschlossene Import](fig:import-done)
 
 > [!NOTE]
-> Das ist der eigene Import des Vereins, für einen Verein, der die App schon nutzt. Der erste Import aller Vereine durch den Verband ist eine andere Seite, die [Ersteinrichtung](#setup), und nur der technische Administrator sieht sie. Leere Zellen löschen keinen Wert, der schon gespeichert ist.
+> [[dataImportWhichScreen]] [[Import.importMembers]] bleibt unter [[membersMenuLabel]] bei [[navMembers]] für eine einfache Personenliste. Das ist der eigene Import des Vereins, für einen Verein, der die App schon nutzt. Der erste Import aller Vereine durch den Verband ist eine andere Seite, die [Ersteinrichtung](#setup), und nur der technische Administrator sieht sie. Leere Zellen löschen keinen Wert, der schon gespeichert ist.
 
 ## Der Mitgliedsdatensatz {#member-record}
 
@@ -1324,7 +1344,7 @@ Der technische Administrator öffnet die [[Common.openOpsConsole]]. [[navSetting
 
 ## Ersteinrichtung {#setup}
 
-[[Setup.title]] ist für den technischen Administrator, einmal, bevor der Verband in der App arbeitet. Es ist nicht der Vereinsimport unter [Mitglieder aus einer Tabelle importieren](#import). Auf der Demonstrationsinstallation ist die Seite verborgen, und sie sperrt sich, wenn Sie fertig sind.
+[[Setup.title]] ist für den technischen Administrator, einmal, bevor der Verband in der App arbeitet. Es ist nicht der Vereinsimport unter [Vereinsdaten aus einer Datei importieren](#import). Auf der Demonstrationsinstallation ist die Seite verborgen, und sie sperrt sich, wenn Sie fertig sind.
 
 Öffnen Sie die technische Konsole. Ist die Einrichtung noch offen, führt die Übersicht Sie auf diese Seite, und ein Balken oben bietet [[Setup.finishSetupBanner]]. [[Setup.welcomeBody]]
 
