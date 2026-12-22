@@ -73,7 +73,8 @@ def commit_club_data_import(batch_id: int) -> None:
         )
         report, decisions = review_upload(parsed, batch.club_id, batch.mapping or {}, actions)
         workable = report["counts"]["create"] + report["counts"]["update"] + report["counts"].get("remove", 0)
-        if report["counts"]["error"] or workable < 1:
+        skip_errors = str(actions.get("__skip_errors") or "") == "1"
+        if (report["counts"]["error"] and not skip_errors) or workable < 1:
             batch.status = ClubDataImportBatch.Status.FAILED
             batch.error_detail = "The file still has errors."
             batch.finished_at = timezone.now()

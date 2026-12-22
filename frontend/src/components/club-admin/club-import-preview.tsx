@@ -142,12 +142,17 @@ export function ClubImportPreview({
               const kind = outcome(row);
               const choice = actions?.[`${row.sheet}:${row.line}`] || row.action;
               const data = Object.entries(row.preview)
-                .filter(([key, value]) => value && !HIDDEN_PREVIEW.has(key))
+                .filter(([key, value]) => value && !HIDDEN_PREVIEW.has(key) && !key.startsWith("current_"))
                 .map(([key, value]) => {
                   const labelKey = `dataImportField_${key}`;
                   const translated = t(labelKey);
                   const label = translated === labelKey ? key : translated;
                   const shown = /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDisplayDate(value) : value;
+                  const current = row.preview[`current_${key}`];
+                  if (row.action === "update" && current && current !== value) {
+                    const previous = /^\d{4}-\d{2}-\d{2}$/.test(current) ? formatDisplayDate(current) : current;
+                    return `${label}: ${previous} → ${shown}`;
+                  }
                   return `${label}: ${shown}`;
                 })
                 .join(", ");

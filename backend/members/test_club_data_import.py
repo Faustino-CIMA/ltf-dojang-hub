@@ -419,6 +419,16 @@ class ClubDataImportQuickWinTests(TestCase):
         parsed = parse_upload(b"last_name,first_name\nEXAMPLE,Ada\n", "csv", csv_sheet="licences")
         self.assertEqual(parsed["sheets"][0]["key"], "licences")
 
+    def test_hyphen_dates_and_belt_words_normalize(self):
+        from members.club_data_import import _parse_date, normalize_grade
+
+        self.assertEqual(_parse_date("21-11-2026"), ("2026-11-21", None))
+        self.assertEqual(_parse_date("01/02/2026", "MM/DD/YYYY"), ("2026-01-02", None))
+        self.assertEqual(_parse_date("01/02/2026", "DD/MM/YYYY"), ("2026-02-01", None))
+        self.assertEqual(normalize_grade("1. Dan"), "1st Dan")
+        self.assertEqual(normalize_grade("10th Kup"), "10th Kup")
+        self.assertEqual(normalize_grade("blue belt"), "blue belt")
+
     def test_sex_words_become_m_or_f_and_other_values_are_rejected(self):
         from members.club_data_import import normalize_import_sex
 

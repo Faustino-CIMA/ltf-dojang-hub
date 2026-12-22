@@ -8,6 +8,8 @@ export type ImportSheet = {
   headers: string[];
   fields: string[];
   suggested: Record<string, string>;
+  required?: string[];
+  samples?: Record<string, string[]>;
   saved: { id: number; name: string; mapping: Record<string, string> } | null;
 };
 
@@ -42,6 +44,8 @@ export type ImportReport = {
   truncated: boolean;
   saved: boolean;
   dry_run: boolean;
+  error_rows?: { sheet: string; line: number; codes: string[]; preview: Record<string, string> }[];
+  skip_errors?: boolean;
 };
 
 async function authorizedFetch(path: string, init: RequestInit = {}) {
@@ -117,6 +121,21 @@ export async function uploadImportFile(file: File, options: ImportParseOptions =
     await rejectUnlessOk(response);
   }
   return (await response.json()) as ImportUpload;
+}
+
+export async function listImportMappings(sheet: string) {
+  const response = await authorizedFetch(`/api/club-data/import/mappings/?sheet=${encodeURIComponent(sheet)}`);
+  if (!response.ok) {
+    await rejectUnlessOk(response);
+  }
+  return (await response.json()) as { id: number; name: string; sheet: string; mapping: Record<string, string> }[];
+}
+
+export async function deleteImportMapping(id: number) {
+  const response = await authorizedFetch(`/api/club-data/import/mappings/?id=${id}`, { method: "DELETE" });
+  if (!response.ok) {
+    await rejectUnlessOk(response);
+  }
 }
 
 export async function saveImportMapping(payload: {

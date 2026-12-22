@@ -657,11 +657,24 @@ def describe_upload(parsed: dict, club_id: int) -> dict:
         saved = saved_mapping_for(club_id, sheet["key"], sheet["headers"])
         if saved is not None:
             suggested = {**suggested, **(saved.mapping or {})}
+        headers = [header for header in sheet["headers"] if header]
+        samples = {}
+        for index, header in enumerate(sheet["headers"]):
+            if not header:
+                continue
+            samples[header] = [
+                mask_social_security_number(row[index])
+                if suggested.get(header) == "social_security_number" and index < len(row)
+                else (row[index] if index < len(row) else "")
+                for row in sheet["rows"][:3]
+            ]
         sheets.append(
             {
                 "key": sheet["key"],
-                "headers": [header for header in sheet["headers"] if header],
+                "headers": headers,
                 "fields": list(_SHEET_FIELDS[sheet["key"]]),
+                "required": list(_REQUIRED_FIELDS.get(sheet["key"], ())),
+                "samples": samples,
                 "suggested": suggested,
                 "saved": None
                 if saved is None
@@ -675,6 +688,24 @@ def describe_upload(parsed: dict, club_id: int) -> dict:
         "unmatched": parsed.get("unmatched") or [],
         "mapping_skipped": False,
     }
+
+
+_REQUIRED_FIELDS = {
+    "members": ("last_name", "first_name"),
+    "licences": ("member_ref", "year"),
+    "grades": ("member_ref", "to_grade", "promotion_date"),
+    "emails": ("member_ref", "email"),
+    "phones": ("member_ref", "number"),
+    "addresses": ("member_ref", "street"),
+    "people": ("person_ref", "last_name", "first_name"),
+    "contacts": ("member_ref", "person_ref"),
+    "person_emails": ("person_ref", "email"),
+    "person_phones": ("person_ref", "number"),
+    "person_addresses": ("person_ref", "street"),
+    "families": ("family_ref", "name"),
+    "family_members": ("family_ref", "member_ref"),
+    "rebate_rules": ("family_ref",),
+}
 
 
 _SEX_WORDS = {
@@ -700,26 +731,55 @@ def normalize_import_sex(value: str) -> tuple[str, str | None]:
     return "", "bad_sex"
 
 
-def _parse_date(text: str) -> tuple[str, str | None]:
+_DATE_FORMATS = {"YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY", "DD-MM-YYYY", "DD.MM.YYYY"}
+
+
+def _parse_date(text: str, date_format: str | None = None) -> tuple[str, str | None]:
     raw = (text or "").strip()
     if not raw:
         return "", None
-    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+    chosen = date_format if date_format in _DATE_FORMATS else None
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw) and chosen in {None, "YYYY-MM-DD"}:
         try:
             date.fromisoformat(raw)
         except ValueError:
             return "", "bad_date"
         return raw, None
-    match = re.fullmatch(r"(\d{1,2})[./](\d{1,2})[./](\d{4})", raw)
+    match = re.fullmatch(r"(\d{1,2})([./-])(\d{1,2})\2(\d{4})", raw)
     if not match:
         return "", "bad_date"
-    day, month, year = int(match.group(1)), int(match.group(2)), int(match.group(3))
-    ambiguous = day <= 12 and month <= 12 and day != month
+    first, separator, second, year = int(match.group(1)), match.group(2), int(match.group(3)), int(match.group(4))
+    month_first = chosen == "MM/DD/YYYY"
+    if chosen == "DD/MM/YYYY" and separator != "/":
+        return "", "bad_date"
+    if chosen == "DD-MM-YYYY" and separator != "-":
+        return "", "bad_date"
+    if chosen == "DD.MM.YYYY" and separator != ".":
+        return "", "bad_date"
+    day, month = (second, first) if month_first else (first, second)
+    ambiguous = chosen is None and first <= 12 and second <= 12 and first != second
     try:
         parsed = date(year, month, day)
     except ValueError:
         return "", "bad_date"
     return parsed.isoformat(), "ambiguous_date" if ambiguous else None
+
+
+def normalize_grade(value: str) -> str:
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    if text in OFFICIAL_GRADE_SET:
+        return text
+    folded = re.sub(r"[\s_\-]+", " ", text).strip()
+    match = re.fullmatch(r"(\d+)(?:st|nd|rd|th|\.)?\s*(kup|poom|dan)", folded, re.IGNORECASE)
+    if not match:
+        return text
+    number = int(match.group(1))
+    kind = match.group(2).casefold()
+    suffix = {1: "st", 2: "nd", 3: "rd"}.get(number, "th")
+    label = f"{number}{suffix} {kind.title()}"
+    return label if label in OFFICIAL_GRADE_SET else text
 
 
 def _mapped_rows(sheet: dict, mapping: dict[str, str]) -> list[dict]:
@@ -801,6 +861,7 @@ def check_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | None
 
 def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | None = None) -> tuple[dict, list]:
     actions = actions or {}
+    date_format = str(actions.get("__date_format") or "") or None
     parsed, skipped = _without_household(parsed, club_id)
     by_license, by_name, by_number, other_clubs, latest, numbers_all = _member_indexes(club_id)
     prepared = []
@@ -832,6 +893,7 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
             other_clubs=other_clubs,
             latest=latest,
             numbers_all=numbers_all,
+            date_format=date_format,
         )
         choice = actions.get(f"{sheet}:{row['_line']}")
         if choice not in {"create", "update", "skip"} and "possible_duplicate" in decision["codes"]:
@@ -890,12 +952,26 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
     counts = {"ok": 0, "warning": 0, "error": 0, "create": 0, "update": 0, "skip": 0, "remove": 0}
     _stamp_member_names(decisions, by_license)
     preview_order = []
+    error_rows = []
+    skip_errors = str(actions.get("__skip_errors") or "") == "1"
+    _stamp_update_diffs(decisions)
     for decision in decisions:
         status = _status(decision["codes"])
+        if skip_errors and status == "error":
+            decision["action"] = "skip"
         counts[status] += 1
         if status != "error":
             counts[decision["action"]] = counts.get(decision["action"], 0) + 1
         preview_order.append((0 if status == "error" else 1 if "possible_duplicate" in decision["codes"] else 2, decision, status))
+        if status == "error":
+            error_rows.append(
+                {
+                    "sheet": decision["sheet"],
+                    "line": decision["line"],
+                    "codes": decision["codes"],
+                    "preview": decision["preview"],
+                }
+            )
     preview_order.sort(key=lambda item: item[0])
     for _rank, decision, status in preview_order:
         if len(rows) >= PREVIEW_LIMIT:
@@ -916,6 +992,8 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
         "counts": counts,
         "rows": rows,
         "truncated": len(decisions) > PREVIEW_LIMIT,
+        "error_rows": error_rows,
+        "skip_errors": skip_errors,
         "saved": False,
         "numbers_included": parsed["numbers_included"],
         "grades_included": any(sheet["key"] == "grades" for sheet in parsed["sheets"]),
@@ -983,6 +1061,29 @@ def _stamp_member_names(decisions: list, by_license: dict) -> None:
             preview["member_known"] = ""
 
 
+def _stamp_update_diffs(decisions: list) -> None:
+    member_ids = [item.get("member_id") for item in decisions if item.get("action") == "update" and item.get("member_id")]
+    if not member_ids:
+        return
+    people = {
+        person.id: person
+        for person in Member.objects.filter(pk__in=member_ids).only(
+            "id", "first_name", "last_name", "email", "belt_rank", "date_of_birth", "sex"
+        )
+    }
+    for decision in decisions:
+        person = people.get(decision.get("member_id"))
+        if person is None or decision.get("action") != "update":
+            continue
+        preview = decision.setdefault("preview", {})
+        preview["current_first_name"] = person.first_name or ""
+        preview["current_last_name"] = person.last_name or ""
+        preview["current_email"] = person.email or ""
+        preview["current_belt_rank"] = person.belt_rank or ""
+        preview["current_date_of_birth"] = person.date_of_birth.isoformat() if person.date_of_birth else ""
+        preview["current_sex"] = person.sex or ""
+
+
 def _status(codes: list[str]) -> str:
     from members.person_data import PERSON_DATA_ERRORS
 
@@ -1016,7 +1117,7 @@ def _field_problem(codes: list[str], field_errors: list[dict], field: str, code:
     field_errors.append({"field": field, "code": code})
 
 
-def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, latest, numbers_all) -> dict:
+def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, latest, numbers_all, date_format=None) -> dict:
     from members.person_data import dob_code, email_code, name_code
 
     codes = []
@@ -1043,7 +1144,7 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
             _field_problem(codes, field_errors, "email", email_problem)
             if email_problem is None:
                 row["email"] = email.strip().lower()
-        stored_date, date_code = _parse_date(row["date_of_birth"])
+        stored_date, date_code = _parse_date(row["date_of_birth"], date_format)
         if date_code:
             codes.append(date_code)
         elif stored_date:
@@ -1053,7 +1154,9 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
             codes.append(sex_code)
         elif sex:
             row["sex"] = sex
-        grade = row["belt_rank"].strip()
+        grade = normalize_grade(row["belt_rank"])
+        if grade:
+            row["belt_rank"] = grade
         if grade and grade not in OFFICIAL_GRADE_SET:
             codes.append("unknown_grade")
         nationality = row["nationality_1"].strip()
@@ -1124,7 +1227,7 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
         if status and status not in {item.value for item in License.Status}:
             codes.append("bad_status")
         for field in ("start_date", "end_date"):
-            stored, date_code = _parse_date(row[field])
+            stored, date_code = _parse_date(row[field], date_format)
             if date_code == "bad_date":
                 codes.append("bad_date")
             elif date_code:
@@ -1138,13 +1241,17 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
         signature = f"licence:{row['member_ref'].strip()}|{row['year'].strip()}|{row['license_type'].strip()}"
         action = "create"
     else:
-        to_grade = row["to_grade"].strip()
-        from_grade = row["from_grade"].strip()
+        to_grade = normalize_grade(row["to_grade"])
+        from_grade = normalize_grade(row["from_grade"])
+        if to_grade:
+            row["to_grade"] = to_grade
+        if from_grade:
+            row["from_grade"] = from_grade
         if to_grade and to_grade not in OFFICIAL_GRADE_SET:
             codes.append("unknown_grade")
         if from_grade and from_grade not in OFFICIAL_GRADE_SET:
             codes.append("unknown_grade")
-        stored_date, date_code = _parse_date(row["promotion_date"])
+        stored_date, date_code = _parse_date(row["promotion_date"], date_format)
         if date_code == "bad_date" or not stored_date:
             codes.append("bad_date")
         elif date_code:

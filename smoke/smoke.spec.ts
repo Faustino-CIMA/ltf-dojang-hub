@@ -454,11 +454,8 @@ test("a tiny import can be checked, saved, and undone", async ({ page }) => {
   });
   await page.getByRole("button", { name: "Upload" }).click();
   await page.getByRole("button", { name: "Check the rows" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Check without saving" }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByText(/to add/)).toBeVisible();
-  await page.getByRole("button", { name: "Import" }).click();
+  await page.getByRole("button", { name: /Import/ }).click();
   await expect(page.getByText("Import finished")).toBeVisible({ timeout: 60_000 });
   const hint = await page.getByText(/Type the batch number/).innerText();
   const batchId = hint.match(/(\d+)/)?.[1];
