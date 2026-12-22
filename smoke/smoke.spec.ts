@@ -223,7 +223,7 @@ test("the import guide follows a real file and does not save", async ({ page }) 
   await page.goto("/en/dashboard/club/members");
   await page.locator("[data-guide='members.select-row']").first().waitFor();
   await page.getByRole("button", { name: "Help" }).click();
-  await page.getByRole("button", { name: "Importing members from a spreadsheet" }).click();
+  await page.getByRole("button", { name: "Importing club data from a file" }).click();
   await page.getByRole("button", { name: "Show me" }).click();
   const stepOne = page.getByRole("complementary", { name: /Step 1 of 11, Import members/ });
   await expect(stepOne).toBeVisible();
@@ -434,7 +434,7 @@ test("the import guide started on a member page opens the members list", async (
   await signIn(page, process.env.SMOKE_USERNAME || "smoke-club");
   await page.goto(`/en/dashboard/club/members/${openId}`);
   await page.getByRole("button", { name: "Help" }).click();
-  await page.getByRole("button", { name: "Importing members from a spreadsheet" }).click();
+  await page.getByRole("button", { name: "Importing club data from a file" }).click();
   await page.getByRole("button", { name: "Show me" }).click();
   await expect(page).toHaveURL(/\/en\/dashboard\/club\/members$/);
   await expect(page).not.toHaveURL(/shop/);
