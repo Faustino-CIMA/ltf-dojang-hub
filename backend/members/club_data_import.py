@@ -25,6 +25,7 @@ from members.club_data_export import (
     _TITLES,
     safe_cell,
 )
+from members.club_data_member_ref import import_fields, license_key, resolve_member_ref
 from members.grades import OFFICIAL_GRADE_SET
 from members.models import GradePromotionHistory, Member
 from members.ssn_mask import MASKED_SOCIAL_SECURITY_NUMBER, mask_social_security_number
@@ -611,12 +612,12 @@ def suggest_field(sheet: str, header: str) -> str:
     text = (header or "").strip()
     if not text:
         return "ignore"
-    if text in _SHEET_FIELDS.get(sheet, ()):
+    if text in import_fields(sheet, _SHEET_FIELDS.get(sheet, ())):
         return text
     if _TITLE_INDEX is None:
         _TITLE_INDEX = _title_index()
     titled = _TITLE_INDEX.get(text.casefold())
-    if titled in _SHEET_FIELDS.get(sheet, ()):
+    if titled in import_fields(sheet, _SHEET_FIELDS.get(sheet, ())):
         return titled
     alias = _ALIASES.get(text.casefold())
     if alias == "ignore":
@@ -625,7 +626,7 @@ def suggest_field(sheet: str, header: str) -> str:
         return "belt_rank"
     if sheet == "grades" and text.casefold() in {"grade", "ceinture", "gürtel"}:
         return "to_grade"
-    if alias in _SHEET_FIELDS.get(sheet, ()):
+    if alias in import_fields(sheet, _SHEET_FIELDS.get(sheet, ())):
         return alias
     return "ignore"
 
@@ -650,7 +651,7 @@ def describe_upload(parsed: dict, club_id: int) -> dict:
         suggested = {}
         if sheet.get("key_row"):
             for header, key in zip(sheet["headers"], sheet["key_row"]):
-                if header and key in _SHEET_FIELDS[sheet["key"]]:
+                if header and key in import_fields(sheet["key"], _SHEET_FIELDS[sheet["key"]]):
                     suggested[header] = key
         for header in sheet["headers"]:
             suggested.setdefault(header, suggest_field(sheet["key"], header))
@@ -672,7 +673,7 @@ def describe_upload(parsed: dict, club_id: int) -> dict:
             {
                 "key": sheet["key"],
                 "headers": headers,
-                "fields": list(_SHEET_FIELDS[sheet["key"]]),
+                "fields": list(import_fields(sheet["key"], _SHEET_FIELDS[sheet["key"]])),
                 "required": list(_REQUIRED_FIELDS.get(sheet["key"], ())),
                 "samples": samples,
                 "suggested": suggested,
@@ -786,12 +787,12 @@ def _mapped_rows(sheet: dict, mapping: dict[str, str]) -> list[dict]:
     fields = []
     for header in sheet["headers"]:
         target = (mapping or {}).get(header) or "ignore"
-        if target not in _SHEET_FIELDS[sheet["key"]]:
+        if target not in import_fields(sheet["key"], _SHEET_FIELDS[sheet["key"]]):
             target = "ignore"
         fields.append(target)
     rows = []
     for line, raw in enumerate(sheet["rows"], start=3 if sheet.get("key_row") else 2):
-        item = {key: "" for key in _SHEET_FIELDS[sheet["key"]]}
+        item = {key: "" for key in import_fields(sheet["key"], _SHEET_FIELDS[sheet["key"]])}
         for target, value in zip(fields, raw):
             if target != "ignore" and value and not item[target]:
                 item[target] = value
@@ -802,15 +803,19 @@ def _mapped_rows(sheet: dict, mapping: dict[str, str]) -> list[dict]:
 
 def _member_indexes(club_id: int):
     by_license = {}
+    by_wt = {}
     by_name = {}
     by_number = {}
     people = Member.objects.filter(club_id=club_id).only(
-        "id", "first_name", "last_name", "date_of_birth", "ltf_licenseid", "email"
+        "id", "first_name", "last_name", "date_of_birth", "ltf_licenseid", "wt_licenseid", "email"
     )
     for person in people:
-        license_id = (person.ltf_licenseid or "").strip().upper()
+        license_id = license_key(person.ltf_licenseid)
         if license_id:
             by_license[license_id] = person
+        wt_id = license_key(person.wt_licenseid)
+        if wt_id:
+            by_wt[wt_id] = person
         if person.date_of_birth and person.last_name and person.first_name:
             key = (
                 person.last_name.casefold(),
@@ -841,17 +846,24 @@ def _member_indexes(club_id: int):
         if record.member.club_id == club_id:
             by_number[(compact, country)] = record.member_id
     other = {
-        (person.ltf_licenseid or "").strip().upper(): person.club_id
+        license_key(person.ltf_licenseid): person.club_id
         for person in Member.objects.exclude(club_id=club_id).exclude(ltf_licenseid="").only(
             "ltf_licenseid", "club_id"
         )
-        if (person.ltf_licenseid or "").strip()
+        if license_key(person.ltf_licenseid)
+    }
+    other_wt = {
+        license_key(person.wt_licenseid): person.club_id
+        for person in Member.objects.exclude(club_id=club_id).exclude(wt_licenseid="").only(
+            "wt_licenseid", "club_id"
+        )
+        if license_key(person.wt_licenseid)
     }
     latest = {}
     history = GradePromotionHistory.objects.filter(club_id=club_id).order_by("member_id", "-promotion_date", "-id")
     for row in history:
         latest.setdefault(row.member_id, row.promotion_date)
-    return by_license, by_name, by_number, other, latest, numbers_all
+    return by_license, by_wt, by_name, by_number, other, other_wt, latest, numbers_all
 
 
 def check_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | None = None) -> dict:
@@ -863,7 +875,7 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
     actions = actions or {}
     date_format = str(actions.get("__date_format") or "") or None
     parsed, skipped = _without_household(parsed, club_id)
-    by_license, by_name, by_number, other_clubs, latest, numbers_all = _member_indexes(club_id)
+    by_license, by_wt, by_name, by_number, other_clubs, other_wt, latest, numbers_all = _member_indexes(club_id)
     prepared = []
     for sheet in parsed["sheets"]:
         sheet_mapping = (mapping or {}).get(sheet["key"]) or {}
@@ -883,17 +895,27 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
     decisions = []
     household_rows = [(sheet, row) for sheet, row in prepared if sheet in HOUSEHOLD_SHEETS]
     core_rows = [(sheet, row) for sheet, row in prepared if sheet not in HOUSEHOLD_SHEETS]
+    same_file_refs = set()
+    for sheet, row in core_rows:
+        if sheet != "members":
+            continue
+        for key in (row.get("member_ref", ""), row.get("ltf_licenseid", ""), row.get("wt_licenseid", "")):
+            if license_key(key):
+                same_file_refs.add(license_key(key))
     for sheet, row in core_rows:
         decision = _decide_row(
             sheet,
             row,
             by_license=by_license,
+            by_wt=by_wt,
             by_name=by_name,
             by_number=by_number,
             other_clubs=other_clubs,
+            other_wt=other_wt,
             latest=latest,
             numbers_all=numbers_all,
             date_format=date_format,
+            same_file_refs=same_file_refs,
         )
         choice = actions.get(f"{sheet}:{row['_line']}")
         if choice not in {"create", "update", "skip"} and "possible_duplicate" in decision["codes"]:
@@ -909,11 +931,17 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
     for decision in decisions:
         if decision["sheet"] != "members" or not decision.get("member_id"):
             continue
-        for key in (decision["row"].get("member_ref", ""), decision["row"].get("ltf_licenseid", "")):
-            if key.strip():
-                members[key.strip().upper()] = decision["member_id"]
+        for key in (
+            decision["row"].get("member_ref", ""),
+            decision["row"].get("ltf_licenseid", ""),
+            decision["row"].get("wt_licenseid", ""),
+        ):
+            if license_key(key):
+                members[license_key(key)] = decision["member_id"]
     for license_id, person in by_license.items():
-        members.setdefault(license_id.upper(), person.id)
+        members.setdefault(license_id, person.id)
+    for license_id, person in by_wt.items():
+        members.setdefault(license_id, person.id)
     people_rows = {row["person_ref"].strip(): row for _sheet, row in household_rows if _sheet == "people" and row.get("person_ref", "").strip()}
     family_names = {row["family_ref"].strip(): row["name"].strip() for _sheet, row in household_rows if _sheet == "families"}
     people = index_people([row for sheet, row in household_rows if sheet == "people"])
@@ -924,6 +952,11 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
             row,
             club_id=club_id,
             members=members,
+            by_license=by_license,
+            by_wt=by_wt,
+            other_clubs=other_clubs,
+            other_wt=other_wt,
+            same_file_refs=same_file_refs,
             people=people,
             families=families,
             family_names=family_names,
@@ -950,7 +983,7 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
 
     rows = []
     counts = {"ok": 0, "warning": 0, "error": 0, "create": 0, "update": 0, "skip": 0, "remove": 0}
-    _stamp_member_names(decisions, by_license)
+    _stamp_member_names(decisions, by_license, by_wt)
     preview_order = []
     error_rows = []
     skip_errors = str(actions.get("__skip_errors") or "") == "1"
@@ -1021,21 +1054,28 @@ def _without_household(parsed: dict, club_id: int) -> tuple[dict, list]:
     return copied, skipped
 
 
-def _stamp_member_names(decisions: list, by_license: dict) -> None:
+def _ref_in_file(row: dict, same_file_refs) -> bool:
+    refs = same_file_refs or set()
+    return any(license_key(row.get(field, "")) in refs for field in ("member_ref", "ltf_licenseid", "wt_licenseid") if license_key(row.get(field, "")))
+
+
+def _stamp_member_names(decisions: list, by_license: dict, by_wt: dict) -> None:
     """Names for a member reference come from this club, or from this file.
 
     A member who belongs to another club is not named here.
     """
     names: dict[str, tuple[str, str]] = {}
     for license_id, person in by_license.items():
-        names[str(license_id).upper()] = (person.last_name or "", person.first_name or "")
+        names[license_key(license_id)] = (person.last_name or "", person.first_name or "")
+    for license_id, person in by_wt.items():
+        names.setdefault(license_key(license_id), (person.last_name or "", person.first_name or ""))
     for decision in decisions:
         if decision.get("sheet") != "members" or "other_club" in decision.get("codes", []):
             continue
         row = decision.get("row") or {}
         pair = (str(row.get("last_name", "")).strip(), str(row.get("first_name", "")).strip())
-        for key in (row.get("member_ref", ""), row.get("ltf_licenseid", "")):
-            cleaned = str(key or "").strip().upper()
+        for key in (row.get("member_ref", ""), row.get("ltf_licenseid", ""), row.get("wt_licenseid", "")):
+            cleaned = license_key(key)
             if cleaned:
                 names.setdefault(cleaned, pair)
     for decision in decisions:
@@ -1046,8 +1086,14 @@ def _stamp_member_names(decisions: list, by_license: dict) -> None:
             preview["member_first_name"] = preview.get("first_name", "")
             preview["member_known"] = "yes" if preview["member_last_name"] or preview["member_first_name"] else "no"
             continue
-        ref = str(row.get("member_ref") or row.get("invoice_member_ref") or "").strip()
-        found = names.get(ref.upper()) if ref else None
+        ref = license_key(
+            row.get("member_ref")
+            or row.get("ltf_licenseid")
+            or row.get("wt_licenseid")
+            or row.get("invoice_member_ref")
+            or ""
+        )
+        found = names.get(ref) if ref else None
         if ref and found and (found[0] or found[1]):
             preview["member_last_name"], preview["member_first_name"] = found
             preview["member_known"] = "yes"
@@ -1095,6 +1141,8 @@ def _status(codes: list[str]) -> str:
         "other_club",
         "ssn_taken",
         "ssn_invalid",
+        "conflicting_member_ref",
+        "unknown_member",
         "promotion_too_early",
         "duplicate_in_file",
         "bad_status",
@@ -1117,7 +1165,7 @@ def _field_problem(codes: list[str], field_errors: list[dict], field: str, code:
     field_errors.append({"field": field, "code": code})
 
 
-def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, latest, numbers_all, date_format=None) -> dict:
+def _decide_row(sheet, row, *, by_license, by_wt, by_name, by_number, other_clubs, other_wt, latest, numbers_all, date_format=None, same_file_refs=None) -> dict:
     from members.person_data import dob_code, email_code, name_code
 
     codes = []
@@ -1167,7 +1215,8 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
                     codes.append("nationality_named")
             else:
                 codes.append("unknown_nationality")
-        license_id = row["ltf_licenseid"].strip().upper()
+        license_id = license_key(row["ltf_licenseid"])
+        wt_id = license_key(row.get("wt_licenseid", ""))
         number = row["social_security_number"].strip()
         country = (row["social_security_country"] or "LU").strip().upper() or "LU"
         compact = ""
@@ -1180,6 +1229,8 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
                 codes.append("ssn_invalid")
         matched = None
         if license_id and license_id in other_clubs:
+            codes.append("other_club")
+        elif wt_id and wt_id in other_wt:
             codes.append("other_club")
         elif license_id and license_id in by_license:
             matched = by_license[license_id].id
@@ -1220,9 +1271,15 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
         if matched and "possible_duplicate" in codes and license_id:
             pass
     elif sheet == "licences":
-        license_id = row["member_ref"].strip().upper()
-        if license_id and license_id in other_clubs:
-            codes.append("other_club")
+        member, problem = resolve_member_ref(
+            row, by_ltf=by_license, by_wt=by_wt, other_ltf=other_clubs, other_wt=other_wt
+        )
+        if problem:
+            codes.append(problem)
+        elif member is None and not _ref_in_file(row, same_file_refs):
+            codes.append("unknown_member")
+        elif member is not None:
+            member_id = member.id
         status = row["status"].strip().lower()
         if status and status not in {item.value for item in License.Status}:
             codes.append("bad_status")
@@ -1256,16 +1313,19 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
             codes.append("bad_date")
         elif date_code:
             codes.append(date_code)
-        license_id = row["member_ref"].strip().upper()
-        member = by_license.get(license_id)
-        if member is not None:
+        member, problem = resolve_member_ref(
+            row, by_ltf=by_license, by_wt=by_wt, other_ltf=other_clubs, other_wt=other_wt
+        )
+        if problem:
+            codes.append(problem)
+        elif member is None and not _ref_in_file(row, same_file_refs):
+            codes.append("unknown_member")
+        elif member is not None:
             member_id = member.id
         if member and stored_date:
             latest_date = latest.get(member.id)
             if latest_date and date.fromisoformat(stored_date) < latest_date:
                 codes.append("promotion_too_early")
-        if license_id and license_id in other_clubs:
-            codes.append("other_club")
         preview = {
             "member_ref": row["member_ref"].strip(),
             "from_grade": from_grade,
@@ -1274,7 +1334,7 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
         }
         signature = f"grade:{row['member_ref'].strip()}|{stored_date}|{to_grade}"
         action = "create"
-    if "other_club" in codes or "missing_last_name" in codes:
+    if "other_club" in codes or "missing_last_name" in codes or "unknown_member" in codes or "conflicting_member_ref" in codes:
         action = "skip"
     preview = _mask_preview(preview)
     return {

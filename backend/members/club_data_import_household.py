@@ -37,6 +37,7 @@ from members.club_data_export import (
     PHONE_KEYS,
     REBATE_KEYS,
 )
+from members.club_data_member_ref import license_key, resolve_member_ref
 from members.models import Member
 
 HOUSEHOLD_SHEETS = (
@@ -69,6 +70,8 @@ HOUSEHOLD_FIELDS = {
 
 HOUSEHOLD_ERRORS = {
     "unknown_member",
+    "conflicting_member_ref",
+    "other_club",
     "unknown_person",
     "bad_email",
     "bad_phone",
@@ -240,6 +243,11 @@ def decide_household(
     families: dict,
     family_names: dict | None = None,
     people_rows: dict | None = None,
+    by_license: dict | None = None,
+    by_wt: dict | None = None,
+    other_clubs: dict | None = None,
+    other_wt: dict | None = None,
+    same_file_refs: set | None = None,
 ) -> dict:
     from members.person_data import email_code, name_code
 
@@ -247,10 +255,26 @@ def decide_household(
     field_errors: list[dict] = []
     action = "create"
     target_id = None
-    member_id = members.get(row.get("member_ref", "").strip().upper())
-    preview = {"member_ref": row.get("member_ref", "").strip(), "last_name": "", "first_name": ""}
+    member_id, ref_problem = _household_member_id(
+        row,
+        members,
+        by_license=by_license or {},
+        by_wt=by_wt or {},
+        other_clubs=other_clubs or {},
+        other_wt=other_wt or {},
+        same_file_refs=same_file_refs or set(),
+    )
+    preview = {
+        "member_ref": (
+            row.get("member_ref") or row.get("ltf_licenseid") or row.get("wt_licenseid") or ""
+        ).strip(),
+        "last_name": "",
+        "first_name": "",
+    }
     signature = ""
-    if sheet in {"emails", "phones", "addresses"} and not member_id:
+    if ref_problem and ref_problem != "same_file":
+        codes.append(ref_problem)
+    if sheet in {"emails", "phones", "addresses"} and not member_id and ref_problem != "same_file":
         codes.append("unknown_member")
     if sheet == "emails":
         email = row["email"].strip()
@@ -329,7 +353,7 @@ def decide_household(
         person_ref = row["person_ref"].strip()
         if person_ref not in people:
             codes.append("unknown_person")
-        if not member_id:
+        if not member_id and ref_problem != "same_file":
             codes.append("unknown_member")
         known = (people_rows or {}).get(person_ref) or {}
         if member_id and known:
@@ -385,16 +409,27 @@ def decide_household(
         person_ref = row["bill_to_person_ref"].strip()
         if person_ref and person_ref not in people:
             codes.append("unknown_person")
-        invoice_ref = row["invoice_member_ref"].strip().upper()
-        if invoice_ref and invoice_ref not in members:
-            codes.append("unknown_member")
+        invoice_ref = row["invoice_member_ref"].strip()
+        if invoice_ref:
+            invoice_id, invoice_problem = _household_member_id(
+                {"member_ref": invoice_ref},
+                members,
+                by_license=by_license or {},
+                by_wt=by_wt or {},
+                other_clubs=other_clubs or {},
+                other_wt=other_wt or {},
+            )
+            if invoice_problem and invoice_problem != "same_file":
+                codes.append(invoice_problem)
+            elif not invoice_id and invoice_problem != "same_file":
+                codes.append("unknown_member")
         signature = f"family:{name.casefold()}"
         preview["last_name"] = name
     elif sheet == "family_members":
         family_ref = row["family_ref"].strip()
         if family_ref not in families:
             codes.append("missing_name")
-        if not member_id:
+        if not member_id and ref_problem != "same_file":
             codes.append("unknown_member")
         family_name = (family_names or {}).get(family_ref, "")
         family = Family.objects.filter(club_id=club_id, name__iexact=family_name).first() if family_name else None
@@ -760,16 +795,52 @@ def _save_rebate(club_id, item):
     return {"op": "create_child", "model": "rebate", "id": rule.id}
 
 
+def _household_member_id(row, members, *, by_license, by_wt, other_clubs, other_wt, same_file_refs=None):
+    person, problem = resolve_member_ref(
+        row,
+        by_ltf=by_license,
+        by_wt=by_wt,
+        other_ltf=other_clubs,
+        other_wt=other_wt,
+    )
+    if problem:
+        return None, problem
+    if person is not None:
+        return person.id, None
+    for key in (row.get("member_ref"), row.get("ltf_licenseid"), row.get("wt_licenseid")):
+        found = members.get(license_key(key))
+        if found:
+            return found, None
+    refs = same_file_refs or set()
+    if any(license_key(row.get(field, "")) in refs for field in ("member_ref", "ltf_licenseid", "wt_licenseid")):
+        return None, "same_file"
+    return None, None
+
+
 def _member(club_id, row, refs, item):
-    ref = (row.get("member_ref") or "").strip()
-    found = refs.get(ref) or refs.get(ref.upper())
-    if found is not None:
-        return found
+    for key in (row.get("member_ref"), row.get("ltf_licenseid"), row.get("wt_licenseid")):
+        ref = (key or "").strip()
+        found = refs.get(ref) or refs.get(license_key(ref))
+        if found is not None and (club_id is None or found.club_id == club_id):
+            return found
     if item.get("member_id"):
         return Member.objects.filter(pk=item["member_id"], club_id=club_id).first()
-    if ref:
-        return Member.objects.filter(club_id=club_id, ltf_licenseid__iexact=ref).first()
-    return None
+    filled = [
+        (field, license_key(row.get(field, "")))
+        for field in ("ltf_licenseid", "wt_licenseid", "member_ref")
+        if license_key(row.get(field, ""))
+    ]
+    if len({field for field, _value in filled}) > 1:
+        return None
+    if not filled:
+        return None
+    field, value = filled[0]
+    query = Member.objects.filter(club_id=club_id)
+    if field == "ltf_licenseid":
+        return query.filter(ltf_licenseid__iexact=value).first()
+    if field == "wt_licenseid":
+        return query.filter(wt_licenseid__iexact=value).first()
+    return query.filter(ltf_licenseid__iexact=value).first() or query.filter(wt_licenseid__iexact=value).first()
 
 
 def _clear_invoice(model, owner_field, owner, keep_id, flag):

@@ -465,7 +465,10 @@ export function ClubDataImport({ locale, managed = false }: { locale: string; ma
           ))}
           {upload.sheets.map((sheet) => {
             const chosenFields = Object.values(mapping[sheet.key] || {}).filter((field) => field && field !== "ignore");
-            const missing = (sheet.required || []).filter((field) => !chosenFields.includes(field));
+            const refTargets = ["member_ref", "ltf_licenseid", "wt_licenseid"];
+            const needsMemberRef = (sheet.required || []).includes("member_ref");
+            const mappedRefs = chosenFields.filter((field) => refTargets.includes(field));
+            const missing = (sheet.required || []).filter((field) => field !== "member_ref" && !chosenFields.includes(field));
             const duplicates = chosenFields.filter((field, index) => chosenFields.indexOf(field) !== index);
             return (
             <details key={sheet.key} open className="rounded-[var(--radius-form)] border border-border p-3">
@@ -477,6 +480,12 @@ export function ClubDataImport({ locale, managed = false }: { locale: string; ma
               ) : null}
               {missing.length > 0 ? (
                 <p className="text-sm text-destructive">{t("dataImportMissingRequired", { fields: missing.map((field) => t(`dataImportField_${field}`)).join(", ") })}</p>
+              ) : null}
+              {needsMemberRef && mappedRefs.length === 0 ? (
+                <p className="text-sm text-destructive">{t("dataImportMissingMemberRef")}</p>
+              ) : null}
+              {needsMemberRef && mappedRefs.length > 1 ? (
+                <p className="text-sm text-destructive">{t("dataImportMemberRefConflict")}</p>
               ) : null}
               {duplicates.length > 0 ? (
                 <p className="text-sm text-destructive">{t("dataImportDuplicateTarget")}</p>
@@ -524,7 +533,7 @@ export function ClubDataImport({ locale, managed = false }: { locale: string; ma
                       { value: "ignore", label: t("dataImportIgnore") },
                       ...sheet.fields.map((field) => ({
                         value: field,
-                        label: `${t(`dataImportField_${field}`)}${(sheet.required || []).includes(field) ? " *" : ""}`,
+                        label: `${t(`dataImportField_${field}`)}${(sheet.required || []).includes(field) || (needsMemberRef && refTargets.includes(field)) ? " *" : ""}`,
                       })),
                     ]}
                   />
