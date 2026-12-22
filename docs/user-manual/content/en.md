@@ -483,11 +483,17 @@ If an Excel sheet name is not recognised, [[dataImportAssignSheets]] lets you ma
 
 On [[dataImportStep_map]], each column of your file sits beside [[dataImportSampleValues]] from the first rows, so you can see what the column holds. Pick the matching [[dataImportTargetField]]. A field marked with a star is required. The page warns you with [[dataImportMissingRequired|fields=Last name]] or [[dataImportDuplicateTarget]] until every required field is mapped once. Type a [[dataImportMappingName]] and click [[dataImportSaveMapping]] to reuse that mapping later from [[dataImportSavedList]]. When a date could be read as day-month or month-day, choose [[dataImportDateFormat]]. Dates written with hyphens, and belt names such as `1. Dan`, are read and stored in the usual form.
 
+On a list that belongs to a member — [[dataImportSheet_licences]], [[dataImportSheet_grades]], [[dataImportSheet_emails]], [[dataImportSheet_phones]], [[dataImportSheet_addresses]], [[dataImportSheet_contacts]] or [[dataImportSheet_family_members]] — map the member column to one of [[dataImportField_member_ref]], [[dataImportField_ltf_licenseid]] or [[dataImportField_wt_licenseid]]. [[dataImportField_member_ref]] looks up the LTF license ID first, then the WT license ID, so an older file still works. Map only one of those three. The page says [[dataImportMissingMemberRef]] until one is mapped, and [[dataImportMemberRefConflict]] if more than one is mapped.
+
 ![Map each column, with sample values](fig:import-map)
 
 Click [[dataImportCheck]]. Nothing is saved yet. The page says [[dataImportNothingSaved]]
 
 On [[dataImportStep_review]], each row is [[dataImportStatusCreate]], [[dataImportStatusUpdate]], [[dataImportStatusSkip]] or [[dataImportStatusError]]. An update shows the stored value, then the new value. A large file shows only the first rows, with errors and possible duplicates first ([[dataImportPreviewTruncated]]). [[dataImportApplyUpdate]] and [[dataImportApplySkip]] set every matching duplicate at once, including rows that are not on screen.
+
+A [[dataImportSheet_grades]] or [[dataImportSheet_licences]] row whose member is not in the club and not in this file is shown at once as [[dataImportStatusError]]: [[dataImportCode_unknown_member]]. Nothing is saved yet.
+
+During [[dataImportStep_review]], a Luxembourg address is checked against the official street list. When one clear match is found, the street, town or postal code is corrected and the page says [[dataImportCode_caclr_corrected]]. The entered spelling and the official spelling are both shown. Click [[dataImportKeepAddress]] to keep the spelling from the file. When the match is unclear, the row is a warning: [[dataImportCode_caclr_unmatched]], with suggested addresses you can click. An address whose country is not Luxembourg is left as entered.
 
 Sex must be M or F. Words such as Male, Female, Homme, Femme, Männlich and Weiblich are stored as M or F. Any other value is refused: [[dataImportCode_bad_sex]]
 
@@ -495,7 +501,7 @@ If some rows have errors, click [[dataImportDownloadErrors]] to save those rows,
 
 ![Review the rows before anything is saved](fig:import-review)
 
-Click the import button. [[dataImportStep_done]] shows [[dataImportProgress|done=2;total=3]] while the file is saved, then [[dataImportFinished]] with [[dataImportResultCounts|created=1;updated=1;skipped=1;errors=0]].
+Click the import button. [[dataImportStep_done]] shows [[dataImportProgress|done=2;total=3]] while the file is saved. When the import finishes, all four steps are marked complete. A green banner says [[dataImportFinished]] and shows [[dataImportResultCounts|created=1;updated=1;skipped=1;errors=0]]. If some rows were not saved, the banner is a warning and says [[dataImportFinishedPartial]].
 
 ![The finished import](fig:import-done)
 

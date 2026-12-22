@@ -475,11 +475,17 @@ Wann den Numm vun engem Excel-Blat net erkannt gëtt, kënnt Dir et ënner [[dat
 
 Op [[dataImportStep_map]] steet niewent all Kolonn vun Ärer Datei [[dataImportSampleValues]] aus den éischten Zeilen, fir datt Dir gesitt, wat an der Kolonn steet. Wielt dat passend [[dataImportTargetField]]. E Feld mat engem Stär ass Flicht. D'Säit warnt mat [[dataImportMissingRequired|fields=Familljennumm]] oder [[dataImportDuplicateTarget]], bis all Flichtfeld eemol zougeuerdent ass. Tippt en [[dataImportMappingName]] a klickt op [[dataImportSaveMapping]], fir d'Zouuerdnung méi spéit ënner [[dataImportSavedList]] erëmzegebrauchen. Wann en Datum als Dag-Mount oder Mount-Dag gelies ka ginn, wielt [[dataImportDateFormat]]. Datumer mat Bindestrécher, a Gürtelnimm wéi `1. Dan`, gi gelies an an der gewinnt Form gespäichert.
 
+Op enger Lëscht, déi zu engem Member gehéiert — [[dataImportSheet_licences]], [[dataImportSheet_grades]], [[dataImportSheet_emails]], [[dataImportSheet_phones]], [[dataImportSheet_addresses]], [[dataImportSheet_contacts]] oder [[dataImportSheet_family_members]] — uerdnet d'Memberkolonn engem vun [[dataImportField_member_ref]], [[dataImportField_ltf_licenseid]] oder [[dataImportField_wt_licenseid]] zou. [[dataImportField_member_ref]] sicht fir d'éischt d'LTF-Lizenznummer, dann d'WT-Lizenznummer, sou datt eng eeler Datei weider funktionéiert. Uerdnet nëmmen eent vun dësen dräi Felder zou. D'Säit seet [[dataImportMissingMemberRef]], bis eent zougeuerdent ass, an [[dataImportMemberRefConflict]], wann der méi wéi eent zougeuerdent sinn.
+
 ![All Kolonn zouuerdnen, mat Beispillwäerter](fig:import-map)
 
 Klickt op [[dataImportCheck]]. Et gëtt nach näischt gespäichert. D'Säit seet [[dataImportNothingSaved]]
 
 Op [[dataImportStep_review]] ass all Zeil [[dataImportStatusCreate]], [[dataImportStatusUpdate]], [[dataImportStatusSkip]] oder [[dataImportStatusError]]. Eng Aktualiséierung weist de gespäicherte Wäert, dann den neie Wäert. Eng grouss Datei weist nëmmen déi éischt Zeilen, Feeler a méiglech Duebel als éischt ([[dataImportPreviewTruncated]]). [[dataImportApplyUpdate]] an [[dataImportApplySkip]] setzen all passenden Duebel op eemol, och Zeilen, déi net um Ecran stinn.
+
+Eng Zeil ënner [[dataImportSheet_grades]] oder [[dataImportSheet_licences]], där hire Member net am Veräin an net an dëser Datei ass, gëtt direkt als [[dataImportStatusError]] gewisen: [[dataImportCode_unknown_member]]. Et gëtt nach näischt gespäichert.
+
+Op [[dataImportStep_review]] gëtt eng lëtzebuergesch Adress mat der offizieller Stroosselëscht verglach. Wann een eenzege kloeren Treffer fonnt gëtt, ginn d'Strooss, d'Uertschaft oder de Postcode korrigéiert, an d'Säit seet [[dataImportCode_caclr_corrected]]. Déi aginn Schreifweis an déi offiziell Schreifweis stinn allebéid do. Klickt op [[dataImportKeepAddress]], fir d'Schreifweis aus der Datei ze behalen. Wann den Treffer onkloer ass, ass d'Zeil eng Warnung: [[dataImportCode_caclr_unmatched]], mat virgeschloenen Adressen, déi Dir uklicke kënnt. Eng Adress, där hiert Land net Lëtzebuerg ass, bleift sou, wéi se aginn gouf.
 
 D'Geschlecht muss M oder F sinn. Wieder wéi Male, Female, Homme, Femme, Männlich a Weiblich ginn als M oder F gespäichert. All anere Wäert gëtt refuséiert: [[dataImportCode_bad_sex]]
 
@@ -487,7 +493,7 @@ Hu verschidden Zeile Feeler, klickt op [[dataImportDownloadErrors]], fir dës Ze
 
 ![D'Zeile préiwen, ier eppes gespäichert gëtt](fig:import-review)
 
-Klickt op de Knäppchen Importéieren. [[dataImportStep_done]] weist [[dataImportProgress|done=2;total=3]], wärend d'Datei gespäichert gëtt, dann [[dataImportFinished]] mat [[dataImportResultCounts|created=1;updated=1;skipped=1;errors=0]].
+Klickt op de Knäppchen Importéieren. [[dataImportStep_done]] weist [[dataImportProgress|done=2;total=3]], wärend d'Datei gespäichert gëtt. Wann den Import fäerdeg ass, sinn all véier Schrëtt als fäerdeg markéiert. E gréngt Banner seet [[dataImportFinished]] a weist [[dataImportResultCounts|created=1;updated=1;skipped=1;errors=0]]. Goufen e puer Zeilen net gespäichert, ass d'Banner eng Warnung a seet [[dataImportFinishedPartial]].
 
 ![Den ofgeschlossenen Import](fig:import-done)
 

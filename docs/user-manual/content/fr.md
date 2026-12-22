@@ -475,11 +475,17 @@ Si le nom d'une feuille Excel n'est pas reconnu, [[dataImportAssignSheets]] perm
 
 À l'étape [[dataImportStep_map]], chaque colonne de votre fichier est à côté de [[dataImportSampleValues]] des premières lignes, pour voir ce que contient la colonne. Choisissez le [[dataImportTargetField]] correspondant. Un champ marqué d'une étoile est obligatoire. La page avertit avec [[dataImportMissingRequired|fields=Last name]] ou [[dataImportDuplicateTarget]] tant que chaque champ obligatoire n'est pas associé une seule fois. Saisissez un [[dataImportMappingName]] et cliquez sur [[dataImportSaveMapping]] pour réutiliser cette association plus tard depuis [[dataImportSavedList]]. Quand une date peut se lire jour-mois ou mois-jour, choisissez [[dataImportDateFormat]]. Les dates écrites avec des tirets, et les noms de grade comme `1. Dan`, sont lus et enregistrés sous la forme habituelle.
 
+Sur une liste qui appartient à un membre — [[dataImportSheet_licences]], [[dataImportSheet_grades]], [[dataImportSheet_emails]], [[dataImportSheet_phones]], [[dataImportSheet_addresses]], [[dataImportSheet_contacts]] ou [[dataImportSheet_family_members]] — associez la colonne du membre à l'un de [[dataImportField_member_ref]], [[dataImportField_ltf_licenseid]] ou [[dataImportField_wt_licenseid]]. [[dataImportField_member_ref]] cherche d'abord l'identifiant de licence LTF, puis l'identifiant de licence WT, pour qu'un ancien fichier fonctionne encore. N'associez qu'un seul de ces trois champs. La page dit [[dataImportMissingMemberRef]] tant qu'aucun n'est associé, et [[dataImportMemberRefConflict]] si plus d'un est associé.
+
 ![Associer chaque colonne, avec des valeurs d'exemple](fig:import-map)
 
 Cliquez sur [[dataImportCheck]]. Rien n'est encore enregistré. La page dit [[dataImportNothingSaved]]
 
 À l'étape [[dataImportStep_review]], chaque ligne est [[dataImportStatusCreate]], [[dataImportStatusUpdate]], [[dataImportStatusSkip]] ou [[dataImportStatusError]]. Une mise à jour montre la valeur enregistrée, puis la nouvelle valeur. Un grand fichier n'affiche que les premières lignes, avec les erreurs et les doublons possibles en premier ([[dataImportPreviewTruncated]]). [[dataImportApplyUpdate]] et [[dataImportApplySkip]] règlent d'un coup chaque doublon correspondant, y compris les lignes qui ne sont pas à l'écran.
+
+Une ligne de [[dataImportSheet_grades]] ou de [[dataImportSheet_licences]] dont le membre n'est pas dans le club et pas dans ce fichier apparaît tout de suite comme [[dataImportStatusError]] : [[dataImportCode_unknown_member]]. Rien n'est encore enregistré.
+
+À l'étape [[dataImportStep_review]], une adresse luxembourgeoise est comparée à la liste officielle des rues. Quand une seule correspondance claire est trouvée, la rue, la localité ou le code postal est corrigé et la page dit [[dataImportCode_caclr_corrected]]. L'orthographe saisie et l'orthographe officielle sont toutes deux affichées. Cliquez sur [[dataImportKeepAddress]] pour garder l'orthographe du fichier. Quand la correspondance n'est pas claire, la ligne est un avertissement : [[dataImportCode_caclr_unmatched]], avec des adresses proposées que vous pouvez cliquer. Une adresse dont le pays n'est pas le Luxembourg reste telle qu'elle a été saisie.
 
 Le sexe doit être M ou F. Des mots comme Male, Female, Homme, Femme, Männlich et Weiblich sont enregistrés comme M ou F. Toute autre valeur est refusée : [[dataImportCode_bad_sex]]
 
@@ -487,7 +493,7 @@ Si certaines lignes ont des erreurs, cliquez sur [[dataImportDownloadErrors]] po
 
 ![Vérifier les lignes avant tout enregistrement](fig:import-review)
 
-Cliquez sur le bouton d'import. [[dataImportStep_done]] montre [[dataImportProgress|done=2;total=3]] pendant l'enregistrement, puis [[dataImportFinished]] avec [[dataImportResultCounts|created=1;updated=1;skipped=1;errors=0]].
+Cliquez sur le bouton d'import. [[dataImportStep_done]] montre [[dataImportProgress|done=2;total=3]] pendant l'enregistrement. Quand l'import est terminé, les quatre étapes sont marquées comme faites. Une bannière verte dit [[dataImportFinished]] et montre [[dataImportResultCounts|created=1;updated=1;skipped=1;errors=0]]. Si certaines lignes n'ont pas été enregistrées, la bannière est un avertissement et dit [[dataImportFinishedPartial]].
 
 ![L'import terminé](fig:import-done)
 

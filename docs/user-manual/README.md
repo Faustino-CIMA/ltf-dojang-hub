@@ -12,7 +12,7 @@ One source tree builds four print-ready PDFs:
 The manual describes app version **0.13.1**. Figures were recaptured in the light theme from a local fictional demo, with the sidebar version reading 0.13.1. German and French keep the English figures. Where another screen differs from the text, the screen is right. All people, clubs and numbers in the
 screenshots come from an invented demo data set. There is no real personal data.
 
-This edition describes the four-step club data import on Data: choose the lists and upload, map columns, review the rows, then follow progress and the summary.
+This edition describes the four-step club data import on Data: choose the lists and upload, map columns, review the rows, then follow progress and the summary. A member column on a list such as licenses or grades can be mapped to Member reference, LTF license ID or WT license ID. Review checks Luxembourg addresses against the official street list, and a finished import marks every step complete and shows a success banner.
 
 ## Layout
 
@@ -144,7 +144,7 @@ Screenshots were recaptured from this branch in the light theme, with the fictio
 - The four PDFs rebuild without errors.
 - Every `#anchor` used in a cross-reference exists in all four sources.
 
-New figures for this pass: `import-map`, `import-review` and `import-done`. Recaptured for the four-step club data import: `import`. Sidebar figures that include the version read 0.13.1. The demo seed used for the screenshots is the fictional `seed_demo_data` world. The import figures use a small invented CSV (`tools/fixtures/import-members-en.csv` and `import-members-lb.csv`).
+Recaptured for the finished-import banner and completed step pills: `import-done`. The mapping and review figures stay on the same invented members file; the new license-ID mapping and Luxembourg address check are described in the text. Sidebar figures that include the version read 0.13.1. The demo seed used for the screenshots is the fictional `seed_demo_data` world. The import figures use a small invented CSV (`tools/fixtures/import-members-en.csv` and `import-members-lb.csv`).
 
 ## Open questions
 

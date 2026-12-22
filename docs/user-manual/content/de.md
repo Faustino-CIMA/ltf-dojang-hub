@@ -481,11 +481,17 @@ Wird ein Excel-Blattname nicht erkannt, ordnen Sie es unter [[dataImportAssignSh
 
 Unter [[dataImportStep_map]] steht neben jeder Spalte Ihrer Datei [[dataImportSampleValues]] aus den ersten Zeilen, damit Sie sehen, was die Spalte enthält. Wählen Sie das passende [[dataImportTargetField]]. Ein Feld mit Stern ist Pflicht. Die Seite warnt mit [[dataImportMissingRequired|fields=Last name]] oder [[dataImportDuplicateTarget]], bis jedes Pflichtfeld einmal zugeordnet ist. Tippen Sie einen [[dataImportMappingName]] und klicken Sie auf [[dataImportSaveMapping]], um die Zuordnung später unter [[dataImportSavedList]] wiederzuverwenden. Kann ein Datum als Tag-Monat oder Monat-Tag gelesen werden, wählen Sie [[dataImportDateFormat]]. Daten mit Bindestrichen und Gürtelnamen wie `1. Dan` werden gelesen und in der üblichen Form gespeichert.
 
+Bei einer Liste, die zu einem Mitglied gehört — [[dataImportSheet_licences]], [[dataImportSheet_grades]], [[dataImportSheet_emails]], [[dataImportSheet_phones]], [[dataImportSheet_addresses]], [[dataImportSheet_contacts]] oder [[dataImportSheet_family_members]] — ordnen Sie die Mitgliedsspalte einem von [[dataImportField_member_ref]], [[dataImportField_ltf_licenseid]] oder [[dataImportField_wt_licenseid]] zu. [[dataImportField_member_ref]] sucht zuerst die LTF-Lizenznummer, dann die WT-Lizenznummer, damit eine ältere Datei weiter funktioniert. Ordnen Sie nur eines dieser drei Felder zu. Die Seite sagt [[dataImportMissingMemberRef]], bis eines zugeordnet ist, und [[dataImportMemberRefConflict]], wenn mehr als eines zugeordnet ist.
+
 ![Jede Spalte zuordnen, mit Beispielwerten](fig:import-map)
 
 Klicken Sie auf [[dataImportCheck]]. Es wird noch nichts gespeichert. Die Seite sagt [[dataImportNothingSaved]]
 
 Unter [[dataImportStep_review]] ist jede Zeile [[dataImportStatusCreate]], [[dataImportStatusUpdate]], [[dataImportStatusSkip]] oder [[dataImportStatusError]]. Eine Aktualisierung zeigt den gespeicherten Wert, dann den neuen Wert. Eine große Datei zeigt nur die ersten Zeilen, Fehler und mögliche Duplikate zuerst ([[dataImportPreviewTruncated]]). [[dataImportApplyUpdate]] und [[dataImportApplySkip]] setzen jedes passende Duplikat auf einmal, auch Zeilen, die nicht auf dem Bildschirm stehen.
+
+Eine Zeile unter [[dataImportSheet_grades]] oder [[dataImportSheet_licences]], deren Mitglied nicht im Verein und nicht in dieser Datei ist, erscheint sofort als [[dataImportStatusError]]: [[dataImportCode_unknown_member]]. Es wird noch nichts gespeichert.
+
+Unter [[dataImportStep_review]] wird eine luxemburgische Adresse mit der amtlichen Straßenliste abgeglichen. Bei einem klaren Treffer werden Straße, Ort oder Postleitzahl korrigiert, und die Seite sagt [[dataImportCode_caclr_corrected]]. Die eingegebene Schreibweise und die amtliche Schreibweise stehen beide da. Klicken Sie auf [[dataImportKeepAddress]], um die Schreibweise aus der Datei zu behalten. Ist der Treffer unklar, ist die Zeile eine Warnung: [[dataImportCode_caclr_unmatched]], mit vorgeschlagenen Adressen, die Sie anklicken können. Eine Adresse, deren Land nicht Luxemburg ist, bleibt so, wie sie eingegeben wurde.
 
 Das Geschlecht muss M oder F sein. Wörter wie Male, Female, Homme, Femme, Männlich und Weiblich werden als M oder F gespeichert. Jeder andere Wert wird abgelehnt: [[dataImportCode_bad_sex]]
 
@@ -493,7 +499,7 @@ Haben einige Zeilen Fehler, klicken Sie auf [[dataImportDownloadErrors]], um die
 
 ![Die Zeilen prüfen, bevor etwas gespeichert wird](fig:import-review)
 
-Klicken Sie auf die Import-Schaltfläche. [[dataImportStep_done]] zeigt [[dataImportProgress|done=2;total=3]], während die Datei gespeichert wird, dann [[dataImportFinished]] mit [[dataImportResultCounts|created=1;updated=1;skipped=1;errors=0]].
+Klicken Sie auf die Import-Schaltfläche. [[dataImportStep_done]] zeigt [[dataImportProgress|done=2;total=3]], während die Datei gespeichert wird. Wenn der Import fertig ist, sind alle vier Schritte als erledigt markiert. Ein grünes Banner sagt [[dataImportFinished]] und zeigt [[dataImportResultCounts|created=1;updated=1;skipped=1;errors=0]]. Wurden einige Zeilen nicht gespeichert, ist das Banner eine Warnung und sagt [[dataImportFinishedPartial]].
 
 ![Der abgeschlossene Import](fig:import-done)
 
