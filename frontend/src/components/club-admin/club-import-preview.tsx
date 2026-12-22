@@ -17,6 +17,10 @@ const HIDDEN_PREVIEW = new Set([
   "member_known",
   "last_name",
   "first_name",
+  "entered_street",
+  "entered_locality",
+  "entered_postal_code",
+  "caclr_suggestions",
 ]);
 
 function outcome(row: ImportRow): FilterId {
@@ -63,11 +67,13 @@ export function ClubImportPreview({
   duplicatesOnly = false,
   actions,
   onAction,
+  onAddressChoice,
 }: {
   rows: ImportRow[];
   duplicatesOnly?: boolean;
   actions?: Record<string, string>;
   onAction?: (key: string, value: string) => void;
+  onAddressChoice?: (key: string, value: string) => void;
 }) {
   const t = useTranslations("ClubAdmin");
   const [filter, setFilter] = useState<FilterId>("all");
@@ -153,6 +159,10 @@ export function ClubImportPreview({
                     const previous = /^\d{4}-\d{2}-\d{2}$/.test(current) ? formatDisplayDate(current) : current;
                     return `${label}: ${previous} → ${shown}`;
                   }
+                  const entered = row.preview[`entered_${key}`];
+                  if (entered && entered !== value) {
+                    return `${label}: ${entered} → ${shown}`;
+                  }
                   return `${label}: ${shown}`;
                 })
                 .join(", ");
@@ -185,7 +195,30 @@ export function ClubImportPreview({
                   <td className="px-2 py-2 align-top">
                     {memberLabel(row, t("dataImportUnknownMember"))}
                   </td>
-                  <td className="px-2 py-2 align-top text-xs">{data}</td>
+                  <td className="px-2 py-2 align-top text-xs">
+                    <div>{data}</div>
+                    {onAddressChoice && row.codes.includes("caclr_corrected") ? (
+                      <button
+                        type="button"
+                        className="mt-1 text-xs underline"
+                        onClick={() => onAddressChoice(`__caclr_keep:${row.sheet}:${row.line}`, "1")}
+                      >
+                        {t("dataImportKeepAddress")}
+                      </button>
+                    ) : null}
+                    {onAddressChoice && row.preview.caclr_suggestions
+                      ? row.preview.caclr_suggestions.split(" | ").map((suggestion) => (
+                          <button
+                            key={suggestion}
+                            type="button"
+                            className="mt-1 block text-xs underline"
+                            onClick={() => onAddressChoice(`__caclr_pick:${row.sheet}:${row.line}`, suggestion)}
+                          >
+                            {suggestion}
+                          </button>
+                        ))
+                      : null}
+                  </td>
                   <td className={row.status === "error" ? "px-2 py-2 align-top text-xs text-destructive" : "px-2 py-2 align-top text-xs text-muted"}>
                     {(row.field_errors ?? []).length > 0
                       ? (row.field_errors ?? []).map((item) => (

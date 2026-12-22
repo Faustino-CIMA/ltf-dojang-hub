@@ -248,6 +248,8 @@ def decide_household(
     other_clubs: dict | None = None,
     other_wt: dict | None = None,
     same_file_refs: set | None = None,
+    actions: dict | None = None,
+    caclr_register: list | None = None,
 ) -> dict:
     from members.person_data import email_code, name_code
 
@@ -304,6 +306,9 @@ def decide_household(
         signature = f"phone:{member_id}|{number}"
         preview["last_name"] = number
     elif sheet == "addresses":
+        from members.club_data_caclr import apply_luxembourg_address
+
+        codes.extend(apply_luxembourg_address(row, actions, sheet, caclr_register))
         postal_problem = _postal(row)
         if postal_problem:
             codes.append(postal_problem)
@@ -316,6 +321,17 @@ def decide_household(
                 action, target_id = "update", found.id
         signature = f"address:{member_id}|{_address_key(row)}"
         preview["last_name"] = row.get("street", "").strip()
+        preview["street"] = row.get("street", "").strip()
+        preview["locality"] = row.get("locality", "").strip()
+        preview["postal_code"] = row.get("postal_code", "").strip()
+        caclr = row.get("_caclr") or {}
+        entered = caclr.get("entered") or {}
+        if "caclr_corrected" in codes or "caclr_kept" in codes:
+            preview["entered_street"] = entered.get("street", "")
+            preview["entered_locality"] = entered.get("locality", "")
+            preview["entered_postal_code"] = entered.get("postal_code", "")
+        if caclr.get("suggestions"):
+            preview["caclr_suggestions"] = " | ".join(caclr["suggestions"])
     elif sheet == "people":
         last_name = row["last_name"].strip()
         first_name = row["first_name"].strip()

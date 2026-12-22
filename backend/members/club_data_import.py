@@ -942,6 +942,9 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
         members.setdefault(license_id, person.id)
     for license_id, person in by_wt.items():
         members.setdefault(license_id, person.id)
+    from members.club_data_caclr import load_register
+
+    caclr_register = load_register()
     people_rows = {row["person_ref"].strip(): row for _sheet, row in household_rows if _sheet == "people" and row.get("person_ref", "").strip()}
     family_names = {row["family_ref"].strip(): row["name"].strip() for _sheet, row in household_rows if _sheet == "families"}
     people = index_people([row for sheet, row in household_rows if sheet == "people"])
@@ -957,6 +960,8 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
             other_clubs=other_clubs,
             other_wt=other_wt,
             same_file_refs=same_file_refs,
+            actions=actions,
+            caclr_register=caclr_register,
             people=people,
             families=families,
             family_names=family_names,
@@ -1150,7 +1155,17 @@ def _status(codes: list[str]) -> str:
         *HOUSEHOLD_ERRORS,
         *PERSON_DATA_ERRORS,
     }
-    warnings = {"ambiguous_date", "nationality_named", "empty_email", "possible_duplicate", "unknown_label", "would_remove"}
+    warnings = {
+        "ambiguous_date",
+        "nationality_named",
+        "empty_email",
+        "possible_duplicate",
+        "unknown_label",
+        "would_remove",
+        "caclr_corrected",
+        "caclr_kept",
+        "caclr_unmatched",
+    }
     if any(code in errors for code in codes):
         return "error"
     if any(code in warnings for code in codes):

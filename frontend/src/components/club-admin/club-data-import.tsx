@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Download, Upload } from "lucide-react";
+import { Check, Download, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -176,6 +176,32 @@ export function ClubDataImport({ locale, managed = false }: { locale: string; ma
   const [skipErrors, setSkipErrors] = useState(false);
   const [savedMaps, setSavedMaps] = useState<Record<string, { id: number; name: string; mapping: Record<string, string> }[]>>({});
 
+  async function runCheckWith(chosen: Record<string, string>) {
+    if (!upload) {
+      return;
+    }
+    setBusy(true);
+    setErrorMessage(null);
+    try {
+      const nextActions = { ...chosen };
+      for (const [sheet, mode] of Object.entries(modes)) {
+        nextActions[`__mode:${sheet}`] = mode;
+      }
+      if (dateFormat) {
+        nextActions.__date_format = dateFormat;
+      }
+      if (skipErrors) {
+        nextActions.__skip_errors = "1";
+      }
+      const result = await checkImport(upload.id, mapping, nextActions, false, parseOptions());
+      setReport(result);
+    } catch (error) {
+      setErrorMessage(importFailureMessage(t, error, "dataImportFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function runCheck(dryRun: boolean) {
     if (!upload || busy) {
       return;
@@ -309,6 +335,7 @@ export function ClubDataImport({ locale, managed = false }: { locale: string; ma
       <WizardStepPills
         steps={STEPS.map((name) => ({ id: name, label: t(`dataImportStep_${name}`) }))}
         currentId={STEPS[step]}
+        completeAll={batch?.status === "succeeded"}
       />
       <section className="app-panel space-y-3 p-3">
       <h2 ref={titleRef} tabIndex={-1} className="text-section text-foreground outline-none">
@@ -648,6 +675,13 @@ export function ClubDataImport({ locale, managed = false }: { locale: string; ma
             rows={report.rows}
             actions={actions}
             onAction={(key, value) => setActions((current) => ({ ...current, [key]: value }))}
+            onAddressChoice={(key, value) => {
+              setActions((current) => {
+                const next = { ...current, [key]: value };
+                void runCheckWith(next);
+                return next;
+              });
+            }}
           />
           {report.counts.error > 0 ? (
             <div className="space-y-2">
@@ -756,15 +790,23 @@ function CommitStep({
       ) : null}
       {batch?.status === "succeeded" ? (
         <div className="space-y-3">
-          <h3 className="text-sm font-medium text-foreground">{t("dataImportFinished")}</h3>
-          <p className="text-sm text-foreground">
-            {t("dataImportResultCounts", {
-              created: batch.counts.created || 0,
-              updated: batch.counts.updated || 0,
-              skipped: batch.counts.skipped || 0,
-              errors: batch.counts.errors || 0,
-            })}
-          </p>
+          <div
+            className={`rounded-[var(--radius-form)] border px-3 py-2 text-sm ${(batch.counts.errors || 0) > 0 ? "banner-warning" : "banner-success"}`}
+            role="status"
+          >
+            <p className="flex items-center gap-2 font-medium">
+              <Check aria-hidden className="size-4" />
+              {(batch.counts.errors || 0) > 0 ? t("dataImportFinishedPartial") : t("dataImportFinished")}
+            </p>
+            <p>
+              {t("dataImportResultCounts", {
+                created: batch.counts.created || 0,
+                updated: batch.counts.updated || 0,
+                skipped: batch.counts.skipped || 0,
+                errors: batch.counts.errors || 0,
+              })}
+            </p>
+          </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => onDownload("csv")}>
               <Download aria-hidden />

@@ -320,6 +320,106 @@ class HouseholdImportTests(TestCase):
         self.assertEqual(MemberRecord.objects.get(member=self.member).invoice_delivery, MemberRecord.InvoiceDelivery.POST)
 
 
+
+    def _seed_register(self):
+        from clubmgmt.models import LuxembourgRegisteredStreet
+
+        LuxembourgRegisteredStreet.objects.create(postal_code="1234", locality="Musterstadt", street="Rue de l'Église")
+        LuxembourgRegisteredStreet.objects.create(postal_code="1234", locality="Musterstadt", street="Route d'Arlon")
+        LuxembourgRegisteredStreet.objects.create(postal_code="1234", locality="Musterstadt", street="Rue des Jardins")
+        LuxembourgRegisteredStreet.objects.create(postal_code="5678", locality="Beispill", street="Avenue de la Gare")
+
+    def _address_report(self, street, locality="Musterstadt", postal="1234", country="LU", actions=None):
+        body = {
+            "members": [
+                {
+                    "member_ref": "LTF-EX-0001",
+                    "last_name": "EXAMPLE",
+                    "first_name": "Ada",
+                    "sex": "F",
+                    "ltf_licenseid": "LTF-EX-0001",
+                    "addresses": [
+                        {
+                            "street": street,
+                            "house_number": "12",
+                            "postal_code": postal,
+                            "locality": locality,
+                            "country": country,
+                        }
+                    ],
+                }
+            ]
+        }
+        return check_upload(parse_upload(json.dumps(body).encode(), "json"), self.club.id, {}, actions or {})
+
+    def test_caclr_corrects_a_luxembourg_address_and_can_keep_the_entered_value(self):
+        self._seed_register()
+        exact = self._address_report("Rue de l'Église")
+        exact_row = next(row for row in exact["rows"] if row["sheet"] == "addresses")
+        self.assertNotIn("caclr_corrected", exact_row["codes"])
+        self.assertEqual(exact_row["preview"]["street"], "Rue de l'Église")
+
+        accent = self._address_report("Rue de l'Eglise", locality="")
+        accent_row = next(row for row in accent["rows"] if row["sheet"] == "addresses")
+        self.assertIn("caclr_corrected", accent_row["codes"])
+        self.assertEqual(accent_row["preview"]["street"], "Rue de l'Église")
+        self.assertEqual(accent_row["preview"]["entered_street"], "Rue de l'Eglise")
+        self.assertEqual(accent_row["status"], "warning")
+
+        abbreviated = self._address_report("Rte d'Arlon")
+        self.assertEqual(next(row for row in abbreviated["rows"] if row["sheet"] == "addresses")["preview"]["street"], "Route d'Arlon")
+
+        typo = self._address_report("Rue de l'Eglse", locality="Musterstadt")
+        self.assertEqual(next(row for row in typo["rows"] if row["sheet"] == "addresses")["preview"]["street"], "Rue de l'Église")
+
+        kept = self._address_report("Rue de l'Eglise", actions={"__caclr_keep:addresses:3": "1"})
+        kept_row = next(row for row in kept["rows"] if row["sheet"] == "addresses")
+        self.assertIn("caclr_kept", kept_row["codes"])
+        self.assertEqual(kept_row["preview"]["street"], "Rue de l'Eglise")
+
+        ambiguous = self._address_report("Rue de", locality="Musterstadt")
+        ambiguous_row = next(row for row in ambiguous["rows"] if row["sheet"] == "addresses")
+        self.assertIn("caclr_unmatched", ambiguous_row["codes"])
+        self.assertEqual(ambiguous_row["status"], "warning")
+
+        unknown = self._address_report("Rue Introuvable")
+        unknown_row = next(row for row in unknown["rows"] if row["sheet"] == "addresses")
+        self.assertIn("caclr_unmatched", unknown_row["codes"])
+        self.assertEqual(unknown_row["status"], "warning")
+        self.assertTrue(unknown_row["preview"].get("caclr_suggestions"))
+
+        foreign = self._address_report("Rue de l'Eglise", country="DE", postal="12345")
+        foreign_row = next(row for row in foreign["rows"] if row["sheet"] == "addresses")
+        self.assertNotIn("caclr_corrected", foreign_row["codes"])
+        self.assertEqual(foreign_row["preview"]["street"], "Rue de l'Eglise")
+
+    def test_commit_saves_the_corrected_luxembourg_street(self):
+        self._seed_register()
+        committed = self._commit(
+            {
+                "members": [
+                    {
+                        "member_ref": "LTF-EX-0001",
+                        "last_name": "EXAMPLE",
+                        "first_name": "Ada",
+                        "sex": "F",
+                        "ltf_licenseid": "LTF-EX-0001",
+                        "addresses": [
+                            {
+                                "street": "Rue de l'Eglise",
+                                "house_number": "12",
+                                "postal_code": "1234",
+                                "locality": "Musterstadt",
+                                "country": "LU",
+                            }
+                        ],
+                    }
+                ]
+            }
+        )
+        self.assertEqual(committed.status_code, 202)
+        self.assertEqual(MemberAddress.objects.get(member=self.member).street, "Rue de l'Église")
+
 class InvoiceEnvelopeTests(SimpleTestCase):
     def test_lines_match_the_screen_block(self):
         from clubmgmt.billing import _pdf_address_lines

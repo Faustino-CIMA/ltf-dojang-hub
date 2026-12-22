@@ -33,6 +33,7 @@ jest.mock("next-intl", () => ({
 const api = jest.requireMock("@/lib/club-data-import") as {
   uploadImportFile: jest.Mock;
   checkImport: jest.Mock;
+  commitImport: jest.Mock;
 };
 
 function addressRow(line: number, action: "create" | "update") {
@@ -148,6 +149,39 @@ describe("ClubDataImport errors", () => {
     fireEvent.change(input, { target: { files: [new File(["x"], "grades.csv")] } });
     fireEvent.click(screen.getByRole("button", { name: "Upload" }));
     expect(await screen.findByText("Map the member column to Member reference, LTF license ID, or WT license ID.")).toBeInTheDocument();
+  });
+
+  it("marks every step complete and shows the success banner after import", async () => {
+    api.uploadImportFile.mockResolvedValue({
+      id: 7,
+      warnings: [],
+      numbers_included: false,
+      sheets: [{ key: "addresses", headers: ["Street"], fields: ["street"], suggested: { Street: "street" }, saved: null }],
+    });
+    api.checkImport.mockResolvedValueOnce(report(1, 0, 0));
+    api.commitImport.mockResolvedValue({
+      id: 9,
+      status: "succeeded",
+      rows_done: 1,
+      rows_total: 1,
+      counts: { created: 1, updated: 0, skipped: 0, errors: 0 },
+      late_errors: [],
+      grades_included: false,
+      grades_not_undone: false,
+      undone: false,
+      undo_open: false,
+    });
+    render(<ClubDataImport locale="en" />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["x"], "addresses.xlsx")] } });
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Check the rows" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Import 1 rows" }));
+    expect(await screen.findByText("Import finished")).toBeInTheDocument();
+    expect(screen.getByText("1 created, 0 updated, 0 skipped, 0 errors")).toBeInTheDocument();
+    const lastStep = screen.getAllByText("Progress and summary")[0].closest("span.badge-success");
+    expect(lastStep).not.toBeNull();
+    expect(lastStep?.className).not.toContain("bg-primary");
   });
 
   it("keeps Import off while errors remain and skip is off", async () => {
