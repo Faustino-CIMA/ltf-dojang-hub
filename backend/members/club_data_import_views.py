@@ -254,6 +254,31 @@ def _check(request, upload_id: int, *, dry_run: bool):
 class ClubDataImportMappingView(APIView):
     permission_classes = [IsAuthenticated]
 
+    def get(self, request):
+        club, error = _club(request)
+        if error is not None:
+            return error
+        sheet = str(request.query_params.get("sheet") or "")
+        rows = ClubDataSavedMapping.objects.filter(club=club)
+        if sheet:
+            rows = rows.filter(sheet_key=sheet)
+        return Response(
+            [
+                {"id": row.id, "name": row.name, "sheet": row.sheet_key, "mapping": row.mapping, "headers": row.headers}
+                for row in rows[:50]
+            ]
+        )
+
+    def delete(self, request):
+        club, error = _club(request)
+        if error is not None:
+            return error
+        mapping_id = request.query_params.get("id") or request.data.get("id")
+        deleted, _ = ClubDataSavedMapping.objects.filter(club=club, pk=mapping_id).delete()
+        if not deleted:
+            return Response({"detail": "This mapping is no longer available."}, status=404)
+        return Response(status=204)
+
     def post(self, request):
         club, error = _club(request)
         if error is not None:
@@ -301,7 +326,8 @@ class ClubDataImportCommitView(APIView):
             return Response({"detail": "Assign each sheet before checking.", "unmatched": parsed["unmatched"]}, status=400)
         report, _decisions = review_upload(parsed, club.id, mapping, actions)
         workable = report["counts"]["create"] + report["counts"]["update"] + report["counts"].get("remove", 0)
-        if report["counts"]["error"] or workable < 1:
+        skip_errors = str(actions.get("__skip_errors") or "") == "1"
+        if (report["counts"]["error"] and not skip_errors) or workable < 1:
             return Response({"detail": "Fix the errors before importing.", "counts": report["counts"]}, status=400)
         batch = ClubDataImportBatch.objects.create(
             club=club,

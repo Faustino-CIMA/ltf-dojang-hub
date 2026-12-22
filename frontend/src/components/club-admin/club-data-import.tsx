@@ -15,6 +15,8 @@ import {
   downloadImportResult,
   downloadImportTemplate,
   readImportBatch,
+  deleteImportMapping,
+  listImportMappings,
   saveImportMapping,
   undoImport,
   uploadImportFile,
@@ -29,7 +31,7 @@ import { applyListedChoice, isListedDuplicate } from "@/lib/import-choices";
 import { Checkbox } from "@/components/ui/checkbox";
 import { WizardFooter, WizardStepPills } from "@/components/import/wizard-chrome";
 
-const STEPS = ["file", "map", "check", "duplicates", "dryRun", "commit"] as const;
+const STEPS = ["file", "map", "review", "done"] as const;
 const HOUSEHOLD_SHEETS = [
   "emails",
   "phones",
@@ -130,6 +132,24 @@ export function ClubDataImport({ locale, managed = false }: { locale: string; ma
     }
   }
 
+  async function loadSaved(sheet: string) {
+    try {
+      const rows = await listImportMappings(sheet);
+      setSavedMaps((current) => ({ ...current, [sheet]: rows }));
+    } catch (error) {
+      setErrorMessage(importFailureMessage(t, error, "dataImportFailed"));
+    }
+  }
+
+  async function removeSaved(sheet: string, id: number) {
+    try {
+      await deleteImportMapping(id);
+      setSavedMaps((current) => ({ ...current, [sheet]: (current[sheet] || []).filter((row) => row.id !== id) }));
+    } catch (error) {
+      setErrorMessage(importFailureMessage(t, error, "dataImportFailed"));
+    }
+  }
+
   async function remember(sheet: ImportSheet) {
     const name = mappingName.trim();
     if (!name || !upload) {
@@ -152,6 +172,10 @@ export function ClubDataImport({ locale, managed = false }: { locale: string; ma
     }
   }
 
+  const [dateFormat, setDateFormat] = useState("");
+  const [skipErrors, setSkipErrors] = useState(false);
+  const [savedMaps, setSavedMaps] = useState<Record<string, { id: number; name: string; mapping: Record<string, string> }[]>>({});
+
   async function runCheck(dryRun: boolean) {
     if (!upload || busy) {
       return;
@@ -159,9 +183,16 @@ export function ClubDataImport({ locale, managed = false }: { locale: string; ma
     setBusy(true);
     setErrorMessage(null);
     try {
-      const result = await checkImport(upload.id, mapping, actionsWithModes(), dryRun, parseOptions());
+      const nextActions = actionsWithModes();
+      if (dateFormat) {
+        nextActions.__date_format = dateFormat;
+      }
+      if (skipErrors) {
+        nextActions.__skip_errors = "1";
+      }
+      const result = await checkImport(upload.id, mapping, nextActions, dryRun, parseOptions());
       setReport(result);
-      go(dryRun ? 4 : 2);
+      go(2);
     } catch (error) {
       setErrorMessage(importFailureMessage(t, error, "dataImportFailed"));
     } finally {
@@ -176,7 +207,15 @@ export function ClubDataImport({ locale, managed = false }: { locale: string; ma
     setBusy(true);
     setErrorMessage(null);
     try {
-      let next = await commitImport(upload.id, mapping, actionsWithModes(), parseOptions());
+      const nextActions = actionsWithModes();
+      if (dateFormat) {
+        nextActions.__date_format = dateFormat;
+      }
+      if (skipErrors) {
+        nextActions.__skip_errors = "1";
+      }
+      let next = await commitImport(upload.id, mapping, nextActions, parseOptions());
+      go(3);
       setBatch(next);
       const started = Date.now();
       while (next.status === "queued" || next.status === "running") {
@@ -305,6 +344,7 @@ export function ClubDataImport({ locale, managed = false }: { locale: string; ma
             ) : null}
           </fieldset>
           <p className="text-sm text-muted">{t("dataImportTemplateHint")}</p>
+          <p className="text-sm text-muted">{t("dataImportWhichScreen")}</p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button type="button" variant="outline" className="w-full sm:w-auto" disabled={selectedSheets.length === 0} onClick={() => void downloadImportTemplate("xlsx", locale, selectedSheets).catch(showFailure)}>
               <Download aria-hidden />
@@ -423,13 +463,53 @@ export function ClubDataImport({ locale, managed = false }: { locale: string; ma
               {t("dataImportSheetSkipped", { sheet: warning.sheet || "" })}
             </p>
           ))}
-          {upload.sheets.map((sheet) => (
-            <div key={sheet.key} className="space-y-2">
-              <h3 className="text-sm font-medium text-foreground">{t(`dataImportSheet_${sheet.key}`)}</h3>
+          {upload.sheets.map((sheet) => {
+            const chosenFields = Object.values(mapping[sheet.key] || {}).filter((field) => field && field !== "ignore");
+            const missing = (sheet.required || []).filter((field) => !chosenFields.includes(field));
+            const duplicates = chosenFields.filter((field, index) => chosenFields.indexOf(field) !== index);
+            return (
+            <details key={sheet.key} open className="rounded-[var(--radius-form)] border border-border p-3">
+              <summary className="cursor-pointer text-sm font-medium text-foreground">{t(`dataImportSheet_${sheet.key}`)}</summary>
+              <div className="mt-2 space-y-2">
               {sheet.saved ? <p className="text-sm text-muted">{t("dataImportSavedMapping", { name: sheet.saved.name })}</p> : null}
+              {modes[sheet.key] === "replace" ? (
+                <p className="text-sm text-destructive">{t("dataImportReplaceWarning")}</p>
+              ) : null}
+              {missing.length > 0 ? (
+                <p className="text-sm text-destructive">{t("dataImportMissingRequired", { fields: missing.map((field) => t(`dataImportField_${field}`)).join(", ") })}</p>
+              ) : null}
+              {duplicates.length > 0 ? (
+                <p className="text-sm text-destructive">{t("dataImportDuplicateTarget")}</p>
+              ) : null}
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" onClick={() => void loadSaved(sheet.key)}>
+                  {t("dataImportSavedList")}
+                </Button>
+                {(savedMaps[sheet.key] || []).map((item) => (
+                  <span key={item.id} className="inline-flex items-center gap-2">
+                    <Button type="button" variant="outline" onClick={() => setMapping((current) => ({ ...current, [sheet.key]: item.mapping }))}>
+                      {item.name}
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => void removeSaved(sheet.key, item.id)}>
+                      {t("dataImportRemoveFile")}
+                    </Button>
+                  </span>
+                ))}
+              </div>
+              <table className="app-data-table w-full text-sm">
+                <thead>
+                  <tr>
+                    <th className="px-2 py-1 text-left font-medium">{t("dataImportSourceColumn")}</th>
+                    <th className="px-2 py-1 text-left font-medium">{t("dataImportSampleValues")}</th>
+                    <th className="px-2 py-1 text-left font-medium">{t("dataImportTargetField")}</th>
+                  </tr>
+                </thead>
+                <tbody>
               {sheet.headers.map((header) => (
-                <div key={header} className="grid gap-2 sm:grid-cols-2">
-                  <p className="text-sm text-foreground">{header}</p>
+                <tr key={header}>
+                  <td className="px-2 py-1 align-top">{header}</td>
+                  <td className="px-2 py-1 align-top text-muted">{(sheet.samples?.[header] || []).filter(Boolean).join(" · ")}</td>
+                  <td className="px-2 py-1 align-top">
                   <PopoverSelect
                     ariaLabel={header}
                     className="w-full"
@@ -444,14 +524,37 @@ export function ClubDataImport({ locale, managed = false }: { locale: string; ma
                       { value: "ignore", label: t("dataImportIgnore") },
                       ...sheet.fields.map((field) => ({
                         value: field,
-                        label: t(`dataImportField_${field}`),
+                        label: `${t(`dataImportField_${field}`)}${(sheet.required || []).includes(field) ? " *" : ""}`,
                       })),
                     ]}
                   />
-                </div>
+                  </td>
+                </tr>
               ))}
+                </tbody>
+              </table>
+              </div>
+            </details>
+            );
+          })}
+          {needsDateFormat(upload) ? (
+            <div className="max-w-sm space-y-2">
+              <p className="text-sm font-medium text-foreground">{t("dataImportDateFormat")}</p>
+              <PopoverSelect
+                ariaLabel={t("dataImportDateFormat")}
+                className="w-full"
+                value={dateFormat || "DD/MM/YYYY"}
+                onValueChange={setDateFormat}
+                options={[
+                  { value: "DD/MM/YYYY", label: "DD/MM/YYYY" },
+                  { value: "MM/DD/YYYY", label: "MM/DD/YYYY" },
+                  { value: "DD-MM-YYYY", label: "DD-MM-YYYY" },
+                  { value: "DD.MM.YYYY", label: "DD.MM.YYYY" },
+                  { value: "YYYY-MM-DD", label: "YYYY-MM-DD" },
+                ]}
+              />
             </div>
-          ))}
+          ) : null}
           {upload.sheets
             .filter((sheet) => HOUSEHOLD_SHEETS.includes(sheet.key))
             .map((sheet) => (
@@ -511,67 +614,64 @@ export function ClubDataImport({ locale, managed = false }: { locale: string; ma
       ) : null}
 
       {step === 2 && report ? (
-        <ReportList report={report} />
-      ) : null}
-      {step === 2 ? (
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => go(1)}>
-            {t("dataImportBack")}
-          </Button>
-          <Button type="button" className="w-full sm:w-auto" onClick={() => go(3)}>
-            {t("dataImportContinue")}
-          </Button>
+        <div className="space-y-3">
+          {report.truncated ? <p className="text-sm text-foreground">{t("dataImportPreviewTruncated")}</p> : null}
+          <p className="text-sm text-foreground">
+            {t("dataImportReviewCounts", {
+              create: report.counts.create,
+              update: report.counts.update,
+              skip: report.counts.skip,
+              errors: report.counts.error,
+              remove: report.counts.remove ?? 0,
+            })}
+          </p>
+          {report.rows.some((row) => isListedDuplicate(row)) ? (
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button type="button" variant="outline" onClick={() => applyAll("update")}>
+                {t("dataImportApplyUpdate")}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => applyAll("skip")}>
+                {t("dataImportApplySkip")}
+              </Button>
+            </div>
+          ) : null}
+          <ClubImportPreview
+            rows={report.rows}
+            actions={actions}
+            onAction={(key, value) => setActions((current) => ({ ...current, [key]: value }))}
+          />
+          {report.counts.error > 0 ? (
+            <div className="space-y-2">
+              <Button type="button" variant="outline" onClick={() => downloadErrorReport(report)}>
+                {t("dataImportDownloadErrors")}
+              </Button>
+              <label className="flex min-h-[var(--control-height)] items-center gap-2 text-sm text-foreground">
+                <Checkbox checked={skipErrors} onCheckedChange={(checked) => setSkipErrors(Boolean(checked))} />
+                <span>{t("dataImportSkipErrors", { count: report.counts.error })}</span>
+              </label>
+            </div>
+          ) : null}
+          <WizardFooter sticky>
+            <p className="text-sm text-muted">{t("dataImportNothingSaved")}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" onClick={() => go(1)}>
+                {t("dataImportBack")}
+              </Button>
+              {canImport(report, skipErrors) && !busy ? (
+                <Button type="button" onClick={() => void startCommit()}>
+                  {t("dataImportCommitRows", { count: report.counts.create + report.counts.update + (report.counts.remove ?? 0) })}
+                </Button>
+              ) : (
+                <Button type="button" variant="outline" disabled>
+                  {t("dataImportCommit")}
+                </Button>
+              )}
+            </div>
+          </WizardFooter>
         </div>
       ) : null}
 
       {step === 3 && report ? (
-        <div className="space-y-3">
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => applyAll("update")}>
-              {t("dataImportApplyUpdate")}
-            </Button>
-            <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => applyAll("skip")}>
-              {t("dataImportApplySkip")}
-            </Button>
-          </div>
-          {report.rows
-            .filter((row) => isListedDuplicate(row))
-            .length === 0 ? (
-            <p className="text-sm text-muted">{t("dataImportNoDuplicates")}</p>
-          ) : null}
-          <ClubImportPreview
-            rows={report.rows}
-            duplicatesOnly
-            actions={actions}
-            onAction={(key, value) => setActions((current) => ({ ...current, [key]: value }))}
-          />
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => go(2)}>
-              {t("dataImportBack")}
-            </Button>
-            <Button type="button" className="w-full sm:w-auto" disabled={busy} onClick={() => void runCheck(true)}>
-              {t("dataImportDryRun")}
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      {step === 4 && report ? (
-        <div className="space-y-3">
-          <p className="text-sm text-foreground">{t("dataImportNothingSaved")}</p>
-          <ReportList report={report} />
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => go(3)}>
-              {t("dataImportBack")}
-            </Button>
-            <Button type="button" className="w-full sm:w-auto" onClick={() => go(5)}>
-              {t("dataImportContinue")}
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      {step === 5 && report ? (
         <CommitStep
           report={report}
           grades={Boolean(upload?.sheets.some((sheet) => sheet.key === "grades"))}
@@ -579,11 +679,18 @@ export function ClubDataImport({ locale, managed = false }: { locale: string; ma
           batch={batch}
           undoText={undoText}
           onUndoText={setUndoText}
-          onBack={() => go(4)}
-          onDuplicates={() => go(3)}
+          onBack={() => go(2)}
+          onDuplicates={() => go(2)}
           onImport={() => void startCommit()}
           onDownload={(fileFormat) => void downloadImportResult(batch?.id || 0, fileFormat).catch(showFailure)}
           onUndo={() => void runUndo()}
+          onAgain={() => {
+            setUpload(null);
+            setReport(null);
+            setBatch(null);
+            setFile(null);
+            go(0);
+          }}
         />
       ) : null}
       </section>
@@ -603,6 +710,7 @@ function CommitStep({
   onImport,
   onDownload,
   onUndo,
+  onAgain,
 }: {
   report: ImportReport;
   grades: boolean;
@@ -615,6 +723,7 @@ function CommitStep({
   onImport: () => void;
   onDownload: (fileFormat: "csv" | "json") => void;
   onUndo: () => void;
+  onAgain: () => void;
 }) {
   const t = useTranslations("ClubAdmin");
   const workable = report.counts.create + report.counts.update + (report.counts.remove ?? 0);
@@ -624,9 +733,17 @@ function CommitStep({
     <div className="space-y-3">
       {grades ? <p className="text-sm text-muted">{t("dataImportGradesNotice")}</p> : null}
       {running ? (
-        <p className="text-sm text-muted" role="status">
-          {t("dataImportProgress", { done: batch.rows_done, total: batch.rows_total })}
-        </p>
+        <div className="space-y-2">
+          <p className="text-sm text-muted" role="status">
+            {t("dataImportProgress", { done: batch.rows_done, total: batch.rows_total })}
+          </p>
+          <div className="h-2 overflow-hidden rounded-[var(--radius-chip)] bg-secondary">
+            <div
+              className="h-2 bg-primary"
+              style={{ width: `${batch.rows_total ? Math.round((batch.rows_done / batch.rows_total) * 100) : 0}%` }}
+            />
+          </div>
+        </div>
       ) : null}
       {batch?.status === "succeeded" ? (
         <div className="space-y-3">
@@ -659,6 +776,9 @@ function CommitStep({
             </div>
           ) : null}
           {batch.undone ? <p className="text-sm text-foreground">{t("dataImportUndone")}</p> : null}
+          <Button type="button" variant="outline" onClick={onAgain}>
+            {t("dataImportAnother")}
+          </Button>
         </div>
       ) : null}
       {batch == null ? (
@@ -702,12 +822,30 @@ function CommitStep({
   );
 }
 
-function ReportList({ report }: { report: ImportReport }) {
-  const t = useTranslations("ClubAdmin");
-  return (
-    <div className="space-y-3">
-      {report.truncated ? <p className="text-sm text-foreground">{t("dataImportPreviewTruncated")}</p> : null}
-      <ClubImportPreview rows={report.rows} />
-    </div>
+function needsDateFormat(upload: ImportUpload) {
+  return upload.sheets.some((sheet) =>
+    Object.values(sheet.samples || {}).some((values) =>
+      values.some((value) => {
+        const match = /^(\d{1,2})[/-](\d{1,2})[/-]\d{4}$/.exec(value.trim());
+        return Boolean(match && Number(match[1]) <= 12 && Number(match[2]) <= 12 && match[1] !== match[2]);
+      }),
+    ),
   );
+}
+
+function canImport(report: ImportReport, skipErrors: boolean) {
+  const workable = report.counts.create + report.counts.update + (report.counts.remove ?? 0);
+  return workable > 0 && (report.counts.error === 0 || skipErrors);
+}
+
+function downloadErrorReport(report: ImportReport) {
+  const rows = report.error_rows || report.rows.filter((row) => row.status === "error");
+  const lines = ["sheet,line,issues", ...rows.map((row) => `${row.sheet},${row.line},"${(row.codes || []).join(" ")}"`)];
+  const blob = new Blob([lines.join("\n")], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "import-errors.csv";
+  anchor.click();
+  URL.revokeObjectURL(url);
 }

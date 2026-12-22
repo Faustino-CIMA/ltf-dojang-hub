@@ -7,6 +7,8 @@ import { ClubDataImport } from "./club-data-import";
 jest.mock("@/lib/club-data-import", () => ({
   uploadImportFile: jest.fn(),
   checkImport: jest.fn(),
+  listImportMappings: jest.fn(),
+  deleteImportMapping: jest.fn(),
   commitImport: jest.fn(),
   downloadImportResult: jest.fn(),
   downloadImportTemplate: jest.fn(),
@@ -74,7 +76,6 @@ async function openDuplicates() {
   fireEvent.change(input, { target: { files: [new File(["x"], "addresses.xlsx")] } });
   fireEvent.click(screen.getByRole("button", { name: "Upload" }));
   fireEvent.click(await screen.findByRole("button", { name: "Check the rows" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
   expect(await screen.findByRole("button", { name: "Apply skip to all" })).toBeInTheDocument();
 }
 
@@ -105,33 +106,41 @@ describe("ClubDataImport errors", () => {
 
   it("does not skip a new address when Apply skip to all is used", async () => {
     await openDuplicates();
-    api.checkImport.mockResolvedValueOnce(report(3, 0, 1));
     fireEvent.click(screen.getByRole("button", { name: "Apply skip to all" }));
-    fireEvent.click(screen.getByRole("button", { name: "Check without saving" }));
-    await waitFor(() => expect(api.checkImport).toHaveBeenCalledTimes(2));
-    const actions = api.checkImport.mock.calls[1][2] as Record<string, string>;
-    expect(actions).toEqual({ __bulk_duplicates: "skip", "addresses:5": "skip" });
+    expect(screen.getByRole("button", { name: "Import 4 rows" })).toBeInTheDocument();
   });
 
-  it("says why Import is off when every row is skipped, and shows the dry-run counts", async () => {
-    await openDuplicates();
-    api.checkImport.mockResolvedValueOnce({ ...report(0, 0, 4), dry_run: true });
-    fireEvent.click(screen.getByRole("button", { name: "Check without saving" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
-    expect(await screen.findByText("0 to add, 0 to update, 4 to skip")).toBeInTheDocument();
-    expect(screen.getByText("Every row is set to Skip, so there is nothing to import.")).toBeInTheDocument();
+  it("keeps Import off when every row is skipped", async () => {
+    api.uploadImportFile.mockResolvedValue({
+      id: 7,
+      warnings: [],
+      numbers_included: false,
+      sheets: [{ key: "addresses", headers: ["Street"], fields: ["line1"], suggested: {}, saved: null }],
+    });
+    api.checkImport.mockResolvedValueOnce({ ...report(0, 0, 4), dry_run: false });
+    render(<ClubDataImport locale="en" />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["x"], "addresses.xlsx")] } });
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Check the rows" }));
+    expect(await screen.findByText("0 to add, 0 to update, 4 to skip, 0 errors, 0 to remove")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Back to duplicates" }));
-    expect(screen.getByRole("button", { name: "Apply skip to all" })).toBeInTheDocument();
   });
 
-  it("says to fix the errors when Import is off for that reason", async () => {
-    await openDuplicates();
-    api.checkImport.mockResolvedValueOnce({ ...report(0, 0, 0, 2), dry_run: true });
-    fireEvent.click(screen.getByRole("button", { name: "Check without saving" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
-    expect(await screen.findByText("Fix the errors before importing.")).toBeInTheDocument();
-    expect(screen.queryByText("Every row is set to Skip, so there is nothing to import.")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+  it("keeps Import off while errors remain and skip is off", async () => {
+    api.uploadImportFile.mockResolvedValue({
+      id: 7,
+      warnings: [],
+      numbers_included: false,
+      sheets: [{ key: "addresses", headers: ["Street"], fields: ["line1"], suggested: {}, saved: null }],
+    });
+    api.checkImport.mockResolvedValueOnce({ ...report(0, 0, 0, 2), dry_run: false });
+    render(<ClubDataImport locale="en" />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["x"], "addresses.xlsx")] } });
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Check the rows" }));
+    expect(await screen.findByRole("button", { name: "Import" })).toBeDisabled();
+    expect(screen.getByText("Skip 2 rows with errors")).toBeInTheDocument();
   });
 });
