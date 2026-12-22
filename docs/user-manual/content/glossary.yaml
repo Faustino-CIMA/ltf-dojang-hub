@@ -150,10 +150,10 @@
   fr: {term: Touriste de club, text: "Membre signalé après de nombreux changements de club ; les transferts restent possibles."}
   lb: {term: Clubtourist, text: "Member, deen no ville Clubwiesselen markéiert gëtt; Transferte bleiwe méiglech."}
 - key: Import.importMembers
-  en: {term: Import, text: "Creating or updating many members at once from a CSV file. Empty cells do not clear values already stored. Not the federation's first-run setup."}
-  de: {term: Import, text: "Viele Mitglieder auf einmal aus einer CSV-Datei anlegen oder aktualisieren. Leere Zellen löschen keine gespeicherten Werte. Nicht die Ersteinrichtung des Verbands."}
-  fr: {term: Import, text: "Créer ou mettre à jour de nombreux membres d'un coup à partir d'un fichier CSV. Les cellules vides n'effacent pas les valeurs déjà enregistrées. Ce n'est pas la première installation de la fédération."}
-  lb: {term: Import, text: "Vill Memberen op eemol aus enger CSV-Datei uleeën oder aktualiséieren. Eidel Zellen läschen keng gespäichert Wäerter. Net déi éischt Ariichtung vun der Federatioun."}
+  en: {term: Import, text: "Creating or updating club lists from a CSV or Excel file on Data. Empty cells do not clear values already stored. Not the federation's first-run setup."}
+  de: {term: Import, text: "Vereinslisten aus einer CSV- oder Excel-Datei unter Daten anlegen oder aktualisieren. Leere Zellen löschen keine gespeicherten Werte. Nicht die Ersteinrichtung des Verbands."}
+  fr: {term: Import, text: "Créer ou mettre à jour les listes du club à partir d'un fichier CSV ou Excel sous Données. Les cellules vides n'effacent pas les valeurs déjà enregistrées. Ce n'est pas la première installation de la fédération."}
+  lb: {term: Import, text: "Veräinslëschten aus enger CSV- oder Excel-Datei ënner Donnéeën uleeën oder aktualiséieren. Eidel Zellen läschen keng gespäichert Wäerter. Net déi éischt Ariichtung vun der Federatioun."}
 - key: ""
   en: {term: Module, text: "A part of the app the LTF turns on for a club, such as club management, the calendar or competition. An unpaid invoice does not turn it off."}
   de: {term: Modul, text: "Ein Teil der App, den die LTF für einen Verein einschaltet, z. B. Vereinsverwaltung, Kalender oder Wettkampf. Eine unbezahlte Rechnung schaltet ihn nicht aus."}

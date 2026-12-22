@@ -91,7 +91,12 @@
   "problems": []
  },
  "import": {
-  "found": [],
+  "found": [
+   1,
+   2,
+   3,
+   4
+  ],
   "problems": []
  },
  "order-licenses": {
@@ -504,6 +509,30 @@
    1,
    2,
    3
+  ],
+  "problems": []
+ },
+ "import-map": {
+  "found": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "problems": []
+ },
+ "import-review": {
+  "found": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "problems": []
+ },
+ "import-done": {
+  "found": [
+   1
   ],
   "problems": []
  }

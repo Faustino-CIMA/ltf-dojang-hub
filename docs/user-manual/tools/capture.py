@@ -186,6 +186,10 @@ def main():
                         locate(page, cat, st[1]).scroll_into_view_if_needed(timeout=5000); page.wait_for_timeout(300)
                     elif st[0] == "wait":
                         page.wait_for_timeout(st[1])
+                    elif st[0] == "upload":
+                        fixture = os.path.join(HERE, expand_path(st[2], locale))
+                        page.locator(st[1][1]).set_input_files(fixture)
+                        page.wait_for_timeout(400)
                 except Exception as e:
                     problems.append(f"step {st}: {str(e).splitlines()[0]}")
             problems += health(page, locale)

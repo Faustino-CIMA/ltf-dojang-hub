@@ -293,7 +293,7 @@ Wat all Roll am Menü vum Veräin gesäit:
 | [[navTraining]] | jo ¹ | jo |
 | [[navTeams]] | wann de Competitiounsmodul un ass | wann de Competitiounsmodul un ass |
 | [[Events.calendarTitle]] | jo | jo |
-| [[navOverview]], [[navMembers]], [[navLicenses]], [[navPrintJobs]], [[navTransfers]], [[navPromotion]] | – ² | jo |
+| [[navOverview]], [[navMembers]], [[navData]], [[navLicenses]], [[navPrintJobs]], [[navTransfers]], [[navPromotion]] | – ² | jo |
 | [[navFinance]], [[navFamilies]], [[navShop]] | – | jo |
 | [[navClubAdmins]], [[navSettings]] | – | jo |
 {: .matrix}
@@ -453,26 +453,46 @@ Leit kënnen ouni Zougang froen, an de Veräin ze kommen. Ënner [[navSettings]]
 
 ![E Member uleeën](fig:member-new)
 
-## Memberen aus enger Tabell importéieren {#import}
+## Veräinsdonnéeën aus enger Datei importéieren {#import}
 
-Benotzt dat eng Kéier, wann Äre Veräin mat der App ufänkt, oder fir eng ganz Grupp derbäizesetzen.
+Benotzt dat, wann Äre Veräin mat der App ufänkt, oder fir Memberen, Lizenzen a Graden zesummen derbäizesetzen oder z'aktualiséieren.
 {: .lead}
 
-1. Späichert Är Lëscht als CSV-Datei (eng Zeil pro Persoun, eng Kolonn pro Feld).
-2. Maacht ënner [[navMembers]] de Menü [[membersMenuLabel]] op a klickt op [[Import.importMembers]].
-3. [[Import.sourceStepTitle]]: ënner [[Import.updateModeLabel]] loosst Dir [[Import.updateModeCreateOnly]] oder wielt [[Import.updateModeCreateAndUpdate]], wann d'Datei Leit aktualiséiere soll, déi schonn am Veräin sinn. [[Import.updateModeHint]] Wielt den [[Import.dateFormatLabel]] vun Ärer Datei a klickt op [[Import.chooseFileButton]]. Klickt op [[Import.continueToMapping]].
-4. [[Import.mappingStepTitle]]: wielt fir all Feld vun der App déi passend Kolonn aus Ärer Datei. [[Import.autoMapButton]] mécht dat meescht. All Felder mat [[Import.requiredBadge]] musse verbonne sinn.
-5. [[Import.previewStepTitle]]: klickt op [[Import.previewButton]]. All Zeil ass [[Import.statusReady]], [[Import.statusDuplicate]], [[Import.statusInvalid]] oder [[Import.statusSkipped]]. Déi selwecht Wiel [[Import.updateModeLabel]] steet och op dësem Schrëtt. Verbessert Är Datei oder ännert d'Aktioun fir eng Zeil.
-6. [[Import.confirmStepTitle]]: klickt op [[Import.startImport]].
-7. [[Import.resultStepTitle]] weist, wat ugeluecht, aktualiséiert an iwwersprongen gouf. D'Erfollegszeil seet [[Import.importSuccessMessage|created=12;updated=3;skipped=1]].
+[[navData]] huet zwee Ongleten: [[dataExportTab]] luet d'Veräinslëschten erof, an [[dataImportTab]] liest eng Datei erëm an. Maacht [[dataImportTab]] op. Dir kënnt dësen Onglet als Lieszeechen späicheren, oder de Link un en anere Club-Admin schécken.
 
-![Schrëtt 1 vum Import-Assistent](fig:import)
+Den Import huet véier Schrëtt: [[dataImportStep_file]], [[dataImportStep_map]], [[dataImportStep_review]] an [[dataImportStep_done]].
 
-> [!TIP]
-> Wann Är Datei eng Kolonn mam Enn vun der Memberschaft huet, wielt [[Import.membershipYearRulesLabel]]: déi aktuell Memberen ginn als aktiv importéiert, a wie viru Joren opgehalen huet, gëtt iwwersprongen.
+1. Ënner [[dataImportDatasets]] kräizt Dir d'Lëschten un, déi Dir braucht: [[dataImportSheet_members]], [[dataImportSheet_licences]] an [[dataImportSheet_grades]]. Wann d'Veräinsverwaltung un ass, kënnt Dir och [[dataEmails]], [[dataContacts]] an [[dataFamilies]] ukräizen.
+2. Klickt op [[dataImportTemplateXlsx]] oder [[dataImportTemplateCsv]]. D'Virlag enthält nëmmen déi ugekräizte Lëschten. [[dataImportTemplateHint]]
+3. Fëllt d'Datei: eng Zeil pro Persoun oder Dossier, eng Kolonn pro Feld. Loosst d'Kappzeil stoen.
+4. Klickt op [[dataImportDropFile]], oder leet d'Datei op dësem Feld of. [[dataImportReplaceFile]] wielt eng aner Datei. [[dataImportRemoveFile]] hëlt se erëm ewech.
+5. Wann d'Datei eng CSV ass a méi wéi eng Lëscht ugekräizt ass, wielt [[dataImportCsvTarget]], fir datt d'App weess, zu wéi enger Lëscht d'Datei gehéiert.
+6. Klickt op [[dataImportUpload]].
+
+![Lëschte wielen an d'Datei eroplueden](fig:import)
+
+Wann den Numm vun engem Excel-Blat net erkannt gëtt, kënnt Dir et ënner [[dataImportAssignSheets]] enger Lëscht zouuerdnen, oder [[dataImportSkipSheet]] wielen. Klickt duerno op [[dataImportContinue]].
+
+Op [[dataImportStep_map]] steet niewent all Kolonn vun Ärer Datei [[dataImportSampleValues]] aus den éischten Zeilen, fir datt Dir gesitt, wat an der Kolonn steet. Wielt dat passend [[dataImportTargetField]]. E Feld mat engem Stär ass Flicht. D'Säit warnt mat [[dataImportMissingRequired|fields=Familljennumm]] oder [[dataImportDuplicateTarget]], bis all Flichtfeld eemol zougeuerdent ass. Tippt en [[dataImportMappingName]] a klickt op [[dataImportSaveMapping]], fir d'Zouuerdnung méi spéit ënner [[dataImportSavedList]] erëmzegebrauchen. Wann en Datum als Dag-Mount oder Mount-Dag gelies ka ginn, wielt [[dataImportDateFormat]]. Datumer mat Bindestrécher, a Gürtelnimm wéi `1. Dan`, gi gelies an an der gewinnt Form gespäichert.
+
+![All Kolonn zouuerdnen, mat Beispillwäerter](fig:import-map)
+
+Klickt op [[dataImportCheck]]. Et gëtt nach näischt gespäichert. D'Säit seet [[dataImportNothingSaved]]
+
+Op [[dataImportStep_review]] ass all Zeil [[dataImportStatusCreate]], [[dataImportStatusUpdate]], [[dataImportStatusSkip]] oder [[dataImportStatusError]]. Eng Aktualiséierung weist de gespäicherte Wäert, dann den neie Wäert. Eng grouss Datei weist nëmmen déi éischt Zeilen, Feeler a méiglech Duebel als éischt ([[dataImportPreviewTruncated]]). [[dataImportApplyUpdate]] an [[dataImportApplySkip]] setzen all passenden Duebel op eemol, och Zeilen, déi net um Ecran stinn.
+
+D'Geschlecht muss M oder F sinn. Wieder wéi Male, Female, Homme, Femme, Männlich a Weiblich ginn als M oder F gespäichert. All anere Wäert gëtt refuséiert: [[dataImportCode_bad_sex]]
+
+Hu verschidden Zeile Feeler, klickt op [[dataImportDownloadErrors]], fir dës Zeilen ze späicheren, verbessert d'Datei, oder kräizt [[dataImportSkipErrors|count=1]] un, fir déi gülteg Zeilen trotzdem z'importéieren.
+
+![D'Zeile préiwen, ier eppes gespäichert gëtt](fig:import-review)
+
+Klickt op de Knäppchen Importéieren. [[dataImportStep_done]] weist [[dataImportProgress|done=2;total=3]], wärend d'Datei gespäichert gëtt, dann [[dataImportFinished]] mat [[dataImportResultCounts|created=1;updated=1;skipped=1;errors=0]].
+
+![Den ofgeschlossenen Import](fig:import-done)
 
 > [!NOTE]
-> Dat ass den eegenen Import vum Veräin, fir e Veräin, deen d'App scho benotzt. Den éischten Import vun alle Veräiner duerch d'Federatioun ass eng aner Säit, d'[Éischt Ariichtung](#setup), an nëmmen den techneschen Administrateur gesäit se. Eidel Zellen läschen kee Wäert, deen scho gespäichert ass.
+> [[dataImportWhichScreen]] [[Import.importMembers]] bleift am [[membersMenuLabel]] ënner [[navMembers]] fir eng einfach Lëscht vu Leit. Dat ass den eegenen Import vum Veräin, fir e Veräin, deen d'App scho benotzt. Den éischten Import vun alle Veräiner duerch d'Federatioun ass eng aner Säit, d'[Éischt Ariichtung](#setup), an nëmmen den techneschen Administrateur gesäit se. Eidel Zellen läschen kee Wäert, deen scho gespäichert ass.
 
 ## De Member-Dossier {#member-record}
 
@@ -1318,7 +1338,7 @@ Den techneschen Administrateur mécht d'[[Common.openOpsConsole]] op. [[navSetti
 
 ## Éischt Ariichtung {#setup}
 
-[[Setup.title]] ass fir den techneschen Administrateur, eng Kéier, ier d'Federatioun an der App schafft. Et ass net den Import vum Veräin ënner [Memberen aus enger Tabell importéieren](#import). Op der Demonstratiounsinstallatioun ass d'Säit verstoppt, a si spärt sech, wann Dir fäerdeg sidd.
+[[Setup.title]] ass fir den techneschen Administrateur, eng Kéier, ier d'Federatioun an der App schafft. Et ass net den Import vum Veräin ënner [Veräinsdonnéeën aus enger Datei importéieren](#import). Op der Demonstratiounsinstallatioun ass d'Säit verstoppt, a si spärt sech, wann Dir fäerdeg sidd.
 
 Maacht déi technesch Konsole op. Wann d'Ariichtung nach op ass, féiert d'Iwwersiicht Iech op dës Säit, an e Stréch uewen bitt [[Setup.finishSetupBanner]]. [[Setup.welcomeBody]]
 
