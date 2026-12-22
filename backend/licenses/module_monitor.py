@@ -20,7 +20,16 @@ from modules.entitlements import is_install_entitled
 from .collections import cancel_unpaid_invoice, create_credit_note, record_manual_refund
 from .models import FinanceAuditLog, Invoice, ModulePurchase, Payment
 from .module_fees import BILLABLE_MODULE_IDS
+from .module_invoice_labels import club_document_language, prefix_module_invoice_label
 from .module_orders import _grant_modules, add_subscription_months, build_renewal_line, module_label
+
+
+def _grant_description(club, module_id: str) -> str:
+    return prefix_module_invoice_label(
+        module_label(module_id),
+        bundle=False,
+        language=club_document_language(club),
+    )
 from .module_policy import access_for_end, load_policy, renewal_window_days
 from .module_renewals import live_renewal_invoice
 from .services import apply_payment_and_activate
@@ -279,7 +288,7 @@ def grant_module(*, club_id: int, module_id: str, months: int | None, reason: st
                 club=club,
                 fee_type=fee,
                 module_ids=[module_id],
-                description=module_label(module_id),
+                description=_grant_description(club, module_id),
                 price_snapshot=Decimal("0.00"),
                 currency="EUR",
                 status=ModulePurchase.Status.ACTIVE,

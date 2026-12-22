@@ -22,6 +22,7 @@ from accounts.email_utils import send_resend_email
 from clubs.communications import _copy_for
 from modules.models import ClubModuleAssignment
 
+from .module_invoice_labels import club_document_language, prefix_module_invoice_label
 from .models import (
     ClubFeeType,
     FinanceAuditLog,
@@ -58,6 +59,17 @@ class RenewalLinkError(Exception):
         self.detail = detail
 
 
+def _legacy_description(club_id, module_id: str) -> str:
+    from clubs.models import Club
+
+    club = Club.objects.filter(pk=club_id).first()
+    return prefix_module_invoice_label(
+        module_label(module_id),
+        bundle=False,
+        language=club_document_language(club),
+    )
+
+
 def ensure_legacy_purchases() -> int:
     """One held purchase, with no end date, for each module a club already has on."""
     assigned = ClubModuleAssignment.objects.filter(
@@ -81,7 +93,7 @@ def ensure_legacy_purchases() -> int:
             fee_type=fee,
             bundle=None,
             module_ids=[module_id],
-            description=module_label(module_id),
+            description=_legacy_description(club_id, module_id),
             price_snapshot=Decimal("0.00"),
             currency="EUR",
             status=ModulePurchase.Status.ACTIVE,

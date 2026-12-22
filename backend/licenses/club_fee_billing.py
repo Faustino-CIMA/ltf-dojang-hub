@@ -127,6 +127,23 @@ class PlannedLine:
     maximum_applied: bool = False
 
 
+def _module_fee_invoice_description(fee_type, club, period_year, price, active_members, quoted) -> str:
+    from .module_invoice_labels import club_document_language, prefix_module_invoice_label
+
+    text = module_fee_line_description(
+        name=fee_type.name,
+        year=period_year,
+        pricing_type=price.pricing_type,
+        amount=price.amount,
+        active_members=active_members,
+        minimum_applied=quoted["minimum_applied"],
+        maximum_applied=quoted["maximum_applied"],
+    )
+    if not fee_type.module_id:
+        return text
+    return prefix_module_invoice_label(text, bundle=False, language=club_document_language(club))
+
+
 def _plan_module_line(fee_type: ClubFeeType, club: Club, price: ClubFeePrice, period_year: int):
     from modules.entitlements import is_club_assigned
 
@@ -150,14 +167,13 @@ def _plan_module_line(fee_type: ClubFeeType, club: Club, price: ClubFeePrice, pe
         quantity=quantity,
         month=None,
         year=period_year,
-        description=module_fee_line_description(
-            name=fee_type.name,
-            year=period_year,
-            pricing_type=price.pricing_type,
-            amount=price.amount,
-            active_members=count if per_member else None,
-            minimum_applied=quoted["minimum_applied"],
-            maximum_applied=quoted["maximum_applied"],
+        description=_module_fee_invoice_description(
+            fee_type,
+            club,
+            period_year,
+            price,
+            count if per_member else None,
+            quoted,
         ),
         price_snapshot=price.amount,
         charged_amount=quoted["charged_amount"],

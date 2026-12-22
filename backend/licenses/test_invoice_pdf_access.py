@@ -142,10 +142,9 @@ class InvoiceArchiveTests(APITestCase):
             bill_to_name="KELLER Léa",
         )
         name = invoice_download_filename(invoice)
-        self.assertTrue(name.startswith(f"{invoice.invoice_number}_Example-Dojang_KELLER-Lea_2026-03-15_paid.pdf"))
+        self.assertEqual(name, f"{invoice.invoice_number}.pdf")
         self.assertNotIn(" ", name)
         self.assertNotIn("/", name)
-        self.assertNotIn("é", name)
         from clubs.models import PaymentReception
 
         shown = PaymentReception.objects.create(
@@ -190,7 +189,7 @@ class InvoiceArchiveTests(APITestCase):
         own = self.client.get(f"/api/invoices/{invoice.id}/pdf/", HTTP_X_DESK="member")
         self.assertEqual(own.status_code, 200)
         self.assertIn("attachment", own["Content-Disposition"])
-        self.assertIn("_paid.pdf", own["Content-Disposition"])
+        self.assertIn(f"{invoice.invoice_number}.pdf", own["Content-Disposition"])
         stranger = User.objects.create_user(username="archive-stranger", password="pass12345", role=User.Roles.MEMBER)
         other.user = stranger
         other.save(update_fields=["user"])

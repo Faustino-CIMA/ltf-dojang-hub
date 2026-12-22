@@ -219,7 +219,7 @@ class FinanceEmailTests(TestCase):
         self.assertIn('<a name="lb" id="lb"></a>', html)
         self.assertIn(invoice.invoice_number, html)
         self.assertTrue(message.attachments)
-        self.assertTrue(message.attachments[0][0].endswith(".pdf"))
+        self.assertEqual(message.attachments[0][0], f"{note.credit_number}.pdf")
         self.assertTrue(message.attachments[0][1].startswith(b"%PDF"))
         french = self.client.get(f"/api/mail/{_mail_token()}/?lang=fr")
         page = french.json()["html"]

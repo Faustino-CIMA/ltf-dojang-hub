@@ -206,8 +206,10 @@ def send_credit_note_email(note_id: int) -> bool:
             raw = note.pdf_file.read()
             note.pdf_file.close()
             if raw:
+                from .pdf_utils import credit_note_download_filename
+
                 attachment = {
-                    "filename": f"{note.credit_number}.pdf",
+                    "filename": credit_note_download_filename(note),
                     "content": base64.b64encode(raw).decode("ascii"),
                 }
         except OSError:
