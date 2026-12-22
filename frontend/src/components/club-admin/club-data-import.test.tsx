@@ -127,6 +127,29 @@ describe("ClubDataImport errors", () => {
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
   });
 
+  it("asks for one member reference mapping on a grades sheet", async () => {
+    api.uploadImportFile.mockResolvedValue({
+      id: 8,
+      warnings: [],
+      numbers_included: false,
+      sheets: [
+        {
+          key: "grades",
+          headers: ["Member reference", "To grade", "Promotion date"],
+          fields: ["member_ref", "from_grade", "to_grade", "promotion_date", "ltf_licenseid", "wt_licenseid"],
+          required: ["member_ref", "to_grade", "promotion_date"],
+          suggested: { "To grade": "to_grade", "Promotion date": "promotion_date" },
+          saved: null,
+        },
+      ],
+    });
+    render(<ClubDataImport locale="en" />);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["x"], "grades.csv")] } });
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    expect(await screen.findByText("Map the member column to Member reference, LTF license ID, or WT license ID.")).toBeInTheDocument();
+  });
+
   it("keeps Import off while errors remain and skip is off", async () => {
     api.uploadImportFile.mockResolvedValue({
       id: 7,

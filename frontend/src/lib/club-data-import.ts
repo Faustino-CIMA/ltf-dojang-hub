@@ -9,6 +9,7 @@ export type ImportSheet = {
   fields: string[];
   suggested: Record<string, string>;
   required?: string[];
+  required_any?: string[][];
   samples?: Record<string, string[]>;
   saved: { id: number; name: string; mapping: Record<string, string> } | null;
 };

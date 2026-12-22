@@ -206,7 +206,7 @@ def _apply_one(club_id, item, refs, validate_ssn, SsnError, MemberRecord, people
         return _apply_member(club_id, item, row, refs, validate_ssn, SsnError, MemberRecord)
     if item["sheet"] == "licences":
         return _apply_licence(club_id, item, row, refs)
-    return _apply_grade(item, row, refs)
+    return _apply_grade(club_id, item, row, refs)
 
 
 def _apply_member(club_id, item, row, refs, validate_ssn, SsnError, MemberRecord):
@@ -320,8 +320,8 @@ def _apply_licence(club_id, item, row, refs):
     return {"op": "create_license", "id": licence.id}
 
 
-def _apply_grade(item, row, refs):
-    person = _find_member(None, row, refs, item.get("member_id"))
+def _apply_grade(club_id, item, row, refs):
+    person = _find_member(club_id, row, refs, item.get("member_id"))
     if person is None:
         raise ValidationError("missing_member")
     stored = item.get("stored_date") or ""
@@ -338,21 +338,33 @@ def _apply_grade(item, row, refs):
 
 
 def _find_member(club_id, row, refs, member_id):
-    ref = row.get("member_ref", "").strip()
-    person = refs.get(ref) or refs.get(ref.upper())
-    if person is not None:
-        return person
+    from members.club_data_member_ref import license_key
+
+    for key in (row.get("member_ref"), row.get("ltf_licenseid"), row.get("wt_licenseid")):
+        ref = (key or "").strip()
+        person = refs.get(ref) or refs.get(license_key(ref))
+        if person is not None and (club_id is None or person.club_id == club_id):
+            return person
     if member_id:
         found = Member.objects.filter(pk=member_id).first()
         if found is not None and (club_id is None or found.club_id == club_id):
             return found
-    license_id = Member.normalize_license_id(row.get("ltf_licenseid") or ref)
-    if license_id:
-        query = Member.objects.filter(ltf_licenseid__iexact=license_id)
-        if club_id is not None:
-            query = query.filter(club_id=club_id)
-        return query.first()
-    return None
+    filled = [
+        (field, license_key(row.get(field, "")))
+        for field in ("ltf_licenseid", "wt_licenseid", "member_ref")
+        if license_key(row.get(field, ""))
+    ]
+    if len({field for field, _value in filled}) > 1 or not filled:
+        return None
+    field, value = filled[0]
+    query = Member.objects.all()
+    if club_id is not None:
+        query = query.filter(club_id=club_id)
+    if field == "ltf_licenseid":
+        return query.filter(ltf_licenseid__iexact=value).first()
+    if field == "wt_licenseid":
+        return query.filter(wt_licenseid__iexact=value).first()
+    return query.filter(ltf_licenseid__iexact=value).first() or query.filter(wt_licenseid__iexact=value).first()
 
 
 def _remember(refs, row, person):
@@ -364,6 +376,10 @@ def _remember(refs, row, person):
     if license_id:
         refs[license_id] = person
         refs[license_id.upper()] = person
+    wt_id = Member.normalize_license_id(row.get("wt_licenseid", ""))
+    if wt_id:
+        refs[wt_id] = person
+        refs[wt_id.upper()] = person
 
 
 def _write_record(person, number, country, row, MemberRecord):

@@ -375,6 +375,69 @@ class ClubDataImportTests(TestCase):
         self.assertEqual(Member.objects.filter(wt_licenseid="LUX-1234").count(), 1)
         self.assertFalse(Member.objects.filter(first_name="Noa").exists())
 
+    def test_child_sheets_resolve_ltf_or_wt_license_ids(self):
+        from members.club_data_import import check_upload, parse_upload
+
+        Member.objects.create(
+            club=self.club,
+            first_name="Ada",
+            last_name="EXAMPLE",
+            sex=Member.Sex.FEMALE,
+            ltf_licenseid="LTF-EX-0001",
+            wt_licenseid="LUX-EX-2730",
+        )
+        other = Club.objects.create(name="Other Club", city="Luxembourg", created_by=self.admin)
+        Member.objects.create(
+            club=other,
+            first_name="Noor",
+            last_name="SECRET",
+            sex=Member.Sex.FEMALE,
+            wt_licenseid="LUX-EX-9999",
+        )
+        grades = (
+            "member_ref,to_grade,promotion_date\n"
+            "LUX-EX-2730,9th Kup,2026-03-01\n"
+            "LUX-EX-4040,9th Kup,2026-03-01\n"
+            "LUX-EX-9999,9th Kup,2026-03-01\n"
+        ).encode()
+        report = check_upload(parse_upload(grades, "csv", csv_sheet="grades"), self.club.id, {})
+        by_ref = {row["preview"]["member_ref"]: row for row in report["rows"]}
+        self.assertEqual(by_ref["LUX-EX-2730"]["preview"]["member_last_name"], "EXAMPLE")
+        self.assertNotIn("unknown_member", by_ref["LUX-EX-2730"]["codes"])
+        self.assertIn("unknown_member", by_ref["LUX-EX-4040"]["codes"])
+        self.assertIn("other_club", by_ref["LUX-EX-9999"]["codes"])
+        self.assertNotIn("SECRET", json.dumps(report))
+
+        mapped = check_upload(
+            parse_upload(b"WT ID,to_grade,promotion_date\nLUX-EX-2730,8th Kup,2026-04-01\n", "csv", csv_sheet="grades"),
+            self.club.id,
+            {"grades": {"WT ID": "wt_licenseid", "to_grade": "to_grade", "promotion_date": "promotion_date"}},
+        )
+        self.assertNotIn("unknown_member", mapped["rows"][0]["codes"])
+        self.assertEqual(mapped["rows"][0]["preview"]["member_last_name"], "EXAMPLE")
+
+        strict = check_upload(
+            parse_upload(b"LTF ID,to_grade,promotion_date\nLUX-EX-2730,8th Kup,2026-04-01\n", "csv", csv_sheet="grades"),
+            self.club.id,
+            {"grades": {"LTF ID": "ltf_licenseid", "to_grade": "to_grade", "promotion_date": "promotion_date"}},
+        )
+        self.assertIn("unknown_member", strict["rows"][0]["codes"])
+
+        ltf_mapped = check_upload(
+            parse_upload(b"LTF ID,to_grade,promotion_date\nLTF-EX-0001,8th Kup,2026-04-01\n", "csv", csv_sheet="grades"),
+            self.club.id,
+            {"grades": {"LTF ID": "ltf_licenseid", "to_grade": "to_grade", "promotion_date": "promotion_date"}},
+        )
+        self.assertNotIn("unknown_member", ltf_mapped["rows"][0]["codes"])
+        self.assertEqual(ltf_mapped["rows"][0]["preview"]["member_last_name"], "EXAMPLE")
+
+        licences = check_upload(
+            parse_upload(b"member_ref,year\nLUX-EX-4040,2026\n", "csv", csv_sheet="licences"),
+            self.club.id,
+            {},
+        )
+        self.assertIn("unknown_member", licences["rows"][0]["codes"])
+
     def test_import_leaves_joined_at_empty(self):
         from members.club_data_import_commit import _apply_member
         from members.ssn_countries import SsnError, validate_ssn
