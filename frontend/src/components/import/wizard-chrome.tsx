@@ -29,10 +29,12 @@ export function WizardStepPills({
   steps,
   currentId,
   resultTone,
+  completeAll = false,
 }: {
   steps: WizardChromeStep[];
   currentId: string;
   resultTone?: "success" | "warning" | "error" | null;
+  completeAll?: boolean;
 }) {
   const currentIndex = Math.max(
     0,
@@ -42,8 +44,8 @@ export function WizardStepPills({
     <section className="rounded-[var(--radius-card)] border border-border bg-card p-3">
       <div className="flex flex-wrap items-center gap-2">
         {steps.map((step, index) => {
-          const isCurrent = step.id === currentId;
-          const isDone = index < currentIndex;
+          const isCurrent = !completeAll && step.id === currentId;
+          const isDone = completeAll || index < currentIndex;
           const resultClass =
             step.id === "result" && resultTone === "success"
               ? "badge-success"

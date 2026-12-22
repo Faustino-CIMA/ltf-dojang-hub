@@ -62,4 +62,33 @@ describe("club import preview", () => {
     expect(screen.queryByText("EXAMPLE Ada")).not.toBeInTheDocument();
     expect(screen.getByText("Unknown member")).toBeInTheDocument();
   });
+
+  it("shows an entered Luxembourg address beside the official correction", () => {
+    const onAddressChoice = jest.fn();
+    render(
+      <ClubImportPreview
+        rows={[
+          {
+            sheet: "addresses",
+            line: 3,
+            status: "warning",
+            action: "create",
+            codes: ["caclr_corrected"],
+            stored_date: "",
+            preview: {
+              street: "Rue de l'Église",
+              entered_street: "Rue de l'Eglise",
+              member_last_name: "EXAMPLE",
+              member_first_name: "Ada",
+              member_known: "yes",
+            },
+          },
+        ]}
+        onAddressChoice={onAddressChoice}
+      />,
+    );
+    expect(screen.getByText(/Rue de l'Eglise → Rue de l'Église/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Keep the entered address" }));
+    expect(onAddressChoice).toHaveBeenCalledWith("__caclr_keep:addresses:3", "1");
+  });
 });
