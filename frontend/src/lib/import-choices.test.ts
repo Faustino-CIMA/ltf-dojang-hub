@@ -10,7 +10,7 @@ const rows: ChoiceRow[] = [
 describe("apply skip on the duplicates step", () => {
   it("skips only the rows listed there, not a plain new row", () => {
     const next = applyListedChoice(rows, {}, "skip");
-    expect(next).toEqual({ "addresses:5": "skip" });
+    expect(next).toEqual({ __bulk_duplicates: "skip", "addresses:5": "skip" });
   });
 
   it("applies update only to a possible duplicate or an update", () => {
@@ -19,6 +19,7 @@ describe("apply skip on the duplicates step", () => {
       { sheet: "addresses", line: 6, action: "create", codes: ["possible_duplicate"] },
     ];
     expect(applyListedChoice(withDuplicate, {}, "update")).toEqual({
+      __bulk_duplicates: "update",
       "addresses:5": "update",
       "addresses:6": "update",
     });

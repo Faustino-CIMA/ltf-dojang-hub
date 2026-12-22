@@ -220,7 +220,12 @@ def _apply_member(club_id, item, row, refs, validate_ssn, SsnError, MemberRecord
             raise ValidationError("ssn_invalid") from exc
     stored = item.get("stored_date") or ""
     born = date.fromisoformat(stored) if stored else None
-    sex = row["sex"].strip().upper() or Member.Sex.MALE
+    from members.club_data_import import normalize_import_sex
+
+    sex, sex_code = normalize_import_sex(row["sex"])
+    if sex_code:
+        raise ValidationError("bad_sex")
+    sex = sex or Member.Sex.MALE
     if clean_number:
         from members.ssn_identity import member_ssn_taken
 

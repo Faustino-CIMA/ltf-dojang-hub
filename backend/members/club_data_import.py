@@ -232,7 +232,7 @@ def _sample_tables() -> dict[str, list[dict]]:
     }
 
 
-def build_template_xlsx(locale: str, *, household: bool = False) -> bytes:
+def build_template_xlsx(locale: str, *, household: bool = False, sheets: list[str] | None = None) -> bytes:
     from members.xlsx_layout import write_instructions, write_sheet
 
     book = Workbook()
@@ -242,7 +242,10 @@ def build_template_xlsx(locale: str, *, household: bool = False) -> bytes:
     write_instructions(book, code)
     tables = _sample_tables()
     words = _titles(code)
-    for key in _template_sheets(household):
+    chosen = _template_sheets(household, sheets)
+    if not chosen:
+        raise ImportFileError("empty_file")
+    for key in chosen:
         fields = _SHEET_FIELDS[key]
         write_sheet(book, key, fields, [words[field] for field in fields], tables[key])
     buffer = io.BytesIO()
@@ -250,7 +253,7 @@ def build_template_xlsx(locale: str, *, household: bool = False) -> bytes:
     return buffer.getvalue()
 
 
-def build_template_csv(locale: str, *, household: bool = False) -> bytes:
+def build_template_csv(locale: str, *, household: bool = False, sheets: list[str] | None = None) -> bytes:
     tables = _sample_tables()
     words = _titles(locale)
     buffer = io.BytesIO()
@@ -258,7 +261,10 @@ def build_template_csv(locale: str, *, household: bool = False) -> bytes:
         manifest = io.StringIO()
         writer = csv.writer(manifest, lineterminator="\n")
         writer.writerow(["file", "key", "rows"])
-        for key in _template_sheets(household):
+        chosen = _template_sheets(household, sheets)
+        if not chosen:
+            raise ImportFileError("empty_file")
+        for key in chosen:
             fields = _SHEET_FIELDS[key]
             body = io.StringIO()
             body.write("# keys: " + ",".join(fields) + "\n")
@@ -272,10 +278,16 @@ def build_template_csv(locale: str, *, household: bool = False) -> bytes:
     return buffer.getvalue()
 
 
-def _template_sheets(household: bool) -> tuple[str, ...]:
-    if household:
-        return ALLOWED_SHEETS
-    return CORE_SHEETS
+def _template_sheets(household: bool, selected: list[str] | None = None) -> tuple[str, ...]:
+    allowed = ALLOWED_SHEETS if household else CORE_SHEETS
+    if not selected:
+        return allowed
+    wanted = []
+    for key in selected:
+        name = str(key or "").strip()
+        if name in allowed and name not in wanted:
+            wanted.append(name)
+    return tuple(wanted)
 
 
 def _text_cell(value) -> str:
@@ -349,40 +361,126 @@ def _sheet_from_csv(name: str, raw: bytes) -> dict:
     return {"key": name, "headers": headers, "key_row": key_row, "rows": data}
 
 
-def parse_upload(payload: bytes, file_format: str, *, max_rows: int = MAX_ROWS) -> dict:
+_SHEET_ALIASES = {
+    "member": "members",
+    "members": "members",
+    "licence": "licences",
+    "licences": "licences",
+    "license": "licences",
+    "licenses": "licences",
+    "grade": "grades",
+    "grades": "grades",
+    "grade history": "grades",
+    "email": "emails",
+    "emails": "emails",
+    "phone": "phones",
+    "phones": "phones",
+    "address": "addresses",
+    "addresses": "addresses",
+    "people": "people",
+    "person": "people",
+    "contact": "contacts",
+    "contacts": "contacts",
+    "person email": "person_emails",
+    "person emails": "person_emails",
+    "person phone": "person_phones",
+    "person phones": "person_phones",
+    "person address": "person_addresses",
+    "person addresses": "person_addresses",
+    "family": "families",
+    "families": "families",
+    "family member": "family_members",
+    "family members": "family_members",
+    "rebate": "rebate_rules",
+    "rebate rule": "rebate_rules",
+    "rebate rules": "rebate_rules",
+}
+
+
+def canonical_sheet_name(name: str) -> str | None:
+    text = re.sub(r"[\s_\-]+", " ", str(name or "").strip().casefold())
+    if text in ALLOWED_SHEETS:
+        return text
+    underscored = text.replace(" ", "_")
+    if underscored in ALLOWED_SHEETS:
+        return underscored
+    return _SHEET_ALIASES.get(text)
+
+
+def _matrix_sheet(key: str, matrix: list[list[str]]) -> dict | None:
+    if not matrix:
+        return None
+    headers = matrix[0]
+    rest = matrix[1:]
+    key_row = None
+    if rest and _looks_like_keys(rest[0]):
+        key_row = rest[0]
+        rest = rest[1:]
+    data = [row for row in rest if any(cell for cell in row)]
+    return {"key": key, "headers": headers, "key_row": key_row, "rows": data}
+
+
+def parse_upload(
+    payload: bytes,
+    file_format: str,
+    *,
+    max_rows: int = MAX_ROWS,
+    csv_sheet: str = "members",
+    sheet_map: dict | None = None,
+    include: list[str] | None = None,
+) -> dict:
     if len(payload) > MAX_BYTES:
         raise ImportFileError("too_large")
     warnings = []
     sheets = []
+    unmatched = []
+    assigned = {str(key): str(value) for key, value in (sheet_map or {}).items()}
+    wanted = [key for key in (include or []) if key in ALLOWED_SHEETS]
     if file_format == "xlsx":
         if payload[:2] != b"PK":
             raise ImportFileError("bad_workbook")
         book = load_workbook(io.BytesIO(payload), data_only=False, read_only=True)
         from members.xlsx_layout import instruction_sheet_names
 
+        used = set()
         for name in book.sheetnames:
-            if name not in ALLOWED_SHEETS:
-                if name not in instruction_sheet_names():
-                    warnings.append({"code": "sheet_skipped", "sheet": name})
+            if name in instruction_sheet_names():
                 continue
+            chosen = assigned.get(name)
+            if chosen == "skip":
+                warnings.append({"code": "sheet_skipped", "sheet": name})
+                continue
+            chosen = chosen or canonical_sheet_name(name)
             matrix = []
             for row in book[name].iter_rows(values_only=True):
                 matrix.append([_text_cell(cell) for cell in row])
                 if len(matrix) > max_rows + 5:
                     raise ImportFileError("too_many_rows")
-            if not matrix:
+            parsed_sheet = _matrix_sheet(chosen or name, matrix)
+            if chosen not in ALLOWED_SHEETS:
+                headers = []
+                if parsed_sheet is not None:
+                    headers = [header for header in parsed_sheet["headers"] if header]
+                unmatched.append({"name": name, "headers": headers})
                 continue
-            headers = matrix[0]
-            rest = matrix[1:]
-            key_row = None
-            if rest and _looks_like_keys(rest[0]):
-                key_row = rest[0]
-                rest = rest[1:]
-            data = [row for row in rest if any(cell for cell in row)]
-            sheets.append({"key": name, "headers": headers, "key_row": key_row, "rows": data})
+            if parsed_sheet is None:
+                continue
+            if wanted and chosen not in wanted:
+                warnings.append({"code": "sheet_skipped", "sheet": name})
+                continue
+            if chosen in used:
+                warnings.append({"code": "sheet_skipped", "sheet": name})
+                continue
+            used.add(chosen)
+            parsed_sheet["key"] = chosen
+            parsed_sheet["source"] = name
+            sheets.append(parsed_sheet)
         book.close()
     elif file_format == "csv":
-        sheets.append(_sheet_from_csv("members", payload))
+        target = csv_sheet if csv_sheet in ALLOWED_SHEETS else "members"
+        if wanted and target not in wanted:
+            target = wanted[0]
+        sheets.append(_sheet_from_csv(target, payload))
     elif file_format == "zip":
         try:
             archive = zipfile.ZipFile(io.BytesIO(payload))
@@ -411,13 +509,26 @@ def parse_upload(payload: bytes, file_format: str, *, max_rows: int = MAX_ROWS) 
         sheets = _sheets_from_json(body)
     else:
         raise ImportFileError("bad_type")
+    if wanted:
+        kept = []
+        for sheet in sheets:
+            if sheet["key"] in wanted:
+                kept.append(sheet)
+            else:
+                warnings.append({"code": "sheet_skipped", "sheet": sheet["key"]})
+        sheets = kept
     total = sum(len(sheet["rows"]) for sheet in sheets)
     if total > max_rows:
         raise ImportFileError("too_many_rows")
-    if not sheets:
+    if not sheets and not unmatched:
         skipped = [item["sheet"] for item in warnings if item.get("code") == "sheet_skipped" and item.get("sheet")]
         raise ImportFileError("empty_file", skipped)
-    return {"sheets": sheets, "warnings": warnings, "numbers_included": _numbers_included(sheets)}
+    return {
+        "sheets": sheets,
+        "unmatched": unmatched,
+        "warnings": warnings,
+        "numbers_included": _numbers_included(sheets) if sheets else False,
+    }
 
 
 def _sheets_from_json(body: dict) -> list[dict]:
@@ -561,8 +672,32 @@ def describe_upload(parsed: dict, club_id: int) -> dict:
         "warnings": parsed["warnings"],
         "numbers_included": parsed["numbers_included"],
         "sheets": sheets,
+        "unmatched": parsed.get("unmatched") or [],
         "mapping_skipped": False,
     }
+
+
+_SEX_WORDS = {
+    "m": "M",
+    "male": "M",
+    "homme": "M",
+    "männlich": "M",
+    "mannlich": "M",
+    "f": "F",
+    "female": "F",
+    "femme": "F",
+    "weiblich": "F",
+}
+
+
+def normalize_import_sex(value: str) -> tuple[str, str | None]:
+    text = str(value or "").strip()
+    if not text:
+        return "", None
+    mapped = _SEX_WORDS.get(text.casefold())
+    if mapped in {"M", "F"}:
+        return mapped, None
+    return "", "bad_sex"
 
 
 def _parse_date(text: str) -> tuple[str, str | None]:
@@ -699,6 +834,8 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
             numbers_all=numbers_all,
         )
         choice = actions.get(f"{sheet}:{row['_line']}")
+        if choice not in {"create", "update", "skip"} and "possible_duplicate" in decision["codes"]:
+            choice = actions.get("__bulk_duplicates")
         if choice in {"create", "update", "skip"}:
             decision["action"] = choice
         decision["row"] = row
@@ -731,6 +868,8 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
             people_rows=people_rows,
         )
         choice = actions.get(f"{sheet}:{row['_line']}")
+        if choice not in {"create", "update", "skip"} and "possible_duplicate" in decision["codes"]:
+            choice = actions.get("__bulk_duplicates")
         if choice in {"create", "update", "skip"}:
             decision["action"] = choice
         decision["row"] = row
@@ -750,24 +889,29 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
     rows = []
     counts = {"ok": 0, "warning": 0, "error": 0, "create": 0, "update": 0, "skip": 0, "remove": 0}
     _stamp_member_names(decisions, by_license)
+    preview_order = []
     for decision in decisions:
         status = _status(decision["codes"])
         counts[status] += 1
         if status != "error":
             counts[decision["action"]] = counts.get(decision["action"], 0) + 1
-        if len(rows) < PREVIEW_LIMIT:
-            rows.append(
-                {
-                    "sheet": decision["sheet"],
-                    "line": decision["line"],
-                    "status": status,
-                    "action": decision["action"],
-                    "codes": [code for code in decision["codes"] if code != "ambiguous_date" or True],
-                    "field_errors": decision.get("field_errors") or [],
-                    "stored_date": decision["stored_date"],
-                    "preview": decision["preview"],
-                }
-            )
+        preview_order.append((0 if status == "error" else 1 if "possible_duplicate" in decision["codes"] else 2, decision, status))
+    preview_order.sort(key=lambda item: item[0])
+    for _rank, decision, status in preview_order:
+        if len(rows) >= PREVIEW_LIMIT:
+            break
+        rows.append(
+            {
+                "sheet": decision["sheet"],
+                "line": decision["line"],
+                "status": status,
+                "action": decision["action"],
+                "codes": [code for code in decision["codes"] if code != "ambiguous_date" or True],
+                "field_errors": decision.get("field_errors") or [],
+                "stored_date": decision["stored_date"],
+                "preview": decision["preview"],
+            }
+        )
     report = {
         "counts": counts,
         "rows": rows,
@@ -904,9 +1048,11 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
             codes.append(date_code)
         elif stored_date:
             _field_problem(codes, field_errors, "date_of_birth", dob_code(date.fromisoformat(stored_date)))
-        sex = row["sex"].strip().upper()
-        if sex and sex not in {"M", "F"}:
-            codes.append("bad_sex")
+        sex, sex_code = normalize_import_sex(row["sex"])
+        if sex_code:
+            codes.append(sex_code)
+        elif sex:
+            row["sex"] = sex
         grade = row["belt_rank"].strip()
         if grade and grade not in OFFICIAL_GRADE_SET:
             codes.append("unknown_grade")
@@ -950,15 +1096,16 @@ def _decide_row(sheet, row, *, by_license, by_name, by_number, other_clubs, late
                 codes.append("ssn_taken")
                 action = "skip"
                 member_id = None
-        elif last_name and first_name and stored_date:
+        if matched is None and last_name and first_name and stored_date:
             key = (last_name.casefold(), first_name.casefold(), stored_date)
             if key in by_name:
                 matched = by_name[key].id
                 codes.append("possible_duplicate")
                 action = "update"
                 member_id = matched
-            signature = f"name:{key[0]}|{key[1]}|{stored_date}"
-        elif license_id:
+            if not signature:
+                signature = f"name:{key[0]}|{key[1]}|{stored_date}"
+        elif license_id and not signature:
             signature = f"ltf:{license_id}"
         preview = {
             "last_name": last_name,

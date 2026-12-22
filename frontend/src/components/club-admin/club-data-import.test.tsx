@@ -110,7 +110,7 @@ describe("ClubDataImport errors", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check without saving" }));
     await waitFor(() => expect(api.checkImport).toHaveBeenCalledTimes(2));
     const actions = api.checkImport.mock.calls[1][2] as Record<string, string>;
-    expect(actions).toEqual({ "addresses:5": "skip" });
+    expect(actions).toEqual({ __bulk_duplicates: "skip", "addresses:5": "skip" });
   });
 
   it("says why Import is off when every row is skipped, and shows the dry-run counts", async () => {

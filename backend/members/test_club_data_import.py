@@ -228,19 +228,17 @@ class ClubDataImportTests(TestCase):
         payload = io.BytesIO()
         book.save(payload)
         raw = payload.getvalue()
-        with self.assertRaises(ImportFileError) as raised:
-            parse_upload(raw, "xlsx")
-        self.assertEqual(raised.exception.code, "empty_file")
-        self.assertEqual(raised.exception.sheets, ["Example Club", "Other Club"])
+        parsed = parse_upload(raw, "xlsx")
+        self.assertEqual(parsed["sheets"], [])
+        self.assertEqual([tab["name"] for tab in parsed["unmatched"]], ["Example Club", "Other Club"])
         upload = SimpleUploadedFile(
             "clubs.xlsx",
             raw,
             content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
-        refused = self.client.post("/api/club-data/import/", {"file": upload}, format="multipart", **self.header)
-        self.assertEqual(refused.status_code, 400)
-        self.assertEqual(refused.data["detail"], "empty_file")
-        self.assertEqual(refused.data["sheets"], ["Example Club", "Other Club"])
+        accepted = self.client.post("/api/club-data/import/", {"file": upload}, format="multipart", **self.header)
+        self.assertEqual(accepted.status_code, 201, accepted.data)
+        self.assertEqual([tab["name"] for tab in accepted.data["unmatched"]], ["Example Club", "Other Club"])
 
     @override_settings(CELERY_TASK_ALWAYS_EAGER=True, CELERY_TASK_EAGER_PROPAGATES=True)
     def test_commit_then_undo_keeps_the_grade_and_hides_the_number(self):
@@ -410,6 +408,50 @@ class ClubDataImportTests(TestCase):
         record = MemberRecord.objects.get(member_id=result["id"])
         self.assertIsNone(record.joined_at)
         self.assertEqual(record.nationality_1, "LU")
+
+
+class ClubDataImportQuickWinTests(TestCase):
+    def test_sheet_aliases_and_csv_target(self):
+        from members.club_data_import import canonical_sheet_name, parse_upload
+
+        self.assertEqual(canonical_sheet_name("Licenses"), "licences")
+        self.assertEqual(canonical_sheet_name("Grade history"), "grades")
+        parsed = parse_upload(b"last_name,first_name\nEXAMPLE,Ada\n", "csv", csv_sheet="licences")
+        self.assertEqual(parsed["sheets"][0]["key"], "licences")
+
+    def test_sex_words_become_m_or_f_and_other_values_are_rejected(self):
+        from members.club_data_import import normalize_import_sex
+
+        self.assertEqual(normalize_import_sex(" Male "), ("M", None))
+        self.assertEqual(normalize_import_sex("Homme"), ("M", None))
+        self.assertEqual(normalize_import_sex("Männlich"), ("M", None))
+        self.assertEqual(normalize_import_sex("female"), ("F", None))
+        self.assertEqual(normalize_import_sex("Femme"), ("F", None))
+        self.assertEqual(normalize_import_sex("Weiblich"), ("F", None))
+        self.assertEqual(normalize_import_sex("X"), ("", "bad_sex"))
+        self.assertEqual(normalize_import_sex(""), ("", None))
+
+    def test_a_new_social_security_number_still_checks_name_and_birth_date(self):
+        from members.club_data_import import check_upload, parse_upload
+        from members.models import Member
+
+        owner = User.objects.create_user(username="import-owner", password="pass12345", role=User.Roles.LTF_ADMIN)
+        club = Club.objects.create(name="Import Club", created_by=owner)
+        Member.objects.create(
+            club=club,
+            first_name="Ada",
+            last_name="EXAMPLE",
+            sex=Member.Sex.FEMALE,
+            date_of_birth="1990-01-02",
+        )
+        raw = (
+            "last_name,first_name,date_of_birth,social_security_number,social_security_country\n"
+            "EXAMPLE,Ada,1990-01-02,19711002130,LU\n"
+        ).encode()
+        # The number is only a shape here; the name check must still run when the number is new.
+        report = check_upload(parse_upload(raw, "csv"), club.id, {})
+        codes = report["rows"][0]["codes"]
+        self.assertIn("possible_duplicate", codes)
 
 
 class ClubDataDateGoldenTests(SimpleTestCase):

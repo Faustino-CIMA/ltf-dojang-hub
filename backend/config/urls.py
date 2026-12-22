@@ -51,6 +51,7 @@ from imports.views import (
 from members.club_data_import_views import (
     ClubDataImportBatchView,
     ClubDataImportCheckView,
+    ClubDataImportDescribeView,
     ClubDataImportCommitView,
     ClubDataImportDryRunView,
     ClubDataImportMappingView,
@@ -472,6 +473,11 @@ urlpatterns = [
     path("api/members/<int:member_id>/my-data/", MemberOwnDataView.as_view(), name="member-own-data"),
     path("api/club-data/import/template/", ClubDataImportTemplateView.as_view(), name="club-data-import-template"),
     path("api/club-data/import/", ClubDataImportUploadView.as_view(), name="club-data-import"),
+    path(
+        "api/club-data/import/<int:upload_id>/describe/",
+        ClubDataImportDescribeView.as_view(),
+        name="club-data-import-describe",
+    ),
     path(
         "api/club-data/import/<int:upload_id>/check/",
         ClubDataImportCheckView.as_view(),
