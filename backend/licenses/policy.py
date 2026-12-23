@@ -2,12 +2,14 @@ from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta
 
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import serializers
 
 from members.models import Member
 
 from .models import License, LicenseType, LicenseTypePolicy
+from .validity import add_duration
 
 
 def _window_includes(order_date: date, *, start_month: int, start_day: int, end_month: int, end_day: int) -> bool:
@@ -111,6 +113,51 @@ def describe_license_order_availability(
     }
 
 
+def order_period(license_type: LicenseType, target_year: int, order_date: date | None = None) -> tuple[date, date]:
+    policy = get_or_create_license_type_policy(license_type)
+    if policy.validity_mode == LicenseTypePolicy.ValidityMode.DURATION:
+        start = order_date or timezone.localdate()
+        end = add_duration(start, policy.duration_years, policy.duration_days)
+        return start, end
+    return date(target_year, 1, 1), date(target_year, 12, 31)
+
+
+def find_conflicting_licenses(
+    *,
+    member_ids,
+    license_type: LicenseType,
+    target_year: int,
+    period_start: date | None = None,
+    period_end: date | None = None,
+    exclude_license_ids=None,
+):
+    """Pending or active licenses that block this type, including archived types."""
+    if period_start is None or period_end is None:
+        period_start, period_end = order_period(license_type, target_year)
+    queryset = License.objects.filter(
+        member_id__in=list(member_ids),
+        status__in=[License.Status.PENDING, License.Status.ACTIVE],
+    ).select_related("license_type")
+    if exclude_license_ids:
+        queryset = queryset.exclude(id__in=list(exclude_license_ids))
+    group = (license_type.exclusivity_group or "").strip()
+    if group:
+        queryset = queryset.filter(exclusivity_group=group)
+    else:
+        queryset = queryset.filter(license_type=license_type)
+    return queryset.filter(
+        Q(year=target_year) | Q(start_date__lte=period_end, end_date__gte=period_start)
+    )
+
+
+def conflict_message(member: Member, conflict: License) -> str:
+    status_word = "active" if conflict.status == License.Status.ACTIVE else "pending"
+    return (
+        f"{member.first_name} {member.last_name} already has a pending or active "
+        f"'{conflict.license_type.name}' license for {conflict.year} ({status_word})."
+    )
+
+
 def validate_member_license_order(
     *,
     member: Member,
@@ -119,6 +166,7 @@ def validate_member_license_order(
     order_date: date | None = None,
     policy: LicenseTypePolicy | None = None,
     duplicate_exists: bool | None = None,
+    conflict: License | None = None,
 ) -> LicenseTypePolicy:
     order_date = order_date or timezone.localdate()
     current_year = order_date.year
@@ -160,14 +208,18 @@ def validate_member_license_order(
                 f"Pre-order window is closed for next-year '{license_type.name}' licenses."
             )
 
-    if duplicate_exists is None:
-        duplicate_exists = License.objects.filter(
-            member=member,
+    if conflict is None and duplicate_exists is None:
+        conflict = find_conflicting_licenses(
+            member_ids=[member.id],
             license_type=license_type,
-            year=target_year,
-            status__in=[License.Status.PENDING, License.Status.ACTIVE],
-        ).exists()
+            target_year=target_year,
+            period_start=order_period(license_type, target_year, order_date)[0],
+            period_end=order_period(license_type, target_year, order_date)[1],
+        ).first()
+        duplicate_exists = conflict is not None
     if duplicate_exists:
+        if conflict is not None:
+            raise serializers.ValidationError(conflict_message(member, conflict))
         raise serializers.ValidationError(
             f"{member.first_name} {member.last_name} already has a pending or active "
             f"'{license_type.name}' license for {target_year}."

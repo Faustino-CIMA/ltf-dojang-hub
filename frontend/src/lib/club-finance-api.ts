@@ -327,6 +327,8 @@ export type ClubOrderIneligibleMember = {
   reason_code: string;
   message: string;
   license_status?: "pending" | "active" | "expired" | "revoked" | null;
+  conflicting_license_name?: string | null;
+  conflicting_license_year?: number | null;
 };
 
 export type ClubOrderEligibilityResponse = {

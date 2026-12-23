@@ -832,13 +832,13 @@ export default function ClubMembersOrderLicensesPage() {
                           {item.license_status === "pending"
                             ? t("orderLicenseAlreadyLicensedMemberPending", {
                                 name: item.member_name,
-                                type: licenseType.name,
-                                year: targetYear,
+                                type: item.conflicting_license_name || licenseType.name,
+                                year: item.conflicting_license_year || targetYear,
                               })
                             : t("orderLicenseAlreadyLicensedMemberActive", {
                                 name: item.member_name,
-                                type: licenseType.name,
-                                year: targetYear,
+                                type: item.conflicting_license_name || licenseType.name,
+                                year: item.conflicting_license_year || targetYear,
                               })}{" "}
                           <Link
                             href={`/${locale}/dashboard/club/members/${item.member_id}`}
