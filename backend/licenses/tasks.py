@@ -504,10 +504,15 @@ def activate_eligible_paid_licenses() -> int:
         blocked = placeholder_activation_block(license_record, today)
         if blocked:
             continue
-        has_conflict = License.objects.filter(
+        group = (license_record.exclusivity_group or "").strip()
+        conflict_query = License.objects.filter(
             member=license_record.member,
             status=License.Status.ACTIVE,
-        ).exclude(id=license_record.id).exists()
+        ).exclude(id=license_record.id)
+        if group:
+            has_conflict = conflict_query.filter(exclusivity_group=group).exists()
+        else:
+            has_conflict = conflict_query.filter(license_type_id=license_record.license_type_id).exists()
         if has_conflict:
             conflict_license_ids.append(license_record.id)
             continue

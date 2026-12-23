@@ -141,6 +141,7 @@ export function LicenseTypeFormPanel({
   const locale = useLocale();
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
+  const [exclusivityGroup, setExclusivityGroup] = useState("primary");
   const [initialPriceAmount, setInitialPriceAmount] = useState("");
   const [initialPriceEffectiveFrom, setInitialPriceEffectiveFrom] = useState("");
   const [initialPriceIsFree, setInitialPriceIsFree] = useState(false);
@@ -156,6 +157,7 @@ export function LicenseTypeFormPanel({
     if (mode === "create") {
       setName("");
       setCode("");
+      setExclusivityGroup("primary");
       setInitialPriceAmount("");
       setInitialPriceEffectiveFrom("");
       setInitialPriceIsFree(false);
@@ -174,6 +176,7 @@ export function LicenseTypeFormPanel({
         const match = rows.find((row) => row.id === licenseTypeId);
         setName(match?.name ?? "");
         setCode(match?.code ?? "");
+        setExclusivityGroup(match?.exclusivity_group ?? "primary");
         setPolicyForm(match?.policy ? toPolicyForm(match.policy) : DEFAULT_POLICY);
       })
       .catch((error) => {
@@ -253,7 +256,11 @@ export function LicenseTypeFormPanel({
     };
     try {
       if (mode === "edit" && licenseTypeId) {
-        await updateFinanceLicenseType(licenseTypeId, { name: trimmedName, policy });
+        await updateFinanceLicenseType(licenseTypeId, {
+          name: trimmedName,
+          exclusivity_group: exclusivityGroup.trim(),
+          policy,
+        });
       } else {
         const normalizedInitialAmount = initialPriceIsFree ? "0.00" : initialPriceAmount.trim();
         if (!normalizedInitialAmount) {
@@ -263,6 +270,7 @@ export function LicenseTypeFormPanel({
         }
         await createFinanceLicenseType({
           name: trimmedName,
+          exclusivity_group: exclusivityGroup.trim(),
           initial_price_amount: normalizedInitialAmount,
           initial_price_currency: "EUR",
           initial_price_effective_from: initialPriceEffectiveFrom || undefined,
@@ -311,6 +319,15 @@ export function LicenseTypeFormPanel({
               <Input id="license-type-code" value={code} disabled />
             </div>
           ) : null}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="license-type-exclusivity">{t("licenseTypeExclusivityLabel")}</Label>
+          <Input
+            id="license-type-exclusivity"
+            value={exclusivityGroup}
+            onChange={(event) => setExclusivityGroup(event.target.value)}
+          />
+          <p className="text-sm text-muted">{t("licenseTypeExclusivityHelp")}</p>
         </div>
         {mode === "create" ? (
           <div className="space-y-3 rounded-[var(--radius-card)] border border-border p-4">

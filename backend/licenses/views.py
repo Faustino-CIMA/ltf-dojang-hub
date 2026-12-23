@@ -1800,23 +1800,30 @@ class ClubOrderViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSe
             if price.license_type_id not in next_price_by_type_id:
                 next_price_by_type_id[price.license_type_id] = price
 
-        duplicate_rows = License.objects.filter(
-            member_id__in=member_ids_set,
-            license_type_id__in=license_type_ids,
-            year=year,
-            status__in=[License.Status.PENDING, License.Status.ACTIVE],
-        ).values_list("license_type_id", "member_id", "status")
+        from .policy import find_conflicting_licenses, order_period
+
         duplicate_member_ids_by_type: dict[int, set[int]] = defaultdict(set)
         duplicate_status_by_type_member: dict[tuple[int, int], str] = {}
+        conflict_by_type_member: dict[tuple[int, int], License] = {}
         status_rank = {License.Status.ACTIVE: 0, License.Status.PENDING: 1}
-        for license_type_id, member_id, license_status in duplicate_rows:
-            type_id = int(license_type_id)
-            member_key = int(member_id)
-            duplicate_member_ids_by_type[type_id].add(member_key)
-            existing_status = duplicate_status_by_type_member.get((type_id, member_key))
-            if existing_status is None or status_rank.get(license_status, 9) < status_rank.get(
-                existing_status, 9
+        for license_type in license_types:
+            period_start, period_end = order_period(license_type, year, today)
+            for conflict in find_conflicting_licenses(
+                member_ids=member_ids_set,
+                license_type=license_type,
+                target_year=year,
+                period_start=period_start,
+                period_end=period_end,
             ):
+                type_id = license_type.id
+                member_key = conflict.member_id
+                license_status = conflict.status
+                duplicate_member_ids_by_type[type_id].add(member_key)
+                existing_status = duplicate_status_by_type_member.get((type_id, member_key))
+                if existing_status is None or status_rank.get(license_status, 9) < status_rank.get(
+                    existing_status, 9
+                ):
+                    conflict_by_type_member[(type_id, member_key)] = conflict
                 duplicate_status_by_type_member[(type_id, member_key)] = str(license_status)
 
         eligible_license_types = []
@@ -1877,6 +1884,7 @@ class ClubOrderViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSe
             duplicate_member_ids = duplicate_member_ids_by_type.get(license_type.id, set())
             for member in members:
                 try:
+                    conflict = conflict_by_type_member.get((license_type.id, member.id))
                     validate_member_license_order(
                         member=member,
                         license_type=license_type,
@@ -1884,6 +1892,7 @@ class ClubOrderViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSe
                         order_date=today,
                         policy=policy,
                         duplicate_exists=member.id in duplicate_member_ids,
+                        conflict=conflict,
                     )
                 except serializers.ValidationError as exc:
                     detail_text = _flatten_validation_detail(exc.detail)
@@ -1897,6 +1906,16 @@ class ClubOrderViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSe
                             "message": detail_text,
                             "license_status": duplicate_status_by_type_member.get(
                                 (license_type.id, member.id)
+                            ),
+                            "conflicting_license_name": (
+                                conflict_by_type_member[(license_type.id, member.id)].license_type.name
+                                if (license_type.id, member.id) in conflict_by_type_member
+                                else None
+                            ),
+                            "conflicting_license_year": (
+                                conflict_by_type_member[(license_type.id, member.id)].year
+                                if (license_type.id, member.id) in conflict_by_type_member
+                                else None
                             ),
                         }
                     )
@@ -1985,24 +2004,31 @@ class ClubOrderViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSe
 
         member_ids_set = {member.id for member in members}
         policy = get_or_create_license_type_policy(license_type)
-        duplicate_member_ids = set(
-            License.objects.filter(
-                member_id__in=member_ids_set,
+        from .policy import find_conflicting_licenses, order_period
+
+        period_start, period_end = order_period(license_type, year)
+        conflicts = {
+            conflict.member_id: conflict
+            for conflict in find_conflicting_licenses(
+                member_ids=member_ids_set,
                 license_type=license_type,
-                year=year,
-                status__in=[License.Status.PENDING, License.Status.ACTIVE],
-            ).values_list("member_id", flat=True)
-        )
+                target_year=year,
+                period_start=period_start,
+                period_end=period_end,
+            )
+        }
 
         policy_errors = []
         for member in members:
             try:
+                conflict = conflicts.get(member.id)
                 validate_member_license_order(
                     member=member,
                     license_type=license_type,
                     target_year=year,
                     policy=policy,
-                    duplicate_exists=member.id in duplicate_member_ids,
+                    duplicate_exists=conflict is not None,
+                    conflict=conflict,
                 )
             except serializers.ValidationError as exc:
                 if isinstance(exc.detail, list):
@@ -2062,6 +2088,7 @@ class ClubOrderViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSe
                     member=member,
                     club=club,
                     license_type=license_type,
+                    exclusivity_group=license_type.exclusivity_group,
                     year=year,
                     start_date=period_start,
                     end_date=period_end,

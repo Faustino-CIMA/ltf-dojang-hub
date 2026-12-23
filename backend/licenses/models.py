@@ -31,6 +31,7 @@ class LicenseType(models.Model):
     name = models.CharField(max_length=100, unique=True)
     code = models.SlugField(max_length=50, unique=True)
     archived_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    exclusivity_group = models.CharField(max_length=50, default="primary", blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -40,7 +41,14 @@ class LicenseType(models.Model):
     def save(self, *args, **kwargs):
         if not self.code:
             self.code = slugify(self.name)
+        previous_group = None
+        if self.pk:
+            previous_group = (
+                LicenseType.objects.filter(pk=self.pk).values_list("exclusivity_group", flat=True).first()
+            )
         super().save(*args, **kwargs)
+        if previous_group is not None and previous_group != self.exclusivity_group:
+            License.objects.filter(license_type_id=self.pk).update(exclusivity_group=self.exclusivity_group)
 
     def __str__(self) -> str:
         return str(self.name)
@@ -558,6 +566,7 @@ class License(models.Model):
         on_delete=models.PROTECT,
         related_name="licenses",
     )
+    exclusivity_group = models.CharField(max_length=50, default="primary", blank=True)
     year = models.PositiveIntegerField()
     start_date = models.DateField()
     end_date = models.DateField()
@@ -580,13 +589,25 @@ class License(models.Model):
         ]
         constraints = [
             models.UniqueConstraint(
-                fields=["member"],
-                condition=Q(status="active"),
-                name="unique_active_license_per_member",
+                fields=["member", "exclusivity_group"],
+                condition=Q(status="active") & ~Q(exclusivity_group=""),
+                name="unique_active_license_per_member_group",
             )
         ]
 
     def save(self, *args, **kwargs):
+        if self.license_type_id:
+            group = getattr(self.license_type, "exclusivity_group", None)
+            if group is None:
+                group = (
+                    LicenseType.objects.filter(pk=self.license_type_id)
+                    .values_list("exclusivity_group", flat=True)
+                    .first()
+                )
+            self.exclusivity_group = group if group is not None else "primary"
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = list({*update_fields, "exclusivity_group"})
         if not self.start_date or not self.end_date:
             year = cast(int, self.year)
             self.start_date = date(year, 1, 1)

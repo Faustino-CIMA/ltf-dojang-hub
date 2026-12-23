@@ -34,7 +34,12 @@ from .models import (
     OrderItem,
     Payment,
 )
-from .policy import get_or_create_license_type_policy, validate_member_license_order
+from .policy import (
+    find_conflicting_licenses,
+    get_or_create_license_type_policy,
+    order_period,
+    validate_member_license_order,
+)
 
 
 class LicenseSerializer(serializers.ModelSerializer):
@@ -87,6 +92,34 @@ class LicenseSerializer(serializers.ModelSerializer):
         ):
             raise serializers.ValidationError("This license type is no longer offered.")
         return value
+
+    def validate(self, attrs):
+        member = attrs.get("member") or getattr(self.instance, "member", None)
+        license_type = attrs.get("license_type") or getattr(self.instance, "license_type", None)
+        year = attrs.get("year") or getattr(self.instance, "year", None)
+        status_value = attrs.get("status") or getattr(self.instance, "status", License.Status.PENDING)
+        if member is None or license_type is None or year is None:
+            return attrs
+        if status_value not in {License.Status.PENDING, License.Status.ACTIVE}:
+            return attrs
+        start = attrs.get("start_date") or getattr(self.instance, "start_date", None)
+        end = attrs.get("end_date") or getattr(self.instance, "end_date", None)
+        if start is None or end is None:
+            start, end = order_period(license_type, year)
+        conflict = find_conflicting_licenses(
+            member_ids=[member.id],
+            license_type=license_type,
+            target_year=year,
+            period_start=start,
+            period_end=end,
+            exclude_license_ids=[self.instance.id] if self.instance is not None else None,
+        ).first()
+        if conflict is not None:
+            raise serializers.ValidationError(
+                f"{member.first_name} {member.last_name} already has a pending or active "
+                f"'{conflict.license_type.name}' license for {conflict.year}."
+            )
+        return attrs
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
@@ -464,6 +497,28 @@ class OrderCreateSerializer(serializers.Serializer):
                     item_errors[str(index)] = [str(exc.detail)]
         if item_errors:
             raise serializers.ValidationError({"items": item_errors})
+        seen = []
+        for index, item in enumerate(items):
+            license_type = item["license_type"]
+            start, end = order_period(license_type, item["year"])
+            group = (license_type.exclusivity_group or "").strip()
+            for previous_type, previous_year, previous_start, previous_end in seen:
+                previous_group = (previous_type.exclusivity_group or "").strip()
+                same_group = bool(group) and group == previous_group
+                same_blank_type = not group and previous_type.id == license_type.id
+                overlaps = previous_year == item["year"] or (
+                    previous_start <= end and previous_end >= start
+                )
+                if (same_group or same_blank_type) and overlaps:
+                    raise serializers.ValidationError(
+                        {
+                            "items": (
+                                f"{member.first_name} {member.last_name} already has a pending or active "
+                                f"'{previous_type.name}' license for {previous_year}."
+                            )
+                        }
+                    )
+            seen.append((license_type, item["year"], start, end))
         return attrs
 
     def create(self, validated_data):
@@ -1231,6 +1286,7 @@ class LicenseTypeSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "code",
+            "exclusivity_group",
             "in_use",
             "created_at",
             "updated_at",

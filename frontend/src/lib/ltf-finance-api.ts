@@ -400,6 +400,7 @@ export type FinanceLicenseType = {
   id: number;
   name: string;
   code: string;
+  exclusivity_group?: string;
   in_use?: boolean;
   created_at: string;
   updated_at: string;
@@ -858,6 +859,7 @@ export function getFinanceLicenseTypes(options?: ApiCallOptions) {
 
 export function createFinanceLicenseType(input: {
   name: string;
+  exclusivity_group?: string;
   initial_price_amount?: string;
   initial_price_currency?: string;
   initial_price_effective_from?: string;
@@ -871,7 +873,7 @@ export function createFinanceLicenseType(input: {
 
 export function updateFinanceLicenseType(
   id: number,
-  input: { name: string; policy?: LicenseTypePolicyInput },
+  input: { name: string; exclusivity_group?: string; policy?: LicenseTypePolicyInput },
 ) {
   return apiRequest<FinanceLicenseType>(`/api/license-types/${id}/`, {
     method: "PATCH",

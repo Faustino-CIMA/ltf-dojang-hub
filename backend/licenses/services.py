@@ -108,14 +108,14 @@ def apply_payment_and_activate(
         ]
         candidate_license_ids = [license.id for license in candidate_licenses]
         candidate_member_ids = {license.member_id for license in candidate_licenses}
-        member_ids_with_other_active_license = (
+        active_groups = (
             set(
                 License.objects.filter(
                     member_id__in=candidate_member_ids,
                     status=License.Status.ACTIVE,
                 )
                 .exclude(id__in=candidate_license_ids)
-                .values_list("member_id", flat=True)
+                .values_list("member_id", "exclusivity_group", "license_type_id")
             )
             if candidate_member_ids
             else set()
@@ -134,7 +134,16 @@ def apply_payment_and_activate(
                 if blocked == "outside":
                     outside_validity_license_ids.append(license_record.id)
                     continue
-                if license_record.member_id in member_ids_with_other_active_license:
+                group = (license_record.exclusivity_group or "").strip()
+                blocked_by_active = any(
+                    member_id == license_record.member_id
+                    and (
+                        (group and active_group == group)
+                        or (not group and license_type_id == license_record.license_type_id)
+                    )
+                    for member_id, active_group, license_type_id in active_groups
+                )
+                if blocked_by_active:
                     conflict_license_ids.append(license_record.id)
                     continue
                 license_record.status = License.Status.ACTIVE
@@ -143,12 +152,24 @@ def apply_payment_and_activate(
                     license_record.save(update_fields=["status", "issued_at", "updated_at"])
                 except IntegrityError:
                     conflict_license_ids.append(license_record.id)
-                    member_ids_with_other_active_license.add(license_record.member_id)
+                    active_groups.add(
+                        (
+                            license_record.member_id,
+                            license_record.exclusivity_group,
+                            license_record.license_type_id,
+                        )
+                    )
                     continue
                 activated_any = True
                 activated_license_ids.append(license_record.id)
                 activated_licenses.append((license_record, license_status_before[license_record.id]))
-                member_ids_with_other_active_license.add(license_record.member_id)
+                active_groups.add(
+                    (
+                        license_record.member_id,
+                        license_record.exclusivity_group,
+                        license_record.license_type_id,
+                    )
+                )
                 from members.services import ensure_ltf_license_id
 
                 ensure_ltf_license_id(license_record.member)
