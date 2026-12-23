@@ -437,6 +437,8 @@
     "helpSearchLabel": "Comment faire…",
     "helpSearchPlaceholder": "Chercher dans le manuel",
     "helpEmpty": "Aucun résultat. Essayez d'autres mots.",
+    "helpDownloadManual": "Télécharger le manuel (PDF)",
+    "helpDownloadFailed": "Le manuel n'a pas pu être téléchargé.",
     "helpPrompt": "Que voulez-vous faire ?",
     "helpMore": "Lire la suite",
     "helpLess": "Réduire",

@@ -437,6 +437,8 @@
     "helpSearchLabel": "Wie mache ich…",
     "helpSearchPlaceholder": "Im Handbuch suchen",
     "helpEmpty": "Nichts passt. Versuchen Sie andere Wörter.",
+    "helpDownloadManual": "Handbuch herunterladen (PDF)",
+    "helpDownloadFailed": "Das Handbuch konnte nicht heruntergeladen werden.",
     "helpPrompt": "Was möchten Sie tun?",
     "helpMore": "Weiterlesen",
     "helpLess": "Weniger anzeigen",

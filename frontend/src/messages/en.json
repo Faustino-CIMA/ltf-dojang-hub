@@ -281,6 +281,8 @@
     "helpSearchLabel": "How do I…?",
     "helpSearchPlaceholder": "Search the manual",
     "helpEmpty": "Nothing matches. Try different words.",
+    "helpDownloadManual": "Download Manual (PDF)",
+    "helpDownloadFailed": "The manual could not be downloaded.",
     "helpPrompt": "What do you want to do?",
     "helpMore": "Read more",
     "helpLess": "Show less",
