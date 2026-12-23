@@ -610,6 +610,8 @@ D'Säit weist [[orderLicenseSuccessTitle]]. D'Lizenze bleiwen [[statusPending]],
 > [!NOTE]
 > Wann e Lizenztyp net ka gewielt ginn, steet de Grond dobäi, zum Beispill [[orderLicenseUnavailableReasonWindow]] oder [[orderLicenseUnavailableReasonNoPrice]]. D'Bestellfënsteren an d'Präisser setzt d'LTF fest.
 
+E Member däerf net zwou Lizenzen an der selwechter Grupp fir dee selwechten Zäitraum hunn oder bestallt hunn, déi sech iwwerschneiden. En archivéierten Typ zielt weider: Eng archivéiert Semi-Lizenz spärt weider eng Joreslizenz fir dee selwechten Zäitraum. Wann e Member ënner [[orderLicenseAlreadyLicensedTitle]] steet, nennt d'Kontroll déi aner Lizenz. Typen an verschiddene Gruppe kënnen zesumme gehale ginn, zum Beispill eng Fräizäitlizenz an eng Competitiounslizenz. D'Grupp setzt d'Federatioun op all Lizenztyp.
+
 D'Bestellung an hir Rechnung erschéngen ënner [[navFinance]] › [[navOrders]] an [[navInvoices]]. Op dëse Lëschten, an ënner [[navPayments]], bleift d'Sich op der Säit. [[Common.filterGroupStatus]] geet als klengt Feld op. Op de Veräinslëschten geet [[financeLedgerLabel]] genee esou op. [[Common.resetFilters]] setzt se op all zréck. Dës Lëschten hunn keng Hoken. Bezuelt d'Rechnung vun der Federatioun, wéi et ënner [D'LTF bezuelen](#pay-ltf) beschriwwen ass.
 
 ![Rechnungen: Status a Buchhaltung ginn als Felder op](fig:invoices)
@@ -1234,7 +1236,7 @@ Nodeems Dir e Logo eropgelueden hutt, weist d'Säit eng Virschau. Wärend se lue
 
 ## Memberen, Lizenzen an Transferten {#ltf-licences}
 
-- [[LtfAdmin.navMembers]] an [[LtfAdmin.navLicenses]] weisen all Veräiner zur selwechter Zäit. Grenzt d'Lëscht uewen iwwer d'Veräinsfeld an. E Klick op e Kolonnentitel sortéiert. An der Lizenzlëscht stinn [[editAction]] an [[deleteAction]] ënner [[Common.rowActionsLabel]], an Änneren mécht de Formulaire niewent der Lëscht op. An der Memberlëscht ass e klenge Coupe hannert dem Numm [[Common.competingBadge]]. D'Häerzschlag-Zeechen ass [[Common.medicoBadge]]. Kuckt [Médico-sportif](#medico).
+- [[LtfAdmin.navMembers]] an [[LtfAdmin.navLicenses]] weisen all Veräiner zur selwechter Zäit. Grenzt d'Lëscht uewen iwwer d'Veräinsfeld an. E Klick op e Kolonnentitel sortéiert. An der Lizenzlëscht stinn [[editAction]] an [[deleteAction]] ënner [[Common.rowActionsLabel]], an Änneren mécht de Formulaire niewent der Lëscht op. Eng Lizenz mat der Hand unzeleeën follegt där selwechter Iwwerschneidungsreegel wéi eng Veräinsbestellung: E Member kann keng zweet Lizenz kréien, déi sech mat enger anerer Lizenz an der selwechter Grupp iwwerschneit, och wann hiren Typ archivéiert gouf. An der Memberlëscht ass e klenge Coupe hannert dem Numm [[Common.competingBadge]]. D'Häerzschlag-Zeechen ass [[Common.medicoBadge]]. Kuckt [Médico-sportif](#medico).
 - Filtert Memberen mat [[LtfAdmin.staffFilterStaff]], fir de Personal vun der Federatioun ze gesinn. Eng Persoun ouni Veräin gëtt als [[LtfAdmin.noClub]] gewisen. [[LtfAdmin.staffAddAction]] mécht de Formulaire niewent der Lëscht op. Loosst de Veräin op [[LtfAdmin.staffNoClubOption]], fir se als LTF-Personal ze lizenzéieren, ouni Veräinsbestellung an ouni Veräinsrechnung. [[LtfAdmin.staffIssueAction]] stellt d'Lizenz fir dat gewielt Joer aus. Dat lafend Joer ass direkt aktiv. Eng fréier Personallizenz leeft wéi eng Veräinslizenz of a steet duerno als ofgelaf.
 - [[LtfAdmin.navParkedMembers]] weist Persounen, déi bei engem Import op d'Säit gestallt goufen, bis Dir e Veräin an e Geschlecht zouweist oder d'Zeil läscht. Si stinn net an enger Veräinslëscht, enger Lizenz, enger Kaart, enger Ekipp oder enger Zuelung. Kuckt [Éischt Ariichtung](#setup).
 - [[LtfAdmin.navMemberTransfers]] weist déi lescht Clubwiesselen, Transferte mat engem Montant a méiglech Clubtouristen – Memberen, déi ongewéinlech dacks de Veräin gewiesselt hunn.
@@ -1293,7 +1295,11 @@ Den Ëmschlag [[Common.noticesLabel]] weist Finanzpunkten. All Zeil mécht déi 
 
 Maacht [[LtfFinance.navSettings]] op. D'Lizenzongleten enthalen [[settingsTabLicenseTypes]], deen all Lizenztyp mat senger [[currentYearWindowLabel]] a senger [[nextYearWindowLabel]] definéiert, an [[settingsTabLicensePrices]], deen d'Präisser mat hirer Geschicht späichert: en neie Präis gëllt vu sengem Datum [[priceEffectiveFromLabel]] un.
 
+Klickt op [[LtfFinance.createLicenseType]], oder maacht en Typ an der Lëscht op. All Typ huet eng [[LtfFinance.licenseTypeExclusivityLabel]]. En neien Typ fänkt mat `primary` un. Lizenzen an der selwechter Grupp däerfen sech fir ee Member am selwechten Zäitraum net iwwerschneiden. Benotzt eng aner Grupp, zum Beispill Fräizäit oder Competitioun, wann béid zesummen aktiv kënne sinn. Loosst d'Feld eidel, wann dësen Typ aner Typen net ausschléisst. En archivéierten Typ zielt weider: Eng archivéiert Semi-Lizenz an der selwechter Grupp spärt weider eng Joreslizenz fir dee selwechten Zäitraum. Déi selwecht Reegel gëllt, wann e Veräin kuckt, wie bestallt ka ginn, wann e Veräin eng Sammelbestellung opgëtt, wann eng eenzel Lizenz bestallt gëtt, wann LTF-Admin eng Lizenz mat der Hand uleet, a wann eng bezuelt Lizenz aktivéiert gëtt.
+
 ![Lizenz-Astellungen](fig:fin-settings)
+
+![E Lizenztyp uleeën, mat der Exklusivitéitsgrupp](fig:license-type-form)
 
 ## Käschte fir d'Veräiner {#club-fees}
 
@@ -1387,7 +1393,7 @@ Dir hutt keen aktuellt Mandat am Comité. Frot de President, de [Comité](#commi
 Liest de Grond an der Zeil. Meeschtens brauch e Kand een, deen d'Rechnung kritt (kuckt [Familljen](#families)), oder et ass keng Cotisatioun festgeluecht (kuckt [Cotisatiounen](#fees)).
 
 ### Ech kann beim Bestelle keen Lizenztyp wielen.
-De Grond steet nieft dem Typ: d'Bestellfënster ass zou, et gëtt kee Präis, oder d'Memberen hunn dës Lizenz schonn. D'Fënsteren an d'Präisser setzen d'LTF-Finanzen fest.
+De Grond steet nieft dem Typ: d'Bestellfënster ass zou, et gëtt kee Präis, oder d'Memberen hunn dës Lizenz oder eng aner Lizenz an der selwechter Grupp schonn. En archivéierten Typ zielt weider. D'Fënsteren, d'Präisser an d'Gruppe setzen d'LTF-Finanzen fest.
 
 ### Déi gedréckte Kaart ass verréckelt.
 Dréckt op 100 %, ouni ze verklengeren, a frot d'LTF no engem Drockerprofil, wann d'Kaart niewent der Säit sëtzt (kuckt [Lizenzkaarten drécken](#print-cards)).

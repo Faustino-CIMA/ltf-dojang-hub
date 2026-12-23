@@ -616,6 +616,8 @@ Die Seite zeigt [[orderLicenseSuccessTitle]]. Die Lizenzen bleiben [[statusPendi
 > [!NOTE]
 > Kann ein Lizenztyp nicht gewählt werden, steht der Grund dabei, zum Beispiel [[orderLicenseUnavailableReasonWindow]] oder [[orderLicenseUnavailableReasonNoPrice]]. Bestellfenster und Preise legt die LTF fest.
 
+Ein Mitglied kann nicht zwei sich überschneidende Lizenzen derselben Gruppe für denselben Zeitraum halten oder bestellt haben. Ein archivierter Typ zählt weiter: Eine archivierte Semi-Lizenz sperrt weiter eine Jahreslizenz für denselben Zeitraum. Steht ein Mitglied unter [[orderLicenseAlreadyLicensedTitle]], nennt die Prüfung die andere Lizenz. Typen in verschiedenen Gruppen können beide gehalten werden, zum Beispiel eine Freizeitlizenz und eine Wettkampflizenz. Die Gruppe legt der Verband an jedem Lizenztyp fest.
+
 Bestellung und Rechnung erscheinen unter [[navFinance]] › [[navOrders]] und [[navInvoices]]. Auf diesen Listen und unter [[navPayments]] bleibt die Suche auf der Seite. [[Common.filterGroupStatus]] öffnet sich als kleines Feld. Auf den Vereinslisten öffnet sich [[financeLedgerLabel]] genauso. [[Common.resetFilters]] stellt sie auf alle zurück. Diese Listen haben keine Haken. Bezahlen Sie die Verbandsrechnung wie unter [Die LTF bezahlen](#pay-ltf) beschrieben.
 
 ![Rechnungen: Status und Buchhaltung öffnen sich als Felder](fig:invoices)
@@ -1240,7 +1242,7 @@ Nach dem Hochladen eines Logos zeigt die Seite eine Vorschau. Während sie lädt
 
 ## Mitglieder, Lizenzen und Transfers {#ltf-licences}
 
-- [[LtfAdmin.navMembers]] und [[LtfAdmin.navLicenses]] zeigen alle Vereine auf einmal. Grenzen Sie die Liste oben über das Vereinsfeld ein. Ein Klick auf eine Spaltenüberschrift sortiert. In der Lizenzliste stehen [[editAction]] und [[deleteAction]] in [[Common.rowActionsLabel]], und Bearbeiten öffnet das Formular neben der Liste. In der Mitgliederliste ist ein kleines Pokalzeichen hinter dem Namen [[Common.competingBadge]]. Das Herzschlag-Zeichen ist [[Common.medicoBadge]]. Siehe [Médico-sportif](#medico).
+- [[LtfAdmin.navMembers]] und [[LtfAdmin.navLicenses]] zeigen alle Vereine auf einmal. Grenzen Sie die Liste oben über das Vereinsfeld ein. Ein Klick auf eine Spaltenüberschrift sortiert. In der Lizenzliste stehen [[editAction]] und [[deleteAction]] in [[Common.rowActionsLabel]], und Bearbeiten öffnet das Formular neben der Liste. Eine Lizenz von Hand anzulegen folgt derselben Überschneidungsregel wie eine Vereinsbestellung: Ein Mitglied kann keine zweite Lizenz erhalten, die sich mit einer anderen Lizenz derselben Gruppe überschneidet, auch wenn deren Typ archiviert wurde. In der Mitgliederliste ist ein kleines Pokalzeichen hinter dem Namen [[Common.competingBadge]]. Das Herzschlag-Zeichen ist [[Common.medicoBadge]]. Siehe [Médico-sportif](#medico).
 - Filtern Sie Mitglieder mit [[LtfAdmin.staffFilterStaff]], um das Verbandspersonal zu sehen. Eine Person ohne Verein wird als [[LtfAdmin.noClub]] angezeigt. [[LtfAdmin.staffAddAction]] öffnet das Formular neben der Liste. Lassen Sie den Verein auf [[LtfAdmin.staffNoClubOption]], um die Person als LTF-Personal zu lizenzieren, ohne Vereinsbestellung und ohne Vereinsrechnung. [[LtfAdmin.staffIssueAction]] stellt die Lizenz für das gewählte Jahr aus. Das laufende Jahr ist sofort aktiv. Eine frühere Personallizenz läuft wie eine Vereinslizenz ab und steht danach als abgelaufen.
 - [[LtfAdmin.navParkedMembers]] listet Personen, die bei einem Import beiseitegelegt wurden, bis Sie einen Verein und ein Geschlecht zuweisen oder die Zeile löschen. Sie stehen nicht in einer Vereinsliste, einer Lizenz, einer Karte, einer Mannschaft oder einer Zählung. Siehe [Ersteinrichtung](#setup).
 - [[LtfAdmin.navMemberTransfers]] listet die letzten Vereinswechsel, Transfers mit Ablöse und mögliche Vereinstouristen – Mitglieder, die ungewöhnlich oft den Verein gewechselt haben.
@@ -1299,7 +1301,11 @@ Der Umschlag [[Common.noticesLabel]] listet Finanzpunkte. Jede Zeile öffnet die
 
 Öffnen Sie [[LtfFinance.navSettings]]. Die Lizenzreiter umfassen [[settingsTabLicenseTypes]], der jeden Lizenztyp mit seinem [[currentYearWindowLabel]] und [[nextYearWindowLabel]] definiert, und [[settingsTabLicensePrices]], der Preise mit Verlauf speichert: Ein neuer Preis gilt ab seinem Datum [[priceEffectiveFromLabel]].
 
+Klicken Sie auf [[LtfFinance.createLicenseType]], oder öffnen Sie einen Typ in der Liste. Jeder Typ hat eine [[LtfFinance.licenseTypeExclusivityLabel]]. Ein neuer Typ beginnt mit `primary`. Lizenzen derselben Gruppe dürfen sich für ein Mitglied im selben Zeitraum nicht überschneiden. Nutzen Sie eine andere Gruppe, etwa Freizeit oder Wettkampf, wenn beide gleichzeitig aktiv sein dürfen. Lassen Sie das Feld leer, wenn dieser Typ andere Typen nicht ausschließt. Ein archivierter Typ zählt weiter: Eine archivierte Semi-Lizenz derselben Gruppe sperrt weiter eine Jahreslizenz für denselben Zeitraum. Dieselbe Regel gilt, wenn ein Verein prüft, wer bestellt werden kann, wenn ein Verein eine Sammelbestellung aufgibt, wenn eine einzelne Lizenz bestellt wird, wenn LTF Admin eine Lizenz von Hand anlegt und wenn eine bezahlte Lizenz aktiviert wird.
+
 ![Lizenzeinstellungen](fig:fin-settings)
+
+![Einen Lizenztyp anlegen, mit der Ausschlussgruppe](fig:license-type-form)
 
 ## Vereinsgebühren {#club-fees}
 
@@ -1393,7 +1399,7 @@ Sie haben kein aktuelles Vorstandsamt. Bitten Sie den Präsidenten, den [Vorstan
 Lesen Sie den Grund in der Zeile. Meist braucht ein Kind einen Rechnungsempfänger (siehe [Familien](#families)) oder es ist kein Mitgliedsbeitrag festgelegt (siehe [Mitgliedsbeiträge](#fees)).
 
 ### Beim Bestellen kann ich keinen Lizenztyp wählen.
-Der Grund steht neben dem Typ: Das Bestellfenster ist geschlossen, es gibt keinen Preis, oder die Mitglieder haben diese Lizenz schon. Fenster und Preise legt LTF Finance fest.
+Der Grund steht neben dem Typ: Das Bestellfenster ist geschlossen, es gibt keinen Preis, oder die Mitglieder haben diese Lizenz oder eine andere Lizenz derselben Gruppe schon. Ein archivierter Typ zählt weiter. Fenster, Preise und Gruppen legt LTF Finance fest.
 
 ### Die gedruckte Karte ist verschoben.
 Drucken Sie in 100 %, ohne Skalierung, und bitten Sie die LTF um ein Druckerprofil, wenn die Karte neben der Seite sitzt (siehe [Lizenzkarten drucken](#print-cards)).
