@@ -32,6 +32,7 @@ from accounts.views import (
     ResendVerificationView,
     VerifyEmailView,
 )
+from config.help_manual import HelpManualView
 from licenses.module_monitor import (
     ModuleMonitorCancelView,
     ModuleMonitorGrantView,
@@ -520,6 +521,7 @@ urlpatterns = [
         VerificationChallengeView.as_view(),
         name="verification-challenge",
     ),
+    path("api/help/manual/", HelpManualView.as_view(), name="help-manual"),
     path("api/", include(router.urls)),
     path("api/schema/", schema_view, name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowRight, Check, ChevronDown, Route } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Download, Route } from "lucide-react";
 
 import { SidePanel } from "@/components/ui/side-panel";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { CHAPTER_ROUTES, plainEnough, sectionSummary, sectionVisible, type HelpS
 import { searchHelp } from "@/lib/help-search";
 import { GUIDE_DONE_KEY, parseGuideDone } from "@/lib/guide-run";
 import { guideForManual } from "@/lib/guides";
+import { downloadHelpManual } from "@/lib/help-manual-download";
 
 const packs = pack as Record<string, HelpSection[]>;
 const POPULAR = ["order-licences", "add-member", "import", "pay-ltf", "roll"];
@@ -37,6 +38,8 @@ export function HelpPanel({
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [done, setDone] = useState<string[]>([]);
+  const [downloadError, setDownloadError] = useState(false);
+  const manualLang = ["lb", "en", "de", "fr"].includes(locale) ? locale : "en";
   const sections = packs[locale] ?? packs.en;
   const readable = useMemo(
     () => sections.filter((section) => section.text && plainEnough(section) && !MANUAL_ONLY.has(section.id)),
@@ -93,6 +96,36 @@ export function HelpPanel({
         </div>
       )}
       {query.trim() && shown.length === 0 ? <p className="mt-3 text-sm text-muted">{t("helpEmpty")}</p> : null}
+      <div className="mt-4 space-y-2">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            setDownloadError(false);
+            void downloadHelpManual(manualLang).catch(() => setDownloadError(true));
+          }}
+        >
+          <Download aria-hidden />
+          {t("helpDownloadManual")}
+        </Button>
+        <div className="flex flex-wrap gap-2">
+          {(["lb", "en", "de", "fr"] as const).map((lang) => (
+            <Button
+              key={lang}
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setDownloadError(false);
+                void downloadHelpManual(lang).catch(() => setDownloadError(true));
+              }}
+            >
+              {lang.toUpperCase()}
+            </Button>
+          ))}
+        </div>
+        {downloadError ? <p className="text-sm text-destructive">{t("helpDownloadFailed")}</p> : null}
+      </div>
       <ul className="mt-3 space-y-2">
         {shown.map((section) => {
           const route = CHAPTER_ROUTES[section.chapter];

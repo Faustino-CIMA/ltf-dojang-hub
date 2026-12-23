@@ -281,6 +281,8 @@
     "helpSearchLabel": "Wéi maachen ech…",
     "helpSearchPlaceholder": "Am Handbuch sichen",
     "helpEmpty": "Näischt passt. Probéiert aner Wierder.",
+    "helpDownloadManual": "Handbuch eroflueden (PDF)",
+    "helpDownloadFailed": "D'Handbuch konnt net erofgeluede ginn.",
     "helpPrompt": "Wat wëllt Dir maachen?",
     "helpMore": "Weider liesen",
     "helpLess": "Manner weisen",

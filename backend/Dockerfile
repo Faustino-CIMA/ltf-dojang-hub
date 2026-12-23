@@ -35,5 +35,6 @@ RUN pip install --no-cache-dir --require-hashes -r /app/requirements.lock
 
 COPY --chown=app:app backend/ /app
 COPY --chown=app:app frontend/src/messages /app/i18n_frontend
+COPY --chown=app:app docs/user-manual/*.pdf /app/user_manuals/
 
 EXPOSE 8000

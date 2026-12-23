@@ -31,6 +31,15 @@ describe("HelpPanel", () => {
     expect(screen.getByRole("heading", { name: "Taking the roll" })).toBeInTheDocument();
   });
 
+  it("offers the manual download for this language and the other three", () => {
+    render(<HelpPanel locale="de" desk="club_admin" pathname="/de/dashboard/club/members" onClose={() => undefined} onStartGuide={() => undefined} />);
+    expect(screen.getByRole("button", { name: "helpDownloadManual" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "LB" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "EN" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "DE" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "FR" })).toBeInTheDocument();
+  });
+
   it("does not call a page with no chapter a failed search", () => {
     render(<HelpPanel locale="en" desk="member" pathname="/en/dashboard/member" onClose={() => undefined} onStartGuide={() => undefined} />);
     expect(screen.getByText("helpPrompt")).toBeInTheDocument();
