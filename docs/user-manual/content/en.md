@@ -618,6 +618,8 @@ The page shows [[orderLicenseSuccessTitle]]. The licenses are [[statusPending]] 
 > [!NOTE]
 > A license type you cannot choose shows why, for example [[orderLicenseUnavailableReasonWindow]] or [[orderLicenseUnavailableReasonNoPrice]]. Ordering windows and prices are set by the LTF.
 
+A member cannot hold, or have ordered, two overlapping licenses in the same group for the same period. An archived type still counts: an archived Semi license still blocks an Annual license for the same period. When a member is listed under [[orderLicenseAlreadyLicensedTitle]], the review names the other license. Types in different groups can both be held, for example a recreational license and a competition license. The federation sets the group on each license type.
+
 The order and its invoice appear under [[navFinance]] › [[navOrders]] and [[navInvoices]]. On those lists, and on [[navPayments]], search stays on the page. [[Common.filterGroupStatus]] opens as a small panel. On the club lists, [[financeLedgerLabel]] opens the same way. [[Common.resetFilters]] puts them back to all. Those lists do not tick rows. Pay the federation invoice as explained in [Paying the LTF](#pay-ltf).
 
 ![Invoices: Status and Accounting open as panels](fig:invoices)
@@ -1242,7 +1244,7 @@ After you upload a logo, the page shows a preview. While it loads, it says [[Com
 
 ## Members, licenses and transfers {#ltf-licences}
 
-- [[LtfAdmin.navMembers]] and [[LtfAdmin.navLicenses]] show all clubs at once. Use the club panel at the top to narrow the list. Click a column heading to sort. On the license list, [[editAction]] and [[deleteAction]] are in [[Common.rowActionsLabel]], and edit opens beside the list. On the members list, a small trophy after the name is [[Common.competingBadge]]. The heart-pulse mark is [[Common.medicoBadge]]. See [Médico-sportif](#medico).
+- [[LtfAdmin.navMembers]] and [[LtfAdmin.navLicenses]] show all clubs at once. Use the club panel at the top to narrow the list. Click a column heading to sort. On the license list, [[editAction]] and [[deleteAction]] are in [[Common.rowActionsLabel]], and edit opens beside the list. Creating a license by hand follows the same overlap rule as a club order: a member cannot receive a second license that overlaps another license in the same group, including a license whose type was archived. On the members list, a small trophy after the name is [[Common.competingBadge]]. The heart-pulse mark is [[Common.medicoBadge]]. See [Médico-sportif](#medico).
 - Filter members with [[LtfAdmin.staffFilterStaff]] to see federation staff. A person with no club is shown as [[LtfAdmin.noClub]]. [[LtfAdmin.staffAddAction]] opens beside the list. Leave the club on [[LtfAdmin.staffNoClubOption]] to license them as LTF staff, with no club order and no club invoice. [[LtfAdmin.staffIssueAction]] issues the license for the year you choose. The current year is active at once. A past staff license expires like a club license and then shows as expired.
 - [[LtfAdmin.navParkedMembers]] lists people saved during an import until you assign a club and a sex, or delete the row. They are not in a club list, a license, a card, a team or a count. See [First-run setup](#setup).
 - [[LtfAdmin.navMemberTransfers]] lists recent club changes, transfers with a fee and possible {{club tourists}} – members who changed club unusually often.
@@ -1301,7 +1303,11 @@ The envelope [[Common.noticesLabel]] lists finance items. Each line opens the ma
 
 Open [[LtfFinance.navSettings]]. The licenses tabs include [[settingsTabLicenseTypes]], which defines each type and its [[currentYearWindowLabel]] and [[nextYearWindowLabel]], and [[settingsTabLicensePrices]], which stores prices with history: a new price applies from its [[priceEffectiveFromLabel]] date.
 
+Click [[LtfFinance.createLicenseType]], or open a type from the list. Each type has an [[LtfFinance.licenseTypeExclusivityLabel]]. A new type starts as `primary`. Licenses in the same group cannot overlap for one member in the same period. Use a different group, such as recreational or competition, when both can be active together. Leave the field blank if this type does not exclude other types. An archived type still counts: an archived Semi license in the same group still blocks an Annual license for the same period. The same rule applies when a club checks who can be ordered, when a club places a batch order, when a single license is ordered, when LTF Admin creates a license by hand, and when a paid license is activated.
+
 ![License settings](fig:fin-settings)
+
+![Creating a license type, with the exclusivity group](fig:license-type-form)
 
 ## Club fees {#club-fees}
 
@@ -1395,7 +1401,7 @@ You do not hold a current committee office. Ask the president to update the [Com
 Read the reason in the row. Usually a child needs a bill recipient (see [Families](#families)) or no membership fee is set (see [Membership fees](#fees)).
 
 ### I can't choose a license type when ordering.
-The reason is written next to the type: the ordering window is closed, there is no price, or the members already have that license. Windows and prices are set by LTF Finance.
+The reason is written next to the type: the ordering window is closed, there is no price, or the members already have that license or another license in the same group. An archived type still counts. Windows, prices and groups are set by LTF Finance.
 
 ### The printed card is shifted.
 Print at 100 %, with no scaling, and ask the LTF for a printer profile if the card sits off the page (see [Printing license cards](#print-cards)).

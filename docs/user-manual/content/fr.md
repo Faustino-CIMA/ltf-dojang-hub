@@ -610,6 +610,8 @@ La page affiche [[orderLicenseSuccessTitle]]. Les licences restent [[statusPendi
 > [!NOTE]
 > Un type de licence non disponible indique pourquoi, par exemple [[orderLicenseUnavailableReasonWindow]] ou [[orderLicenseUnavailableReasonNoPrice]]. Les fenêtres de commande et les prix sont fixés par la LTF.
 
+Un membre ne peut pas détenir, ni avoir commandé, deux licences qui se chevauchent dans le même groupe pour la même période. Un type archivé compte encore : une licence Semi archivée bloque toujours une licence annuelle pour la même période. Lorsqu'un membre figure sous [[orderLicenseAlreadyLicensedTitle]], le contrôle nomme l'autre licence. Des types de groupes différents peuvent être détenus ensemble, par exemple une licence loisir et une licence compétition. La fédération fixe le groupe sur chaque type de licence.
+
 La commande et sa facture apparaissent dans [[navFinance]] › [[navOrders]] et [[navInvoices]]. Sur ces listes, et sur [[navPayments]], la recherche reste sur la page. [[Common.filterGroupStatus]] s'ouvre en petit panneau. Sur les listes du club, [[financeLedgerLabel]] s'ouvre de la même façon. [[Common.resetFilters]] les ramène à tous. Ces listes ne cochent pas de lignes. Réglez la facture fédérale comme expliqué dans [Payer la LTF](#pay-ltf).
 
 ![Factures : Statut et Comptabilité s'ouvrent en panneaux](fig:invoices)
@@ -1234,7 +1236,7 @@ Après le téléversement d'un logo, la page affiche un aperçu. Pendant le char
 
 ## Membres, licences et transferts {#ltf-licences}
 
-- [[LtfAdmin.navMembers]] et [[LtfAdmin.navLicenses]] affichent tous les clubs à la fois. Réduisez la liste avec le sélecteur de club en haut. Cliquez sur un en-tête de colonne pour trier. Dans la liste des licences, [[editAction]] et [[deleteAction]] sont dans [[Common.rowActionsLabel]], et la modification ouvre le formulaire à côté de la liste. Dans la liste des membres, un petit trophée après le nom est [[Common.competingBadge]]. Le signe cœur-pouls est [[Common.medicoBadge]]. Voir [Médico-sportif](#medico).
+- [[LtfAdmin.navMembers]] et [[LtfAdmin.navLicenses]] affichent tous les clubs à la fois. Réduisez la liste avec le sélecteur de club en haut. Cliquez sur un en-tête de colonne pour trier. Dans la liste des licences, [[editAction]] et [[deleteAction]] sont dans [[Common.rowActionsLabel]], et la modification ouvre le formulaire à côté de la liste. Créer une licence à la main suit la même règle de chevauchement qu'une commande de club : un membre ne peut pas recevoir une seconde licence qui chevauche une autre licence du même groupe, y compris une licence dont le type a été archivé. Dans la liste des membres, un petit trophée après le nom est [[Common.competingBadge]]. Le signe cœur-pouls est [[Common.medicoBadge]]. Voir [Médico-sportif](#medico).
 - Filtrez les membres avec [[LtfAdmin.staffFilterStaff]] pour voir le personnel de la fédération. Une personne sans club est indiquée par [[LtfAdmin.noClub]]. [[LtfAdmin.staffAddAction]] ouvre le formulaire à côté de la liste. Laissez le club sur [[LtfAdmin.staffNoClubOption]] pour la licencier comme personnel LTF, sans commande de club et sans facture de club. [[LtfAdmin.staffIssueAction]] délivre la licence pour l'année choisie. L'année en cours est active tout de suite. Une licence de personnel d'une année passée expire comme une licence de club, puis s'affiche comme expirée.
 - [[LtfAdmin.navParkedMembers]] liste les personnes mises de côté pendant un import, jusqu'à ce que vous leur attribuiez un club et un sexe, ou que vous supprimiez la ligne. Elles ne figurent pas dans une liste de club, une licence, une carte, une équipe ou un décompte. Voir [Première installation](#setup).
 - [[LtfAdmin.navMemberTransfers]] liste les derniers changements de club, les transferts avec indemnité et les éventuels « touristes de club » – des membres qui ont changé de club anormalement souvent.
@@ -1293,7 +1295,11 @@ L'enveloppe [[Common.noticesLabel]] liste les points de finance. Chaque ligne ou
 
 Ouvrez [[LtfFinance.navSettings]]. Les onglets de licence comprennent [[settingsTabLicenseTypes]], qui définit chaque type avec sa [[currentYearWindowLabel]] et sa [[nextYearWindowLabel]], et [[settingsTabLicensePrices]], qui conserve les prix avec leur historique : un nouveau prix s'applique à partir de sa date [[priceEffectiveFromLabel]].
 
+Cliquez sur [[LtfFinance.createLicenseType]], ou ouvrez un type dans la liste. Chaque type a un [[LtfFinance.licenseTypeExclusivityLabel]]. Un nouveau type commence à `primary`. Les licences du même groupe ne peuvent pas se chevaucher pour un membre sur la même période. Utilisez un autre groupe, par exemple loisir ou compétition, lorsque les deux peuvent être actives ensemble. Laissez le champ vide si ce type n'exclut pas les autres. Un type archivé compte encore : une licence Semi archivée du même groupe bloque toujours une licence annuelle pour la même période. La même règle s'applique lorsqu'un club vérifie qui peut être commandé, lorsqu'un club passe une commande groupée, lorsqu'une licence unique est commandée, lorsque LTF Admin crée une licence à la main, et lorsqu'une licence payée est activée.
+
 ![Les paramètres de licence](fig:fin-settings)
+
+![Créer un type de licence, avec le groupe d'exclusivité](fig:license-type-form)
 
 ## Frais des clubs {#club-fees}
 
@@ -1387,7 +1393,7 @@ Vous n'avez pas de mandat actuel au comité. Demandez au président de mettre le
 Lisez la raison dans la ligne. Le plus souvent, un enfant a besoin d'un destinataire de facture (voir [Familles](#families)) ou aucune cotisation n'est définie (voir [Cotisations](#fees)).
 
 ### Je ne peux pas choisir de type de licence lors de la commande.
-La raison est indiquée à côté du type : la fenêtre de commande est fermée, il n'y a pas de prix, ou les membres ont déjà cette licence. Les fenêtres et les prix sont fixés par LTF Finance.
+La raison est indiquée à côté du type : la fenêtre de commande est fermée, il n'y a pas de prix, ou les membres ont déjà cette licence ou une autre licence du même groupe. Un type archivé compte encore. Les fenêtres, les prix et les groupes sont fixés par LTF Finance.
 
 ### La carte imprimée est décalée.
 Imprimez à 100 %, sans réduction, et demandez à la LTF un profil d'imprimante si la carte n'est pas dans la page (voir [Imprimer les cartes de licence](#print-cards)).
