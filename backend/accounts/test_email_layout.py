@@ -136,6 +136,8 @@ class EmailLayoutTests(TestCase):
         payload = invoice_email_payload(invoice, language="en", amount="25.00 EUR", status_key="open")
         self.assertEqual(payload["reference"], invoice.invoice_number)
         self.assertEqual(payload["lines"][0]["category"], "Membership fee")
+        self.assertEqual(payload["lines"][0]["qty"], "1")
+        self.assertEqual(payload["lines"][0]["unit_price"], "25.00 EUR")
         html, text = render_system_email(
             language="en",
             club=self.club,
@@ -144,6 +146,7 @@ class EmailLayoutTests(TestCase):
             sections=_sections([], subject="Invoice", invoice=payload),
         )
         self.assertIn("Membership fee", html)
+        self.assertIn("Unit price", html)
         self.assertIn(invoice.invoice_number, html)
         self.assertIn(invoice.invoice_number, text)
         self.assertNotIn("LTF · Fédération", html)

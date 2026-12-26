@@ -215,7 +215,9 @@ class FinanceEmailTests(TestCase):
         self.assertIn("40.00 EUR", message.body)
         html = message.alternatives[0][0]
         self.assertIn("Credited", html)
-        self.assertIn("License", html)
+        self.assertIn("The family left", html)
+        self.assertIn("40.00 EUR", html)
+        self.assertNotIn("Year licence", html)
         self.assertIn('<a name="lb" id="lb"></a>', html)
         self.assertIn(invoice.invoice_number, html)
         self.assertTrue(message.attachments)

@@ -468,45 +468,215 @@ def line_category(item, ledger: str, language: str) -> str:
     return chrome(language).get(found[0], "")
 
 
-def invoice_email_payload(invoice, *, language: str, amount: str, status_key: str) -> dict:
+def _money(amount, currency: str) -> str:
+    return f"{Decimal(amount):.2f} {currency}"
+
+
+def _visible_category(label: str, category: str) -> str:
+    if category and category.casefold() == str(label or "").casefold():
+        return ""
+    return category
+
+
+def _unit_price(amount, quantity: int) -> Decimal:
+    qty = quantity if quantity else 1
+    return (Decimal(amount) / Decimal(qty)).quantize(Decimal("0.01"))
+
+
+def _table_headings(language: str) -> dict:
+    from clubs.document_copy import invoice_labels
+
+    labels = invoice_labels(language)
+    return {
+        "item_heading": labels["item"],
+        "qty_heading": labels["qty"],
+        "unit_heading": labels["unit_price"],
+        "total_heading": labels["total"],
+    }
+
+
+def _order_items_for_email(order):
+    return order.items.select_related(
+        "license",
+        "license__license_type",
+        "fee_type",
+        "bundle",
+        "order",
+        "order__club",
+    ).prefetch_related("module_purchase", "renewal_purchases")
+
+
+def grouped_email_lines(rows: list[dict], currency: str) -> list[dict]:
+    """One summary row per label, category, and unit price, in first-seen order."""
+    grouped: dict[tuple, dict] = {}
+    order: list[tuple] = []
+    for row in rows:
+        label = str(row.get("label") or "").strip()
+        category = _visible_category(label, str(row.get("category") or ""))
+        quantity = int(row.get("qty") or 1)
+        amount = Decimal(row.get("amount") or 0)
+        unit = Decimal(row.get("unit") if row.get("unit") is not None else _unit_price(amount, quantity))
+        key = (label, category, unit)
+        if key not in grouped:
+            grouped[key] = {"label": label, "category": category, "qty": 0, "unit": unit, "amount": Decimal("0.00")}
+            order.append(key)
+        grouped[key]["qty"] += quantity
+        grouped[key]["amount"] += amount
+    return [
+        {
+            "label": grouped[key]["label"],
+            "category": grouped[key]["category"],
+            "qty": str(grouped[key]["qty"]),
+            "unit_price": _money(grouped[key]["unit"], currency),
+            "amount": _money(grouped[key]["amount"], currency),
+        }
+        for key in order
+    ]
+
+
+def invoice_item_email_rows(invoice, language: str) -> list[dict]:
+    from licenses.pdf_utils import invoice_item_label
+
     words = chrome(language)
     ledger = invoice.order.ledger
-    lines = []
-    for item in invoice.order.items.all():
-        label = str(item.description or "").strip() or words.get("license", "Item")
-        amount_line = item.line_amount()
-        lines.append(
+    rows = []
+    for item in _order_items_for_email(invoice.order):
+        label = invoice_item_label(item, language).strip() or words.get("license", "Item")
+        quantity = int(item.quantity or 1)
+        amount = item.line_amount()
+        rows.append(
             {
                 "label": label,
                 "category": line_category(item, ledger, language),
-                "amount": f"{amount_line:.2f} {invoice.currency}",
+                "qty": quantity,
+                "unit": _unit_price(amount, quantity),
+                "amount": amount,
             }
         )
+    return rows
+
+
+def _payment_fields(invoice, *, include_payment: bool) -> dict:
+    if not include_payment:
+        return {"iban": "", "bic": "", "beneficiary": "", "methods": []}
     from licenses.payment_channels import invoice_payment_methods
 
     methods = invoice_payment_methods(invoice)
     bank = next((method for method in methods if method["kind"] == "bank_transfer"), None)
-    iban = bank["iban"] if bank else ""
-    bic = bank["bic"] if bank else ""
-    beneficiary = bank["account_holder"] if bank else ""
+    return {
+        "iban": bank["iban"] if bank else "",
+        "bic": bank["bic"] if bank else "",
+        "beneficiary": bank["account_holder"] if bank else "",
+        "methods": methods,
+    }
+
+
+def invoice_email_payload(
+    invoice,
+    *,
+    language: str,
+    amount: str,
+    status_key: str,
+    include_payment: bool | None = None,
+) -> dict:
+    words = chrome(language)
+    paid = status_key == "paid"
+    if include_payment is None:
+        include_payment = not paid
+    payment = _payment_fields(invoice, include_payment=include_payment)
     return {
         "amount": amount,
         "status": words.get(status_key, words["open"]),
-        "lines": lines,
+        "lines": grouped_email_lines(invoice_item_email_rows(invoice, language), invoice.currency),
+        **_table_headings(language),
         "subtotal_label": words["subtotal"],
-        "subtotal": f"{invoice.subtotal:.2f} {invoice.currency}",
+        "subtotal": _money(invoice.subtotal, invoice.currency),
         "vat_label": words["vat"],
-        "vat": f"{invoice.tax_total:.2f} {invoice.currency}" if invoice.tax_total else "",
-        "due_label": words["due"],
+        "vat": _money(invoice.tax_total, invoice.currency) if invoice.tax_total else "",
+        "due_label": words["total"] if paid else words["due"],
         "due": amount,
         "reference_label": words["reference"],
         "reference": invoice.invoice_number,
-        "iban": iban,
-        "bic": bic,
+        "iban": payment["iban"],
+        "bic": payment["bic"],
         "beneficiary_label": words["beneficiary"],
-        "beneficiary": beneficiary,
-        "methods": methods,
+        "beneficiary": payment["beneficiary"],
+        "methods": payment["methods"],
         "pdf_note": words["pdf"],
+    }
+
+
+def credit_note_email_payload(note, *, language: str, amount: str) -> dict:
+    from clubs.document_copy import credit_note_labels
+    from licenses.pdf_utils import invoice_item_label
+
+    invoice = note.invoice
+    words = chrome(language)
+    ledger = invoice.order.ledger
+    currency = invoice.currency
+    credited = list(
+        note.lines.select_related(
+            "order_item",
+            "order_item__license",
+            "order_item__license__license_type",
+            "order_item__fee_type",
+            "order_item__bundle",
+            "order_item__order",
+            "order_item__order__club",
+            "license",
+            "license__license_type",
+        )
+    )
+    rows = []
+    if credited:
+        for line in credited:
+            item = line.order_item
+            snapshot = str(line.license_label_snapshot or "").strip()
+            label = snapshot or invoice_item_label(item, language).strip() or words.get("license", "Item")
+            quantity = int(getattr(item, "quantity", 1) or 1)
+            line_amount = Decimal(line.amount)
+            rows.append(
+                {
+                    "label": label,
+                    "category": line_category(item, ledger, language),
+                    "qty": quantity,
+                    "unit": _unit_price(line_amount, quantity),
+                    "amount": line_amount,
+                }
+            )
+    else:
+        fallback = str(note.reason or "").strip() or credit_note_labels(language)["title"]
+        rows.append(
+            {
+                "label": fallback,
+                "category": "",
+                "qty": 1,
+                "unit": Decimal(note.amount),
+                "amount": Decimal(note.amount),
+            }
+        )
+    return {
+        "amount": amount,
+        "status": words.get("credited", words["open"]),
+        "lines": grouped_email_lines(rows, currency),
+        **_table_headings(language),
+        "subtotal_label": words["subtotal"],
+        "subtotal": _money(note.amount, currency),
+        "vat_label": words["vat"],
+        "vat": "",
+        "due_label": words["total"],
+        "due": amount,
+        "reference_label": words["reference"],
+        "reference": note.credit_number,
+        "iban": "",
+        "bic": "",
+        "beneficiary_label": words["beneficiary"],
+        "beneficiary": "",
+        "methods": [],
+        "pdf_note": words["pdf"],
+        "document": note.credit_number,
+        "original_invoice": invoice.invoice_number,
+        "original_label": words["original_invoice"],
     }
 
 

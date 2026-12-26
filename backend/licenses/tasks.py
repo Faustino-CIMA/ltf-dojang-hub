@@ -429,7 +429,7 @@ def _dispatch_invoice_email(
 def send_invoice_email(invoice_id: int, recipients: list[str] | None = None) -> None:
     invoice = (
         Invoice.objects.select_related("order", "club", "member")
-        .prefetch_related("order__items__license", "credit_notes", "payments")
+        .prefetch_related("order__items__license__license_type", "credit_notes", "payments")
         .filter(id=invoice_id)
         .first()
     )
@@ -442,7 +442,7 @@ def send_invoice_email(invoice_id: int, recipients: list[str] | None = None) -> 
 def send_invoice_reminder_email(invoice_id: int, recipients: list[str] | None = None) -> None:
     invoice = (
         Invoice.objects.select_related("order", "club", "member")
-        .prefetch_related("order__items__license", "credit_notes", "payments")
+        .prefetch_related("order__items__license__license_type", "credit_notes", "payments")
         .filter(id=invoice_id)
         .first()
     )

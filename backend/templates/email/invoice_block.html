@@ -1,20 +1,45 @@
 <p style="margin:8px 0 4px 0;font-size:28px;line-height:34px;font-weight:700;">{{ invoice.amount }}</p>
-<p style="margin:0 0 14px 0;">
+<p style="margin:0 0 20px 0;">
   <span style="display:inline-block;padding:2px 8px;border:1px solid #e4e5e7;background:#f5f6f7;font-size:12px;font-weight:700;">{{ invoice.status }}</span>
 </p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 12px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px 0;border:1px solid #e4e5e7;">
+  <thead>
+    <tr>
+      <th align="left" style="padding:8px 10px;background:#f5f6f7;color:#4e5458;font-size:12px;line-height:18px;font-weight:700;border-bottom:1px solid #e4e5e7;">{{ invoice.item_heading }}</th>
+      <th align="right" style="padding:8px 10px;background:#f5f6f7;color:#4e5458;font-size:12px;line-height:18px;font-weight:700;border-bottom:1px solid #e4e5e7;white-space:nowrap;">{{ invoice.qty_heading }}</th>
+      <th align="right" style="padding:8px 10px;background:#f5f6f7;color:#4e5458;font-size:12px;line-height:18px;font-weight:700;border-bottom:1px solid #e4e5e7;white-space:nowrap;">{{ invoice.unit_heading }}</th>
+      <th align="right" style="padding:8px 10px;background:#f5f6f7;color:#4e5458;font-size:12px;line-height:18px;font-weight:700;border-bottom:1px solid #e4e5e7;white-space:nowrap;">{{ invoice.total_heading }}</th>
+    </tr>
+  </thead>
+  <tbody>
   {% for line in invoice.lines %}
   <tr>
-    <td style="padding:8px 0;border-bottom:1px solid #e4e5e7;">
+    <td style="padding:8px 10px;border-bottom:1px solid #e4e5e7;font-size:14px;line-height:20px;color:#181a1b;">
       {{ line.label }}
-      {% if line.category %}<span style="display:inline-block;margin-left:6px;padding:1px 6px;background:#f5f6f7;border:1px solid #e4e5e7;font-size:11px;">{{ line.category }}</span>{% endif %}
+      {% if line.category %}<span style="display:inline-block;margin-left:6px;padding:1px 6px;background:#f5f6f7;border:1px solid #e4e5e7;font-size:11px;color:#4e5458;">{{ line.category }}</span>{% endif %}
     </td>
-    <td align="right" style="padding:8px 0;border-bottom:1px solid #e4e5e7;white-space:nowrap;">{{ line.amount }}</td>
+    <td align="right" style="padding:8px 10px;border-bottom:1px solid #e4e5e7;white-space:nowrap;font-size:14px;line-height:20px;">{{ line.qty }}</td>
+    <td align="right" style="padding:8px 10px;border-bottom:1px solid #e4e5e7;white-space:nowrap;font-size:14px;line-height:20px;">{{ line.unit_price }}</td>
+    <td align="right" style="padding:8px 10px;border-bottom:1px solid #e4e5e7;white-space:nowrap;font-size:14px;line-height:20px;">{{ line.amount }}</td>
   </tr>
   {% endfor %}
-  {% if invoice.subtotal %}<tr><td style="padding:8px 0;">{{ invoice.subtotal_label }}</td><td align="right">{{ invoice.subtotal }}</td></tr>{% endif %}
-  {% if invoice.vat %}<tr><td style="padding:4px 0;">{{ invoice.vat_label }}</td><td align="right">{{ invoice.vat }}</td></tr>{% endif %}
-  <tr><td style="padding:8px 0;font-weight:700;">{{ invoice.due_label }}</td><td align="right" style="font-weight:700;">{{ invoice.due }}</td></tr>
+  {% if invoice.subtotal %}
+  <tr>
+    <td colspan="3" style="padding:10px 10px 4px 10px;border-top:1px solid #e4e5e7;font-size:14px;line-height:20px;color:#4e5458;">{{ invoice.subtotal_label }}</td>
+    <td align="right" style="padding:10px 10px 4px 10px;border-top:1px solid #e4e5e7;white-space:nowrap;font-size:14px;line-height:20px;">{{ invoice.subtotal }}</td>
+  </tr>
+  {% endif %}
+  {% if invoice.vat %}
+  <tr>
+    <td colspan="3" style="padding:4px 10px;font-size:14px;line-height:20px;color:#4e5458;">{{ invoice.vat_label }}</td>
+    <td align="right" style="padding:4px 10px;white-space:nowrap;font-size:14px;line-height:20px;">{{ invoice.vat }}</td>
+  </tr>
+  {% endif %}
+  <tr>
+    <td colspan="3" style="padding:8px 10px 10px 10px;font-weight:700;font-size:14px;line-height:20px;color:#181a1b;background:#f5f6f7;">{{ invoice.due_label }}</td>
+    <td align="right" style="padding:8px 10px 10px 10px;font-weight:700;white-space:nowrap;font-size:14px;line-height:20px;color:#181a1b;background:#f5f6f7;">{{ invoice.due }}</td>
+  </tr>
+  </tbody>
 </table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f7;border:1px solid #e4e5e7;margin:0 0 12px 0;">
   <tr><td style="padding:12px 14px;font-size:13px;line-height:20px;">
