@@ -38,6 +38,7 @@ index_terms:
   - Trainer = Trainer[en]*
   - Trainerpai = Pai|bezuelt ginn
   - Comité = Comité
+  - Annulatioun = Annulatioun|annuléieren
   - Gutschrëft = Gutschrëften?
   - CSV-Datei = CSV
   - Member läschen = läschen|geläscht
@@ -250,9 +251,9 @@ D'Ännere vun engem Dossier mécht e Feld op der Säit op. D'Lëscht bleift derh
 
 Den Ëmschlag an der Kappzeil ass [[Common.noticesLabel]]. Maacht en op, fir ze gesinn, wat waart. Wann näischt waart, steet do [[Common.noticesEmpty]]. D'Lëscht follegt der Roll, déi Dir grad op hutt. E Wiessel vu Roll oder Veräin lued se nei.
 
-- E **Club-Admin** gesäit nëmmen de Veräin, deen elo gewielt ass: Fotoen zum Nokucken, Médico-sportif-Erënnerungen, Cotisatiounserënnerungen, an e Modul, dat ausgeschalt gouf, mam Grond. Eng Cotisatiounserënnerung mécht [[navBilling]] op.
-- **LTF-Admin** gesäit Fotoen aus alle Veräiner, a Médico-sportif-Erënnerungen nëmme fir Competitiounssportler. Cotisatiounserënnerunge bleiwen beim Veräin.
-- **LTF-Finanzen** gesäit Finanzpunkten; all Zeil mécht déi passend Finanzsäit op. Eng Lizenz, déi fir e spéidert Joer bezuelt ass, erschéngt als Informatioun, net als Warnung.
+- E **Club-Admin** gesäit nëmmen de Veräin, deen elo gewielt ass: Fotoen zum Nokucken, Médico-sportif-Erënnerungen, Cotisatiounserënnerungen, e Modul, dat ausgeschalt gouf, mam Grond, an eng Annulatioun vun enger facturéierter Lizenz, déi d'Finanzen guttgeheescht oder refuséiert hunn. Eng Cotisatiounserënnerung mécht [[navBilling]] op.
+- **LTF-Admin** gesäit Fotoen aus alle Veräiner, Médico-sportif-Erënnerungen nëmme fir Competitiounssportler, an eng Annulatioun vun enger facturéierter Lizenz, déi d'Finanzen guttgeheescht oder refuséiert hunn. Cotisatiounserënnerunge bleiwen beim Veräin.
+- **LTF-Finanzen** gesäit Finanzpunkten; all Zeil mécht déi passend Finanzsäit op. Eng Lizenz, déi fir e spéidert Joer bezuelt ass, erschéngt als Informatioun, net als Warnung. Eng oppen Ufro, facturéiert Lizenzen z'annuléieren, mécht déi Ufro op. Kuckt [Lizenzannulatiounen](#ltf-cancellations).
 
 ![Matdeelunge fir de Club-Admin](fig:notices-club)
 
@@ -627,9 +628,27 @@ D'Bestellung an hir Rechnung erschéngen ënner [[navFinance]] › [[navOrders]]
 
 D'Kolonn [[expiresLabel]] benotzt déi selwecht Datumen wéi de Rescht vun der App. En Datum bannent 30 Deeg ass eng Warnung. En Datum, deen scho laanscht ass, ass gedämpt. D'Hoken op dëser Lëscht bleiwen beim Sichen, Filtere oder Bliederen.
 
-Op der Lizenzlëscht vun der Federatioun stinn Änneren a Läschen am Zeilemenü, an de Formulaire geet niewent der Lëscht op. Kuckt [Memberen, Lizenzen an Transferten](#ltf-licences).
+Op der Lizenzlëscht vun der Federatioun steet Änneren am Zeilemenü, an de Formulaire geet niewent der Lëscht op. Eng facturéiert Lizenz kann een do net läschen. Kuckt [Memberen, Lizenzen an Transferten](#ltf-licences) an [Eng facturéiert Lizenz annuléieren](#cancel-licence).
 
 ![D'Lizenzlëscht](fig:licences)
+
+## Eng facturéiert Lizenz annuléieren {#cancel-licence}
+
+Eng Lizenz, déi schonn op enger LTF-Rechnung steet, bleift op där Rechnung. Dir kënnt se net läschen. Frot d'Finanzen, se z'annuléieren an déi facturéiert Zeil guttzeschreiwen.
+{: .lead}
+
+1. Maacht [[navLicenses]] op. Kräizt eng oder méi facturéiert Lizenzen un, oder maacht [[Common.rowActionsLabel]] op enger facturéierter Zeil op.
+2. Maacht [[Common.batchActionsLabel]] op, wann Dir Zeilen ugekräizt hutt, a klickt op [[Common.cancellationRequestAction]].
+3. Kuckt d'Rechnungen am Fënster. Lizenze vun der selwechter Rechnung stinn zesummen. Gitt e [[Common.cancellationReasonLabel]] an.
+4. Klickt op [[Common.cancellationSendToFinance]].
+
+D'Säit seet, datt d'Ufro op d'Finanze waart. All gewielte Lizenz weist [[Common.cancellationRequestedBadge]]. Dës Lizenz kann net aktivéiert ginn, an Dir kënnt keng zweet Ufro dofir schécken. Nodeems d'Finanzen se gutgeschriwwen hunn, weist d'Lëscht [[Common.cancellationCreditedBadge]]. Refuséieren d'Finanzen, bleift d'Lizenz, wéi se war, an [[Common.noticesLabel]] seet Iech et.
+{: .result}
+
+![Annulatioun a Gutschrëft fir facturéiert Lizenzen ufroen](fig:license-cancel-request)
+
+> [!NOTE]
+> De Club-Admin kann nëmme fir de Veräin froen, deen elo gewielt ass. Eng Lizenz, déi net op enger ausgestallter oder bezuelter LTF-Rechnung steet, kann net geschéckt ginn. D'Finanzen stellen eng deelweis Gutschrëft pro Rechnung aus. Déi ursprénglech Rechnung gëtt net ëmgeschriwwen. Kuckt [Lizenzannulatiounen](#ltf-cancellations).
 
 ## Lizenzkaarten drécken {#print-cards}
 
@@ -1236,7 +1255,7 @@ Nodeems Dir e Logo eropgelueden hutt, weist d'Säit eng Virschau. Wärend se lue
 
 ## Memberen, Lizenzen an Transferten {#ltf-licences}
 
-- [[LtfAdmin.navMembers]] an [[LtfAdmin.navLicenses]] weisen all Veräiner zur selwechter Zäit. Grenzt d'Lëscht uewen iwwer d'Veräinsfeld an. E Klick op e Kolonnentitel sortéiert. An der Lizenzlëscht stinn [[editAction]] an [[deleteAction]] ënner [[Common.rowActionsLabel]], an Änneren mécht de Formulaire niewent der Lëscht op. Eng Lizenz mat der Hand unzeleeën follegt där selwechter Iwwerschneidungsreegel wéi eng Veräinsbestellung: E Member kann keng zweet Lizenz kréien, déi sech mat enger anerer Lizenz an der selwechter Grupp iwwerschneit, och wann hiren Typ archivéiert gouf. An der Memberlëscht ass e klenge Coupe hannert dem Numm [[Common.competingBadge]]. D'Häerzschlag-Zeechen ass [[Common.medicoBadge]]. Kuckt [Médico-sportif](#medico).
+- [[LtfAdmin.navMembers]] an [[LtfAdmin.navLicenses]] weisen all Veräiner zur selwechter Zäit. Grenzt d'Lëscht uewen iwwer d'Veräinsfeld an. E Klick op e Kolonnentitel sortéiert. An der Lizenzlëscht steet [[editAction]] ënner [[Common.rowActionsLabel]], an Änneren mécht de Formulaire niewent der Lëscht op. [[deleteAction]] bleift an deem Menü nëmmen, wann d'Lizenz weder op enger Bestellung nach op engem Drockoptrag steet. Eng facturéiert Federatiounslizenz bleift op hirer Rechnung. Kräizt eng oder méi facturéiert Lizenzen un, oder maacht d'Zeilemenü op, a klickt op [[Common.cancellationRequestAction]]. Gitt e [[Common.cancellationReasonLabel]] an a klickt op [[Common.cancellationSendToFinance]]. Lizenze vun der selwechter Rechnung ginn eng Ufro un d'Finanzen. Eng Lizenz, déi waart, weist [[Common.cancellationRequestedBadge]], kann net aktivéiert ginn a kann net nach eng Kéier ugefrot ginn. Wann Dir och LTF-Finanzen hutt, bitt dat selwecht Fënster [[Common.cancellationApproveNow]] un. Eng Lizenz mat der Hand unzeleeën follegt där selwechter Iwwerschneidungsreegel wéi eng Veräinsbestellung: E Member kann keng zweet Lizenz kréien, déi sech mat enger anerer Lizenz an der selwechter Grupp iwwerschneit, och wann hiren Typ archivéiert gouf. An der Memberlëscht ass e klenge Coupe hannert dem Numm [[Common.competingBadge]]. D'Häerzschlag-Zeechen ass [[Common.medicoBadge]]. Kuckt [Médico-sportif](#medico) a [Lizenzannulatiounen](#ltf-cancellations).
 - Filtert Memberen mat [[LtfAdmin.staffFilterStaff]], fir de Personal vun der Federatioun ze gesinn. Eng Persoun ouni Veräin gëtt als [[LtfAdmin.noClub]] gewisen. [[LtfAdmin.staffAddAction]] mécht de Formulaire niewent der Lëscht op. Loosst de Veräin op [[LtfAdmin.staffNoClubOption]], fir se als LTF-Personal ze lizenzéieren, ouni Veräinsbestellung an ouni Veräinsrechnung. [[LtfAdmin.staffIssueAction]] stellt d'Lizenz fir dat gewielt Joer aus. Dat lafend Joer ass direkt aktiv. Eng fréier Personallizenz leeft wéi eng Veräinslizenz of a steet duerno als ofgelaf.
 - [[LtfAdmin.navParkedMembers]] weist Persounen, déi bei engem Import op d'Säit gestallt goufen, bis Dir e Veräin an e Geschlecht zouweist oder d'Zeil läscht. Si stinn net an enger Veräinslëscht, enger Lizenz, enger Kaart, enger Ekipp oder enger Zuelung. Kuckt [Éischt Ariichtung](#setup).
 - [[LtfAdmin.navMemberTransfers]] weist déi lescht Clubwiesselen, Transferte mat engem Montant a méiglech Clubtouristen – Memberen, déi ongewéinlech dacks de Veräin gewiesselt hunn.
@@ -1285,7 +1304,7 @@ D'Säit huet dräi Deeler: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.na
 
 De Finanzmenü enthält [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] an [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] bleift ënnen ugepinnt a enthält Lizenzpräisser, Käschte fir d'Veräiner, Modulkäschten a Bezuelweeër.
 
-Den Ëmschlag [[Common.noticesLabel]] weist Finanzpunkten. All Zeil mécht déi passend Finanzsäit op. Eng Lizenz, déi fir e spéidert Joer bezuelt ass, erschéngt als Informatioun. Kuckt [Matdeelungen](#notices).
+Den Ëmschlag [[Common.noticesLabel]] weist Finanzpunkten. All Zeil mécht déi passend Finanzsäit op. Eng Lizenz, déi fir e spéidert Joer bezuelt ass, erschéngt als Informatioun. Eng oppen Annulatiounsufro mécht déi Ufro op. Kuckt [Matdeelungen](#notices) a [Lizenzannulatiounen](#ltf-cancellations).
 
 ![Finanz-Matdeelungen](fig:notices-finance)
 
@@ -1325,14 +1344,33 @@ En neie Präis gëllt vum Datum un, deen Dir wielt. Rechnungen, déi scho versch
 
 1. Maacht [[LtfFinance.navInvoices]] op a klickt op eng Rechnung.
 2. Wann d'Iwwerweisung vum Veräin ukomm ass, klickt op [[recordPaymentButton]]. Bezuelt Lizenze ginn aktiv.
-3. Fir dat ze reduzéieren, wat e Veräin schëlleg ass, gitt e [[creditNoteAmountLabel]] an e [[creditNoteReasonLabel]] an a klickt op [[addCreditNoteAction]].
+3. Fir dat ze reduzéieren, wat e Veräin schëlleg ass, gitt e [[creditNoteAmountLabel]] an e [[creditNoteReasonLabel]] an a klickt op [[addCreditNoteAction]]. Eng Annulatioun, déi ënner [Lizenzannulatiounen](#ltf-cancellations) guttgeheescht gouf, schreift hir eege Gutschrëft. Setzt keng zweet fir déi selwecht Zeilen derbäi.
 4. Fir eng net bezuelt Rechnung nozefroen, klickt op [[sendReminderAction]]. [[lastRemindedAtLabel]] weist, wéini Dir dat déi leschte Kéier gemaach hutt.
+
+Op enger Lizenzrechnung huet d'Zeilentabell eng Kolonn [[Common.invoiceLineCredited]]. No enger guttgeheeschter Annulatioun nennt dës Kolonn d'Gutschrëft fir all gutgeschriwwen Zeil.
 
 D'Somm an der E-Mail ass déi selwecht wéi um PDF. Eng bezuelt Rechnung nennt de bezuelte Montant. Eng Rechnung, déi net bezuelt ass, nennt de Montant, deen nach op ass. Dat gëllt och, wann eng Lizenzrechnung am selwechte Schrëtt als bezuelt markéiert a verschéckt gëtt. Eng Erënnerung nennt de Montant, deen nach op ass, net déi ursprénglech Somm. D'E-Mail selwer steet op Lëtzebuergesch, Englesch, Däitsch a Franséisch. D'PDF benotzt d'Sprooch, déi fir déi Persoun gewielt ass, soss d'Sprooch vum Veräin, soss Englesch. Kuckt [Profil](#profile-tab).
 
 Ënner [[LtfFinance.navOrders]], [[LtfFinance.navInvoices]] an [[LtfFinance.navPayments]] bleift d'Sich op der Säit, an [[Common.filterGroupStatus]] geet als klengt Feld op. [[Common.resetFilters]] setzt en op all zréck. Dës Lëschten hunn keng Hoken. Kuckt [Lizenze bestellen](#order-licences).
 
 ![Rechnunge vun der Federatioun](fig:fin-invoice)
+
+## Lizenzannulatiounen {#ltf-cancellations}
+
+De Club-Admin an den LTF-Admin schécken facturéiert Lizenzen heihin, wann dës Lizenzen annuléiert a gutgeschriwwe musse ginn. D'Ufroe ginn no Rechnung gruppéiert, sou datt méi Lizenze vun enger Rechnung eng Ufro ginn.
+{: .lead}
+
+1. Maacht [[Common.noticesLabel]] op a klickt op d'Annulatiounszeil. D'Säit vun der Ufro nennt d'Rechnung, de Veräin, wien gefrot huet, de Grond an all Lizenz.
+2. Loosst den Hoken bei all Lizenz, déi Dir gutschreift. Huelt den Hoken ewech, fir eng Lizenz op der Rechnung ze loossen.
+3. Klickt op [[LtfFinance.cancellationApproveAction]]. Eng deelweis Gutschrëft gëtt an engem Schrëtt op der ursprénglecher Rechnung ausgestallt, egal ob déi Rechnung nach op ass oder scho bezuelt. D'Rechnung selwer gëtt net ëmgeschriwwen. Déi guttgeheescht Lizenze ginn zréckgezunn, mat engem Andro an der Geschicht. De PDF vun der Gutschrëft weist déi gutgeschriwwen Zeilen. Eng Zeil, déi scho gutgeschriwwen ass, kann net nach eng Kéier gutgeschriwwe ginn.
+4. Fir ze refuséieren, gitt e [[LtfFinance.cancellationDeclineReasonLabel]] an a klickt op [[LtfFinance.cancellationDeclineAction]]. D'Lizenzen an d'Rechnung bleiwen, wéi se sinn.
+
+Wien gefrot huet, gesäit d'Decisioun an [[Common.noticesLabel]].
+{: .result}
+
+![Annulatiounsufroen, déi op d'Finanze waarden](fig:fin-cancellations)
+
+![Eng Annulatiounsufro, mat Guttgeheeschen a Refuséieren](fig:fin-cancellation)
 
 ## D'Comptabilitéit vun der Federatioun {#ltf-books}
 
@@ -1394,6 +1432,9 @@ Liest de Grond an der Zeil. Meeschtens brauch e Kand een, deen d'Rechnung kritt 
 
 ### Ech kann beim Bestelle keen Lizenztyp wielen.
 De Grond steet nieft dem Typ: d'Bestellfënster ass zou, et gëtt kee Präis, oder d'Memberen hunn dës Lizenz oder eng aner Lizenz an der selwechter Grupp schonn. En archivéierten Typ zielt weider. D'Fënsteren, d'Präisser an d'Gruppe setzen d'LTF-Finanzen fest.
+
+### Kann ech eng facturéiert Lizenz läschen?
+Nee. Eng Lizenz, déi op enger LTF-Rechnung oder op engem Drockoptrag steet, bleift. De Club-Admin an den LTF-Admin benotzen [[Common.cancellationRequestAction]]. D'Finanzen schreiwen dann déi facturéiert Zeile gutt. Kuckt [Eng facturéiert Lizenz annuléieren](#cancel-licence).
 
 ### Déi gedréckte Kaart ass verréckelt.
 Dréckt op 100 %, ouni ze verklengeren, a frot d'LTF no engem Drockerprofil, wann d'Kaart niewent der Säit sëtzt (kuckt [Lizenzkaarten drécken](#print-cards)).

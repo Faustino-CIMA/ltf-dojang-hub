@@ -38,6 +38,7 @@ index_terms:
   - Coach = coach(es)?
   - Coach pay = coach pay
   - Committee = committee
+  - Cancellation = cancell(ation|ing)|cancel a billed
   - Credit note = credit notes?
   - CSV file = CSV
   - Delete a member = delet(e|ing)
@@ -250,9 +251,9 @@ Editing a record opens beside the list. The list stays where it is. On a list, t
 
 The envelope in the header is [[Common.noticesLabel]]. Open it to see what is waiting. If nothing is waiting, it says [[Common.noticesEmpty]]. The list follows the role you have open. Changing role or club reloads it.
 
-- A **club admin** sees only the club currently selected: photos waiting for review, médico-sportif reminders, membership-fee reminders, and a module that was switched off, with the reason. A fee reminder opens [[navBilling]].
-- **LTF Admin** sees photo reviews from every club, and médico-sportif reminders for competing athletes only. Club fee reminders stay with the club.
-- **LTF Finance** sees finance items, each opening the matching finance page. A license paid for a later year is shown as information, not as a warning.
+- A **club admin** sees only the club currently selected: photos waiting for review, médico-sportif reminders, membership-fee reminders, a module that was switched off, with the reason, and a billed-license cancellation that Finance approved or declined. A fee reminder opens [[navBilling]].
+- **LTF Admin** sees photo reviews from every club, médico-sportif reminders for competing athletes only, and a billed-license cancellation that Finance approved or declined. Club fee reminders stay with the club.
+- **LTF Finance** sees finance items, each opening the matching finance page. A license paid for a later year is shown as information, not as a warning. A pending request to cancel billed licenses opens that request. See [License cancellations](#ltf-cancellations).
 
 ![Notices for the club admin](fig:notices-club)
 
@@ -635,9 +636,27 @@ The order and its invoice appear under [[navFinance]] › [[navOrders]] and [[na
 
 The [[expiresLabel]] column uses the same dates as the rest of the app. A date within 30 days is a warning. A date already past is muted. Ticks on this list stay when you search, filter or change page.
 
-On the federation's own license list, edit and delete sit in the row menu, and the form opens beside the list. See [Members, licenses and transfers](#ltf-licences).
+On the federation's own license list, edit sits in the row menu, and the form opens beside the list. A billed license cannot be deleted there. See [Members, licenses and transfers](#ltf-licences) and [Cancelling a billed license](#cancel-licence).
 
 ![The licenses list](fig:licences)
+
+## Cancelling a billed license {#cancel-licence}
+
+A license that is already on an LTF invoice stays on that invoice. You cannot delete it. Ask Finance to cancel it and to credit the billed line.
+{: .lead}
+
+1. Open [[navLicenses]]. Tick one or more billed licenses, or open [[Common.rowActionsLabel]] on one billed row.
+2. Open [[Common.batchActionsLabel]] if you ticked rows, then click [[Common.cancellationRequestAction]].
+3. Check the invoices in the window. Licenses on the same invoice are grouped together. Enter a [[Common.cancellationReasonLabel]].
+4. Click [[Common.cancellationSendToFinance]].
+
+The page says the request is waiting for Finance. Each chosen license shows [[Common.cancellationRequestedBadge]]. That license cannot be activated, and you cannot send a second request for it. After Finance credits it, the list shows [[Common.cancellationCreditedBadge]]. If Finance declines, the license stays as it was, and [[Common.noticesLabel]] tells you.
+{: .result}
+
+![Requesting cancellation and credit for billed licenses](fig:license-cancel-request)
+
+> [!NOTE]
+> Club Admin can ask only for the club currently selected. A license that is not on an issued or paid LTF invoice cannot be sent. Finance issues one partial credit note per invoice. The original invoice is not rewritten. See [License cancellations](#ltf-cancellations).
 
 ## Printing license cards {#print-cards}
 
@@ -1244,7 +1263,7 @@ After you upload a logo, the page shows a preview. While it loads, it says [[Com
 
 ## Members, licenses and transfers {#ltf-licences}
 
-- [[LtfAdmin.navMembers]] and [[LtfAdmin.navLicenses]] show all clubs at once. Use the club panel at the top to narrow the list. Click a column heading to sort. On the license list, [[editAction]] and [[deleteAction]] are in [[Common.rowActionsLabel]], and edit opens beside the list. Creating a license by hand follows the same overlap rule as a club order: a member cannot receive a second license that overlaps another license in the same group, including a license whose type was archived. On the members list, a small trophy after the name is [[Common.competingBadge]]. The heart-pulse mark is [[Common.medicoBadge]]. See [Médico-sportif](#medico).
+- [[LtfAdmin.navMembers]] and [[LtfAdmin.navLicenses]] show all clubs at once. Use the club panel at the top to narrow the list. Click a column heading to sort. On the license list, [[editAction]] is in [[Common.rowActionsLabel]], and edit opens beside the list. [[deleteAction]] stays in that menu only when the license is not on an order and not on a print job. A billed federation license stays on its invoice. Tick one or more billed licenses, or open the row menu, and click [[Common.cancellationRequestAction]]. Enter a [[Common.cancellationReasonLabel]] and click [[Common.cancellationSendToFinance]]. Licenses on the same invoice become one Finance request. A waiting license shows [[Common.cancellationRequestedBadge]], cannot be activated, and cannot be requested again. If you also hold LTF Finance, the same window offers [[Common.cancellationApproveNow]]. Creating a license by hand follows the same overlap rule as a club order: a member cannot receive a second license that overlaps another license in the same group, including a license whose type was archived. On the members list, a small trophy after the name is [[Common.competingBadge]]. The heart-pulse mark is [[Common.medicoBadge]]. See [Médico-sportif](#medico) and [License cancellations](#ltf-cancellations).
 - Filter members with [[LtfAdmin.staffFilterStaff]] to see federation staff. A person with no club is shown as [[LtfAdmin.noClub]]. [[LtfAdmin.staffAddAction]] opens beside the list. Leave the club on [[LtfAdmin.staffNoClubOption]] to license them as LTF staff, with no club order and no club invoice. [[LtfAdmin.staffIssueAction]] issues the license for the year you choose. The current year is active at once. A past staff license expires like a club license and then shows as expired.
 - [[LtfAdmin.navParkedMembers]] lists people saved during an import until you assign a club and a sex, or delete the row. They are not in a club list, a license, a card, a team or a count. See [First-run setup](#setup).
 - [[LtfAdmin.navMemberTransfers]] lists recent club changes, transfers with a fee and possible {{club tourists}} – members who changed club unusually often.
@@ -1293,7 +1312,7 @@ The page has three parts: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nat
 
 The finance menu contains [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] and [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] stays pinned at the bottom and holds license prices, club fees, module fees and payment methods.
 
-The envelope [[Common.noticesLabel]] lists finance items. Each line opens the matching finance page. A license paid for a later year is shown as information. See [Notices](#notices).
+The envelope [[Common.noticesLabel]] lists finance items. Each line opens the matching finance page. A license paid for a later year is shown as information. A pending cancellation request opens that request. See [Notices](#notices) and [License cancellations](#ltf-cancellations).
 
 ![Finance notices](fig:notices-finance)
 
@@ -1333,14 +1352,33 @@ A new price starts on the date you choose. Invoices already sent stay as they ar
 
 1. Open [[LtfFinance.navInvoices]] and click an invoice.
 2. When the club's transfer has arrived, click [[recordPaymentButton]]. Paid licenses become active.
-3. To reduce what a club owes, enter a [[creditNoteAmountLabel]] and [[creditNoteReasonLabel]] and click [[addCreditNoteAction]].
+3. To reduce what a club owes, enter a [[creditNoteAmountLabel]] and [[creditNoteReasonLabel]] and click [[addCreditNoteAction]]. A cancellation approved under [License cancellations](#ltf-cancellations) writes its own credit note. Do not add a second one for the same lines.
 4. To chase an unpaid invoice, click [[sendReminderAction]]. [[lastRemindedAtLabel]] shows when you last did.
+
+On a license invoice, the lines table has a [[Common.invoiceLineCredited]] column. After a cancellation is approved, that column names the credit note for each credited line.
 
 The total in the email is the same total as on the PDF. A paid invoice says the amount paid. An invoice that is not paid says the amount due. That includes a license invoice marked paid in the same step as the email. A reminder states the amount still due, not the original total. The email itself is stacked in Luxembourgish, English, German and French. The PDF uses the language chosen for that person, otherwise the club language, otherwise English. See [Profile](#profile-tab).
 
 On [[LtfFinance.navOrders]], [[LtfFinance.navInvoices]], and [[LtfFinance.navPayments]], search stays on the page and [[Common.filterGroupStatus]] opens as a small panel. [[Common.resetFilters]] returns it to all. Those lists do not tick rows. See [Ordering licenses](#order-licences).
 
 ![Federation invoices](fig:fin-invoice)
+
+## License cancellations {#ltf-cancellations}
+
+Club Admin and LTF Admin send billed licenses here when those licenses must be cancelled and credited. Requests are grouped by invoice, so several licenses on one invoice become one request.
+{: .lead}
+
+1. Open [[Common.noticesLabel]] and click the cancellation line. The request page lists the invoice, the club, who asked, the reason, and each license.
+2. Leave a tick on every license you will credit. Untick a license to leave it on the invoice.
+3. Click [[LtfFinance.cancellationApproveAction]]. One partial credit note is issued on the original invoice, in one step, whether that invoice is still unpaid or already paid. The invoice itself is not rewritten. The approved licenses are revoked, with a history entry. The credit-note PDF lists the credited lines. A line already credited cannot be credited again.
+4. To refuse, enter a [[LtfFinance.cancellationDeclineReasonLabel]] and click [[LtfFinance.cancellationDeclineAction]]. The licenses and the invoice stay as they are.
+
+The requester sees the decision in [[Common.noticesLabel]].
+{: .result}
+
+![Cancellation requests waiting for Finance](fig:fin-cancellations)
+
+![A cancellation request, with approve and decline](fig:fin-cancellation)
 
 ## Federation books {#ltf-books}
 
@@ -1402,6 +1440,9 @@ Read the reason in the row. Usually a child needs a bill recipient (see [Familie
 
 ### I can't choose a license type when ordering.
 The reason is written next to the type: the ordering window is closed, there is no price, or the members already have that license or another license in the same group. An archived type still counts. Windows, prices and groups are set by LTF Finance.
+
+### Can I delete a billed license?
+No. A license that is on an LTF invoice, or on a print job, stays. Club Admin and LTF Admin use [[Common.cancellationRequestAction]]. Finance then credits the billed lines. See [Cancelling a billed license](#cancel-licence).
 
 ### The printed card is shifted.
 Print at 100 %, with no scaling, and ask the LTF for a printer profile if the card sits off the page (see [Printing license cards](#print-cards)).

@@ -218,7 +218,7 @@ def main():
                     problems.append(f"crop_sel: {str(e).splitlines()[0][:80]}")
             if fig.get("modal"):
                 try:
-                    bb = page.locator("aside[role=dialog], div.fixed.inset-0 div.max-w-xl").filter(visible=True).first.bounding_box(timeout=4000)
+                    bb = page.locator("aside[role=dialog], div.fixed.inset-0 div.max-w-xl, div.fixed.inset-0 div.max-w-4xl").filter(visible=True).first.bounding_box(timeout=4000)
                 except Exception as e:
                     bb = None; problems.append("modal not found")
                 if bb:

@@ -38,6 +38,7 @@ index_terms:
   - Trainer = Trainern?s?
   - Trainervergütung = Vergütung|Coach pay
   - Vorstand = Vorstands?|Vorstandsamt
+  - Stornierung = Stornierung|stornieren|Stornierungsantrag
   - Gutschrift = Gutschriften?
   - CSV-Datei = CSV
   - Mitglied löschen = löschen|Löschen
@@ -250,9 +251,9 @@ Beim Bearbeiten öffnet sich das Formular neben der Liste. Die Liste bleibt steh
 
 Der Umschlag in der Kopfzeile ist [[Common.noticesLabel]]. Öffnen Sie ihn, um zu sehen, was wartet. Wenn nichts wartet, steht dort [[Common.noticesEmpty]]. Die Liste folgt der Rolle, die Sie gerade offen haben. Ein Rollen- oder Vereinswechsel lädt sie neu.
 
-- Ein **Club-Admin** sieht nur den gerade gewählten Verein: Fotos zur Prüfung, Médico-sportif-Erinnerungen, Beitragserinnerungen und ein ausgeschaltetes Modul mit dem Grund. Eine Beitragserinnerung öffnet [[navBilling]].
-- **LTF Admin** sieht Fotoprüfungen aller Vereine und Médico-sportif-Erinnerungen nur für Wettkampfsportler. Beitragserinnerungen bleiben beim Verein.
-- **LTF Finance** sieht Finanzpunkte; jede Zeile öffnet die passende Finanzseite. Eine für ein späteres Jahr bezahlte Lizenz erscheint als Hinweis, nicht als Warnung.
+- Ein **Club-Admin** sieht nur den gerade gewählten Verein: Fotos zur Prüfung, Médico-sportif-Erinnerungen, Beitragserinnerungen, ein ausgeschaltetes Modul mit dem Grund, und eine Stornierung einer berechneten Lizenz, die Finance genehmigt oder abgelehnt hat. Eine Beitragserinnerung öffnet [[navBilling]].
+- **LTF Admin** sieht Fotoprüfungen aller Vereine, Médico-sportif-Erinnerungen nur für Wettkampfsportler, und eine Stornierung einer berechneten Lizenz, die Finance genehmigt oder abgelehnt hat. Beitragserinnerungen bleiben beim Verein.
+- **LTF Finance** sieht Finanzpunkte; jede Zeile öffnet die passende Finanzseite. Eine für ein späteres Jahr bezahlte Lizenz erscheint als Hinweis, nicht als Warnung. Ein offener Antrag, berechnete Lizenzen zu stornieren, öffnet diesen Antrag. Siehe [Lizenzstornierungen](#ltf-cancellations).
 
 ![Hinweise für den Club-Admin](fig:notices-club)
 
@@ -633,9 +634,27 @@ Bestellung und Rechnung erscheinen unter [[navFinance]] › [[navOrders]] und [[
 
 Die Spalte [[expiresLabel]] nutzt dieselben Daten wie der Rest der App. Ein Datum innerhalb von 30 Tagen ist eine Warnung. Ein schon vergangenes Datum ist blass. Haken auf dieser Liste bleiben beim Suchen, Filtern oder Blättern.
 
-In der Lizenzliste des Verbands sitzen Bearbeiten und Löschen im Zeilenmenü, und das Formular öffnet sich neben der Liste. Siehe [Mitglieder, Lizenzen und Transfers](#ltf-licences).
+In der Lizenzliste des Verbands sitzt Bearbeiten im Zeilenmenü, und das Formular öffnet sich neben der Liste. Eine berechnete Lizenz lässt sich dort nicht löschen. Siehe [Mitglieder, Lizenzen und Transfers](#ltf-licences) und [Eine berechnete Lizenz stornieren](#cancel-licence).
 
 ![Die Lizenzliste](fig:licences)
+
+## Eine berechnete Lizenz stornieren {#cancel-licence}
+
+Eine Lizenz, die schon auf einer LTF-Rechnung steht, bleibt auf dieser Rechnung. Sie können sie nicht löschen. Bitten Sie Finance, sie zu stornieren und die berechnete Zeile gutzuschreiben.
+{: .lead}
+
+1. Öffnen Sie [[navLicenses]]. Kreuzen Sie eine oder mehrere berechnete Lizenzen an, oder öffnen Sie [[Common.rowActionsLabel]] in einer berechneten Zeile.
+2. Öffnen Sie [[Common.batchActionsLabel]], wenn Sie Zeilen angekreuzt haben, und klicken Sie auf [[Common.cancellationRequestAction]].
+3. Prüfen Sie die Rechnungen im Fenster. Lizenzen derselben Rechnung stehen zusammen. Geben Sie einen [[Common.cancellationReasonLabel]] ein.
+4. Klicken Sie auf [[Common.cancellationSendToFinance]].
+
+Die Seite sagt, dass der Antrag auf Finance wartet. Jede gewählte Lizenz zeigt [[Common.cancellationRequestedBadge]]. Diese Lizenz kann nicht aktiviert werden, und Sie können keinen zweiten Antrag dafür senden. Nach der Gutschrift durch Finance zeigt die Liste [[Common.cancellationCreditedBadge]]. Lehnt Finance ab, bleibt die Lizenz, wie sie war, und [[Common.noticesLabel]] sagt es Ihnen.
+{: .result}
+
+![Stornierung und Gutschrift für berechnete Lizenzen beantragen](fig:license-cancel-request)
+
+> [!NOTE]
+> Club-Admin kann nur für den gerade gewählten Verein fragen. Eine Lizenz, die nicht auf einer ausgestellten oder bezahlten LTF-Rechnung steht, kann nicht gesendet werden. Finance stellt eine Teilgutschrift je Rechnung aus. Die ursprüngliche Rechnung wird nicht umgeschrieben. Siehe [Lizenzstornierungen](#ltf-cancellations).
 
 ## Lizenzkarten drucken {#print-cards}
 
@@ -1242,7 +1261,7 @@ Nach dem Hochladen eines Logos zeigt die Seite eine Vorschau. Während sie lädt
 
 ## Mitglieder, Lizenzen und Transfers {#ltf-licences}
 
-- [[LtfAdmin.navMembers]] und [[LtfAdmin.navLicenses]] zeigen alle Vereine auf einmal. Grenzen Sie die Liste oben über das Vereinsfeld ein. Ein Klick auf eine Spaltenüberschrift sortiert. In der Lizenzliste stehen [[editAction]] und [[deleteAction]] in [[Common.rowActionsLabel]], und Bearbeiten öffnet das Formular neben der Liste. Eine Lizenz von Hand anzulegen folgt derselben Überschneidungsregel wie eine Vereinsbestellung: Ein Mitglied kann keine zweite Lizenz erhalten, die sich mit einer anderen Lizenz derselben Gruppe überschneidet, auch wenn deren Typ archiviert wurde. In der Mitgliederliste ist ein kleines Pokalzeichen hinter dem Namen [[Common.competingBadge]]. Das Herzschlag-Zeichen ist [[Common.medicoBadge]]. Siehe [Médico-sportif](#medico).
+- [[LtfAdmin.navMembers]] und [[LtfAdmin.navLicenses]] zeigen alle Vereine auf einmal. Grenzen Sie die Liste oben über das Vereinsfeld ein. Ein Klick auf eine Spaltenüberschrift sortiert. In der Lizenzliste steht [[editAction]] in [[Common.rowActionsLabel]], und Bearbeiten öffnet das Formular neben der Liste. [[deleteAction]] bleibt in diesem Menü nur, wenn die Lizenz weder auf einer Bestellung noch auf einem Druckauftrag steht. Eine berechnete Verbandslizenz bleibt auf ihrer Rechnung. Kreuzen Sie eine oder mehrere berechnete Lizenzen an, oder öffnen Sie das Zeilenmenü, und klicken Sie auf [[Common.cancellationRequestAction]]. Geben Sie einen [[Common.cancellationReasonLabel]] ein und klicken Sie auf [[Common.cancellationSendToFinance]]. Lizenzen derselben Rechnung werden ein Antrag an Finance. Eine wartende Lizenz zeigt [[Common.cancellationRequestedBadge]], kann nicht aktiviert werden und kann nicht erneut beantragt werden. Wenn Sie auch LTF Finance haben, bietet dasselbe Fenster [[Common.cancellationApproveNow]]. Eine Lizenz von Hand anzulegen folgt derselben Überschneidungsregel wie eine Vereinsbestellung: Ein Mitglied kann keine zweite Lizenz erhalten, die sich mit einer anderen Lizenz derselben Gruppe überschneidet, auch wenn deren Typ archiviert wurde. In der Mitgliederliste ist ein kleines Pokalzeichen hinter dem Namen [[Common.competingBadge]]. Das Herzschlag-Zeichen ist [[Common.medicoBadge]]. Siehe [Médico-sportif](#medico) und [Lizenzstornierungen](#ltf-cancellations).
 - Filtern Sie Mitglieder mit [[LtfAdmin.staffFilterStaff]], um das Verbandspersonal zu sehen. Eine Person ohne Verein wird als [[LtfAdmin.noClub]] angezeigt. [[LtfAdmin.staffAddAction]] öffnet das Formular neben der Liste. Lassen Sie den Verein auf [[LtfAdmin.staffNoClubOption]], um die Person als LTF-Personal zu lizenzieren, ohne Vereinsbestellung und ohne Vereinsrechnung. [[LtfAdmin.staffIssueAction]] stellt die Lizenz für das gewählte Jahr aus. Das laufende Jahr ist sofort aktiv. Eine frühere Personallizenz läuft wie eine Vereinslizenz ab und steht danach als abgelaufen.
 - [[LtfAdmin.navParkedMembers]] listet Personen, die bei einem Import beiseitegelegt wurden, bis Sie einen Verein und ein Geschlecht zuweisen oder die Zeile löschen. Sie stehen nicht in einer Vereinsliste, einer Lizenz, einer Karte, einer Mannschaft oder einer Zählung. Siehe [Ersteinrichtung](#setup).
 - [[LtfAdmin.navMemberTransfers]] listet die letzten Vereinswechsel, Transfers mit Ablöse und mögliche Vereinstouristen – Mitglieder, die ungewöhnlich oft den Verein gewechselt haben.
@@ -1291,7 +1310,7 @@ Die Seite hat drei Teile: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nat
 
 Das Finanzmenü enthält [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] und [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] bleibt unten angeheftet und enthält Lizenzpreise, Vereinsgebühren, Modulgebühren und Zahlungswege.
 
-Der Umschlag [[Common.noticesLabel]] listet Finanzpunkte. Jede Zeile öffnet die passende Finanzseite. Eine für ein späteres Jahr bezahlte Lizenz erscheint als Hinweis. Siehe [Hinweise](#notices).
+Der Umschlag [[Common.noticesLabel]] listet Finanzpunkte. Jede Zeile öffnet die passende Finanzseite. Eine für ein späteres Jahr bezahlte Lizenz erscheint als Hinweis. Ein offener Stornierungsantrag öffnet diesen Antrag. Siehe [Hinweise](#notices) und [Lizenzstornierungen](#ltf-cancellations).
 
 ![Finanzhinweise](fig:notices-finance)
 
@@ -1331,14 +1350,33 @@ Ein neuer Preis gilt ab dem Datum, das Sie wählen. Schon verschickte Rechnungen
 
 1. Öffnen Sie [[LtfFinance.navInvoices]] und klicken Sie auf eine Rechnung.
 2. Ist die Überweisung des Vereins eingegangen, klicken Sie auf [[recordPaymentButton]]. Bezahlte Lizenzen werden aktiv.
-3. Um den offenen Betrag eines Vereins zu verringern, geben Sie [[creditNoteAmountLabel]] und [[creditNoteReasonLabel]] ein und klicken Sie auf [[addCreditNoteAction]].
+3. Um den offenen Betrag eines Vereins zu verringern, geben Sie [[creditNoteAmountLabel]] und [[creditNoteReasonLabel]] ein und klicken Sie auf [[addCreditNoteAction]]. Eine unter [Lizenzstornierungen](#ltf-cancellations) genehmigte Stornierung schreibt ihre eigene Gutschrift. Legen Sie keine zweite für dieselben Zeilen an.
 4. Um eine offene Rechnung anzumahnen, klicken Sie auf [[sendReminderAction]]. [[lastRemindedAtLabel]] zeigt, wann Sie das zuletzt getan haben.
+
+Auf einer Lizenzrechnung hat die Zeilentabelle eine Spalte [[Common.invoiceLineCredited]]. Nach einer genehmigten Stornierung nennt diese Spalte die Gutschrift für jede gutgeschriebene Zeile.
 
 Die Summe in der Rechnungs-E-Mail entspricht der Summe auf dem PDF. Eine bezahlte Rechnung nennt den bezahlten Betrag. Eine Rechnung, die nicht bezahlt ist, nennt den fälligen Betrag. Das gilt auch, wenn eine Lizenzrechnung im selben Schritt als bezahlt markiert und verschickt wird. Eine Erinnerung nennt den noch offenen Betrag, nicht die ursprüngliche Summe. Die E-Mail selbst steht auf Luxemburgisch, Englisch, Deutsch und Französisch. Das PDF nutzt die für diese Person gewählte Sprache, sonst die Vereinssprache, sonst Englisch.
 
 Unter [[LtfFinance.navOrders]], [[LtfFinance.navInvoices]] und [[LtfFinance.navPayments]] bleibt die Suche auf der Seite, und [[Common.filterGroupStatus]] öffnet sich als kleines Feld. [[Common.resetFilters]] stellt ihn auf alle zurück. Diese Listen haben keine Haken. Siehe [Lizenzen bestellen](#order-licences).
 
 ![Rechnungen des Verbands](fig:fin-invoice)
+
+## Lizenzstornierungen {#ltf-cancellations}
+
+Club-Admin und LTF Admin senden berechnete Lizenzen hierher, wenn diese Lizenzen storniert und gutgeschrieben werden müssen. Anträge werden nach Rechnung gruppiert, sodass mehrere Lizenzen einer Rechnung ein Antrag werden.
+{: .lead}
+
+1. Öffnen Sie [[Common.noticesLabel]] und klicken Sie auf die Stornierungszeile. Die Antragsseite nennt die Rechnung, den Verein, wer gefragt hat, den Grund und jede Lizenz.
+2. Lassen Sie den Haken bei jeder Lizenz, die Sie gutschreiben. Entfernen Sie den Haken, um eine Lizenz auf der Rechnung zu lassen.
+3. Klicken Sie auf [[LtfFinance.cancellationApproveAction]]. Eine Teilgutschrift wird in einem Schritt auf der ursprünglichen Rechnung ausgestellt, ob die Rechnung noch offen oder schon bezahlt ist. Die Rechnung selbst wird nicht umgeschrieben. Die genehmigten Lizenzen werden widerrufen, mit einem Eintrag im Verlauf. Das PDF der Gutschrift listet die gutgeschriebenen Zeilen. Eine schon gutgeschriebene Zeile kann nicht erneut gutgeschrieben werden.
+4. Zum Ablehnen geben Sie einen [[LtfFinance.cancellationDeclineReasonLabel]] ein und klicken Sie auf [[LtfFinance.cancellationDeclineAction]]. Lizenzen und Rechnung bleiben, wie sie sind.
+
+Wer gefragt hat, sieht die Entscheidung in [[Common.noticesLabel]].
+{: .result}
+
+![Stornierungsanträge, die auf Finance warten](fig:fin-cancellations)
+
+![Ein Stornierungsantrag, mit Genehmigen und Ablehnen](fig:fin-cancellation)
 
 ## Die Bücher des Verbands {#ltf-books}
 
@@ -1400,6 +1438,9 @@ Lesen Sie den Grund in der Zeile. Meist braucht ein Kind einen Rechnungsempfäng
 
 ### Beim Bestellen kann ich keinen Lizenztyp wählen.
 Der Grund steht neben dem Typ: Das Bestellfenster ist geschlossen, es gibt keinen Preis, oder die Mitglieder haben diese Lizenz oder eine andere Lizenz derselben Gruppe schon. Ein archivierter Typ zählt weiter. Fenster, Preise und Gruppen legt LTF Finance fest.
+
+### Kann ich eine berechnete Lizenz löschen?
+Nein. Eine Lizenz, die auf einer LTF-Rechnung oder auf einem Druckauftrag steht, bleibt. Club-Admin und LTF Admin nutzen [[Common.cancellationRequestAction]]. Finance schreibt dann die berechneten Zeilen gut. Siehe [Eine berechnete Lizenz stornieren](#cancel-licence).
 
 ### Die gedruckte Karte ist verschoben.
 Drucken Sie in 100 %, ohne Skalierung, und bitten Sie die LTF um ein Druckerprofil, wenn die Karte neben der Seite sitzt (siehe [Lizenzkarten drucken](#print-cards)).
