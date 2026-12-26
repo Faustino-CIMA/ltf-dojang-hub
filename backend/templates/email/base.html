@@ -44,7 +44,7 @@
                 <tr>
                   <td class="stack" style="vertical-align:middle;">
                     {% if brand.logo_url %}
-                    <img src="{{ brand.logo_url }}" alt="{{ brand.logo_alt }}" width="48" height="48" style="display:inline-block;width:48px;height:48px;border:0;vertical-align:middle;">
+                    <img src="{{ brand.logo_url }}" alt="{{ brand.logo_alt }}" height="48" style="display:inline-block;height:auto;max-height:48px;width:auto;max-width:240px;border:0;vertical-align:middle;">
                     {% elif brand.initials %}
                     <span style="display:inline-block;width:48px;height:48px;line-height:48px;text-align:center;background:#273b73;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:700;vertical-align:middle;">{{ brand.initials }}</span>
                     {% endif %}
@@ -52,7 +52,7 @@
                   </td>
                   {% if brand.kind == "club" %}
                   <td class="hide-mobile" align="right" style="vertical-align:middle;">
-                    <img src="{{ brand.ltf_mark_url }}" alt="{{ brand.ltf_mark_alt }}" width="28" height="28" style="width:28px;height:28px;border:0;">
+                    <img src="{{ brand.ltf_mark_url }}" alt="{{ brand.ltf_mark_alt }}" height="28" style="height:auto;max-height:28px;width:auto;max-width:140px;border:0;">
                   </td>
                   {% endif %}
                 </tr>
