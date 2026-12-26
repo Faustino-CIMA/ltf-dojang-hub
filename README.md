@@ -510,6 +510,7 @@ Stripe configuration:
 - Finance access: LTF Finance has full access to orders/invoices/audit logs; LTF Admin can only perform fallback actions (confirm payment or activate licenses).
 
 - Invoices do not include a QR code. The header shows the logo, the issuer's name and address, the email and website, and the issuer's default bank account. Other payment methods stay on the invoice email and the pay screens. A download saves the PDF under the invoice number, issuer, recipient, and issue date.
+- The LTF Finance invoices list marks invoices that have a credit note and those that still owe a refund. Filters isolate those invoices. On the invoice page, credit notes, payments, and refunds sit above the line items.
 
 Webhook processing:
 - The Stripe webhook endpoint expects a valid signature and then dispatches work to Celery.
@@ -535,6 +536,7 @@ Finance API quick reference:
 - `GET /api/club-orders/` and `GET /api/club-invoices/` (Club Admin scoped endpoints)
 - `POST /api/license-cancellations/` (LTF Admin or Club Admin; groups billed licenses by invoice)
 - `POST /api/license-cancellations/{id}/approve/` and `/decline/` (LTF Finance; one partial credit note, then revoke)
+- `GET /api/invoices/` (LTF Finance; supports `credit=with_credit_note` and `credit=refund_due`)
 
 Celery + Redis:
 - `CELERY_BROKER_URL` and `CELERY_RESULT_BACKEND` must point to Redis.

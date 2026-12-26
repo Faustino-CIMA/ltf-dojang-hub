@@ -6,7 +6,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.db.models import Count, DecimalField, Exists, F, OuterRef, Q, Subquery, Sum, Value
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, Greatest
 from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
@@ -255,6 +255,18 @@ def _annotate_invoice_outstanding(queryset):
         .annotate(total=Sum("amount"))
         .values("total")
     )
+    refunded = (
+        Refund.objects.filter(invoice_id=OuterRef("pk"), status=Refund.Status.COMPLETED)
+        .values("invoice_id")
+        .annotate(total=Sum("amount"))
+        .values("total")
+    )
+    credit_count = (
+        CreditNote.objects.filter(invoice_id=OuterRef("pk"))
+        .values("invoice_id")
+        .annotate(total=Count("id"))
+        .values("total")
+    )
     return queryset.annotate(
         paid_total_amount=Coalesce(
             Subquery(paid[:1]),
@@ -266,9 +278,31 @@ def _annotate_invoice_outstanding(queryset):
             Value(Decimal("0.00")),
             output_field=decimal_field,
         ),
+        refunded_total_amount=Coalesce(
+            Subquery(refunded[:1]),
+            Value(Decimal("0.00")),
+            output_field=decimal_field,
+        ),
+        credit_note_count=Coalesce(Subquery(credit_count[:1]), Value(0)),
     ).annotate(
-        outstanding_amount=F("total") - F("credited_total_amount") - F("paid_total_amount")
+        outstanding_amount=F("total") - F("credited_total_amount") - F("paid_total_amount"),
+        refund_due_amount=Greatest(
+            F("paid_total_amount")
+            - F("refunded_total_amount")
+            - (F("total") - F("credited_total_amount")),
+            Value(Decimal("0.00")),
+            output_field=decimal_field,
+        ),
     )
+
+
+def _apply_invoice_credit_filter(queryset, credit):
+    raw = (credit or "").strip()
+    if raw == "with_credit_note":
+        return queryset.filter(credit_note_count__gt=0)
+    if raw == "refund_due":
+        return queryset.filter(refund_due_amount__gt=Decimal("0.00"))
+    return queryset
 
 
 def _order_invoice_queryset(view, queryset):
@@ -276,7 +310,7 @@ def _order_invoice_queryset(view, queryset):
         return queryset.order_by("-created_at", "-id")
     ordering = (view.request.query_params.get("ordering") or "").strip()
     key = ordering[1:] if ordering.startswith("-") else ordering
-    if key == "outstanding":
+    if key == "outstanding" and "outstanding_amount" not in queryset.query.annotations:
         queryset = _annotate_invoice_outstanding(queryset)
     return apply_list_ordering(
         queryset,
@@ -1040,6 +1074,11 @@ class InvoiceViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSet)
             queryset = _apply_invoice_issue_filter(
                 queryset, self.request.query_params.get("issue")
             )
+            if getattr(self, "action", None) == "list":
+                queryset = _annotate_invoice_outstanding(queryset)
+                queryset = _apply_invoice_credit_filter(
+                    queryset, self.request.query_params.get("credit")
+                )
             return _order_invoice_queryset(self, queryset)
         return Invoice.objects.none()
 
@@ -2579,6 +2618,8 @@ class ClubInvoiceViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelView
         queryset = _apply_invoice_issue_filter(
             queryset, self.request.query_params.get("issue")
         )
+        if getattr(self, "action", None) == "list":
+            queryset = _annotate_invoice_outstanding(queryset)
         from accounts.desks import scope_to_active_club
 
         return _order_invoice_queryset(self, scope_to_active_club(self.request, queryset, "club_id"))

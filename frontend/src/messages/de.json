@@ -670,7 +670,10 @@
     "cancellationAmountLabel": "Betrag",
     "noticeCancellationApproved": "Stornierung genehmigt: {detail}",
     "noticeCancellationDeclined": "Stornierung abgelehnt: {detail}",
-    "invoiceLineCredited": "Gutgeschrieben"
+    "invoiceLineCredited": "Gutgeschrieben",
+    "invoiceItemsCount": "{count, plural, one {# Position} other {# Positionen}}",
+    "invoiceItemsSearchPlaceholder": "Positionen suchen",
+    "invoiceItemsSearchEmpty": "Keine Position entspricht dieser Suche."
   },
   "ClubAdmin": {
     "expiresLabel": "Läuft ab",
@@ -5004,6 +5007,13 @@
     "filterAllTitle": "Alle",
     "ordersStatusFilterAriaLabel": "Bestellungen nach Status filtern",
     "invoicesStatusFilterAriaLabel": "Rechnungen nach Status filtern",
+    "invoicesCreditFilterAriaLabel": "Rechnungen nach Gutschrift filtern",
+    "invoicesWithCreditNoteFilter": "Mit Gutschrift",
+    "invoicesRefundDueFilter": "Erstattung fällig",
+    "filterGroupCredit": "Gutschrift",
+    "invoiceCreditNoteAmountBadge": "Gutschrift {amount} {currency}",
+    "invoiceCreditNoteCountBadge": "{count} Gutschriften · {amount} {currency}",
+    "invoiceRefundDueBadge": "Erstattung fällig {amount} {currency}",
     "paymentsStatusFilterAriaLabel": "Zahlungen nach Status filtern",
     "noOrdersTitle": "Keine Bestellungen gefunden",
     "noOrdersSubtitle": "Bestellungen erscheinen hier, sobald sie erstellt sind.",

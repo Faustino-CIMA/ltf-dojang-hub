@@ -538,7 +538,10 @@
     "cancellationAmountLabel": "Amount",
     "noticeCancellationApproved": "Cancellation approved: {detail}",
     "noticeCancellationDeclined": "Cancellation declined: {detail}",
-    "invoiceLineCredited": "Credited"
+    "invoiceLineCredited": "Credited",
+    "invoiceItemsCount": "{count, plural, one {# item} other {# items}}",
+    "invoiceItemsSearchPlaceholder": "Search line items",
+    "invoiceItemsSearchEmpty": "No line items match this search."
   },
   "Auth": {
     "loginTitle": "Sign in",
@@ -3463,6 +3466,13 @@
     "filterAllTitle": "All",
     "ordersStatusFilterAriaLabel": "Filter orders by status",
     "invoicesStatusFilterAriaLabel": "Filter invoices by status",
+    "invoicesCreditFilterAriaLabel": "Filter invoices by credit note",
+    "invoicesWithCreditNoteFilter": "With credit note",
+    "invoicesRefundDueFilter": "Refund due",
+    "filterGroupCredit": "Credit note",
+    "invoiceCreditNoteAmountBadge": "Credit note {amount} {currency}",
+    "invoiceCreditNoteCountBadge": "{count} credit notes · {amount} {currency}",
+    "invoiceRefundDueBadge": "Refund due {amount} {currency}",
     "paymentsStatusFilterAriaLabel": "Filter payments by status",
     "noOrdersTitle": "No orders found",
     "noOrdersSubtitle": "Orders will appear here once created.",

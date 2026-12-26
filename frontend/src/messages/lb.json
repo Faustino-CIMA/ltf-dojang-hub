@@ -538,7 +538,10 @@
     "cancellationAmountLabel": "Montant",
     "noticeCancellationApproved": "Annulatioun guttgeheescht: {detail}",
     "noticeCancellationDeclined": "Annulatioun refuséiert: {detail}",
-    "invoiceLineCredited": "Gutgeschriwwen"
+    "invoiceLineCredited": "Gutgeschriwwen",
+    "invoiceItemsCount": "{count, plural, one {# Positioun} other {# Positiounen}}",
+    "invoiceItemsSearchPlaceholder": "Positiounen sichen",
+    "invoiceItemsSearchEmpty": "Keng Positioun passt zu dëser Sich."
   },
   "Auth": {
     "loginTitle": "Aloggen",
@@ -3463,6 +3466,13 @@
     "filterAllTitle": "All",
     "ordersStatusFilterAriaLabel": "Commanden no Status filteren",
     "invoicesStatusFilterAriaLabel": "Rechnungen no Status filteren",
+    "invoicesCreditFilterAriaLabel": "Rechnungen no Gutschrëft filteren",
+    "invoicesWithCreditNoteFilter": "Mat Gutschrëft",
+    "invoicesRefundDueFilter": "Réckerstattung fälleg",
+    "filterGroupCredit": "Gutschrëft",
+    "invoiceCreditNoteAmountBadge": "Gutschrëft {amount} {currency}",
+    "invoiceCreditNoteCountBadge": "{count} Gutschrëften · {amount} {currency}",
+    "invoiceRefundDueBadge": "Réckerstattung fälleg {amount} {currency}",
     "paymentsStatusFilterAriaLabel": "Bezuelungen no Status filteren",
     "noOrdersTitle": "Keng Commanden fonnt",
     "noOrdersSubtitle": "Commanden erschéngen hei wann se ugeluecht ginn.",

@@ -82,4 +82,24 @@ describe("AdminNoticeBell desk scope", () => {
     await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByText("1")).not.toBeInTheDocument());
   });
+
+  it("refetches notices when a cancellation is approved in another tab", async () => {
+    request.mockResolvedValueOnce([]);
+    request.mockResolvedValueOnce([
+      {
+        id: 8,
+        kind: "license_cancellation_approved",
+        member_id: null,
+        name: "",
+        club_id: 2,
+      },
+    ]);
+    render(<AdminNoticeBell namespace="ClubAdmin" />);
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+    window.dispatchEvent(
+      new CustomEvent("ltf-desk-refresh", { detail: { topic: "license-cancellation", at: Date.now() } }),
+    );
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("1")).toBeInTheDocument();
+  });
 });
