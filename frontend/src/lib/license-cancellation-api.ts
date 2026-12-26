@@ -1,4 +1,5 @@
 import { apiRequest } from "./api";
+import { publishDeskRefresh } from "./desk-live-refresh";
 
 export type LicenseCancellationLine = {
   id: number;
@@ -74,6 +75,9 @@ export function createLicenseCancellation(input: {
       reason: input.reason,
       approve_now: Boolean(input.approveNow),
     }),
+  }).then((payload) => {
+    publishDeskRefresh();
+    return payload;
   });
 }
 
@@ -96,6 +100,9 @@ export function approveLicenseCancellation(id: number, lineIds?: number[]) {
   return apiRequest<LicenseCancellationRequest>(`/api/license-cancellations/${id}/approve/`, {
     method: "POST",
     body: JSON.stringify(lineIds ? { line_ids: lineIds } : {}),
+  }).then((payload) => {
+    publishDeskRefresh();
+    return payload;
   });
 }
 
@@ -103,5 +110,8 @@ export function declineLicenseCancellation(id: number, reason: string) {
   return apiRequest<LicenseCancellationRequest>(`/api/license-cancellations/${id}/decline/`, {
     method: "POST",
     body: JSON.stringify({ reason }),
+  }).then((payload) => {
+    publishDeskRefresh();
+    return payload;
   });
 }

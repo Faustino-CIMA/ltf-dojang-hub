@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/list-page-chrome";
 import { useListPage } from "@/components/ui/use-list-page";
 import { useStaleWhileLoading } from "@/components/ui/use-stale-list";
+import { useDeskLiveRefresh } from "@/lib/desk-live-refresh";
 import { displayPageSize, readListPage } from "@/lib/list-page";
 import { useClubSelection } from "@/components/club-selection-provider";
 import { AuthApiError } from "@/lib/auth-errors";
@@ -148,9 +149,12 @@ export default function LtfAdminLicensesPage() {
     },
   });
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
+  const loadData = useCallback(async (options?: { silent?: boolean }) => {
+    const silent = options?.silent ?? false;
+    if (!silent) {
+      setIsLoading(true);
+      setErrorMessage(null);
+    }
     try {
       const q = searchQuery || undefined;
       const clubId = headerClubId ?? undefined;
@@ -207,15 +211,23 @@ export default function LtfAdminLicensesPage() {
         setValue("license_type", String(licenseTypesResponse[0].id));
       }
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Failed to load licenses.");
+      if (!silent) {
+        setErrorMessage(error instanceof Error ? error.message : "Failed to load licenses.");
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, [currentPage, displayStatus, getValues, headerClubId, ordering, pageSize, searchQuery, setValue, statusFilterParam]);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useDeskLiveRefresh(() => {
+    void loadData({ silent: true });
+  });
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -500,6 +512,9 @@ export default function LtfAdminLicensesPage() {
     }
     if (status === "pending") {
       return t("statusPending");
+    }
+    if (status === "revoked") {
+      return t("statusRevoked");
     }
     return status;
   };

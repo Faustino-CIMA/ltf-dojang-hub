@@ -402,6 +402,8 @@ class InvoiceListSerializer(serializers.ModelSerializer):
     credited_total = serializers.SerializerMethodField()
     paid_total = serializers.SerializerMethodField()
     outstanding = serializers.SerializerMethodField()
+    refund_due = serializers.SerializerMethodField()
+    credit_note_count = serializers.SerializerMethodField()
     payment_methods = serializers.SerializerMethodField()
 
     class Meta:
@@ -422,6 +424,8 @@ class InvoiceListSerializer(serializers.ModelSerializer):
             "credited_total",
             "paid_total",
             "outstanding",
+            "refund_due",
+            "credit_note_count",
             "issued_at",
             "paid_at",
             "last_reminded_at",
@@ -441,13 +445,35 @@ class InvoiceListSerializer(serializers.ModelSerializer):
         return 0
 
     def get_credited_total(self, obj: Invoice) -> str:
+        annotated = getattr(obj, "credited_total_amount", None)
+        if annotated is not None:
+            return f"{annotated:.2f}"
         return f"{obj.credited_total():.2f}"
 
     def get_paid_total(self, obj: Invoice) -> str:
+        annotated = getattr(obj, "paid_total_amount", None)
+        if annotated is not None:
+            return f"{annotated:.2f}"
         return f"{obj.paid_total():.2f}"
 
     def get_outstanding(self, obj: Invoice) -> str:
+        annotated = getattr(obj, "outstanding_amount", None)
+        if annotated is not None:
+            remaining = annotated if annotated > Decimal("0.00") else Decimal("0.00")
+            return f"{remaining:.2f}"
         return f"{obj.outstanding():.2f}"
+
+    def get_refund_due(self, obj: Invoice) -> str:
+        annotated = getattr(obj, "refund_due_amount", None)
+        if annotated is not None:
+            return f"{annotated:.2f}"
+        return f"{obj.money_to_return():.2f}"
+
+    def get_credit_note_count(self, obj: Invoice) -> int:
+        annotated = getattr(obj, "credit_note_count", None)
+        if annotated is not None:
+            return int(annotated)
+        return obj.credit_notes.count()
 
     def get_categories(self, obj: Invoice) -> list[str]:
         from .document_categories import order_categories

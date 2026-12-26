@@ -7,7 +7,6 @@ import { useParams } from "next/navigation";
 
 import { LtfFinanceLayout } from "@/components/ltf-finance/ltf-finance-layout";
 import { EmptyState } from "@/components/club-admin/empty-state";
-import { EntityTable } from "@/components/club-admin/entity-table";
 import { Button } from "@/components/ui/button";
 import {
   FormPanel,
@@ -18,6 +17,7 @@ import { formatDisplayDateTime } from "@/lib/date-display";
 import { downloadInvoicePdf } from "@/lib/invoice-pdf";
 import { DocumentCategoryBadges } from "@/components/finance/document-category-badges";
 import { InvoiceCollectionsPanel } from "@/components/finance/invoice-collections-panel";
+import { InvoiceLineItemsSection } from "@/components/finance/invoice-line-items-section";
 import {
   FinanceInvoice,
   FinanceOrder,
@@ -27,28 +27,10 @@ import {
   getFinanceInvoice,
   getFinanceMembers,
   getFinanceOrder,
-  modulePurchaseLineTotal,
-  modulePurchaseUnitPrice,
-  orderItemLabel,
-  orderItemMemberDisplay,
   orderItemsAreClubFees,
-  orderItemsAreModulePurchases,
-  orderItemYearLabel,
   recordFinanceRefund,
   sendFinanceInvoiceReminder,
 } from "@/lib/ltf-finance-api";
-
-type InvoiceItemRow = {
-  id: number;
-  itemLabel: string;
-  memberName: string;
-  ltfLicenseId: string;
-  year: string;
-  quantity: number;
-  unitPrice: string;
-  lineTotal: string;
-  credited: string;
-};
 
 export default function LtfFinanceInvoiceDetailPage() {
   const t = useTranslations("LtfFinance");
@@ -129,33 +111,6 @@ export default function LtfFinanceInvoiceDetailPage() {
     }
   }, [invoice?.status, common]);
 
-  const memberById = useMemo(() => {
-    return members.reduce<Record<number, Member>>((acc, member) => {
-      acc[member.id] = member;
-      return acc;
-    }, {});
-  }, [members]);
-
-  const items = useMemo<InvoiceItemRow[]>(() => {
-    if (!order) {
-      return [];
-    }
-    return (order.items ?? []).map((item) => {
-      const display = orderItemMemberDisplay(item, memberById, "-");
-      return {
-        id: item.id,
-        itemLabel: orderItemLabel(item),
-        memberName: display.name,
-        ltfLicenseId: display.ltfLicenseId,
-        year: orderItemYearLabel(item),
-        quantity: item.quantity,
-        unitPrice: modulePurchaseUnitPrice(item, order.currency),
-        lineTotal: modulePurchaseLineTotal(item, order.currency),
-        credited: item.credited ? item.credit_number || common("invoiceLineCredited") : "",
-      };
-    });
-  }, [order, memberById, common]);
-
   const totalQuantity = useMemo(() => {
     if (!order) {
       return 0;
@@ -167,27 +122,7 @@ export default function LtfFinanceInvoiceDetailPage() {
   const canRecord = invoice
     ? invoice.status !== "paid" && invoice.status !== "void" && outstanding > 0
     : false;
-  const modulePurchase = orderItemsAreModulePurchases(order?.items);
   const feeOnly = orderItemsAreClubFees(order?.items);
-  const columns = modulePurchase
-    ? [
-        { key: "itemLabel", header: t("invoiceItemLabel") },
-        { key: "quantity", header: common("qtyLabel") },
-        { key: "unitPrice", header: t("invoiceUnitLabel") },
-        { key: "lineTotal", header: t("invoiceLineTotalLabel") },
-      ]
-    : feeOnly
-    ? [
-        { key: "itemLabel", header: t("invoiceItemLabel") },
-        { key: "quantity", header: common("qtyLabel") },
-      ]
-    : [
-        { key: "memberName", header: t("memberLabel") },
-        { key: "ltfLicenseId", header: t("ltfLicenseLabel") },
-        { key: "year", header: t("yearLabel") },
-        { key: "quantity", header: common("qtyLabel") },
-        { key: "credited", header: common("invoiceLineCredited") },
-      ];
 
   if (isLoading) {
     return (
@@ -297,8 +232,6 @@ export default function LtfFinanceInvoiceDetailPage() {
             </ul>
           </section>
         ) : null}
-        <h2 className="text-section text-foreground">{t("invoiceItemsTitle")}</h2>
-        <EntityTable columns={columns} rows={items} />
       </section>
 
       <InvoiceCollectionsPanel
@@ -309,6 +242,26 @@ export default function LtfFinanceInvoiceDetailPage() {
         onCancel={(input) => cancelFinanceInvoice(invoice.id, input)}
         onRefund={(input) => recordFinanceRefund(invoice.id, input)}
         onRemind={() => sendFinanceInvoiceReminder(invoice.id)}
+      />
+
+      <InvoiceLineItemsSection
+        order={order}
+        members={members}
+        unknownMemberLabel="-"
+        labels={{
+          title: t("invoiceItemsTitle"),
+          itemLabel: t("invoiceItemLabel"),
+          memberLabel: t("memberLabel"),
+          licenseLabel: t("ltfLicenseLabel"),
+          yearLabel: t("yearLabel"),
+          quantityLabel: common("qtyLabel"),
+          unitPriceLabel: t("invoiceUnitLabel"),
+          lineTotalLabel: t("invoiceLineTotalLabel"),
+          creditedLabel: common("invoiceLineCredited"),
+          pageLabel: (values) => t("pageLabel", values),
+          previousLabel: t("previousPage"),
+          nextLabel: t("nextPage"),
+        }}
       />
     </LtfFinanceLayout>
   );

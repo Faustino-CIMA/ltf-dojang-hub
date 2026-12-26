@@ -32,6 +32,7 @@ import {
 import { useListPage } from "@/components/ui/use-list-page";
 import { displayPageSize, readListPage } from "@/lib/list-page";
 import { DocumentCategoryBadges } from "@/components/finance/document-category-badges";
+import { InvoiceCreditBadges } from "@/components/finance/invoice-credit-badges";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDisplayDateTime } from "@/lib/date-display";
 import { toOrderingParam, type TableSort } from "@/lib/table-sort";
@@ -45,6 +46,7 @@ import {
 const AUTO_REFRESH_INTERVAL_MS = 30000;
 
 type InvoiceStatusFilter = "all" | "draft" | "issued" | "paid" | "void";
+type InvoiceCreditFilter = "all" | "with_credit_note" | "refund_due";
 
 export default function LtfFinanceInvoicesPage() {
   const t = useTranslations("LtfFinance");
@@ -58,6 +60,7 @@ export default function LtfFinanceInvoicesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [pageSize, setPageSize] = useState("50");
   const [statusFilter, setStatusFilter] = useState<InvoiceStatusFilter>("all");
+  const [creditFilter, setCreditFilter] = useState<InvoiceCreditFilter>("all");
   const [totalInvoiceCount, setTotalInvoiceCount] = useState(0);
   const [outstandingAmount, setOutstandingAmount] = useState("0.00");
   const [outstandingCurrency, setOutstandingCurrency] = useState("EUR");
@@ -67,6 +70,11 @@ export default function LtfFinanceInvoicesPage() {
     issued: 0,
     paid: 0,
     void: 0,
+  });
+  const [creditFacetCounts, setCreditFacetCounts] = useState({
+    all: 0,
+    with_credit_note: 0,
+    refund_due: 0,
   });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -83,6 +91,7 @@ export default function LtfFinanceInvoicesPage() {
       searchQuery,
       pageSize,
       statusFilter,
+      creditFilter,
       overdueIssue ? "issue" : "",
       tableSort?.key ?? "",
       tableSort?.direction ?? "",
@@ -117,6 +126,7 @@ export default function LtfFinanceInvoicesPage() {
               status: overdueIssue ? "issued" : statusFilter === "all" ? undefined : statusFilter,
               clubId: selectedClubId ?? undefined,
               issue: overdueIssue ? "overdue_7d" : undefined,
+              credit: creditFilter === "all" ? undefined : creditFilter,
               ordering,
             },
             { signal: controller.signal },
@@ -131,6 +141,8 @@ export default function LtfFinanceInvoicesPage() {
             issuedCountRes,
             paidCountRes,
             voidCountRes,
+            creditCountRes,
+            refundDueCountRes,
           ] = await Promise.all([
             invoicesPromise,
             getFinanceInvoiceTotals(facetParams, { signal: controller.signal }),
@@ -151,6 +163,14 @@ export default function LtfFinanceInvoicesPage() {
               { page: 1, pageSize: 1, ...facetParams, status: "void" },
               { signal: controller.signal }
             ),
+            getFinanceInvoicesPage(
+              { page: 1, pageSize: 1, ...facetParams, credit: "with_credit_note" },
+              { signal: controller.signal }
+            ),
+            getFinanceInvoicesPage(
+              { page: 1, pageSize: 1, ...facetParams, credit: "refund_due" },
+              { signal: controller.signal }
+            ),
           ]);
           setInvoices(invoiceResponse.results);
           setTotalInvoiceCount(invoiceResponse.count);
@@ -162,6 +182,11 @@ export default function LtfFinanceInvoicesPage() {
             issued: issuedCountRes.count,
             paid: paidCountRes.count,
             void: voidCountRes.count,
+          });
+          setCreditFacetCounts({
+            all: allCountRes.count,
+            with_credit_note: creditCountRes.count,
+            refund_due: refundDueCountRes.count,
           });
         } else {
           const invoiceResponse = await invoicesPromise;
@@ -185,7 +210,7 @@ export default function LtfFinanceInvoicesPage() {
         }
       }
     },
-    [currentPage, ordering, overdueIssue, pageSize, searchQuery, selectedClubId, statusFilter, t]
+    [creditFilter, currentPage, ordering, overdueIssue, pageSize, searchQuery, selectedClubId, statusFilter, t]
   );
 
   useEffect(() => {
@@ -285,7 +310,12 @@ export default function LtfFinanceInvoicesPage() {
         sortable: true,
         render: (row: FinanceInvoice) => {
           const meta = getInvoiceStatusMeta(row.status);
-          return <StatusBadge label={meta.label} tone={meta.tone} />;
+          return (
+            <span className="inline-flex flex-wrap items-center gap-1">
+              <StatusBadge label={meta.label} tone={meta.tone} />
+              <InvoiceCreditBadges invoice={row} />
+            </span>
+          );
         },
       },
       {
@@ -415,6 +445,29 @@ export default function LtfFinanceInvoicesPage() {
                   router.replace(`/${locale}/dashboard/ltf-finance/invoices`);
                 }
               }}
+              creditActive={creditFilter !== "all"}
+              onResetCredit={() => setCreditFilter("all")}
+              credit={
+                <FilterPills
+                  ariaLabel={t("invoicesCreditFilterAriaLabel")}
+                  layout="wrap"
+                  value={creditFilter}
+                  onChange={setCreditFilter}
+                  options={[
+                    { value: "all", title: t("filterAllTitle"), count: creditFacetCounts.all },
+                    {
+                      value: "with_credit_note",
+                      title: t("invoicesWithCreditNoteFilter"),
+                      count: creditFacetCounts.with_credit_note,
+                    },
+                    {
+                      value: "refund_due",
+                      title: t("invoicesRefundDueFilter"),
+                      count: creditFacetCounts.refund_due,
+                    },
+                  ]}
+                />
+              }
               status={
             <FilterPills
               ariaLabel={t("invoicesStatusFilterAriaLabel")}

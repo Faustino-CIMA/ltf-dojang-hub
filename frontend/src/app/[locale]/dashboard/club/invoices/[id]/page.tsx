@@ -11,7 +11,7 @@ import { ClubFinanceTabs } from "@/components/club-admin/club-finance-tabs";
 import { DocumentCategoryBadges } from "@/components/finance/document-category-badges";
 import { InvoiceCollectionsPanel } from "@/components/finance/invoice-collections-panel";
 import { EmptyState } from "@/components/club-admin/empty-state";
-import { EntityTable } from "@/components/club-admin/entity-table";
+import { InvoiceLineItemsSection } from "@/components/finance/invoice-line-items-section";
 import { useClubFinanceAccess } from "@/components/club-admin/use-club-finance-access";
 import { Button } from "@/components/ui/button";
 import { ActionNotices } from "@/components/ui/list-page-chrome";
@@ -31,28 +31,7 @@ import {
 } from "@/lib/club-finance-api";
 import { rememberCheckoutReturn } from "@/lib/checkout-return";
 import { downloadInvoicePdf } from "@/lib/invoice-pdf";
-import {
-  isClubLedger,
-  modulePurchaseLineTotal,
-  modulePurchaseUnitPrice,
-  orderItemLabel,
-  orderItemMemberDisplay,
-  orderItemsAreClubFees,
-  orderItemsAreModulePurchases,
-  orderItemYearLabel,
-} from "@/lib/ltf-finance-api";
-
-type InvoiceItemRow = {
-  id: number;
-  itemLabel: string;
-  memberName: string;
-  ltfLicenseId: string;
-  year: string;
-  quantity: number;
-  unitPrice: string;
-  lineTotal: string;
-  credited: string;
-};
+import { isClubLedger } from "@/lib/ltf-finance-api";
 
 export default function ClubInvoiceDetailPage() {
   const t = useTranslations("ClubAdmin");
@@ -146,49 +125,6 @@ export default function ClubInvoiceDetailPage() {
         return { label: status || "-", tone: "neutral" as const };
     }
   }, [invoice?.status, t]);
-
-  const items = useMemo<InvoiceItemRow[]>(() => {
-    if (!order) {
-      return [];
-    }
-    const membersById = Object.fromEntries(members.map((member) => [member.id, member]));
-    return (order.items ?? []).map((item) => {
-      const display = orderItemMemberDisplay(item, membersById, t("unknownMember"));
-      return {
-        id: item.id,
-        itemLabel: orderItemLabel(item),
-        memberName: display.name,
-        ltfLicenseId: display.ltfLicenseId,
-        year: orderItemYearLabel(item),
-        quantity: item.quantity,
-        unitPrice: modulePurchaseUnitPrice(item, order.currency),
-        lineTotal: modulePurchaseLineTotal(item, order.currency),
-        credited: item.credited ? item.credit_number || common("invoiceLineCredited") : "",
-      };
-    });
-  }, [order, members, t, common]);
-
-  const modulePurchase = orderItemsAreModulePurchases(order?.items);
-  const feeOnly = orderItemsAreClubFees(order?.items);
-  const columns = modulePurchase
-    ? [
-        { key: "itemLabel", header: t("invoiceItemLabel") },
-        { key: "quantity", header: t("qtyLabel") },
-        { key: "unitPrice", header: t("invoiceUnitLabel") },
-        { key: "lineTotal", header: t("invoiceLineTotalLabel") },
-      ]
-    : feeOnly
-    ? [
-        { key: "itemLabel", header: t("invoiceItemLabel") },
-        { key: "quantity", header: t("qtyLabel") },
-      ]
-    : [
-        { key: "memberName", header: t("memberLabel") },
-        { key: "ltfLicenseId", header: t("ltfLicenseTableLabel") },
-        { key: "year", header: t("yearLabel") },
-        { key: "quantity", header: t("qtyLabel") },
-        { key: "credited", header: common("invoiceLineCredited") },
-      ];
 
   const outstanding = invoice ? Number(invoice.outstanding ?? invoice.total) : 0;
   const isOpen = invoice ? ["draft", "issued"].includes(invoice.status) && outstanding > 0 : false;
@@ -372,11 +308,6 @@ export default function ClubInvoiceDetailPage() {
         </section>
       ) : null}
 
-      <section>
-        <h2 className="mb-3 text-sm font-semibold text-foreground">{t("invoiceItemsTitle")}</h2>
-        <EntityTable columns={columns} rows={items} />
-      </section>
-
       {clubInternal || (invoice.credit_notes?.length ?? 0) > 0 ? (
         <InvoiceCollectionsPanel
           invoice={invoice}
@@ -388,6 +319,26 @@ export default function ClubInvoiceDetailPage() {
           onRemind={() => sendClubInvoiceReminder(invoice.id)}
         />
       ) : null}
+
+      <InvoiceLineItemsSection
+        order={order}
+        members={members}
+        unknownMemberLabel={t("unknownMember")}
+        labels={{
+          title: t("invoiceItemsTitle"),
+          itemLabel: t("invoiceItemLabel"),
+          memberLabel: t("memberLabel"),
+          licenseLabel: t("ltfLicenseTableLabel"),
+          yearLabel: t("yearLabel"),
+          quantityLabel: t("qtyLabel"),
+          unitPriceLabel: t("invoiceUnitLabel"),
+          lineTotalLabel: t("invoiceLineTotalLabel"),
+          creditedLabel: common("invoiceLineCredited"),
+          pageLabel: (values) => t("pageLabel", values),
+          previousLabel: t("previousPage"),
+          nextLabel: t("nextPage"),
+        }}
+      />
 
       </div>
     </ClubAdminLayout>

@@ -19,6 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ActionNotices, PageSizeSelect, SelectionMeta } from "@/components/ui/list-page-chrome";
 import { useListPage } from "@/components/ui/use-list-page";
 import { useStaleWhileLoading } from "@/components/ui/use-stale-list";
+import { useDeskLiveRefresh } from "@/lib/desk-live-refresh";
 import { displayPageSize, readListPage } from "@/lib/list-page";
 import { resolveAssignedClubId, useClubSelection } from "@/components/club-selection-provider";
 import {
@@ -88,9 +89,12 @@ export default function ClubAdminLicensesPage() {
     ].join("|"),
   );
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
+  const loadData = useCallback(async (options?: { silent?: boolean }) => {
+    const silent = options?.silent ?? false;
+    if (!silent) {
+      setIsLoading(true);
+      setErrorMessage(null);
+    }
     try {
       const clubsResponse = await getClubs();
       const effectiveClubId = resolveAssignedClubId(clubsResponse, selectedClubId);
@@ -173,9 +177,13 @@ export default function ClubAdminLicensesPage() {
       const licenseTypesResponse = await licenseTypesPromise;
       setLicenseTypes(licenseTypesResponse);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Failed to load licenses.");
+      if (!silent) {
+        setErrorMessage(error instanceof Error ? error.message : "Failed to load licenses.");
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, [
     currentPage,
@@ -190,6 +198,10 @@ export default function ClubAdminLicensesPage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useDeskLiveRefresh(() => {
+    void loadData({ silent: true });
+  });
 
   useEffect(() => {
     let isMounted = true;
@@ -253,6 +265,9 @@ export default function ClubAdminLicensesPage() {
     }
     if (status === "pending") {
       return t("statusPending");
+    }
+    if (status === "revoked") {
+      return t("statusRevoked");
     }
     return status;
   };

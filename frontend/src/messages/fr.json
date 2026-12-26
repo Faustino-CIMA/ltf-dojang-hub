@@ -670,7 +670,10 @@
     "cancellationAmountLabel": "Montant",
     "noticeCancellationApproved": "Annulation approuvée : {detail}",
     "noticeCancellationDeclined": "Annulation refusée : {detail}",
-    "invoiceLineCredited": "Crédité"
+    "invoiceLineCredited": "Crédité",
+    "invoiceItemsCount": "{count, plural, one {# ligne} other {# lignes}}",
+    "invoiceItemsSearchPlaceholder": "Rechercher dans les lignes",
+    "invoiceItemsSearchEmpty": "Aucune ligne ne correspond à cette recherche."
   },
   "ClubAdmin": {
     "expiresLabel": "Expire le",
@@ -5004,6 +5007,13 @@
     "filterAllTitle": "Tout",
     "ordersStatusFilterAriaLabel": "Filtrer les commandes par statut",
     "invoicesStatusFilterAriaLabel": "Filtrer les factures par statut",
+    "invoicesCreditFilterAriaLabel": "Filtrer les factures par avoir",
+    "invoicesWithCreditNoteFilter": "Avec avoir",
+    "invoicesRefundDueFilter": "Remboursement dû",
+    "filterGroupCredit": "Avoir",
+    "invoiceCreditNoteAmountBadge": "Avoir {amount} {currency}",
+    "invoiceCreditNoteCountBadge": "{count} avoirs · {amount} {currency}",
+    "invoiceRefundDueBadge": "Remboursement dû {amount} {currency}",
     "paymentsStatusFilterAriaLabel": "Filtrer les paiements par statut",
     "noOrdersTitle": "Aucune commande",
     "noOrdersSubtitle": "Les commandes apparaîtront ici une fois créées.",

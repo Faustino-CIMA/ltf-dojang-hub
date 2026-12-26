@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { API_URL, apiRequest } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 import { readActiveDeskHeader } from "@/lib/active-desk";
+import { useDeskLiveRefresh } from "@/lib/desk-live-refresh";
 import { financeQueueLabelKey } from "@/lib/overview-attention";
 import { reviewShowsSkippedFaceCheck } from "@/lib/face-check";
 import { memberPhotoAspectRatio } from "@/lib/member-photo-frame";
@@ -288,6 +289,8 @@ export function AdminNoticeBell({
     window.addEventListener("desk-changed", refresh);
     return () => window.removeEventListener("desk-changed", refresh);
   }, [load]);
+
+  useDeskLiveRefresh(load, { enabled: audience !== "member" });
 
   const badgeTone = rows.some((row) => row.severity === "critical")
     ? "badge-danger"

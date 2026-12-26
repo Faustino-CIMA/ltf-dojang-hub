@@ -168,6 +168,7 @@ export type FinanceInvoice = {
   outstanding?: string;
   refunded_total?: string;
   refund_due?: string;
+  credit_note_count?: number;
   refunds?: Array<{
     id: number;
     amount: string;
@@ -580,6 +581,7 @@ type FinanceInvoiceQueryParams = {
   status?: string;
   clubId?: number;
   issue?: string;
+  credit?: "with_credit_note" | "refund_due";
   ordering?: string;
 };
 
@@ -601,6 +603,9 @@ function buildFinanceInvoiceQuery(params?: FinanceInvoiceQueryParams) {
   }
   if (params?.issue) {
     search.set("issue", params.issue);
+  }
+  if (params?.credit) {
+    search.set("credit", params.credit);
   }
   if (params?.ordering) {
     search.set("ordering", params.ordering);

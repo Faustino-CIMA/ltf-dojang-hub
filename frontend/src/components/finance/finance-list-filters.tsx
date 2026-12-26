@@ -15,15 +15,22 @@ export function FinanceListFilters({
   status,
   ledger,
   onLedgerChange,
+  creditActive,
+  onResetCredit,
+  credit,
 }: {
   statusActive: boolean;
   onResetStatus: () => void;
   status: ReactNode;
   ledger?: ClubLedgerFilterValue;
   onLedgerChange?: (value: ClubLedgerFilterValue) => void;
+  creditActive?: boolean;
+  onResetCredit?: () => void;
+  credit?: ReactNode;
 }) {
   const common = useTranslations("Common");
   const club = useTranslations("ClubAdmin");
+  const finance = useTranslations("LtfFinance");
   const ledgerActive = ledger != null && ledger !== "all";
   return (
     <MemberFilterBar
@@ -31,6 +38,7 @@ export function FinanceListFilters({
       onReset={() => {
         onResetStatus();
         onLedgerChange?.("all");
+        onResetCredit?.();
       }}
       groups={[
         {
@@ -43,6 +51,20 @@ export function FinanceListFilters({
           }),
           children: status,
         },
+        ...(credit
+          ? [
+              {
+                id: "credit",
+                label: finance("filterGroupCredit"),
+                count: creditActive ? 1 : 0,
+                pressedLabel: common("filterGroupCountLabel", {
+                  label: finance("filterGroupCredit"),
+                  count: creditActive ? 1 : 0,
+                }),
+                children: credit,
+              },
+            ]
+          : []),
         ...(ledger != null && onLedgerChange
           ? [
               {
