@@ -66,7 +66,13 @@ def document_block(invoice, *, language: str, amount: str, status_key: str, refe
     from accounts.email_layout import invoice_email_payload
 
     words = chrome(language)
-    payload = invoice_email_payload(invoice, language=language, amount=amount, status_key="open")
+    payload = invoice_email_payload(
+        invoice,
+        language=language,
+        amount=amount,
+        status_key=status_key,
+        include_payment=False,
+    )
     payload["status"] = words.get(status_key, status_key)
     payload["document"] = reference
     payload["reference"] = reference
@@ -76,12 +82,19 @@ def document_block(invoice, *, language: str, amount: str, status_key: str, refe
     payload["iban"] = ""
     payload["bic"] = ""
     payload["beneficiary"] = ""
+    payload["methods"] = []
     if original:
         payload["original_invoice"] = original
         payload["original_label"] = words["original_invoice"]
     else:
         payload["pdf_note"] = ""
     return payload
+
+
+def credit_note_block(note, *, language: str, amount: str) -> dict:
+    from accounts.email_layout import credit_note_email_payload
+
+    return credit_note_email_payload(note, language=language, amount=amount)
 
 
 def credit_note_context(note_id: int, language: str | None = None) -> dict | None:
@@ -109,14 +122,7 @@ def credit_note_context(note_id: int, language: str | None = None) -> dict | Non
         "subject": words["credit_subject"].format(number=note.credit_number),
         "greeting": chrome(language)["federation"] if federation else club.name,
         "paragraphs": [words["credit_body"].format(number=note.credit_number, invoice=invoice.invoice_number)],
-        "invoice": document_block(
-            invoice,
-            language=language,
-            amount=amount,
-            status_key="credited",
-            reference=note.credit_number,
-            original=invoice.invoice_number,
-        ),
+        "invoice": credit_note_block(note, language=language, amount=amount),
     }
 
 
