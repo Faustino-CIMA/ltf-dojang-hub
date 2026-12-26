@@ -160,6 +160,7 @@ from licenses.views import (
     StripeConfirmCheckoutView,
     StripeWebhookView,
 )
+from licenses.cancellation_views import LicenseCancellationViewSet
 from licenses.card_views import (
     CardFormatPresetViewSet,
     CardFontAssetViewSet,
@@ -197,6 +198,7 @@ router.register(r"events", EventViewSet, basename="event")
 router.register(r"members", MemberViewSet, basename="member")
 router.register(r"member-transfers", MemberTransferViewSet, basename="member-transfer")
 router.register(r"licenses", LicenseViewSet, basename="license")
+router.register(r"license-cancellations", LicenseCancellationViewSet, basename="license-cancellation")
 router.register(r"license-types", LicenseTypeViewSet, basename="license-type")
 router.register(r"license-prices", LicensePriceViewSet, basename="license-price")
 router.register(r"club-fee-types", ClubFeeTypeViewSet, basename="club-fee-type")

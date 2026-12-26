@@ -924,6 +924,9 @@ _CREDIT_NOTE = {
         "bill_to": "Bill to",
         "reason": "Reason",
         "amount": "Amount",
+        "lines": "Credited licenses",
+        "member": "Member",
+        "license": "License",
     },
     "fr": {
         "title": "Avoir",
@@ -933,6 +936,9 @@ _CREDIT_NOTE = {
         "bill_to": "Destinataire",
         "reason": "Motif",
         "amount": "Montant",
+        "lines": "Licences créditées",
+        "member": "Membre",
+        "license": "Licence",
     },
     "de": {
         "title": "Gutschrift",
@@ -942,6 +948,9 @@ _CREDIT_NOTE = {
         "bill_to": "Rechnungsempfänger",
         "reason": "Grund",
         "amount": "Betrag",
+        "lines": "Gutgeschriebene Lizenzen",
+        "member": "Mitglied",
+        "license": "Lizenz",
     },
     "lb": {
         "title": "Gutschrëft",
@@ -951,6 +960,9 @@ _CREDIT_NOTE = {
         "bill_to": "Rechnungsempfänger",
         "reason": "Grond",
         "amount": "Betrag",
+        "lines": "Gutgeschriwwe Lizenzen",
+        "member": "Member",
+        "license": "Lizenz",
     },
 }
 

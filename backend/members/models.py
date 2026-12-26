@@ -515,6 +515,8 @@ class AdminNotice(models.Model):
         MEDICO_REMINDER = "medico_reminder", _("Medico reminder")
         FEE_REMINDER = "fee_reminder", _("Fee reminder")
         MODULE_SWITCHED_OFF = "module_switched_off", _("Module switched off")
+        LICENSE_CANCELLATION_APPROVED = "license_cancellation_approved", _("License cancellation approved")
+        LICENSE_CANCELLATION_DECLINED = "license_cancellation_declined", _("License cancellation declined")
 
     kind = models.CharField(max_length=40, choices=Kind.choices)
     club = models.ForeignKey(

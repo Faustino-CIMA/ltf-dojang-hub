@@ -52,6 +52,7 @@ from .models import (
     LicensePrice,
     LicenseType,
     LicenseTypePolicy,
+    LicenseCancellationRequest,
     Order,
     OrderItem,
     Payment,
@@ -315,8 +316,12 @@ class LicenseViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
 
         from accounts.desks import holds_desk
 
-        license_base = License.objects.select_related("member", "club", "license_type").prefetch_related(
-            "order_items__order"
+        from .cancellations import license_list_annotations
+
+        license_base = (
+            License.objects.select_related("member", "club", "license_type")
+            .prefetch_related("order_items__order__invoice", "print_job_items")
+            .annotate(**license_list_annotations())
         )
         if holds_desk(user, "ltf_admin") or holds_desk(user, "ltf_finance") or user.role == "ltf_admin":
             queryset = license_base.all()
@@ -433,6 +438,12 @@ class LicenseViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         previous_status = serializer.instance.status
+        next_status = serializer.validated_data.get("status", previous_status)
+        if next_status == License.Status.ACTIVE and previous_status != License.Status.ACTIVE:
+            from .cancellations import license_activation_blocked
+
+            if license_activation_blocked(serializer.instance):
+                raise serializers.ValidationError({"detail": "license_cancellation_pending"})
         license_record = serializer.save()
         log_license_status_change(
             license_record,
@@ -862,6 +873,10 @@ class OrderViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
                     continue
                 license_status_before[license_record.id] = license_record.status
                 if license_record.status != License.Status.ACTIVE:
+                    from .cancellations import license_activation_blocked
+
+                    if license_activation_blocked(license_record):
+                        continue
                     blocked = placeholder_activation_block(license_record, today)
                     if blocked:
                         deferred_license_ids.append(license_record.id)
@@ -1637,6 +1652,17 @@ class LtfFinanceOverviewView(APIView):
                     "link": _overview_link(
                         "LtfFinance.navPayments",
                         "/dashboard/ltf-finance/payments?issue=failed_or_cancelled_30d",
+                    ),
+                },
+                {
+                    "key": "license_cancellation_requests",
+                    "count": LicenseCancellationRequest.objects.filter(
+                        status=LicenseCancellationRequest.Status.PENDING
+                    ).count(),
+                    "severity": "warning",
+                    "link": _overview_link(
+                        "LtfFinance.navLicenseCancellations",
+                        "/dashboard/ltf-finance/license-cancellations",
                     ),
                 },
             ],

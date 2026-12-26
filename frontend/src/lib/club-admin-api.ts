@@ -176,6 +176,13 @@ export type License = {
   status: "pending" | "active" | "expired" | "revoked";
   display_status?: string | null;
   scheduled_activation_date?: string | null;
+  can_delete?: boolean;
+  can_request_cancellation?: boolean;
+  cancellation_status?: "" | "requested" | "credited";
+  billed_invoice_id?: number | null;
+  billed_invoice_number?: string;
+  billed_invoice_status?: string;
+  billed_amount?: string;
   issued_at: string | null;
   created_at: string;
   updated_at: string;

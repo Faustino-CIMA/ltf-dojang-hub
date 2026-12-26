@@ -42,6 +42,23 @@ describe("LtfLicenseRowActions", () => {
     expect(labels.onDelete).not.toHaveBeenCalled();
   });
 
+  it("hides Delete and offers cancellation when the license is billed", () => {
+    const onRequestCancellation = jest.fn();
+    render(
+      <LtfLicenseRowActions
+        {...labels}
+        canDelete={false}
+        canRequestCancellation
+        cancelLabel="Request cancellation & credit"
+        onRequestCancellation={onRequestCancellation}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Row actions" }));
+    expect(screen.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Request cancellation & credit" }));
+    expect(onRequestCancellation).toHaveBeenCalledTimes(1);
+  });
+
   it("hides print and download on a view-only desk", () => {
     render(
       <DeskAccessContext.Provider value={{ readOnly: true, viewOnlyLabel: "View only" }}>

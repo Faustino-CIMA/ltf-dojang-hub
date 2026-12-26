@@ -1131,7 +1131,12 @@ class AdminNoticeListView(APIView):
             from .notices import FEE_REMINDER
 
             mode = reviewer_mode(request)
-            kinds = [PICTURE_REVIEW, MEDICO_REMINDER]
+            kinds = [
+                PICTURE_REVIEW,
+                MEDICO_REMINDER,
+                AdminNotice.Kind.LICENSE_CANCELLATION_APPROVED,
+                AdminNotice.Kind.LICENSE_CANCELLATION_DECLINED,
+            ]
             if mode == "decide_clubs":
                 sync_fee_notices_for(request)
                 kinds.append(FEE_REMINDER)
@@ -1155,7 +1160,14 @@ class AdminNoticeListView(APIView):
                     "name": name,
                     "club_id": notice.club_id,
                     "opened_at": notice.opened_at,
-                    "reason": notice.reason if notice.kind == AdminNotice.Kind.MODULE_SWITCHED_OFF else "",
+                    "reason": notice.reason
+                    if notice.kind
+                    in {
+                        AdminNotice.Kind.MODULE_SWITCHED_OFF,
+                        AdminNotice.Kind.LICENSE_CANCELLATION_APPROVED,
+                        AdminNotice.Kind.LICENSE_CANCELLATION_DECLINED,
+                    }
+                    else "",
                     "module_id": notice.decision if notice.kind == AdminNotice.Kind.MODULE_SWITCHED_OFF else "",
                 }
             )

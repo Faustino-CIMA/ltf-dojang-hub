@@ -1033,6 +1033,151 @@ class CreditNote(models.Model):
         return str(self.credit_number)
 
 
+class CreditNoteLine(models.Model):
+    """One billed order line covered by a credit note. A line can be credited only once."""
+
+    credit_note = models.ForeignKey(CreditNote, on_delete=models.PROTECT, related_name="lines")
+    order_item = models.OneToOneField(
+        "OrderItem",
+        on_delete=models.PROTECT,
+        related_name="credit_note_line",
+    )
+    license = models.ForeignKey(
+        License,
+        on_delete=models.PROTECT,
+        related_name="credit_note_lines",
+        null=True,
+        blank=True,
+    )
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    member_name_snapshot = models.CharField(max_length=255, blank=True)
+    license_label_snapshot = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["license"],
+                condition=Q(license__isnull=False),
+                name="uniq_credit_note_line_license",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.credit_note_id} {self.order_item_id}"
+
+
+class LicenseCancellationRequest(models.Model):
+    """One grouped cancellation and credit request for licenses on a single invoice."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        DECLINED = "declined", "Declined"
+
+    class RequesterDesk(models.TextChoices):
+        LTF_ADMIN = "ltf_admin", "LTF Admin"
+        CLUB_ADMIN = "club_admin", "Club Admin"
+
+    invoice = models.ForeignKey(
+        Invoice,
+        on_delete=models.PROTECT,
+        related_name="license_cancellation_requests",
+    )
+    club = models.ForeignKey(
+        Club,
+        on_delete=models.PROTECT,
+        related_name="license_cancellation_requests",
+    )
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="license_cancellation_requests",
+    )
+    requester_desk = models.CharField(max_length=20, choices=RequesterDesk.choices)
+    reason = models.CharField(max_length=255)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    credit_note = models.ForeignKey(
+        CreditNote,
+        on_delete=models.PROTECT,
+        related_name="license_cancellation_requests",
+        null=True,
+        blank=True,
+    )
+    decline_reason = models.CharField(max_length=255, blank=True)
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="license_cancellation_resolutions",
+    )
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(fields=["status", "-created_at"], name="liccancel_status_created_idx"),
+            models.Index(fields=["invoice", "status"], name="liccancel_invoice_status_idx"),
+            models.Index(fields=["club", "status"], name="liccancel_club_status_idx"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.invoice_id} {self.status}"
+
+
+class LicenseCancellationLine(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        EXCLUDED = "excluded", "Excluded"
+        DECLINED = "declined", "Declined"
+
+    request = models.ForeignKey(
+        LicenseCancellationRequest,
+        on_delete=models.CASCADE,
+        related_name="lines",
+    )
+    license = models.ForeignKey(
+        License,
+        on_delete=models.PROTECT,
+        related_name="cancellation_lines",
+    )
+    order_item = models.ForeignKey(
+        "OrderItem",
+        on_delete=models.PROTECT,
+        related_name="cancellation_lines",
+    )
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    member_name_snapshot = models.CharField(max_length=255, blank=True)
+    license_label_snapshot = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["license"],
+                condition=Q(status="pending"),
+                name="uniq_pending_cancellation_license",
+            ),
+            models.UniqueConstraint(
+                fields=["request", "license"],
+                name="uniq_cancellation_request_license",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.request_id} {self.license_id} {self.status}"
+
+
 class Payment(models.Model):
     class Method(models.TextChoices):
         CARD = "card", "Card"
