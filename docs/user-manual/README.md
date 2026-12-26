@@ -14,6 +14,8 @@ screenshots come from an invented demo data set. There is no real personal data.
 
 This edition describes exclusivity groups on license types. Types in the same group cannot overlap for one member in the same period, including when the existing license uses an archived type. Different groups, or a blank group, allow compatible licenses such as recreational and competition to be held together. A new figure shows the create form with the Exclusivity group field.
 
+It also describes billed-license cancellation. A license that is on an LTF invoice or a print job is not deleted. Club Admin and LTF Admin request cancellation and credit. Finance issues one partial credit note per invoice. New figures show the request window, the Finance queue, and the request page.
+
 ## Layout
 
 ```
@@ -145,6 +147,8 @@ Screenshots were recaptured from this branch in the light theme, with the fictio
 - Every `#anchor` used in a cross-reference exists in all four sources.
 
 Captured for the create form: `license-type-form`, in the light theme from the local fictional demo. The License types list (`fin-settings`) still shows the same columns. Sidebar figures that include the version read 0.13.1. The demo seed used for the screenshots is the fictional `seed_demo_data` world. The import figures use a small invented CSV (`tools/fixtures/import-members-en.csv` and `import-members-lb.csv`).
+
+For billed-license cancellation, recapture `licences`, `ltf-licences`, `notices-finance` and `fin-invoice`, and add `license-cancel-request`, `fin-cancellations` and `fin-cancellation`, in the light theme from the same fictional demo. Create one pending request on the local demo before capturing the Finance notices and the cancellation pages.
 
 ## Open questions
 

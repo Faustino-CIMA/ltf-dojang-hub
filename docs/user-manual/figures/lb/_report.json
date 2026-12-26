@@ -539,5 +539,24 @@
  "license-type-form": {
   "found": [],
   "problems": []
+ },
+ "license-cancel-request": {
+  "found": [
+   1,
+   2,
+   3
+  ],
+  "problems": []
+ },
+ "fin-cancellations": {
+  "found": [],
+  "problems": []
+ },
+ "fin-cancellation": {
+  "found": [
+   1,
+   2
+  ],
+  "problems": []
  }
 }

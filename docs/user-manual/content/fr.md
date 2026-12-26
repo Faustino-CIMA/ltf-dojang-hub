@@ -38,6 +38,7 @@ index_terms:
   - Entraîneur = entraîneurs?
   - Rémunération des entraîneurs = rémunération
   - Comité = comité
+  - Annulation = annulation|annuler
   - Note de crédit = notes? de crédit
   - Fichier CSV = CSV
   - Supprimer un membre = supprim(er|ez|ant)
@@ -250,9 +251,9 @@ Modifier une fiche ouvre un panneau sur le côté. La liste reste derrière. Dan
 
 L'enveloppe dans l'en-tête est [[Common.noticesLabel]]. Ouvrez-la pour voir ce qui attend. S'il n'y a rien, elle dit [[Common.noticesEmpty]]. La liste suit le rôle ouvert. Changer de rôle ou de club la recharge.
 
-- Un **administrateur de club** ne voit que le club actuellement choisi : photos à vérifier, rappels médico-sportifs, rappels de cotisation, et un module désactivé avec le motif. Un rappel de cotisation ouvre [[navBilling]].
-- **LTF Admin** voit les photos de tous les clubs, et les rappels médico-sportifs seulement pour les sportifs de compétition. Les rappels de cotisation restent au club.
-- **LTF Finance** voit les points de finance ; chaque ligne ouvre la page de finance correspondante. Une licence payée pour une année suivante apparaît comme information, pas comme avertissement.
+- Un **administrateur de club** ne voit que le club actuellement choisi : photos à vérifier, rappels médico-sportifs, rappels de cotisation, un module désactivé avec le motif, et une annulation de licence facturée que Finance a approuvée ou refusée. Un rappel de cotisation ouvre [[navBilling]].
+- **LTF Admin** voit les photos de tous les clubs, les rappels médico-sportifs seulement pour les sportifs de compétition, et une annulation de licence facturée que Finance a approuvée ou refusée. Les rappels de cotisation restent au club.
+- **LTF Finance** voit les points de finance ; chaque ligne ouvre la page de finance correspondante. Une licence payée pour une année suivante apparaît comme information, pas comme avertissement. Une demande en attente pour annuler des licences facturées ouvre cette demande. Voir [Annulations de licences](#ltf-cancellations).
 
 ![Avis pour l'administrateur de club](fig:notices-club)
 
@@ -627,9 +628,27 @@ La commande et sa facture apparaissent dans [[navFinance]] › [[navOrders]] et 
 
 La colonne [[expiresLabel]] utilise les mêmes dates que le reste de l'application. Une date dans les 30 jours est un avertissement. Une date déjà passée est atténuée. Les coches de cette liste restent quand vous cherchez, filtrez ou changez de page.
 
-Dans la liste des licences de la fédération, modifier et supprimer sont dans le menu de ligne, et le formulaire s'ouvre à côté de la liste. Voir [Membres, licences et transferts](#ltf-licences).
+Dans la liste des licences de la fédération, modifier est dans le menu de ligne, et le formulaire s'ouvre à côté de la liste. Une licence facturée ne peut pas y être supprimée. Voir [Membres, licences et transferts](#ltf-licences) et [Annuler une licence facturée](#cancel-licence).
 
 ![La liste des licences](fig:licences)
+
+## Annuler une licence facturée {#cancel-licence}
+
+Une licence déjà portée sur une facture LTF reste sur cette facture. Vous ne pouvez pas la supprimer. Demandez à Finance de l'annuler et de créditer la ligne facturée.
+{: .lead}
+
+1. Ouvrez [[navLicenses]]. Cochez une ou plusieurs licences facturées, ou ouvrez [[Common.rowActionsLabel]] sur une ligne facturée.
+2. Ouvrez [[Common.batchActionsLabel]] si vous avez coché des lignes, puis cliquez sur [[Common.cancellationRequestAction]].
+3. Vérifiez les factures dans la fenêtre. Les licences d'une même facture sont groupées. Saisissez un [[Common.cancellationReasonLabel]].
+4. Cliquez sur [[Common.cancellationSendToFinance]].
+
+La page indique que la demande attend Finance. Chaque licence choisie affiche [[Common.cancellationRequestedBadge]]. Cette licence ne peut pas être activée, et vous ne pouvez pas envoyer une seconde demande pour elle. Après le crédit par Finance, la liste affiche [[Common.cancellationCreditedBadge]]. Si Finance refuse, la licence reste comme elle était, et [[Common.noticesLabel]] vous le dit.
+{: .result}
+
+![Demander l'annulation et le crédit de licences facturées](fig:license-cancel-request)
+
+> [!NOTE]
+> L'administrateur de club ne peut demander que pour le club actuellement choisi. Une licence qui n'est pas sur une facture LTF émise ou payée ne peut pas être envoyée. Finance émet une note de crédit partielle par facture. La facture d'origine n'est pas réécrite. Voir [Annulations de licences](#ltf-cancellations).
 
 ## Imprimer les cartes de licence {#print-cards}
 
@@ -1236,7 +1255,7 @@ Après le téléversement d'un logo, la page affiche un aperçu. Pendant le char
 
 ## Membres, licences et transferts {#ltf-licences}
 
-- [[LtfAdmin.navMembers]] et [[LtfAdmin.navLicenses]] affichent tous les clubs à la fois. Réduisez la liste avec le sélecteur de club en haut. Cliquez sur un en-tête de colonne pour trier. Dans la liste des licences, [[editAction]] et [[deleteAction]] sont dans [[Common.rowActionsLabel]], et la modification ouvre le formulaire à côté de la liste. Créer une licence à la main suit la même règle de chevauchement qu'une commande de club : un membre ne peut pas recevoir une seconde licence qui chevauche une autre licence du même groupe, y compris une licence dont le type a été archivé. Dans la liste des membres, un petit trophée après le nom est [[Common.competingBadge]]. Le signe cœur-pouls est [[Common.medicoBadge]]. Voir [Médico-sportif](#medico).
+- [[LtfAdmin.navMembers]] et [[LtfAdmin.navLicenses]] affichent tous les clubs à la fois. Réduisez la liste avec le sélecteur de club en haut. Cliquez sur un en-tête de colonne pour trier. Dans la liste des licences, [[editAction]] est dans [[Common.rowActionsLabel]], et la modification ouvre le formulaire à côté de la liste. [[deleteAction]] reste dans ce menu seulement si la licence n'est ni sur une commande ni sur une tâche d'impression. Une licence fédérale facturée reste sur sa facture. Cochez une ou plusieurs licences facturées, ou ouvrez le menu de ligne, puis cliquez sur [[Common.cancellationRequestAction]]. Saisissez un [[Common.cancellationReasonLabel]] et cliquez sur [[Common.cancellationSendToFinance]]. Les licences d'une même facture deviennent une seule demande pour Finance. Une licence en attente affiche [[Common.cancellationRequestedBadge]], ne peut pas être activée et ne peut pas être demandée une seconde fois. Si vous avez aussi LTF Finance, la même fenêtre propose [[Common.cancellationApproveNow]]. Créer une licence à la main suit la même règle de chevauchement qu'une commande de club : un membre ne peut pas recevoir une seconde licence qui chevauche une autre licence du même groupe, y compris une licence dont le type a été archivé. Dans la liste des membres, un petit trophée après le nom est [[Common.competingBadge]]. Le signe cœur-pouls est [[Common.medicoBadge]]. Voir [Médico-sportif](#medico) et [Annulations de licences](#ltf-cancellations).
 - Filtrez les membres avec [[LtfAdmin.staffFilterStaff]] pour voir le personnel de la fédération. Une personne sans club est indiquée par [[LtfAdmin.noClub]]. [[LtfAdmin.staffAddAction]] ouvre le formulaire à côté de la liste. Laissez le club sur [[LtfAdmin.staffNoClubOption]] pour la licencier comme personnel LTF, sans commande de club et sans facture de club. [[LtfAdmin.staffIssueAction]] délivre la licence pour l'année choisie. L'année en cours est active tout de suite. Une licence de personnel d'une année passée expire comme une licence de club, puis s'affiche comme expirée.
 - [[LtfAdmin.navParkedMembers]] liste les personnes mises de côté pendant un import, jusqu'à ce que vous leur attribuiez un club et un sexe, ou que vous supprimiez la ligne. Elles ne figurent pas dans une liste de club, une licence, une carte, une équipe ou un décompte. Voir [Première installation](#setup).
 - [[LtfAdmin.navMemberTransfers]] liste les derniers changements de club, les transferts avec indemnité et les éventuels « touristes de club » – des membres qui ont changé de club anormalement souvent.
@@ -1285,7 +1304,7 @@ La page a trois parties : [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nat
 
 Le menu des finances contient [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] et [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] reste épinglé en bas et contient les prix de licence, les frais des clubs, les frais de module et les moyens de paiement.
 
-L'enveloppe [[Common.noticesLabel]] liste les points de finance. Chaque ligne ouvre la page de finance correspondante. Une licence payée pour une année suivante apparaît comme information. Voir [Avis](#notices).
+L'enveloppe [[Common.noticesLabel]] liste les points de finance. Chaque ligne ouvre la page de finance correspondante. Une licence payée pour une année suivante apparaît comme information. Une demande d'annulation en attente ouvre cette demande. Voir [Avis](#notices) et [Annulations de licences](#ltf-cancellations).
 
 ![Avis de finance](fig:notices-finance)
 
@@ -1325,14 +1344,33 @@ Un nouveau prix commence à la date que vous choisissez. Les factures déjà env
 
 1. Ouvrez [[LtfFinance.navInvoices]] et cliquez sur une facture.
 2. Quand le virement du club est arrivé, cliquez sur [[recordPaymentButton]]. Les licences payées deviennent actives.
-3. Pour réduire ce qu'un club doit, saisissez un [[creditNoteAmountLabel]] et un [[creditNoteReasonLabel]], puis cliquez sur [[addCreditNoteAction]].
+3. Pour réduire ce qu'un club doit, saisissez un [[creditNoteAmountLabel]] et un [[creditNoteReasonLabel]], puis cliquez sur [[addCreditNoteAction]]. Une annulation approuvée dans [Annulations de licences](#ltf-cancellations) écrit sa propre note de crédit. N'en ajoutez pas une seconde pour les mêmes lignes.
 4. Pour relancer une facture impayée, cliquez sur [[sendReminderAction]]. [[lastRemindedAtLabel]] indique la date de votre dernière relance.
+
+Sur une facture de licence, le tableau des lignes a une colonne [[Common.invoiceLineCredited]]. Après une annulation approuvée, cette colonne nomme la note de crédit pour chaque ligne créditée.
 
 Le total de l'e-mail est le même que celui du PDF. Une facture payée indique le montant payé. Une facture qui n'est pas payée indique le montant dû. Cela vaut aussi pour une facture de licence marquée payée dans la même étape que l'envoi. Une relance indique le montant encore dû, pas le total d'origine. L'e-mail lui-même est empilé en luxembourgeois, anglais, allemand et français. Le PDF utilise la langue choisie pour cette personne, sinon la langue du club, sinon l'anglais. Voir [Profil](#profile-tab).
 
 Sur [[LtfFinance.navOrders]], [[LtfFinance.navInvoices]] et [[LtfFinance.navPayments]], la recherche reste sur la page et [[Common.filterGroupStatus]] s'ouvre en petit panneau. [[Common.resetFilters]] le ramène à tous. Ces listes ne cochent pas de lignes. Voir [Commander des licences](#order-licences).
 
 ![Factures de la fédération](fig:fin-invoice)
+
+## Annulations de licences {#ltf-cancellations}
+
+L'administrateur de club et LTF Admin envoient ici les licences facturées lorsqu'elles doivent être annulées et créditées. Les demandes sont groupées par facture : plusieurs licences d'une même facture deviennent une seule demande.
+{: .lead}
+
+1. Ouvrez [[Common.noticesLabel]] et cliquez sur la ligne d'annulation. La page de la demande indique la facture, le club, qui a demandé, le motif et chaque licence.
+2. Laissez la coche sur chaque licence que vous allez créditer. Décochez une licence pour la laisser sur la facture.
+3. Cliquez sur [[LtfFinance.cancellationApproveAction]]. Une note de crédit partielle est émise sur la facture d'origine, en une seule étape, que cette facture soit encore impayée ou déjà payée. La facture elle-même n'est pas réécrite. Les licences approuvées sont révoquées, avec une entrée d'historique. Le PDF de la note de crédit liste les lignes créditées. Une ligne déjà créditée ne peut pas l'être une seconde fois.
+4. Pour refuser, saisissez un [[LtfFinance.cancellationDeclineReasonLabel]] et cliquez sur [[LtfFinance.cancellationDeclineAction]]. Les licences et la facture restent comme elles sont.
+
+La personne qui a demandé voit la décision dans [[Common.noticesLabel]].
+{: .result}
+
+![Demandes d'annulation en attente de Finance](fig:fin-cancellations)
+
+![Une demande d'annulation, avec approbation et refus](fig:fin-cancellation)
 
 ## Les comptes de la fédération {#ltf-books}
 
@@ -1394,6 +1432,9 @@ Lisez la raison dans la ligne. Le plus souvent, un enfant a besoin d'un destinat
 
 ### Je ne peux pas choisir de type de licence lors de la commande.
 La raison est indiquée à côté du type : la fenêtre de commande est fermée, il n'y a pas de prix, ou les membres ont déjà cette licence ou une autre licence du même groupe. Un type archivé compte encore. Les fenêtres, les prix et les groupes sont fixés par LTF Finance.
+
+### Puis-je supprimer une licence facturée ?
+Non. Une licence portée sur une facture LTF, ou sur une tâche d'impression, reste. L'administrateur de club et LTF Admin utilisent [[Common.cancellationRequestAction]]. Finance crédite ensuite les lignes facturées. Voir [Annuler une licence facturée](#cancel-licence).
 
 ### La carte imprimée est décalée.
 Imprimez à 100 %, sans réduction, et demandez à la LTF un profil d'imprimante si la carte n'est pas dans la page (voir [Imprimer les cartes de licence](#print-cards)).
