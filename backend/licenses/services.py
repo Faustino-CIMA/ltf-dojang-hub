@@ -127,6 +127,10 @@ def apply_payment_and_activate(
                 continue
             license_status_before[license_record.id] = license_record.status
             if license_record.status != License.Status.ACTIVE:
+                from .cancellations import license_activation_blocked
+
+                if license_activation_blocked(license_record):
+                    continue
                 blocked = placeholder_activation_block(license_record, today)
                 if blocked == "deferred":
                     deferred_license_ids.append(license_record.id)

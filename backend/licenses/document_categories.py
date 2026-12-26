@@ -20,7 +20,11 @@ def order_items_prefetch(lookup: str = "items") -> Prefetch:
 
     return Prefetch(
         lookup,
-        queryset=OrderItem.objects.prefetch_related("module_purchase", "renewal_purchases"),
+        queryset=OrderItem.objects.prefetch_related(
+            "module_purchase",
+            "renewal_purchases",
+            "credit_note_line__credit_note",
+        ),
     )
 
 

@@ -189,6 +189,25 @@ export function InvoiceCollectionsPanel({
           rows={notes}
         />
       )}
+      {notes.some((note) => (note.lines ?? []).length > 0) ? (
+        <EntityTable
+          columns={[
+            { key: "credit_number", header: t("creditNoteNumberLabel") },
+            { key: "member_name_snapshot", header: t("memberLabel") },
+            { key: "license_label_snapshot", header: t("licenseTypeLabel") },
+            { key: "amount", header: t("expenseAmountLabel") },
+          ]}
+          rows={notes.flatMap((note) =>
+            (note.lines ?? []).map((line) => ({
+              id: line.id,
+              credit_number: note.credit_number,
+              member_name_snapshot: line.member_name_snapshot,
+              license_label_snapshot: line.license_label_snapshot,
+              amount: line.amount,
+            })),
+          )}
+        />
+      ) : null}
       {canCredit ? (
         <FormPanel>
           <form className="grid gap-4 md:grid-cols-2" onSubmit={handleCredit}>

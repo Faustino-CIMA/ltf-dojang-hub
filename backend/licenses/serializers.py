@@ -18,6 +18,7 @@ from .models import (
     ClubFeeType,
     ClubFinanceYearOpening,
     CreditNote,
+    CreditNoteLine,
     Refund,
     Expense,
     ExpenseCategory,
@@ -46,6 +47,13 @@ class LicenseSerializer(serializers.ModelSerializer):
     license_type_name = serializers.CharField(source="license_type.name", read_only=True)
     display_status = serializers.SerializerMethodField()
     scheduled_activation_date = serializers.SerializerMethodField()
+    can_delete = serializers.SerializerMethodField()
+    can_request_cancellation = serializers.SerializerMethodField()
+    cancellation_status = serializers.SerializerMethodField()
+    billed_invoice_id = serializers.SerializerMethodField()
+    billed_invoice_number = serializers.SerializerMethodField()
+    billed_invoice_status = serializers.SerializerMethodField()
+    billed_amount = serializers.SerializerMethodField()
 
     class Meta:
         model = License
@@ -61,6 +69,13 @@ class LicenseSerializer(serializers.ModelSerializer):
             "status",
             "display_status",
             "scheduled_activation_date",
+            "can_delete",
+            "can_request_cancellation",
+            "cancellation_status",
+            "billed_invoice_id",
+            "billed_invoice_number",
+            "billed_invoice_status",
+            "billed_amount",
             "issued_at",
             "created_at",
             "updated_at",
@@ -70,9 +85,46 @@ class LicenseSerializer(serializers.ModelSerializer):
             "end_date",
             "display_status",
             "scheduled_activation_date",
+            "can_delete",
+            "can_request_cancellation",
+            "cancellation_status",
+            "billed_invoice_id",
+            "billed_invoice_number",
+            "billed_invoice_status",
+            "billed_amount",
             "created_at",
             "updated_at",
         ]
+
+    def _action_state(self, obj: License) -> dict:
+        cached = getattr(obj, "_cancellation_action_state", None)
+        if cached is None:
+            from .cancellations import license_action_state
+
+            cached = license_action_state(obj)
+            obj._cancellation_action_state = cached
+        return cached
+
+    def get_can_delete(self, obj: License) -> bool:
+        return bool(self._action_state(obj)["can_delete"])
+
+    def get_can_request_cancellation(self, obj: License) -> bool:
+        return bool(self._action_state(obj)["can_request_cancellation"])
+
+    def get_cancellation_status(self, obj: License) -> str:
+        return str(self._action_state(obj)["cancellation_status"])
+
+    def get_billed_invoice_id(self, obj: License):
+        return self._action_state(obj)["billed_invoice_id"]
+
+    def get_billed_invoice_number(self, obj: License) -> str:
+        return str(self._action_state(obj)["billed_invoice_number"])
+
+    def get_billed_invoice_status(self, obj: License) -> str:
+        return str(self._action_state(obj)["billed_invoice_status"])
+
+    def get_billed_amount(self, obj: License) -> str:
+        return str(self._action_state(obj)["billed_amount"])
 
     def get_display_status(self, obj: License) -> str:
         from .display_status import license_display
@@ -129,6 +181,8 @@ class OrderItemSerializer(serializers.ModelSerializer):
     member_last_name = serializers.SerializerMethodField()
     member_ltf_licenseid = serializers.SerializerMethodField()
     module_purchase = serializers.SerializerMethodField()
+    credited = serializers.SerializerMethodField()
+    credit_number = serializers.SerializerMethodField()
 
     class Meta:
         model = OrderItem
@@ -149,6 +203,8 @@ class OrderItemSerializer(serializers.ModelSerializer):
             "member_last_name",
             "member_ltf_licenseid",
             "module_purchase",
+            "credited",
+            "credit_number",
         ]
 
     def get_member_id(self, obj: OrderItem):
@@ -181,6 +237,24 @@ class OrderItemSerializer(serializers.ModelSerializer):
             cached = item_ids
         return obj.id in cached
 
+    def get_credited(self, obj: OrderItem) -> bool:
+        line = getattr(obj, "credit_note_line", None)
+        if line is not None:
+            return True
+        from .models import CreditNoteLine
+
+        return CreditNoteLine.objects.filter(order_item_id=obj.id).exists()
+
+    def get_credit_number(self, obj: OrderItem) -> str:
+        line = getattr(obj, "credit_note_line", None)
+        if line is None:
+            from .models import CreditNoteLine
+
+            line = CreditNoteLine.objects.select_related("credit_note").filter(order_item_id=obj.id).first()
+        if line is None:
+            return ""
+        return str(line.credit_note.credit_number)
+
 
 class RefundSerializer(serializers.ModelSerializer):
     class Meta:
@@ -199,13 +273,37 @@ class RefundSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class CreditNoteLineSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CreditNoteLine
+        fields = [
+            "id",
+            "order_item",
+            "license",
+            "amount",
+            "member_name_snapshot",
+            "license_label_snapshot",
+        ]
+
+
 class CreditNoteSerializer(serializers.ModelSerializer):
     has_pdf = serializers.SerializerMethodField()
+    lines = CreditNoteLineSerializer(many=True, read_only=True)
 
     class Meta:
         model = CreditNote
-        fields = ["id", "credit_number", "invoice", "amount", "reason", "created_by", "created_at", "has_pdf"]
-        read_only_fields = ["credit_number", "invoice", "created_by", "created_at", "has_pdf"]
+        fields = [
+            "id",
+            "credit_number",
+            "invoice",
+            "amount",
+            "reason",
+            "created_by",
+            "created_at",
+            "has_pdf",
+            "lines",
+        ]
+        read_only_fields = ["credit_number", "invoice", "created_by", "created_at", "has_pdf", "lines"]
 
     def get_has_pdf(self, obj: CreditNote) -> bool:
         return bool(obj.pdf_sha256)

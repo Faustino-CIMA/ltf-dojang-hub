@@ -51,6 +51,7 @@ type InvoiceItemRow = {
   quantity: number;
   unitPrice: string;
   lineTotal: string;
+  credited: string;
 };
 
 export default function ClubInvoiceDetailPage() {
@@ -162,9 +163,10 @@ export default function ClubInvoiceDetailPage() {
         quantity: item.quantity,
         unitPrice: modulePurchaseUnitPrice(item, order.currency),
         lineTotal: modulePurchaseLineTotal(item, order.currency),
+        credited: item.credited ? item.credit_number || common("invoiceLineCredited") : "",
       };
     });
-  }, [order, members, t]);
+  }, [order, members, t, common]);
 
   const modulePurchase = orderItemsAreModulePurchases(order?.items);
   const feeOnly = orderItemsAreClubFees(order?.items);
@@ -185,6 +187,7 @@ export default function ClubInvoiceDetailPage() {
         { key: "ltfLicenseId", header: t("ltfLicenseTableLabel") },
         { key: "year", header: t("yearLabel") },
         { key: "quantity", header: t("qtyLabel") },
+        { key: "credited", header: common("invoiceLineCredited") },
       ];
 
   const outstanding = invoice ? Number(invoice.outstanding ?? invoice.total) : 0;

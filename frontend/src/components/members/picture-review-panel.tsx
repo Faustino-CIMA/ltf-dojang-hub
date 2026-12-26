@@ -38,6 +38,10 @@ type AdminNotice = {
   href?: string;
   reason?: string;
   module_id?: string;
+  invoice_number?: string;
+  amount?: string;
+  currency?: string;
+  club_name?: string;
 };
 
 const FINANCE_KINDS = new Set(["finance_attention"]);
@@ -248,13 +252,20 @@ export function AdminNoticeBell({
               return FINANCE_KINDS.has(item.kind);
             }
             if (namespace === "LtfAdmin") {
-              return item.kind === "picture_review" || item.kind === "medico_reminder";
+              return (
+                item.kind === "picture_review" ||
+                item.kind === "medico_reminder" ||
+                item.kind === "license_cancellation_approved" ||
+                item.kind === "license_cancellation_declined"
+              );
             }
             return (
               item.kind === "picture_review" ||
               item.kind === "medico_reminder" ||
               item.kind === "fee_reminder" ||
-              item.kind === "module_switched_off"
+              item.kind === "module_switched_off" ||
+              item.kind === "license_cancellation_approved" ||
+              item.kind === "license_cancellation_declined"
             );
           }),
         ),
@@ -306,6 +317,18 @@ export function AdminNoticeBell({
                   if (row.kind === "finance_attention" && row.href) {
                     setListOpen(false);
                     router.push(`/${locale}${row.href}`);
+                    return;
+                  }
+                  if (
+                    row.kind === "license_cancellation_approved" ||
+                    row.kind === "license_cancellation_declined"
+                  ) {
+                    setListOpen(false);
+                    router.push(
+                      namespace === "LtfAdmin"
+                        ? `/${locale}/dashboard/ltf/licenses`
+                        : `/${locale}/dashboard/club/licenses`,
+                    );
                     return;
                   }
                   if (row.kind === "medico_reminder") {
@@ -360,9 +383,19 @@ export function AdminNoticeBell({
                 {row.kind === "finance_attention"
                   ? row.key === "scheduled_licenses"
                     ? finance("scheduledLicensesLine", { count: row.count ?? 0, year: row.year ?? "" })
-                    : finance(financeQueueLabelKey(row.key ?? ""), { count: row.count ?? 0 })
+                    : row.key === "license_cancellation"
+                      ? finance("noticeLicenseCancellation", {
+                          invoice: row.invoice_number ?? "",
+                          count: row.count ?? 0,
+                          amount: `${row.amount ?? ""} ${row.currency ?? ""}`.trim(),
+                        })
+                      : finance(financeQueueLabelKey(row.key ?? ""), { count: row.count ?? 0 })
                   : row.kind === "module_switched_off"
                   ? common("noticeModuleSwitchedOff", { reason: row.reason ?? "" })
+                  : row.kind === "license_cancellation_approved"
+                  ? common("noticeCancellationApproved", { detail: row.reason ?? "" })
+                  : row.kind === "license_cancellation_declined"
+                  ? common("noticeCancellationDeclined", { detail: row.reason ?? "" })
                   : row.kind === "fee_reminder"
                   ? common("noticeFeeReminder")
                   : row.kind === "medico_reminder"

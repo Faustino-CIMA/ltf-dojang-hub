@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Printer, Trash2 } from "lucide-react";
+import { Plus, Printer, Trash2, Undo2 } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -15,7 +15,9 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { PrintLicenceCardsPanel } from "@/components/club-admin/print-licence-cards-panel";
+import { LicenseCancellationModal } from "@/components/licenses/license-cancellation-modal";
 import { LicenseStatusMark } from "@/components/licenses/license-status-mark";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { LtfAdminLayout } from "@/components/ltf-admin/ltf-admin-layout";
 import { LtfLicenseRowActions } from "@/components/ltf-admin/ltf-license-row-actions";
 import { EmptyState } from "@/components/club-admin/empty-state";
@@ -95,6 +97,8 @@ export default function LtfAdminLicensesPage() {
   const [pendingDelete, setPendingDelete] = useState<License | null>(null);
   const [batchLicenses, setBatchLicenses] = useState<License[]>([]);
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
+  const [cancellationIds, setCancellationIds] = useState<number[]>([]);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [printOpen, setPrintOpen] = useState(false);
   const [printIntent, setPrintIntent] = useState<"print" | "download">("print");
   const [printLicenseIds, setPrintLicenseIds] = useState<number[]>([]);
@@ -400,7 +404,10 @@ export default function LtfAdminLicensesPage() {
     if (ids.length === 0) {
       return;
     }
-    const rows = await getLicensesList({ ids });
+    const rows = (await getLicensesList({ ids })).filter((license) => license.can_delete !== false);
+    if (rows.length === 0) {
+      return;
+    }
     await rememberMembers(rows.map((license) => license.member));
     setBatchLicenses(rows);
     setBatchDeleteOpen(true);
@@ -582,13 +589,21 @@ export default function LtfAdminLicensesPage() {
       header: t("statusLabel"),
       sortable: true,
       render: (license: License) => (
-        <LicenseStatusMark
-          status={license.status}
-          displayStatus={license.display_status}
-          scheduledOn={license.scheduled_activation_date}
-          label={getStatusLabel(license.status)}
-          tone={getStatusTone(license.status)}
-        />
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <LicenseStatusMark
+            status={license.status}
+            displayStatus={license.display_status}
+            scheduledOn={license.scheduled_activation_date}
+            label={getStatusLabel(license.status)}
+            tone={getStatusTone(license.status)}
+          />
+          {license.cancellation_status === "requested" ? (
+            <StatusBadge label={common("cancellationRequestedBadge")} tone="warning" />
+          ) : null}
+          {license.cancellation_status === "credited" ? (
+            <StatusBadge label={common("cancellationCreditedBadge")} tone="neutral" />
+          ) : null}
+        </span>
       ),
     },
     {
@@ -616,10 +631,14 @@ export default function LtfAdminLicensesPage() {
           printLabel={t("printLicenseCardsAction")}
           downloadLabel={t("downloadLicenseCardAction")}
           deleteLabel={t("deleteAction")}
+          cancelLabel={common("cancellationRequestAction")}
+          canDelete={license.can_delete !== false}
+          canRequestCancellation={Boolean(license.can_request_cancellation)}
           onEdit={() => startEdit(license)}
           onPrint={() => openPrint([license.id])}
           onDownload={() => openPrint([license.id], "download")}
           onDelete={() => void openLicenseDelete(license)}
+          onRequestCancellation={() => setCancellationIds([license.id])}
         />
       ),
     },
@@ -627,7 +646,14 @@ export default function LtfAdminLicensesPage() {
 
   return (
     <LtfAdminLayout title={t("licensesTitle")} subtitle={t("licensesSubtitle")} hintSubtitle>
-      <ActionNotices error={errorMessage} onDismiss={() => setErrorMessage(null)} />
+      <ActionNotices
+        error={errorMessage}
+        success={successMessage}
+        onDismiss={() => {
+          setErrorMessage(null);
+          setSuccessMessage(null);
+        }}
+      />
 
       <div className="space-y-3">
         <div className="flex flex-col gap-3">
@@ -683,13 +709,39 @@ export default function LtfAdminLicensesPage() {
                       label: t("printLicenseCardsAction"),
                       onSelect: () => openPrint(selectedIds),
                     },
-                    {
-                      key: "delete",
-                      icon: <Trash2 aria-hidden />,
-                      label: common("batchDeleteLabel"),
-                      destructive: true,
-                      onSelect: () => void openBatchDelete(selectedIds),
-                    },
+                    ...(licenses.some(
+                      (license) => selectedIds.includes(license.id) && license.can_request_cancellation,
+                    )
+                      ? [
+                          {
+                            key: "cancel",
+                            icon: <Undo2 aria-hidden />,
+                            label: common("cancellationRequestAction"),
+                            onSelect: () => {
+                              const eligible = licenses
+                                .filter(
+                                  (license) =>
+                                    selectedIds.includes(license.id) && license.can_request_cancellation,
+                                )
+                                .map((license) => license.id);
+                              if (eligible.length > 0) {
+                                setCancellationIds(eligible);
+                              }
+                            },
+                          },
+                        ]
+                      : []),
+                    ...(licenses.some((license) => selectedIds.includes(license.id) && license.can_delete !== false)
+                      ? [
+                          {
+                            key: "delete",
+                            icon: <Trash2 aria-hidden />,
+                            label: common("batchDeleteLabel"),
+                            destructive: true,
+                            onSelect: () => void openBatchDelete(selectedIds),
+                          },
+                        ]
+                      : []),
                   ]}
                 />
                 <SelectionMeta
@@ -843,6 +895,16 @@ export default function LtfAdminLicensesPage() {
         onCancel={() => {
           setBatchDeleteOpen(false);
           setBatchLicenses([]);
+        }}
+      />
+      <LicenseCancellationModal
+        isOpen={cancellationIds.length > 0}
+        licenseIds={cancellationIds}
+        onClose={() => setCancellationIds([])}
+        onCompleted={(message) => {
+          setSuccessMessage(message);
+          setSelectedIds([]);
+          void loadData();
         }}
       />
       <PrintLicenceCardsPanel

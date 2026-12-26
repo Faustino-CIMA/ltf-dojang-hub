@@ -32,6 +32,10 @@ export function financeQueueLabelKey(key: string) {
       return "overviewActionPaidOrdersPendingLicenses";
     case "failed_or_cancelled_payments_30d":
       return "overviewActionFailedOrCancelledPayments30d";
+    case "license_cancellation_requests":
+      return "overviewActionLicenseCancellations";
+    case "license_cancellation":
+      return "noticeLicenseCancellation";
     default:
       return "";
   }

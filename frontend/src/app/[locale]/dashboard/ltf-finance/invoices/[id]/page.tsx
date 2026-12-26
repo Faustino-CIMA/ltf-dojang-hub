@@ -47,6 +47,7 @@ type InvoiceItemRow = {
   quantity: number;
   unitPrice: string;
   lineTotal: string;
+  credited: string;
 };
 
 export default function LtfFinanceInvoiceDetailPage() {
@@ -150,9 +151,10 @@ export default function LtfFinanceInvoiceDetailPage() {
         quantity: item.quantity,
         unitPrice: modulePurchaseUnitPrice(item, order.currency),
         lineTotal: modulePurchaseLineTotal(item, order.currency),
+        credited: item.credited ? item.credit_number || common("invoiceLineCredited") : "",
       };
     });
-  }, [order, memberById]);
+  }, [order, memberById, common]);
 
   const totalQuantity = useMemo(() => {
     if (!order) {
@@ -184,6 +186,7 @@ export default function LtfFinanceInvoiceDetailPage() {
         { key: "ltfLicenseId", header: t("ltfLicenseLabel") },
         { key: "year", header: t("yearLabel") },
         { key: "quantity", header: common("qtyLabel") },
+        { key: "credited", header: common("invoiceLineCredited") },
       ];
 
   if (isLoading) {

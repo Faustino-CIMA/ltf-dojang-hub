@@ -53,6 +53,23 @@
       </tr>
       <tr><th>{{ labels.reason }}</th><td>{{ note.reason }}</td></tr>
     </table>
+    {% if lines %}
+    <h3>{{ labels.lines }}</h3>
+    <table class="meta">
+      <tr>
+        <th>{{ labels.member }}</th>
+        <th>{{ labels.license }}</th>
+        <th>{{ labels.amount }}</th>
+      </tr>
+      {% for line in lines %}
+      <tr>
+        <td>{{ line.member_name }}</td>
+        <td>{{ line.license_label }}</td>
+        <td>{{ line.amount }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% endif %}
     <p class="amount">{{ labels.amount }} {{ amount }}</p>
   </body>
 </html>

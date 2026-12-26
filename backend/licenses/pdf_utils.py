@@ -709,6 +709,14 @@ def render_credit_note_pdf(note, *, base_url: str) -> bytes | None:
             "bill_to_lines": [line.strip() for line in address.splitlines() if line.strip()],
             "amount": euro_amount(note.amount),
             "header_banks": header_banks_for_invoice(invoice),
+            "lines": [
+                {
+                    "member_name": line.member_name_snapshot,
+                    "license_label": line.license_label_snapshot,
+                    "amount": euro_amount(line.amount),
+                }
+                for line in (note.lines.all() if note.pk else [])
+            ],
         },
     )
     return write_pdf(html, base_url=base_url)

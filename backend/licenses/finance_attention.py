@@ -82,6 +82,9 @@ def finance_attention_notices(today=None) -> list[dict]:
                 "/dashboard/ltf-finance/payments?issue=failed_or_cancelled_30d",
             )
         )
+    from .cancellations import pending_cancellation_notices
+
+    rows.extend(pending_cancellation_notices())
     for row in scheduled_rows:
         count = int(row["count"])
         year = int(row["year"])

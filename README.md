@@ -533,6 +533,8 @@ Finance API quick reference:
 - `GET /api/invoices/{id}/pdf/` (invoice PDF)
 - `GET /api/license-prices/` and `POST /api/license-prices/` (LTF Finance/Admin)
 - `GET /api/club-orders/` and `GET /api/club-invoices/` (Club Admin scoped endpoints)
+- `POST /api/license-cancellations/` (LTF Admin or Club Admin; groups billed licenses by invoice)
+- `POST /api/license-cancellations/{id}/approve/` and `/decline/` (LTF Finance; one partial credit note, then revoke)
 
 Celery + Redis:
 - `CELERY_BROKER_URL` and `CELERY_RESULT_BACKEND` must point to Redis.

@@ -21,6 +21,8 @@ export type FinanceOrderItem = {
   member_first_name?: string | null;
   member_last_name?: string | null;
   member_ltf_licenseid?: string | null;
+  credited?: boolean;
+  credit_number?: string;
 };
 
 export function orderItemMemberDisplay(
@@ -182,6 +184,14 @@ export type FinanceInvoice = {
     reason: string;
     created_at: string;
     has_pdf?: boolean;
+    lines?: Array<{
+      id: number;
+      order_item: number;
+      license: number | null;
+      amount: string;
+      member_name_snapshot: string;
+      license_label_snapshot: string;
+    }>;
   }>;
   last_reminded_at?: string | null;
   payment_methods?: Array<{

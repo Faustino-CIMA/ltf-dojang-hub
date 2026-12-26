@@ -1,12 +1,16 @@
 "use client";
 
+import { Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { ClubAdminLayout } from "@/components/club-admin/club-admin-layout";
 import { useFederationFeatures } from "@/lib/feature-flags";
+import { LicenseCancellationModal } from "@/components/licenses/license-cancellation-modal";
 import { LicenseStatusMark } from "@/components/licenses/license-status-mark";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { RowActionMenu } from "@/components/ui/row-action-menu";
 import { PrintLicenceCardsPanel } from "@/components/club-admin/print-licence-cards-panel";
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { EntityTable } from "@/components/club-admin/entity-table";
@@ -60,6 +64,8 @@ export default function ClubAdminLicensesPage() {
   const [currentRole, setCurrentRole] = useState<string | null>(null);
   const [selectedLicenseIds, setSelectedLicenseIds] = useState<number[]>([]);
   const [printCardsOpen, setPrintCardsOpen] = useState(false);
+  const [cancellationIds, setCancellationIds] = useState<number[]>([]);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const clubsMayPrint = useFederationFeatures().allow_clubs_print_license_cards;
   const ordering = toOrderingParam(tableSort);
   const [licenseFacetCounts, setLicenseFacetCounts] = useState({
@@ -317,15 +323,44 @@ export default function ClubAdminLicensesPage() {
       header: t("statusLabel"),
       sortable: true,
       render: (license: License) => (
-        <LicenseStatusMark
-          status={license.status}
-          displayStatus={license.display_status}
-          scheduledOn={license.scheduled_activation_date}
-          label={getStatusLabel(license.status)}
-          tone={getStatusTone(license.status)}
-        />
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <LicenseStatusMark
+            status={license.status}
+            displayStatus={license.display_status}
+            scheduledOn={license.scheduled_activation_date}
+            label={getStatusLabel(license.status)}
+            tone={getStatusTone(license.status)}
+          />
+          {license.cancellation_status === "requested" ? (
+            <StatusBadge label={common("cancellationRequestedBadge")} tone="warning" />
+          ) : null}
+          {license.cancellation_status === "credited" ? (
+            <StatusBadge label={common("cancellationCreditedBadge")} tone="neutral" />
+          ) : null}
+        </span>
       ),
     },
+    ...(canManageLicenses
+      ? [
+          {
+            key: "actions",
+            header: t("actionsLabel"),
+            render: (license: License) =>
+              license.can_request_cancellation ? (
+                <RowActionMenu
+                  label={common("rowActionsLabel")}
+                  actions={[
+                    {
+                      key: "cancel",
+                      label: common("cancellationRequestAction"),
+                      onSelect: () => setCancellationIds([license.id]),
+                    },
+                  ]}
+                />
+              ) : null,
+          },
+        ]
+      : []),
     {
       key: "issued_at",
       header: t("issuedAtLabel"),
@@ -345,7 +380,14 @@ export default function ClubAdminLicensesPage() {
 
   return (
     <ClubAdminLayout title={t("licensesTitle")} subtitle={t("licensesSubtitle")} hintSubtitle>
-      <ActionNotices error={errorMessage} onDismiss={() => setErrorMessage(null)} />
+      <ActionNotices
+        error={errorMessage}
+        success={successMessage}
+        onDismiss={() => {
+          setErrorMessage(null);
+          setSuccessMessage(null);
+        }}
+      />
 
       <div className="space-y-3">
         <div className="flex flex-col gap-3">
@@ -389,8 +431,8 @@ export default function ClubAdminLicensesPage() {
                 <ActionMenu
                   label={common("batchActionsLabel")}
                   disabled={selectedLicenseIds.length === 0}
-                  actions={
-                    clubsMayPrint
+                  actions={[
+                    ...(clubsMayPrint
                       ? [
                           {
                             key: "print-cards",
@@ -402,8 +444,32 @@ export default function ClubAdminLicensesPage() {
                             },
                           },
                         ]
-                      : []
-                  }
+                      : []),
+                    ...(licenses.some(
+                      (license) =>
+                        selectedLicenseIds.includes(license.id) && license.can_request_cancellation,
+                    )
+                      ? [
+                          {
+                            key: "cancel",
+                            icon: <Undo2 aria-hidden />,
+                            label: common("cancellationRequestAction"),
+                            onSelect: () => {
+                              const eligible = licenses
+                                .filter(
+                                  (license) =>
+                                    selectedLicenseIds.includes(license.id) &&
+                                    license.can_request_cancellation,
+                                )
+                                .map((license) => license.id);
+                              if (eligible.length > 0) {
+                                setCancellationIds(eligible);
+                              }
+                            },
+                          },
+                        ]
+                      : []),
+                  ]}
                 />
                 <SelectionMeta
                   count={selectedLicenseIds.length}
@@ -453,6 +519,16 @@ export default function ClubAdminLicensesPage() {
           />
         )}
       </div>
+      <LicenseCancellationModal
+        isOpen={cancellationIds.length > 0}
+        licenseIds={cancellationIds}
+        onClose={() => setCancellationIds([])}
+        onCompleted={(message) => {
+          setSuccessMessage(message);
+          setSelectedLicenseIds([]);
+          void loadData();
+        }}
+      />
       <PrintLicenceCardsPanel
         open={printCardsOpen}
         onClose={() => setPrintCardsOpen(false)}
