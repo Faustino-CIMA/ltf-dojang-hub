@@ -729,7 +729,7 @@ def render_credit_note_pdf(note, *, base_url: str) -> bytes | None:
     return write_pdf(html, base_url=base_url)
 
 
-_FOOTER_GAP_MM = 3.0
+_FOOTER_GAP_MM = 2.0
 _PX_PER_MM = 96 / 25.4
 _KEEP_WITH_TOTALS = 3
 
