@@ -4,7 +4,17 @@
     <meta charset="utf-8" />
     <title>{{ labels.title }} {{ note.credit_number }}</title>
     <style>
-      @page { size: A4; margin: 16mm; }
+      @page {
+        size: A4;
+        margin: 16mm;
+        @bottom-center {
+          content: counter(page) " / " counter(pages);
+          width: 100%;
+          color: #808080;
+          font-family: Arial, sans-serif;
+          font-size: 8pt;
+        }
+      }
       * { box-sizing: border-box; }
       body {
         margin: 0;

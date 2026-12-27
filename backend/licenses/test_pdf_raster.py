@@ -19,3 +19,11 @@ class PdfRasterTests(SimpleTestCase):
         image = Image.open(BytesIO(png))
         self.assertAlmostEqual(image.size[0], 1260, delta=2)
         self.assertAlmostEqual(image.size[0] / image.size[1], 85 / 55, delta=0.02)
+
+    def test_a_later_page_can_be_rasterized(self):
+        pdf = write_pdf(
+            "<style>@page{size:A4;margin:15mm} .break{break-before:page}</style>"
+            "<p>First</p><p class='break'>Second</p>"
+        )
+        png = rasterize_pdf_page(pdf, target_width_px=400, page_index=1)
+        self.assertTrue(png.startswith(b"\x89PNG"))
