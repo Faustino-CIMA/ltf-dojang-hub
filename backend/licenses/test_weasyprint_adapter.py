@@ -2,7 +2,14 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
-from licenses.weasyprint_adapter import clear_engine_cache, write_pdf
+from licenses.weasyprint_adapter import (
+    anchor_box,
+    clear_engine_cache,
+    document_page_count,
+    render_document,
+    write_document_pdf,
+    write_pdf,
+)
 
 
 class WeasyPrintAdapterTests(SimpleTestCase):
@@ -51,6 +58,21 @@ class WeasyPrintAdapterTests(SimpleTestCase):
         clear_engine_cache()
         pdf = write_pdf("<p>Hello</p>")
         self.assertIsNotNone(pdf)
+        self.assertTrue(pdf.startswith(b"%PDF"))
+
+    def test_render_document_exposes_page_count_and_a_named_anchor(self):
+        clear_engine_cache()
+        document = render_document(
+            "<style>@page{size:A4;margin:15mm}</style><p>Totals</p><div id='invoice-end'></div>"
+        )
+        self.assertIsNotNone(document)
+        self.assertEqual(document_page_count(document), 1)
+        box = anchor_box(document, "invoice-end")
+        self.assertIsNotNone(box)
+        page_index, _x1, y1, _x2, y2 = box
+        self.assertEqual(page_index, 0)
+        self.assertGreater(max(y1, y2), 0)
+        pdf = write_document_pdf(document)
         self.assertTrue(pdf.startswith(b"%PDF"))
 
 

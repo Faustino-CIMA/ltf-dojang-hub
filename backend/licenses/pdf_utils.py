@@ -24,7 +24,14 @@ _LTF_LETTERHEAD = {
     "website": "https://www.luxembourgtaekwondo.lu",
 }
 
-from .weasyprint_adapter import load_html, write_pdf
+from .weasyprint_adapter import (
+    anchor_box,
+    document_page_count,
+    load_html,
+    render_document,
+    write_document_pdf,
+    write_pdf,
+)
 
 
 def license_product_label(name: str, year, fallback: str = "License") -> str:
@@ -722,16 +729,122 @@ def render_credit_note_pdf(note, *, base_url: str) -> bytes | None:
     return write_pdf(html, base_url=base_url)
 
 
+_FOOTER_GAP_MM = 2.0
+_PX_PER_MM = 96 / 25.4
+_KEEP_WITH_TOTALS = 3
+
+
+def _invoice_row_count(context: dict) -> int:
+    if context["license_invoice"]:
+        return len(context["license_rows"])
+    if context["module_invoice"]:
+        return len(context["module_rows"])
+    if context["club_invoice"]:
+        return len(context["club_rows"])
+    return 0
+
+
+def _overlay_last_page(base_pdf: bytes, overlay_pdf: bytes) -> bytes:
+    from pypdf import PdfReader, PdfWriter
+
+    writer = PdfWriter(clone_from=BytesIO(base_pdf))
+    overlay_page = PdfReader(BytesIO(overlay_pdf)).pages[0]
+    writer.pages[-1].merge_page(overlay_page)
+    buffer = BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
+
+
+def _last_page_fits_footer(body_document, footer_document) -> bool:
+    """True when the totals sit far enough above the last-page footer."""
+    end = anchor_box(body_document, "invoice-end")
+    footer = anchor_box(footer_document, "invoice-footer")
+    if end is None or footer is None:
+        return True
+    end_page, _x1, end_y1, _x2, end_y2 = end
+    if end_page != document_page_count(body_document) - 1:
+        return True
+    _footer_page, _fx1, footer_y1, _fx2, footer_y2 = footer
+    content_bottom = max(end_y1, end_y2)
+    footer_top = min(footer_y1, footer_y2)
+    if content_bottom + (_FOOTER_GAP_MM * _PX_PER_MM) > footer_top:
+        return False
+    # Totals that landed alone at the top of a later page still need the last rows with them.
+    if document_page_count(body_document) > 1 and content_bottom < (42 * _PX_PER_MM):
+        return False
+    return True
+
+
+def _render_invoice_html(template: str, context: dict, **flags) -> str:
+    payload = dict(context)
+    payload.update(flags)
+    return render_to_string(template, payload)
+
+
+def _render_model_invoice_pdf(template: str, context: dict, *, base_url: str) -> bytes | None:
+    """Two-pass invoice: body with page numbers, then the last-page footer."""
+    footer_html = _render_invoice_html(template, context, invoice_footer_only=True)
+    footer_document = render_document(footer_html, base_url=base_url)
+    if footer_document is None:
+        return None
+    footer_pdf = write_document_pdf(footer_document)
+
+    row_count = _invoice_row_count(context)
+    table_split = False
+    break_before_row = None
+    break_before_totals = False
+    body_document = None
+    for _attempt in range(8):
+        body_html = _render_invoice_html(
+            template,
+            context,
+            invoice_footer_only=False,
+            table_split=table_split,
+            break_before_row=break_before_row,
+            break_before_totals=break_before_totals,
+        )
+        body_document = render_document(body_html, base_url=base_url)
+        if body_document is None:
+            return None
+        pages = document_page_count(body_document)
+        if pages > 1 and not table_split:
+            table_split = True
+            continue
+        if _last_page_fits_footer(body_document, footer_document):
+            break
+        table_split = True
+        if break_before_row is None and not break_before_totals:
+            if row_count:
+                break_before_row = max(0, row_count - _KEEP_WITH_TOTALS)
+            else:
+                break_before_totals = True
+            continue
+        if break_before_row is not None and break_before_row > 0:
+            break_before_row = max(0, break_before_row - _KEEP_WITH_TOTALS)
+            continue
+        if not break_before_totals:
+            break_before_row = None
+            break_before_totals = True
+            continue
+        break
+
+    if body_document is None:
+        return None
+    return _overlay_last_page(write_document_pdf(body_document), footer_pdf)
+
+
 def render_invoice_pdf(invoice: Invoice, *, base_url: str) -> bytes | None:
     if load_html() is None:
         return None
     context = build_invoice_context(invoice)
     if context["license_invoice"] or context["module_invoice"]:
-        template = "finance/ltf_license_invoice_pdf.html"
-    elif context["club_invoice"]:
-        template = "finance/club_member_invoice_pdf.html"
-    else:
-        template = "finance/invoice_pdf.html"
-    html = render_to_string(template, context)
+        return _render_model_invoice_pdf(
+            "finance/ltf_license_invoice_pdf.html", context, base_url=base_url
+        )
+    if context["club_invoice"]:
+        return _render_model_invoice_pdf(
+            "finance/club_member_invoice_pdf.html", context, base_url=base_url
+        )
+    html = render_to_string("finance/invoice_pdf.html", context)
     return write_pdf(html, base_url=base_url)
 

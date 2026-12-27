@@ -4,17 +4,28 @@
     <meta charset="utf-8" />
     <title>{{ labels.invoice }} {{ invoice.invoice_number }}</title>
     <style>
+      {% if invoice_footer_only %}
       @page {
         size: A4;
-        margin: 15mm 15mm 38mm 15mm;
+        margin: 0;
+        @bottom-center { content: none; }
+      }
+      {% else %}
+      @page {
+        size: A4;
+        margin: 15mm 15mm 15mm 15mm;
         @bottom-center {
-          content: element(invoice-meta);
+          content: counter(page) " / " counter(pages);
           width: 100%;
+          color: #808080;
+          font-family: Arial, "DejaVu Sans", sans-serif;
+          font-size: 8pt;
         }
       }
       @page:first {
-        margin: 0 15mm 38mm 15mm;
+        margin: 0 15mm 15mm 15mm;
       }
+      {% endif %}
       * { box-sizing: border-box; }
       body {
         margin: 0;
@@ -103,7 +114,24 @@
         font-size: 11pt;
       }
       .grand span { margin-left: 6mm; }
-      .closing { position: running(invoice-meta); }
+      table.body tr { break-inside: avoid; }
+      .sheet.split {
+        border: 0;
+        border-radius: 0;
+        min-height: 0;
+        overflow: visible;
+      }
+      .sheet.split table.body td:first-child { border-left: 0.45pt solid #808080; }
+      .sheet.split table.body td:last-child { border-right: 0.45pt solid #808080; }
+      .sheet.split table.body tr:first-child td { border-top: 0.45pt solid #808080; }
+      .sheet.split table.body tr:last-child td {
+        border-bottom-color: #808080;
+        border-bottom-width: 0.45pt;
+      }
+      tr.break-before, .totals.break-before { break-before: page; }
+      .totals { break-inside: avoid; }
+      #invoice-end { height: 0; margin: 0; padding: 0; }
+      .closing { display: none; }
       table.sheet-meta {
         width: 175mm;
         border-collapse: collapse;
@@ -125,9 +153,27 @@
         line-height: 1.2;
         padding: 0.3mm 1.4mm 0.4mm;
       }
+      {% if invoice_footer_only %}
+      html, body { background: transparent; }
+      body.footer-only .letterhead,
+      body.footer-only .recipient,
+      body.footer-only .subject,
+      body.footer-only .fold,
+      body.footer-only .lead,
+      body.footer-only .lines,
+      body.footer-only .sheet,
+      body.footer-only .totals { display: none; }
+      body.footer-only .closing {
+        display: block;
+        position: absolute;
+        left: 15mm;
+        right: 15mm;
+        bottom: 12.5mm;
+      }
+      {% endif %}
     </style>
   </head>
-  <body>
+  <body class="{% if invoice_footer_only %}footer-only{% endif %}">
     {% include "finance/issuer_header.html" %}
 
     <div class="recipient">
@@ -155,7 +201,7 @@
         </tr>
       </thead>
     </table>
-    <div class="sheet block">
+    <div class="sheet block{% if table_split %} split{% endif %}">
       <table class="body">
         <colgroup>
           <col style="width: 122mm" />
@@ -165,7 +211,7 @@
         </colgroup>
         <tbody>
           {% for row in module_rows %}
-          <tr>
+          <tr{% if break_before_row == forloop.counter0 %} class="break-before"{% endif %}>
             <td class="left">{{ row.label }}</td>
             <td class="center">{{ row.quantity }}</td>
             <td class="right">{{ row.unit_price }}</td>
@@ -196,7 +242,7 @@
         </tr>
       </thead>
     </table>
-    <div class="sheet block">
+    <div class="sheet block{% if table_split %} split{% endif %}">
       <table class="body">
         <colgroup>
           <col style="width: 58mm" />
@@ -208,7 +254,7 @@
         </colgroup>
         <tbody>
           {% for row in license_rows %}
-          <tr>
+          <tr{% if break_before_row == forloop.counter0 %} class="break-before"{% endif %}>
             <td class="left">{{ row.name }}</td>
             <td class="center">{{ row.license }}</td>
             <td class="center">{{ row.license_id }}</td>
@@ -221,10 +267,13 @@
       </table>
     </div>
     {% endif %}
+    <div class="totals{% if break_before_totals %} break-before{% endif %}">
     <p class="grand"><span>{{ labels.total_qty }} : {{ total_qty }}</span><span>{{ labels.total }} : {{ total_amount }}</span></p>
     {% if show_amount_paid %}<p class="grand">{{ settlement_label }} : {{ settlement_amount }}</p>{% endif %}
+    <div id="invoice-end"></div>
+    </div>
 
-    <div class="closing">
+    <div class="closing" id="invoice-footer">
       <table class="sheet-meta">
         <tr>
           <td class="label">{{ labels.invoice }} :</td>

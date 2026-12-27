@@ -4,18 +4,28 @@
     <meta charset="utf-8" />
     <title>{{ labels.invoice }} {{ invoice.invoice_number }}</title>
     <style>
+      {% if invoice_footer_only %}
       @page {
         size: A4;
-        margin: 12mm 15mm 32mm 15mm;
+        margin: 0;
+        @bottom-center { content: none; }
+      }
+      {% else %}
+      @page {
+        size: A4;
+        margin: 12mm 15mm 15mm 15mm;
         @bottom-center {
-          content: element(invoice-meta);
+          content: counter(page) " / " counter(pages);
           width: 100%;
-          vertical-align: top;
+          color: #808080;
+          font-family: "Invoice Sans", Arial, sans-serif;
+          font-size: 8pt;
         }
       }
       @page:first {
         margin-top: 0;
       }
+      {% endif %}
       @font-face {
         font-family: "Invoice Sans";
         src: url("{{ invoice_fonts.regular }}");
@@ -143,8 +153,25 @@
         line-height: 10pt;
       }
       .grand span { margin-left: 11.55mm; }
+      table.body tr { break-inside: avoid; }
+      .sheet.split {
+        border: 0;
+        border-radius: 0;
+        min-height: 0;
+        overflow: visible;
+      }
+      .sheet.split table.body td:first-child { border-left: 0.5pt solid #808080; }
+      .sheet.split table.body td:last-child { border-right: 0.5pt solid #808080; }
+      .sheet.split table.body tr:first-child td { border-top: 0.5pt solid #808080; }
+      .sheet.split table.body tr:last-child td {
+        border-bottom-color: #808080;
+        border-bottom-width: 0.5pt;
+      }
+      tr.break-before, .totals.break-before { break-before: page; }
+      .totals { break-inside: avoid; }
+      #invoice-end { height: 0; margin: 0; padding: 0; }
       .closing {
-        position: running(invoice-meta);
+        display: none;
         height: 32mm;
       }
       .foot {
@@ -180,9 +207,31 @@
         margin-left: 0.57mm;
         padding: 0.2mm 0.7mm;
       }
+      {% if invoice_footer_only %}
+      html, body { background: transparent; }
+      body.footer-only .logo,
+      body.footer-only .club-name,
+      body.footer-only .addr,
+      body.footer-only .contact,
+      body.footer-only .recipient,
+      body.footer-only .subject,
+      body.footer-only .fold,
+      body.footer-only .lead,
+      body.footer-only .lines,
+      body.footer-only .sheet,
+      body.footer-only .totals { display: none; }
+      body.footer-only .closing {
+        display: block;
+        position: absolute;
+        left: 15mm;
+        right: 15mm;
+        bottom: 0;
+        height: 32mm;
+      }
+      {% endif %}
     </style>
   </head>
-  <body>
+  <body class="{% if invoice_footer_only %}footer-only{% endif %}">
     {% if issuer.logo_uri %}
     <img class="logo" src="{{ issuer.logo_uri }}" alt="" />
     {% endif %}
@@ -226,7 +275,7 @@
         </tr>
       </thead>
     </table>
-    <div class="sheet block{% if pad_table %} pad{% endif %}">
+    <div class="sheet block{% if pad_table and not table_split %} pad{% endif %}{% if table_split %} split{% endif %}">
       <table class="body">
         <colgroup>
           <col style="width: 112.32mm" />
@@ -237,7 +286,7 @@
         </colgroup>
         <tbody>
           {% for row in club_rows %}
-          <tr>
+          <tr{% if break_before_row == forloop.counter0 %} class="break-before"{% endif %}>
             <td class="left">{{ row.label }}</td>
             <td class="center">{{ row.size }}</td>
             <td class="center">{{ row.quantity }}</td>
@@ -248,10 +297,13 @@
         </tbody>
       </table>
     </div>
+    <div class="totals{% if break_before_totals %} break-before{% endif %}">
     <p class="grand"><span>{{ labels.total_qty }} : {{ total_qty }}</span><span>{{ labels.total }} : {{ total_amount }}</span></p>
     {% if show_amount_paid %}<p class="grand">{{ settlement_label }} : {{ settlement_amount }}</p>{% endif %}
+    <div id="invoice-end"></div>
+    </div>
 
-    <div class="closing">
+    <div class="closing" id="invoice-footer">
       <div class="foot">
         {% if footer_logos.world %}<img class="logo-wt" src="{{ footer_logos.world }}" alt="" />{% endif %}
         {% if footer_logos.europe %}<img class="logo-etu" src="{{ footer_logos.europe }}" alt="" />{% endif %}

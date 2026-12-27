@@ -509,7 +509,7 @@ Stripe configuration:
 - Club Admin checkout flow does not require an extra consent prompt; consent enforcement is handled in backend policy and user consent state.
 - Finance access: LTF Finance has full access to orders/invoices/audit logs; LTF Admin can only perform fallback actions (confirm payment or activate licenses).
 
-- Invoices do not include a QR code. The header shows the logo, the issuer's name and address, the email and website, and the issuer's default bank account. Other payment methods stay on the invoice email and the pay screens. A download saves the PDF under the invoice number, issuer, recipient, and issue date.
+- Invoices do not include a QR code. The header shows the logo, the issuer's name and address, the email and website, and the issuer's default bank account. Other payment methods stay on the invoice email and the pay screens. A download saves the PDF under the invoice number, issuer, recipient, and issue date. Invoice and credit-note PDFs print a centred page number. On a multi-page invoice the last-page totals sit above that number, and earlier pages use the space that used to be reserved for the footer.
 - Invoice, reminder, credit note, and order emails group identical items into one table row with quantity, unit price, and total. A credit note lists the credited amount. Bank-transfer instructions stay on an unpaid invoice and a payment reminder.
 - The LTF Finance invoices list marks invoices that have a credit note and those that still owe a refund. Filters isolate those invoices. On the invoice page, credit notes, payments, and refunds sit above the line items.
 
