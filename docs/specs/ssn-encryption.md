@@ -1,6 +1,6 @@
 # Encrypt the member social security number
 
-Status: spec only, 8 Dec 2026. Nothing in this file is built. Examples use `1893120105732` and invented names. The mask, the eye, and the lock already exist. This spec is conceal-ssn item (e).
+Status: built. Steps 1 and 2 merged in #350 and #351. Production member social security numbers were encrypted on 8 Dec 2026. Step 3 points club data import matching at `ssn_key` and refuses `dob_mismatch`. Examples use `1893120105732` and invented names. The mask, the eye, and the lock already exist. This spec is conceal-ssn item (e).
 
 ## What changes
 
@@ -53,7 +53,7 @@ The screens do not change. They already receive the number from Python. After th
 | Django admin | The change form shows the mask. A masked submit keeps the stored number. The list does not include the field. The history page does not contain the number (`backend/clubmgmt/admin.py:26-61`). | Same. Keep a single-line input. Do not add `search_fields` on the number. Checksum and `ssn_taken` still run on the typed value (`backend/clubmgmt/admin.py:39-55`). |
 | Checksum, sex, date of birth | `validate_ssn` and `birth_agrees` run on the plaintext before save (`backend/members/ssn_countries.py:216-219` and `:256-263`). Card check and "mark verified without a card" read the stored number in Python (`backend/members/verification.py:310-318` and `:564-593`). | Same. They never search the column. |
 | Search and filters | The member list searches name, email, licence, and belt (`backend/members/views.py:249-258`). It does not search the number. Filters are active and issue, not the number. | Same. Typing `1893120105732` into search must not find the member. |
-| Import | Preview is masked (`backend/members/club_data_import.py:1016-1017`). Matching loads every stored number and compares in Python (`backend/members/club_data_import.py:631-648`). | Match with `ssn_hmac` and `ssn_key`. Do not load every decrypted number. Preview stays masked. A clash is still `ssn_taken`. A date of birth that does not match the date in the number is `dob_mismatch` and the row is not saved (`docs/specs/data-exchange.md`). |
+| Import | Preview is masked. Matching uses `ssn_hmac` and `ssn_key`. Stored numbers are not loaded or decrypted to match a row. | Same. Preview stays masked. A clash is still `ssn_taken`. A date of birth that does not match the date in the number is `dob_mismatch` and the row is not saved (`docs/specs/data-exchange.md`). |
 | Import undo snapshot | The previous number sits in plaintext JSON for 72 hours (`backend/members/models.py:672` and `:698`, `backend/members/club_data_import_commit.py:21` and `:252`). Undo is refused after that, but the JSON is not deleted. | Encrypted with the same `EncryptedTextField` and `FERNET_KEYS`. No plaintext number in a snapshot. See Existing rows. |
 | Licence cards and letterheads | They do not read the number. | Do not touch those files. |
 | Enrolment PDF | Already 13 bullets, and the submission is already encrypted. | Approval copies the decrypted applicant number onto the member record, which then encrypts it and sets `ssn_key`. |

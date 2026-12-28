@@ -806,7 +806,7 @@ GDPR:
 - License history timeline (immutable events + django-simple-history)
 - Grade promotion history timeline with member current grade sync
 - Profile picture upload/edit flow (drag-drop, camera, 8:10 crop, optional client-side background removal)
-- CSV import for clubs and members with mapping + preview
+- CSV import for clubs and members with mapping + preview. Club data import matches a social security number through `ssn_key` and refuses a date of birth that does not match the number.
 - GDPR endpoints: consent, data export, data delete
 - i18n scaffolding (English + Luxembourgish)
 

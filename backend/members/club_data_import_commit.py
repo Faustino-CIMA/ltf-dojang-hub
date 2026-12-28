@@ -186,6 +186,7 @@ def _status_ok(item: dict) -> bool:
         "other_club",
         "ssn_taken",
         "ssn_invalid",
+        "dob_mismatch",
         "promotion_too_early",
         "duplicate_in_file",
         "bad_status",
@@ -227,8 +228,11 @@ def _apply_member(club_id, item, row, refs, validate_ssn, SsnError, MemberRecord
         raise ValidationError("bad_sex")
     sex = sex or Member.Sex.MALE
     if clean_number:
+        from members.ssn_countries import birth_agrees
         from members.ssn_identity import member_ssn_taken
 
+        if born is not None and not birth_agrees(country or "LU", clean_number, born):
+            raise ValidationError("dob_mismatch")
         owner_id = item.get("member_id") if item.get("action") != "create" else None
         if member_ssn_taken(country or "LU", clean_number, except_member_id=owner_id):
             raise ValidationError("ssn_taken")

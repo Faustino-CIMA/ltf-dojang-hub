@@ -262,7 +262,7 @@ A member's own CSV, XLSX, and JSON include the full number. Their PDF stays mask
 
 The ministry youth CSV and Excel file are the exception. They are not this page, and they still contain the full number.
 
-Import sets the number on `MemberRecord` and calls `save()`. It does not write the column with raw SQL. `docs/specs/ssn-encryption.md` will encrypt that save. Matching then uses the HMAC, not a search of the stored text. The undo snapshot stores the previous number with the same encryption. It is not plaintext. Undo decrypts it and saves through the model. See `docs/specs/ssn-encryption.md`.
+Import sets the number on `MemberRecord` and calls `save()`. It does not write the column with raw SQL. The save encrypts the number. Matching uses `ssn_hmac` and `ssn_key`, not a search of the stored text. The undo snapshot stores the previous number with the same encryption. It is not plaintext. Undo decrypts it and saves through the model. See `docs/specs/ssn-encryption.md`.
 
 ## Export
 

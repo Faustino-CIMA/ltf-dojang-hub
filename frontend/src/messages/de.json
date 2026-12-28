@@ -1429,6 +1429,7 @@
     "dataImportCode_other_club": "Diese Lizenz gehört zu einem anderen Verein.",
     "dataImportCode_ssn_taken": "Diese Sozialversicherungsnummer ist bereits erfasst. Die Zeile wurde nicht hinzugefügt.",
     "dataImportCode_ssn_invalid": "Ungültige Sozialversicherungsnummer. Bitte prüfen Sie sie und versuchen Sie es erneut. Die Zeile wurde nicht hinzugefügt.",
+    "dataImportCode_dob_mismatch": "Das Geburtsdatum stimmt nicht mit dem Datum in der Sozialversicherungsnummer überein. Die Zeile wurde nicht hinzugefügt.",
     "dataImportCode_promotion_too_early": "Das Graduierungsdatum liegt vor der letzten Graduierung.",
     "dataImportCode_bad_status": "Der Lizenzstatus ist nicht bekannt.",
     "dataImportCode_bad_sex": "Das Geschlecht muss M oder F sein.",

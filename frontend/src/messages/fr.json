@@ -1429,6 +1429,7 @@
     "dataImportCode_other_club": "Cette licence appartient à un autre club.",
     "dataImportCode_ssn_taken": "Ce numéro de sécurité sociale est déjà enregistré. La ligne n'a pas été ajoutée.",
     "dataImportCode_ssn_invalid": "Numéro de sécurité sociale non valable. Vérifiez-le et réessayez. La ligne n'a pas été ajoutée.",
+    "dataImportCode_dob_mismatch": "La date de naissance ne correspond pas à la date du numéro de sécurité sociale. La ligne n'a pas été ajoutée.",
     "dataImportCode_promotion_too_early": "La date de promotion est antérieure à la dernière promotion.",
     "dataImportCode_bad_status": "Le statut de la licence n'est pas reconnu.",
     "dataImportCode_bad_sex": "Le sexe doit être M ou F.",

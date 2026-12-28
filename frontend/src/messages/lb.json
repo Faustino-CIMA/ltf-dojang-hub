@@ -1311,6 +1311,7 @@
     "dataImportCode_other_club": "Dës Lizenz gehéiert zu engem anere Veräin.",
     "dataImportCode_ssn_taken": "Dës Sozialversécherungsnummer ass scho gespäichert. D'Zeil gouf net derbäigesat.",
     "dataImportCode_ssn_invalid": "Ongülteg Sozialversécherungsnummer. Préift se w.e.g. an probéiert nach eng Kéier. D'Zeil gouf net derbäigesat.",
+    "dataImportCode_dob_mismatch": "Den Gebuertsdatum passt net zum Datum an der Sozialversécherungsnummer. D'Zeil gouf net derbäigesat.",
     "dataImportCode_promotion_too_early": "Den Datum vun der Grad läit virun der leschter Grad.",
     "dataImportCode_bad_status": "De Lizenzstatus ass net bekannt.",
     "dataImportCode_bad_sex": "D'Geschlecht muss M oder F sinn.",

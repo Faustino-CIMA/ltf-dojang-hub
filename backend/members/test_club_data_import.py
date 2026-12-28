@@ -527,6 +527,133 @@ class ClubDataImportQuickWinTests(TestCase):
         self.assertIn("possible_duplicate", codes)
 
 
+class ClubDataImportSsnKeyTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.admin = User.objects.create_user(
+            username="ssn-import-admin", password="pass12345", role=User.Roles.CLUB_ADMIN
+        )
+        _open_grace(self.admin)
+        self.club = Club.objects.create(name="Key Club", city="Luxembourg", address="1 Road", created_by=self.admin)
+        self.club.admins.add(self.admin)
+        self.header = {"HTTP_X_DESK": f"club_admin:{self.club.id}"}
+        self.number = "1893120105732"
+
+    def _upload_csv(self, raw: bytes, name: str = "people.csv"):
+        uploaded = SimpleUploadedFile(name, raw, content_type="text/csv")
+        return self.client.post("/api/club-data/import/", {"file": uploaded}, format="multipart", **self.header)
+
+    def test_import_matches_a_stored_number_through_ssn_key(self):
+        from members.club_data_import import check_upload, parse_upload
+
+        person = Member.objects.create(
+            club=self.club,
+            first_name="Lea",
+            last_name="KELLER",
+            sex=Member.Sex.FEMALE,
+            date_of_birth="1893-12-01",
+        )
+        record = MemberRecord.objects.create(
+            member=person, social_security_number=self.number, social_security_country="LU"
+        )
+        MemberRecord.objects.filter(pk=record.pk).update(social_security_number="unreadable-ciphertext")
+        raw = (
+            "last_name,first_name,social_security_number,social_security_country\n"
+            f"OTHER,Noor,{self.number},LU\n"
+        ).encode()
+        report = check_upload(parse_upload(raw, "csv"), self.club.id, {})
+        row = report["rows"][0]
+        self.assertEqual(row["action"], "update")
+        self.assertIn("possible_duplicate", row["codes"])
+        self.assertNotIn(self.number, json.dumps(report))
+        self.assertEqual(row["preview"]["social_security_number"], MASKED_SOCIAL_SECURITY_NUMBER)
+
+    def test_a_date_of_birth_that_does_not_match_the_number_is_dob_mismatch(self):
+        self.client.force_authenticate(user=self.admin)
+        raw = (
+            "last_name,first_name,date_of_birth,social_security_number,social_security_country\n"
+            f"KELLER,Lea,1993-12-02,{self.number},LU\n"
+        ).encode()
+        stored = self._upload_csv(raw)
+        self.assertEqual(stored.status_code, 201, stored.content[:400])
+        checked = self.client.post(
+            f"/api/club-data/import/{stored.data['id']}/check/",
+            {"mapping": {}, "actions": {}},
+            format="json",
+            **self.header,
+        )
+        self.assertEqual(checked.status_code, 200, checked.content[:500])
+        row = next(item for item in checked.data["rows"] if item["sheet"] == "members")
+        self.assertEqual(row["status"], "error")
+        self.assertIn("dob_mismatch", row["codes"])
+        self.assertNotIn(self.number, json.dumps(checked.data))
+        self.assertFalse(Member.objects.filter(last_name="KELLER").exists())
+
+    def test_a_matching_date_of_birth_is_not_dob_mismatch(self):
+        from members.club_data_import import check_upload, parse_upload
+
+        number = _lu("19711002130")
+        raw = (
+            "last_name,first_name,date_of_birth,social_security_number,social_security_country\n"
+            f"KELLER,Lea,1971-10-02,{number},LU\n"
+        ).encode()
+        report = check_upload(parse_upload(raw, "csv"), self.club.id, {})
+        self.assertNotIn("dob_mismatch", report["rows"][0]["codes"])
+        self.assertNotEqual(report["rows"][0]["status"], "error")
+
+    @override_settings(CELERY_TASK_ALWAYS_EAGER=True, CELERY_TASK_EAGER_PROPAGATES=True)
+    def test_commit_does_not_save_a_dob_mismatch_row(self):
+        from django.core.exceptions import ValidationError
+
+        from members.club_data_import_commit import _apply_member
+        from members.ssn_countries import SsnError, validate_ssn
+
+        self.client.force_authenticate(user=self.admin)
+        raw = (
+            "last_name,first_name,date_of_birth,sex,social_security_number,social_security_country\n"
+            f"KELLER,Lea,1993-12-02,F,{self.number},LU\n"
+        ).encode()
+        stored = self._upload_csv(raw, "mismatch.csv")
+        self.assertEqual(stored.status_code, 201, stored.content[:400])
+        refused = self.client.post(
+            f"/api/club-data/import/{stored.data['id']}/commit/",
+            {"mapping": {}},
+            format="json",
+            **self.header,
+        )
+        self.assertEqual(refused.status_code, 400, refused.content[:500])
+        self.assertFalse(Member.objects.filter(last_name="KELLER").exists())
+        row = {
+            "social_security_number": self.number,
+            "social_security_country": "LU",
+            "sex": "F",
+            "email": "",
+            "ltf_licenseid": "",
+            "wt_licenseid": "",
+            "belt_rank": "",
+            "is_active": "",
+            "primary_license_role": "",
+            "secondary_license_role": "",
+            "first_name": "Lea",
+            "last_name": "KELLER",
+            "nationality_1": "",
+            "member_ref": "",
+        }
+        with self.assertRaises(ValidationError) as caught:
+            _apply_member(
+                self.club.id,
+                {"action": "create", "stored_date": "1993-12-02"},
+                row,
+                {},
+                validate_ssn,
+                SsnError,
+                MemberRecord,
+            )
+        self.assertIn("dob_mismatch", str(caught.exception))
+        self.assertFalse(Member.objects.filter(last_name="KELLER").exists())
+        self.assertNotIn(self.number, str(caught.exception))
+
+
 class ClubDataDateGoldenTests(SimpleTestCase):
     def test_the_golden_club_data_date_table(self):
         from members.club_data_import import _parse_date
