@@ -15,6 +15,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from licenses.models import License, LicenseType
+from members.club_data_member_ref import find_commit_member
 from members.models import GradePromotionHistory, Member
 from members.services import add_grade_promotion
 
@@ -338,33 +339,7 @@ def _apply_grade(club_id, item, row, refs):
 
 
 def _find_member(club_id, row, refs, member_id):
-    from members.club_data_member_ref import license_key
-
-    for key in (row.get("member_ref"), row.get("ltf_licenseid"), row.get("wt_licenseid")):
-        ref = (key or "").strip()
-        person = refs.get(ref) or refs.get(license_key(ref))
-        if person is not None and (club_id is None or person.club_id == club_id):
-            return person
-    if member_id:
-        found = Member.objects.filter(pk=member_id).first()
-        if found is not None and (club_id is None or found.club_id == club_id):
-            return found
-    filled = [
-        (field, license_key(row.get(field, "")))
-        for field in ("ltf_licenseid", "wt_licenseid", "member_ref")
-        if license_key(row.get(field, ""))
-    ]
-    if len({field for field, _value in filled}) > 1 or not filled:
-        return None
-    field, value = filled[0]
-    query = Member.objects.all()
-    if club_id is not None:
-        query = query.filter(club_id=club_id)
-    if field == "ltf_licenseid":
-        return query.filter(ltf_licenseid__iexact=value).first()
-    if field == "wt_licenseid":
-        return query.filter(wt_licenseid__iexact=value).first()
-    return query.filter(ltf_licenseid__iexact=value).first() or query.filter(wt_licenseid__iexact=value).first()
+    return find_commit_member(club_id, row, refs, member_id, unscoped_if_no_club=True)
 
 
 def _remember(refs, row, person):

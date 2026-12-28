@@ -37,8 +37,7 @@ from members.club_data_export import (
     PHONE_KEYS,
     REBATE_KEYS,
 )
-from members.club_data_member_ref import license_key, resolve_member_ref
-from members.models import Member
+from members.club_data_member_ref import find_commit_member, license_key, resolve_member_ref
 
 HOUSEHOLD_SHEETS = (
     "emails",
@@ -834,29 +833,9 @@ def _household_member_id(row, members, *, by_license, by_wt, other_clubs, other_
 
 
 def _member(club_id, row, refs, item):
-    for key in (row.get("member_ref"), row.get("ltf_licenseid"), row.get("wt_licenseid")):
-        ref = (key or "").strip()
-        found = refs.get(ref) or refs.get(license_key(ref))
-        if found is not None and (club_id is None or found.club_id == club_id):
-            return found
-    if item.get("member_id"):
-        return Member.objects.filter(pk=item["member_id"], club_id=club_id).first()
-    filled = [
-        (field, license_key(row.get(field, "")))
-        for field in ("ltf_licenseid", "wt_licenseid", "member_ref")
-        if license_key(row.get(field, ""))
-    ]
-    if len({field for field, _value in filled}) > 1:
-        return None
-    if not filled:
-        return None
-    field, value = filled[0]
-    query = Member.objects.filter(club_id=club_id)
-    if field == "ltf_licenseid":
-        return query.filter(ltf_licenseid__iexact=value).first()
-    if field == "wt_licenseid":
-        return query.filter(wt_licenseid__iexact=value).first()
-    return query.filter(ltf_licenseid__iexact=value).first() or query.filter(wt_licenseid__iexact=value).first()
+    return find_commit_member(
+        club_id, row, refs, item.get("member_id"), unscoped_if_no_club=False
+    )
 
 
 def _clear_invoice(model, owner_field, owner, keep_id, flag):

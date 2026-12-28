@@ -12,6 +12,7 @@ from django.test import SimpleTestCase
 from clubs.document_copy import document_language
 from config.email_hygiene import find_email_helper_shortcuts
 from members.age import age_on, is_adult, is_underage_member, member_is_adult
+from members.commit_lookup_hygiene import find_copied_commit_member_lookups
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent
 
@@ -157,3 +158,103 @@ class EmailHelperHygieneTests(SimpleTestCase):
         self.assertIn("rendering finance/invoice_email.txt — call accounts.email_layout.render_system_email", text)
         self.assertIn('picking a language with `in TABLE else "en"` — use clubs.document_copy.document_language', text)
         self.assertIn("email_copy() builds one language by hand — call accounts.email_layout.render_system_email", text)
+
+
+OLD_COMMIT_LOOKUP = '''
+def _find_member(club_id, row, refs, member_id):
+    from members.club_data_member_ref import license_key
+
+    for key in (row.get("member_ref"), row.get("ltf_licenseid"), row.get("wt_licenseid")):
+        ref = (key or "").strip()
+        person = refs.get(ref) or refs.get(license_key(ref))
+        if person is not None and (club_id is None or person.club_id == club_id):
+            return person
+    if member_id:
+        found = Member.objects.filter(pk=member_id).first()
+        if found is not None and (club_id is None or found.club_id == club_id):
+            return found
+    filled = [
+        (field, license_key(row.get(field, "")))
+        for field in ("ltf_licenseid", "wt_licenseid", "member_ref")
+        if license_key(row.get(field, ""))
+    ]
+    if len({field for field, _value in filled}) > 1 or not filled:
+        return None
+    field, value = filled[0]
+    query = Member.objects.all()
+    if club_id is not None:
+        query = query.filter(club_id=club_id)
+    if field == "ltf_licenseid":
+        return query.filter(ltf_licenseid__iexact=value).first()
+    if field == "wt_licenseid":
+        return query.filter(wt_licenseid__iexact=value).first()
+    return query.filter(ltf_licenseid__iexact=value).first() or query.filter(wt_licenseid__iexact=value).first()
+'''
+
+OLD_HOUSEHOLD_LOOKUP = '''
+def _member(club_id, row, refs, item):
+    for key in (row.get("member_ref"), row.get("ltf_licenseid"), row.get("wt_licenseid")):
+        ref = (key or "").strip()
+        found = refs.get(ref) or refs.get(license_key(ref))
+        if found is not None and (club_id is None or found.club_id == club_id):
+            return found
+    if item.get("member_id"):
+        return Member.objects.filter(pk=item["member_id"], club_id=club_id).first()
+    filled = [
+        (field, license_key(row.get(field, "")))
+        for field in ("ltf_licenseid", "wt_licenseid", "member_ref")
+        if license_key(row.get(field, ""))
+    ]
+    if len({field for field, _value in filled}) > 1:
+        return None
+    if not filled:
+        return None
+    field, value = filled[0]
+    query = Member.objects.filter(club_id=club_id)
+    if field == "ltf_licenseid":
+        return query.filter(ltf_licenseid__iexact=value).first()
+    if field == "wt_licenseid":
+        return query.filter(wt_licenseid__iexact=value).first()
+    return query.filter(ltf_licenseid__iexact=value).first() or query.filter(wt_licenseid__iexact=value).first()
+'''
+
+
+class CommitLookupHygieneTests(SimpleTestCase):
+    def test_commit_and_household_use_the_shared_member_lookup(self):
+        violations = find_copied_commit_member_lookups()
+        self.assertEqual(
+            violations,
+            [],
+            "Copied commit member lookups found:\n" + "\n".join(violations),
+        )
+
+    def test_the_previous_duplicated_commit_lookups_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            members = root / "members"
+            members.mkdir()
+            (members / "club_data_import_commit.py").write_text(OLD_COMMIT_LOOKUP, encoding="utf-8")
+            (members / "club_data_import_household.py").write_text(OLD_HOUSEHOLD_LOOKUP, encoding="utf-8")
+            violations = find_copied_commit_member_lookups(root)
+        text = "\n".join(violations)
+        self.assertIn(
+            "members/club_data_import_commit.py: copied commit member lookup — "
+            "use members.club_data_member_ref.find_commit_member",
+            text,
+        )
+        self.assertIn(
+            "members/club_data_import_household.py: copied commit member lookup — "
+            "use members.club_data_member_ref.find_commit_member",
+            text,
+        )
+        self.assertIn(
+            "members/club_data_import_commit.py: commit member lookup must call "
+            "members.club_data_member_ref.find_commit_member",
+            text,
+        )
+        self.assertIn(
+            "members/club_data_import_household.py: commit member lookup must call "
+            "members.club_data_member_ref.find_commit_member",
+            text,
+        )
+
