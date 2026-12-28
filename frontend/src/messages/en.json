@@ -1312,6 +1312,7 @@
     "dataImportCode_other_club": "This license belongs to another club.",
     "dataImportCode_ssn_taken": "This social security number is already on file. The row was not added.",
     "dataImportCode_ssn_invalid": "Invalid social security number. Please check it and try again. The row was not added.",
+    "dataImportCode_dob_mismatch": "The date of birth does not match the date in the social security number. The row was not added.",
     "dataImportCode_promotion_too_early": "The promotion date is before the latest promotion.",
     "dataImportCode_bad_status": "The license status is not recognized.",
     "dataImportCode_bad_sex": "Sex must be M or F.",

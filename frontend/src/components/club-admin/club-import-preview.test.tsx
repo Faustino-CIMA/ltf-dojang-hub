@@ -91,4 +91,34 @@ describe("club import preview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Keep the entered address" }));
     expect(onAddressChoice).toHaveBeenCalledWith("__caclr_keep:addresses:3", "1");
   });
+
+  it("names a date of birth that does not match the social security number", () => {
+    render(
+      <ClubImportPreview
+        rows={[
+          {
+            sheet: "members",
+            line: 2,
+            status: "error",
+            action: "create",
+            codes: ["dob_mismatch"],
+            stored_date: "1993-12-02",
+            preview: {
+              last_name: "KELLER",
+              first_name: "Lea",
+              date_of_birth: "1993-12-02",
+              social_security_number: "•••••••••••••",
+              member_last_name: "KELLER",
+              member_first_name: "Lea",
+              member_known: "yes",
+            },
+          },
+        ]}
+      />,
+    );
+    expect(
+      screen.getByText("The date of birth does not match the date in the social security number. The row was not added."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("1893120105732")).not.toBeInTheDocument();
+  });
 });

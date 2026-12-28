@@ -51,6 +51,17 @@ class MemberIdentityPanelTests(TestCase):
             nationality_2="PT",
         )
 
+    def test_search_does_not_find_1893120105732(self):
+        self.member.club_record.social_security_number = "1893120105732"
+        self.member.club_record.social_security_country = "LU"
+        self.member.club_record.save(update_fields=["social_security_number", "social_security_country"])
+        self.client.force_authenticate(user=self.club_admin)
+        searched = self.client.get("/api/members/", {"q": "1893120105732"})
+        self.assertEqual(searched.status_code, 200, searched.data)
+        payload = searched.data["results"] if isinstance(searched.data, dict) and "results" in searched.data else searched.data
+        self.assertFalse(any(row.get("id") == self.member.id for row in payload))
+        self.assertNotIn("1893120105732", json.dumps(searched.data))
+
     def test_staff_cannot_give_a_second_member_the_same_number(self):
         other = Member.objects.create(club=self.club, first_name="Bea", last_name="COSTA", sex=Member.Sex.FEMALE)
         spaced = f"{self.number[0:4]} {self.number[4:8]} {self.number[8:11]} {self.number[11:]}"

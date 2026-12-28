@@ -825,26 +825,19 @@ def _member_indexes(club_id: int):
             by_name.setdefault(key, person)
     from clubmgmt.models import MemberRecord
 
-    from members.ssn_countries import SsnError, validate_ssn
-
     records = (
         MemberRecord.objects.exclude(ssn_key="")
         .select_related("member")
-        .only("member_id", "social_security_number", "social_security_country", "member__id", "member__club_id")
+        .only("member_id", "ssn_key", "member__id", "member__club_id")
     )
     numbers_all = {}
     for record in records:
-        number = (record.social_security_number or "").strip()
-        country = (record.social_security_country or "LU").strip().upper() or "LU"
-        try:
-            compact = validate_ssn(country, number)
-        except SsnError:
-            compact = number
-        if not compact:
+        key = record.ssn_key
+        if not key:
             continue
-        numbers_all[(country, compact)] = (record.member_id, record.member.club_id)
+        numbers_all[key] = (record.member_id, record.member.club_id)
         if record.member.club_id == club_id:
-            by_number[(compact, country)] = record.member_id
+            by_number[key] = record.member_id
     other = {
         license_key(person.ltf_licenseid): person.club_id
         for person in Member.objects.exclude(club_id=club_id).exclude(ltf_licenseid="").only(
@@ -1146,6 +1139,7 @@ def _status(codes: list[str]) -> str:
         "other_club",
         "ssn_taken",
         "ssn_invalid",
+        "dob_mismatch",
         "conflicting_member_ref",
         "unknown_member",
         "promotion_too_early",
@@ -1235,13 +1229,20 @@ def _decide_row(sheet, row, *, by_license, by_wt, by_name, by_number, other_club
         number = row["social_security_number"].strip()
         country = (row["social_security_country"] or "LU").strip().upper() or "LU"
         compact = ""
+        number_key = ""
         if number:
-            from members.ssn_countries import SsnError, validate_ssn
+            from members.ssn_countries import SsnError, birth_agrees, validate_ssn
+            from members.ssn_identity import ssn_hmac
 
             try:
                 compact = validate_ssn(country, number)
             except SsnError:
                 codes.append("ssn_invalid")
+            if compact:
+                number_key = ssn_hmac(country, compact)
+                if stored_date and "bad_date" not in codes:
+                    if not birth_agrees(country, compact, date.fromisoformat(stored_date)):
+                        codes.append("dob_mismatch")
         matched = None
         if license_id and license_id in other_clubs:
             codes.append("other_club")
@@ -1253,14 +1254,14 @@ def _decide_row(sheet, row, *, by_license, by_wt, by_name, by_number, other_club
             action = "update"
             signature = f"ltf:{license_id}"
             member_id = matched
-        elif compact and (compact, country) in by_number:
-            matched = by_number[(compact, country)]
+        elif number_key and number_key in by_number:
+            matched = by_number[number_key]
             codes.append("possible_duplicate")
             action = "update"
             signature = f"num:{matched}"
             member_id = matched
-        if compact and "other_club" not in codes:
-            owner = numbers_all.get((country, compact))
+        if number_key and "other_club" not in codes:
+            owner = numbers_all.get(number_key)
             if owner and owner[0] != member_id:
                 codes.append("ssn_taken")
                 action = "skip"
