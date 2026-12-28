@@ -76,3 +76,52 @@ def remember_member(index_ltf: dict, index_wt: dict, person) -> None:
         index_ltf[ltf] = person
     if wt:
         index_wt[wt] = person
+
+
+def find_commit_member(
+    club_id: int | None,
+    row: dict,
+    refs: dict,
+    member_id: int | None,
+    *,
+    unscoped_if_no_club: bool,
+) -> Member | None:
+    """Return the member a commit row names, or None.
+
+    A same-file reference is tried first, then `member_id`, then one LTF or WT
+    license ID. Two filled ID fields that disagree return None.
+
+    Licence and grade rows pass `unscoped_if_no_club=True`: a missing club
+    searches every club. Household rows pass False: a missing club matches
+    only a member who has no club.
+    """
+    for key in (row.get("member_ref"), row.get("ltf_licenseid"), row.get("wt_licenseid")):
+        ref = (key or "").strip()
+        person = refs.get(ref) or refs.get(license_key(ref))
+        if person is not None and (club_id is None or person.club_id == club_id):
+            return person
+    if member_id:
+        if unscoped_if_no_club:
+            found = Member.objects.filter(pk=member_id).first()
+            if found is not None and (club_id is None or found.club_id == club_id):
+                return found
+        else:
+            found = Member.objects.filter(pk=member_id, club_id=club_id).first()
+            if found is not None:
+                return found
+    filled = [
+        (field, license_key(row.get(field, "")))
+        for field in ("ltf_licenseid", "wt_licenseid", "member_ref")
+        if license_key(row.get(field, ""))
+    ]
+    if len({field for field, _value in filled}) > 1 or not filled:
+        return None
+    field, value = filled[0]
+    query = Member.objects.all()
+    if not (unscoped_if_no_club and club_id is None):
+        query = query.filter(club_id=club_id)
+    if field == "ltf_licenseid":
+        return query.filter(ltf_licenseid__iexact=value).first()
+    if field == "wt_licenseid":
+        return query.filter(wt_licenseid__iexact=value).first()
+    return query.filter(ltf_licenseid__iexact=value).first() or query.filter(wt_licenseid__iexact=value).first()
