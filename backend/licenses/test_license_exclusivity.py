@@ -74,6 +74,7 @@ class LicenseExclusivityTests(APITestCase):
             if item["id"] == self.annual.id
         )
         self.assertEqual(blocked["ineligible_members"][0]["conflicting_license_name"], "Semi")
+        self.assertEqual(blocked["ineligible_members"][0]["license_status"], License.Status.ACTIVE)
         batch = self.client.post(
             "/api/club-orders/batch/",
             {
@@ -122,6 +123,48 @@ class LicenseExclusivityTests(APITestCase):
             format="json",
         )
         self.assertEqual(manual.status_code, status.HTTP_400_BAD_REQUEST, manual.data)
+
+    def _annual_conflict(self):
+        self.client.force_authenticate(user=self.club_admin)
+        eligibility = self.client.post(
+            "/api/club-orders/eligibility/",
+            {"club": self.club.id, "member_ids": [self.member.id], "year": self.year},
+            format="json",
+        )
+        self.assertEqual(eligibility.status_code, status.HTTP_200_OK, eligibility.data)
+        blocked = next(
+            item
+            for item in eligibility.data["ineligible_license_types"]
+            if item["id"] == self.annual.id
+        )
+        return blocked["ineligible_members"][0]
+
+    def test_active_semi_and_pending_annual_report_the_active_semi(self):
+        self._license(self.semi, License.Status.ACTIVE)
+        self._license(self.annual, License.Status.PENDING)
+        conflict = self._annual_conflict()
+        self.assertEqual(conflict["conflicting_license_name"], "Semi")
+        self.assertEqual(conflict["license_status"], License.Status.ACTIVE)
+        self.assertEqual(conflict["conflicting_license_year"], self.year)
+
+    def test_pending_annual_created_before_active_semi_still_reports_active_semi(self):
+        self._license(self.annual, License.Status.PENDING)
+        self._license(self.semi, License.Status.ACTIVE)
+        conflict = self._annual_conflict()
+        self.assertEqual(conflict["conflicting_license_name"], "Semi")
+        self.assertEqual(conflict["license_status"], License.Status.ACTIVE)
+
+    def test_single_pending_semi_reports_pending(self):
+        self._license(self.semi, License.Status.PENDING)
+        conflict = self._annual_conflict()
+        self.assertEqual(conflict["conflicting_license_name"], "Semi")
+        self.assertEqual(conflict["license_status"], License.Status.PENDING)
+
+    def test_single_active_semi_reports_active(self):
+        self._license(self.semi, License.Status.ACTIVE)
+        conflict = self._annual_conflict()
+        self.assertEqual(conflict["conflicting_license_name"], "Semi")
+        self.assertEqual(conflict["license_status"], License.Status.ACTIVE)
 
     def test_pending_semi_blocks_annual(self):
         self._license(self.semi, License.Status.PENDING)

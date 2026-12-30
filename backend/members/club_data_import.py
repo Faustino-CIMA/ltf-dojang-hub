@@ -18,7 +18,12 @@ from openpyxl import Workbook, load_workbook
 
 from clubs.document_copy import DOCUMENT_LANGUAGES, document_language
 from clubs.iso3166 import normalize_country_code
-from licenses.models import License
+from licenses.models import License, LicenseType
+from licenses.policy import (
+    find_conflicting_licenses,
+    license_status_blocks_overlap,
+    proposed_licenses_conflict,
+)
 from members.club_data_export import (
     GRADE_KEYS,
     LICENSE_KEYS,
@@ -978,6 +983,7 @@ def review_upload(parsed: dict, club_id: int, mapping: dict, actions: dict | Non
         for index in indexes:
             decisions[index]["codes"].append("duplicate_in_file")
             decisions[index]["action"] = "skip"
+    _flag_licence_overlaps(decisions, date_format)
 
     rows = []
     counts = {"ok": 0, "warning": 0, "error": 0, "create": 0, "update": 0, "skip": 0, "remove": 0}
@@ -1144,6 +1150,7 @@ def _status(codes: list[str]) -> str:
         "unknown_member",
         "promotion_too_early",
         "duplicate_in_file",
+        "overlapping_license",
         "bad_status",
         "bad_sex",
         *HOUSEHOLD_ERRORS,
@@ -1364,6 +1371,100 @@ def _decide_row(sheet, row, *, by_license, by_wt, by_name, by_number, other_club
         "preview": preview,
         "member_id": member_id,
     }
+
+
+def _licence_period(row: dict, date_format: str | None) -> tuple[int, date, date] | None:
+    year_text = str(row.get("year") or "").strip()
+    if not year_text.isdigit():
+        return None
+    year = int(year_text)
+    start_text, start_code = _parse_date(row.get("start_date") or "", date_format)
+    end_text, end_code = _parse_date(row.get("end_date") or "", date_format)
+    if start_code == "bad_date" or end_code == "bad_date":
+        return None
+    start = date.fromisoformat(start_text) if start_text else date(year, 1, 1)
+    end = date.fromisoformat(end_text) if end_text else date(year, 12, 31)
+    return year, start, end
+
+
+def _licence_member_key(decision: dict) -> str:
+    member_id = decision.get("member_id")
+    if member_id:
+        return f"id:{member_id}"
+    row = decision.get("row") or {}
+    for field in ("member_ref", "ltf_licenseid", "wt_licenseid"):
+        key = license_key(row.get(field, ""))
+        if key:
+            return f"ref:{key}"
+    return ""
+
+
+def _mark_licence_overlap(decision: dict) -> None:
+    if "overlapping_license" not in decision["codes"]:
+        decision["codes"].append("overlapping_license")
+
+
+def _flag_licence_overlaps(decisions: list, date_format: str | None) -> None:
+    """Refuse a pending or active import row that overlaps the exclusivity rule."""
+    types = {item.name.casefold(): item for item in LicenseType.objects.all()}
+    skip_codes = {
+        "bad_status",
+        "bad_date",
+        "unknown_member",
+        "other_club",
+        "conflicting_member_ref",
+        "duplicate_in_file",
+    }
+    prepared = []
+    for decision in decisions:
+        if decision.get("sheet") != "licences" or decision.get("action") == "skip":
+            continue
+        if any(code in skip_codes for code in decision.get("codes") or []):
+            continue
+        row = decision.get("row") or {}
+        kind = types.get(str(row.get("license_type") or "").strip().casefold())
+        period = _licence_period(row, date_format)
+        status = str(row.get("status") or "").strip().lower()
+        if kind is None or period is None or not license_status_blocks_overlap(status):
+            continue
+        year, start, end = period
+        prepared.append((decision, kind, year, start, end))
+
+    for decision, kind, year, start, end in prepared:
+        member_id = decision.get("member_id")
+        if not member_id:
+            continue
+        exclude = [decision["license_id"]] if decision.get("license_id") else None
+        if find_conflicting_licenses(
+            member_ids=[member_id],
+            license_type=kind,
+            target_year=year,
+            period_start=start,
+            period_end=end,
+            exclude_license_ids=exclude,
+        ).exists():
+            _mark_licence_overlap(decision)
+
+    by_member: dict[str, list] = {}
+    for item in prepared:
+        key = _licence_member_key(item[0])
+        if key:
+            by_member.setdefault(key, []).append(item)
+    for group in by_member.values():
+        for left_index, left in enumerate(group):
+            for right in group[left_index + 1 :]:
+                if proposed_licenses_conflict(
+                    left_type=left[1],
+                    left_year=left[2],
+                    left_start=left[3],
+                    left_end=left[4],
+                    right_type=right[1],
+                    right_year=right[2],
+                    right_start=right[3],
+                    right_end=right[4],
+                ):
+                    _mark_licence_overlap(left[0])
+                    _mark_licence_overlap(right[0])
 
 
 def _mask_preview(preview: dict) -> dict:
