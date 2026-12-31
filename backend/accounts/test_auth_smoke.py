@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from allauth.account.models import EmailAddress
 from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
 from allauth.mfa.totp.internal.auth import TOTP, format_hotp_value, hotp_value, yield_hotp_counters_from_time
@@ -9,7 +11,7 @@ from django.test import TestCase
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
-from accounts.models import User
+from accounts.models import DeskGrant, User
 from clubs.models import Club
 
 _SECRET = "JBSWY3DPEHPK3PXP"
@@ -90,6 +92,7 @@ class AuthSmokeTests(TestCase):
         "club_admin": "/api/members/",
         "ltf_finance": "/api/license-prices/",
         "ltf_admin": "/api/clubs/",
+        "disciplinary": "/api/disciplinary/cases/",
         "ops": "/api/ops/users/",
     }
 
@@ -103,9 +106,19 @@ class AuthSmokeTests(TestCase):
         club.admins.add(admin)
         finance = self._user("smoke-finance", User.Roles.LTF_FINANCE)
         ops = self._user("smoke-ops", User.Roles.MEMBER, superuser=True)
+        reviewer = self._user("smoke-disciplinary", User.Roles.MEMBER)
+        DeskGrant.objects.create(
+            user=reviewer,
+            desk="disciplinary",
+            level="full",
+            source="manual",
+            valid_from=date.today(),
+            reason="Smoke disciplinary desk",
+        )
         self._desk(member, "member", None)
         self._desk(coach, "coach", club)
         self._desk(admin, "club_admin", club)
         self._desk(finance, "ltf_finance", None)
         self._desk(owner, "ltf_admin", None)
+        self._desk(reviewer, "disciplinary", None)
         self._desk(ops, "ops", None)

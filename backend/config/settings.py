@@ -127,6 +127,7 @@ INSTALLED_APPS = [
     "nationalteam.apps.NationalteamConfig",
     "setup.apps.SetupConfig",
     "removal.apps.RemovalConfig",
+    "disciplinary.apps.DisciplinaryConfig",
 ]
 
 MIDDLEWARE = [
