@@ -123,6 +123,10 @@ export type DisciplinaryMemberOption = {
   club_name: string;
 };
 
+export async function getClubDisciplinaryAccess(): Promise<{ can_read_cases: boolean }> {
+  return apiRequest<{ can_read_cases: boolean }>("/api/disciplinary/club-access/");
+}
+
 export async function listDisciplinaryCases(): Promise<DisciplinaryCaseListItem[]> {
   return apiRequest<DisciplinaryCaseListItem[]>("/api/disciplinary/cases/");
 }
@@ -150,6 +154,16 @@ export async function createDisciplinaryDraft(input: {
     method: "POST",
     body: JSON.stringify(input),
   });
+}
+
+export async function uploadDisciplinaryEvidence(caseId: number, file: File): Promise<DisciplinaryCaseDetail> {
+  const body = new FormData();
+  body.append("file", file);
+  await apiRequest(`/api/disciplinary/cases/${caseId}/evidence/`, {
+    method: "POST",
+    body,
+  });
+  return getDisciplinaryCase(caseId);
 }
 
 export async function notifyDisciplinaryCase(caseId: number): Promise<DisciplinaryCaseDetail> {

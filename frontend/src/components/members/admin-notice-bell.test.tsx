@@ -21,6 +21,10 @@ jest.mock("@/lib/api", () => ({
   apiRequest: jest.fn(),
 }));
 
+jest.mock("@/lib/disciplinary-api", () => ({
+  getClubDisciplinaryAccess: jest.fn(async () => ({ can_read_cases: false })),
+}));
+
 const request = apiRequest as jest.Mock;
 
 describe("AdminNoticeBell desk scope", () => {

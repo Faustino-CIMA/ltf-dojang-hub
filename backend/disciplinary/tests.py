@@ -286,6 +286,35 @@ class DisciplinaryPermissionTests(DisciplinaryTestCase):
         other = self.client.get(f"/api/disciplinary/cases/{self.other_case.id}/")
         self.assertEqual(other.status_code, 404)
 
+    def test_club_committee_admin_does_not_see_a_draft(self):
+        draft = DisciplinaryCase.objects.create(
+            subject_member=self.subject,
+            subject_club=self.club,
+            opened_by=self.owner,
+            summary="Draft facts stay with LTF.",
+            status=DisciplinaryCase.Status.DRAFT,
+        )
+        self._auth(self.committee_admin, f"club_admin:{self.club.id}")
+        listed = self.client.get("/api/disciplinary/cases/")
+        self.assertEqual(listed.status_code, 200)
+        self.assertNotIn(draft.id, self._ids(listed))
+        hidden = self.client.get(f"/api/disciplinary/cases/{draft.id}/")
+        self.assertEqual(hidden.status_code, 404)
+
+    def test_club_access_is_true_only_for_a_committee_club_admin(self):
+        self._auth(self.committee_admin, f"club_admin:{self.club.id}")
+        allowed = self.client.get("/api/disciplinary/club-access/")
+        self.assertEqual(allowed.status_code, 200)
+        self.assertTrue(allowed.data["can_read_cases"])
+        self._auth(self.club_admin, f"club_admin:{self.club.id}")
+        refused = self.client.get("/api/disciplinary/club-access/")
+        self.assertEqual(refused.status_code, 200)
+        self.assertFalse(refused.data["can_read_cases"])
+        self._auth(self.other_admin, f"club_admin:{self.other_club.id}")
+        other = self.client.get("/api/disciplinary/club-access/")
+        self.assertEqual(other.status_code, 200)
+        self.assertFalse(other.data["can_read_cases"])
+
     def test_other_desks_cannot_open_settings_or_cases(self):
         for user, desk in (
             (self.finance, "ltf_finance"),

@@ -393,7 +393,7 @@ class DisciplinaryLicenseEffectTests(DisciplinaryTestCase):
         preview = self.client.get(f"/api/members/{self.subject.id}/license-card-preview/?license_id={self.license.id}")
         self.assertEqual(preview.status_code, 409, preview.data)
 
-    def test_public_verify_returns_status_and_dates_without_personal_data(self):
+    def test_public_verify_says_not_valid_without_naming_the_sanction(self):
         self.client.credentials()
         active = self.client.get(f"/api/public/verify-license/{self.license.id}/")
         self.assertEqual(active.status_code, 200, active.data)
@@ -403,11 +403,14 @@ class DisciplinaryLicenseEffectTests(DisciplinaryTestCase):
         self.assertNotIn("member", active.data)
         self.assertNotIn("first_name", active.data)
         self.assertNotIn("Keller", str(active.data))
+        self.assertNotIn("start_date", active.data)
+        self.assertNotIn("end_date", active.data)
         self.license.status = License.Status.SUSPENDED
         self.license.save(update_fields=["status"])
         suspended = self.client.get(f"/api/public/verify-license/{self.license.id}/")
-        self.assertEqual(suspended.data["status"], "suspended")
+        self.assertEqual(suspended.data["status"], "not_valid")
         self.assertFalse(suspended.data["valid"])
+        self.assertNotIn("suspended", str(suspended.data).lower())
         missing = self.client.get("/api/public/verify-license/999999/")
         self.assertEqual(missing.status_code, 200)
         self.assertEqual(missing.data["status"], "not_valid")

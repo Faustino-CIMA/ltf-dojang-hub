@@ -10,19 +10,26 @@ import { listMyDisciplinaryCases, type DisciplinaryCaseDetail } from "@/lib/disc
 
 export default function MemberDisciplinaryPage() {
   const t = useTranslations("Disciplinary");
+  const common = useTranslations("Common");
   const [rows, setRows] = useState<DisciplinaryCaseDetail[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     listMyDisciplinaryCases()
       .then(setRows)
-      .catch(() => setRows([]));
-  }, []);
+      .catch(() => setError(t("loadError")))
+      .finally(() => setLoading(false));
+  }, [t]);
 
   return (
     <MemberLayout title={t("myCasesTitle")} subtitle={t("myCasesSubtitle")}>
-      {rows.length === 0 ? (
+      {loading ? <p className="text-sm text-muted">{common("loading")}</p> : null}
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {!loading && !error && rows.length === 0 ? (
         <EmptyState title={t("emptyTitle")} description={t("myCasesEmpty")} />
-      ) : (
+      ) : null}
+      {!loading && rows.length > 0 ? (
         <div className="space-y-3">
           {rows.map((row) => (
             <DisciplinaryRespondForm
@@ -33,7 +40,7 @@ export default function MemberDisciplinaryPage() {
             />
           ))}
         </div>
-      )}
+      ) : null}
     </MemberLayout>
   );
 }

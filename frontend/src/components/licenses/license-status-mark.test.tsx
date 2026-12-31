@@ -53,4 +53,20 @@ describe("Scheduled license badge", () => {
     fireEvent.click(about);
     expect(screen.getByRole("tooltip")).toHaveTextContent("investigationNote");
   });
+
+  it("shows the sanction end date beside a suspended license", () => {
+    render(
+      <LicenseStatusMark
+        status="suspended"
+        displayStatus="suspended"
+        label="Suspended"
+        tone="danger"
+        sanctionUntil="2026-12-31"
+      />,
+    );
+    expect(screen.getByText("Suspended")).toBeInTheDocument();
+    const about = screen.getByRole("button", { name: "sanctionUntil 31.12.2026" });
+    fireEvent.mouseEnter(about);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("sanctionUntil 31.12.2026");
+  });
 });

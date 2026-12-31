@@ -548,7 +548,8 @@
     "noticeDisciplinarySubject": "A disciplinary notice is waiting for an answer.",
     "statusSuspended": "Suspended",
     "investigationBadge": "Investigation",
-    "investigationNote": "Competing prohibited"
+    "investigationNote": "Competing prohibited",
+    "sanctionUntil": "Until {date}"
   },
   "Auth": {
     "loginTitle": "Sign in",
@@ -6835,7 +6836,7 @@
   "Disciplinary": {
     "casesTitle": "Disciplinary cases",
     "casesSubtitle": "Open a draft, send the notice, read the defense, and record the decision.",
-    "clubCasesSubtitle": "Cases for members of this club. Regular club admins do not see this list.",
+    "clubCasesSubtitle": "Cases for members of this club. You can read the documents. You cannot decide or edit.",
     "myCasesTitle": "Disciplinary case",
     "myCasesSubtitle": "Read the notice and send a defense or an appeal before the deadline.",
     "myCasesEmpty": "There is no disciplinary case to answer.",
@@ -6913,16 +6914,19 @@
     "status_appeal_open": "Appeal open",
     "status_appeal_decided": "Appeal decided",
     "status_closed": "Closed",
-    "status_withdrawn": "Withdrawn"
+    "status_withdrawn": "Withdrawn",
+    "appealDays": "Appeal days",
+    "addEvidence": "Add evidence",
+    "evidenceNeedFile": "Choose a file to add as evidence.",
+    "evidenceSaved": "Evidence saved.",
+    "regulationLinked": "The disciplinary regulation linked to this case is in the documents.",
+    "clubAccessDeniedTitle": "License status only",
+    "clubAccessDenied": "This desk shows license status, the Investigation badge, and dates. Case documents are for a club admin who holds a current club committee mandate."
   },
   "VerifyLicense": {
     "title": "License check",
     "unavailable": "This license could not be checked.",
     "status_valid": "Valid",
-    "status_suspended": "Suspended",
-    "status_revoked": "Revoked",
-    "status_expired": "Expired",
-    "status_not_valid": "Not valid",
-    "dates": "{start} – {end}"
+    "status_not_valid": "Not valid"
   }
 }

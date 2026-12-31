@@ -47,6 +47,7 @@ import {
   type ModuleStatus,
 } from "@/lib/modules-api";
 import { clubNavKeeps, useClubFeatures, useFederationFeatures } from "@/lib/feature-flags";
+import { getClubDisciplinaryAccess } from "@/lib/disciplinary-api";
 
 type ClubAdminLayoutProps = {
   title?: string;
@@ -241,6 +242,7 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
   const [role, setRole] = useState<string | null>(null);
   const [modules, setModules] = useState<ModuleStatus | null>(null);
   const [deskHeader, setDeskHeader] = useState<string | null>(null);
+  const [canReadDisciplinaryCases, setCanReadDisciplinaryCases] = useState(false);
   const clubFeatures = useClubFeatures(selectedClubId);
   const clubsMayPrint = useFederationFeatures().allow_clubs_print_license_cards;
 
@@ -260,13 +262,25 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
       .catch(() => {
         if (!cancelled) setModules(null);
       });
+    getClubDisciplinaryAccess()
+      .then((access) => {
+        if (!cancelled) setCanReadDisciplinaryCases(Boolean(access.can_read_cases));
+      })
+      .catch(() => {
+        if (!cancelled) setCanReadDisciplinaryCases(false);
+      });
     return () => {
       cancelled = true;
     };
   }, []);
 
   useEffect(() => {
-    const read = () => setDeskHeader(readActiveDeskHeader());
+    const read = () => {
+      setDeskHeader(readActiveDeskHeader());
+      getClubDisciplinaryAccess()
+        .then((access) => setCanReadDisciplinaryCases(Boolean(access.can_read_cases)))
+        .catch(() => setCanReadDisciplinaryCases(false));
+    };
     read();
     window.addEventListener("desk-changed", read);
     return () => window.removeEventListener("desk-changed", read);
@@ -294,7 +308,7 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
         if (def.id === "teams") return (role === "club_admin" || role === "coach") && competitionAssigned;
         if (def.id === "finance") return role === "club_admin" && clubMgmtAssigned;
         if (def.id === "modules") return role === "club_admin";
-        if (def.id === "disciplinary") return role === "club_admin";
+        if (def.id === "disciplinary") return role === "club_admin" && canReadDisciplinaryCases;
         if (def.id === "orders" || def.id === "invoices") return !clubMgmtAssigned;
         if (def.id === "documents") {
           if (!clubMgmtAssigned) return false;
@@ -336,7 +350,7 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
         return leftRank - rightRank || left.index - right.index;
       })
       .map((entry) => entry.item),
-    [calendarAssigned, calendarAttention, clubFeatures, clubMgmtAssigned, clubsMayPrint, common, competitionAssigned, deskHeader, locale, previewAssigned, role, t]
+    [calendarAssigned, calendarAttention, canReadDisciplinaryCases, clubFeatures, clubMgmtAssigned, clubsMayPrint, common, competitionAssigned, deskHeader, locale, previewAssigned, role, t]
   );
 
   const pinnedItem = useMemo<AppNavItem | undefined>(() => {

@@ -64,7 +64,7 @@
 | --- | --- | --- |
 | 👥 **Members and onboarding** Club rosters, adult and child join, and the signed enrolment form. | 🪪 **Licences and the card designer** Licence types, print jobs, and a two-sided card designer. | 💳 **Billing** Orders, invoices, credit notes, and Stripe checkout. |
 | 🏛️ **Club management** Committees, families, fees, and the club profile. | 📅 **Event calendar** Dates, venues, and who can see each event. | 🌐 **Four languages** English, French, German, and Luxembourgish. |
-| 📄 **PDFs** Invoices, credit notes, enrolment forms, and licence cards. | ⚖️ **Disciplinary** Case workflow, license suspension and revocation, ordering blocks, and a public license check. | |
+| 📄 **PDFs** Invoices, credit notes, enrolment forms, and licence cards. | ⚖️ **Disciplinary** Case workflow, license suspension and revocation, club committee document access, and a public license check. | |
 
 ## Tech stack
 

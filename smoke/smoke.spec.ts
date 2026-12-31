@@ -148,12 +148,72 @@ test("member and statement downloads are PDFs for the fake club", async ({ page 
   expect(pdfText(memberBytes)).toContain("Example Club");
 });
 
-test("the disciplinary desk can read the case list", async ({ page }) => {
-  const username = process.env.SMOKE_DISCIPLINARY_USERNAME;
-  test.skip(!username, "Seed a disciplinary smoke login before this run.");
-  await signIn(page, username || "smoke-disciplinary");
-  await page.goto("/en/dashboard/disciplinary");
+test("an LTF admin can suspend a license, and an early lift restores it", async ({ page }) => {
+  const licenseId = process.env.SMOKE_LICENSE_ID;
+  const openMemberId = process.env.SMOKE_OPEN_ID;
+  test.skip(!licenseId || !openMemberId, "Seed the smoke club before this run.");
+  await signIn(page, process.env.SMOKE_OWNER_USERNAME || "smoke-owner");
+  await page.goto("/en/dashboard/ltf/disciplinary");
   await expect(page.getByRole("heading", { name: "Disciplinary cases" })).toBeVisible();
+  await page.getByRole("button", { name: "Open a draft" }).click();
+  await page.locator("#disciplinary-member-search").fill("EXAMPLE");
+  await page.getByRole("button", { name: /EXAMPLE Ada/ }).click();
+  await page.locator("#disciplinary-facts").fill("Missed the bow at the Example Open.");
+  await page.getByRole("checkbox", { name: "Suspend immediately" }).check();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  await page.getByRole("button", { name: "Send notice" }).click();
+  await expect(page.getByText("Notice sent.")).toBeVisible();
+
+  await page.goto("/en/dashboard/ltf/licenses");
+  await expect(page.getByText("Suspended").first()).toBeVisible();
+  await expect(page.getByText("Investigation").first()).toBeVisible();
+
+  await page.goto(`/en/verify-license/${licenseId}`);
+  await expect(page.getByRole("heading", { name: "License check" })).toBeVisible();
+  await expect(page.getByText("Not valid")).toBeVisible();
+  await expect(page.getByText("Smoke Annual")).toBeVisible();
+  await expect(page.getByText("EXAMPLE")).toHaveCount(0);
+  await expect(page.getByText("Ada")).toHaveCount(0);
+  await expect(page.getByText("Investigation")).toHaveCount(0);
+  await expect(page.getByText("Suspended")).toHaveCount(0);
+
+  await page.goto("/en/dashboard/ltf/disciplinary");
+  await page.getByText("EXAMPLE Ada").click();
+  await page.getByRole("button", { name: "Lift the sanction" }).click();
+  await page.locator("#disciplinary-lift-reason").fill("Medical clearance received.");
+  await page.getByRole("button", { name: "Confirm lift" }).click();
+  await expect(page.getByText("Sanction lifted.")).toBeVisible();
+
+  await page.goto("/en/dashboard/ltf/licenses");
+  await expect(page.getByText("Active").first()).toBeVisible();
+  await page.goto(`/en/verify-license/${licenseId}`);
+  await expect(page.getByText("Valid")).toBeVisible();
+});
+
+test("a club committee admin can read a case document and a regular club admin cannot", async ({ page }) => {
+  const licenseId = process.env.SMOKE_LICENSE_ID;
+  test.skip(!licenseId, "Seed the smoke club before this run.");
+  await signIn(page, process.env.SMOKE_COMMITTEE_USERNAME || "smoke-committee");
+  await page.goto("/en/dashboard/club/disciplinary");
+  await expect(page.getByRole("heading", { name: "Disciplinary cases" })).toBeVisible();
+  await expect(page.getByText("EXAMPLE Ada")).toBeVisible();
+  await page.getByText("EXAMPLE Ada").click();
+  await expect(page.getByText("Missed the bow at the Example Open.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Record decision" })).toHaveCount(0);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "notice.txt" }).click();
+  const notice = await download;
+  expect(notice.suggestedFilename()).toBe("notice.txt");
+
+  await page.goto("/en/login");
+  await signIn(page, process.env.SMOKE_USERNAME || "smoke-club");
+  await expect(page.getByRole("link", { name: "Disciplinary" })).toHaveCount(0);
+  await page.goto("/en/dashboard/club/disciplinary");
+  await expect(page.getByText("License status only")).toBeVisible();
+  await expect(page.getByText("Missed the bow at the Example Open.")).toHaveCount(0);
+  await page.goto("/en/dashboard/club/licenses");
+  await expect(page.getByText("Investigation").first()).toBeVisible();
 });
 
 test("the public license verify page opens without a login", async ({ page }) => {

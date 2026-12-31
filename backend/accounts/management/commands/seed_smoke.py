@@ -15,13 +15,14 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from accounts.models import User
-from clubmgmt.models import MemberRecord
+from clubmgmt.models import Committee, CommitteeMandate, MemberRecord
 from clubmgmt.onboarding_models import ClubOnboardingSettings, ClubRulesVersion, JoinEmailCode
 from clubs.models import Club
+from licenses.models import License, LicenseType
 from members.models import Member, MemberVerification
 from members.ssn_countries import luxembourg_check_digits
 
-SMOKE_USERNAMES = ("smoke-owner", "smoke-club", "smoke-member")
+SMOKE_USERNAMES = ("smoke-owner", "smoke-club", "smoke-committee", "smoke-member")
 SMOKE_PASSWORD = "pass12345"
 SMOKE_TOTP_SECRET = "JBSWY3DPEHPK3PXP"
 CLUB_NAME = "Example Club"
@@ -52,6 +53,7 @@ class Command(BaseCommand):
 
         owner = self._user("smoke-owner", User.Roles.LTF_ADMIN)
         admin = self._user("smoke-club", User.Roles.CLUB_ADMIN)
+        committee_admin = self._user("smoke-committee", User.Roles.CLUB_ADMIN)
         member_user = self._user("smoke-member", User.Roles.MEMBER)
         club = Club.objects.create(
             name=CLUB_NAME,
@@ -59,7 +61,7 @@ class Command(BaseCommand):
             address="1 Road",
             created_by=owner,
         )
-        club.admins.add(admin)
+        club.admins.add(admin, committee_admin)
         self._enable_club_management(club, owner)
 
         open_member = self._member(
@@ -99,6 +101,39 @@ class Command(BaseCommand):
             number="",
             user=member_user,
         )
+        committee_member = self._member(
+            club,
+            first_name="Nora",
+            last_name="COMMITTEE",
+            license_id="",
+            number="",
+            user=committee_admin,
+        )
+        committee = Committee.objects.create(
+            scope=Committee.Scope.CLUB,
+            club=club,
+            name="Example committee",
+        )
+        CommitteeMandate.objects.create(
+            committee=committee,
+            role=CommitteeMandate.Role.COMMITTEE_MEMBER,
+            member=committee_member,
+            started_on=date(2026, 1, 1),
+        )
+        license_type, _created = LicenseType.objects.get_or_create(
+            code="smoke-annual",
+            defaults={"name": "Smoke Annual"},
+        )
+        year = timezone.localdate().year
+        license_record = License.objects.create(
+            member=open_member,
+            club=club,
+            license_type=license_type,
+            year=year,
+            start_date=date(year, 1, 1),
+            end_date=date(year, 12, 31),
+            status=License.Status.ACTIVE,
+        )
         join_settings = ClubOnboardingSettings.objects.create(
             club=club,
             public_link_enabled=True,
@@ -135,6 +170,9 @@ class Command(BaseCommand):
             "SMOKE_VERIFIED_ID": verified.id,
             "SMOKE_OWN_ID": own.id,
             "SMOKE_USERNAME": admin.username,
+            "SMOKE_COMMITTEE_USERNAME": committee_admin.username,
+            "SMOKE_OWNER_USERNAME": owner.username,
+            "SMOKE_LICENSE_ID": license_record.id,
             "SMOKE_MEMBER_USERNAME": member_user.username,
             "SMOKE_PASSWORD": SMOKE_PASSWORD,
             "SMOKE_TOTP_SECRET": SMOKE_TOTP_SECRET,

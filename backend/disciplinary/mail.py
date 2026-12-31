@@ -50,8 +50,8 @@ STATUS = {
         "defense_open": "Verteidigung offen",
         "defense_closed": "Verteidigung geschlossen",
         "decided": "Entschieden",
-        "appeal_open": "Berufung offen",
-        "appeal_decided": "Berufung entschieden",
+        "appeal_open": "Einspruch offen",
+        "appeal_decided": "Einspruch entschieden",
         "closed": "Geschlossen",
         "withdrawn": "Zurückgezogen",
     },
@@ -168,13 +168,13 @@ COPY = {
     "decision_appeal": {
         "en": "You may appeal until the end of {date}.",
         "fr": "Vous pouvez faire appel jusqu'à la fin du {date}.",
-        "de": "Sie können bis zum Ende des {date} Berufung einlegen.",
+        "de": "Sie können bis zum Ende des {date} Einspruch einlegen.",
         "lb": "Dir kënnt bis zum Enn vum {date} Appell aleeën.",
     },
     "decision_action": {
         "en": "Open the appeal page",
         "fr": "Ouvrir la page d'appel",
-        "de": "Berufungsseite öffnen",
+        "de": "Einspruchsseite öffnen",
         "lb": "Appellsäit opmaachen",
     },
     "reviewer_subject": {
