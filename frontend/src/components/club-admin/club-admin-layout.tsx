@@ -23,6 +23,7 @@ import {
   Package,
   ShoppingCart,
   Sparkles,
+  Scale,
   Users,
   Wallet,
 } from "lucide-react";
@@ -80,7 +81,8 @@ type ClubNavDef = Readonly<{
     | "navShop"
     | "navTraining"
     | "navPromotion"
-    | "navTeams";
+    | "navTeams"
+    | "navDisciplinary";
   matchMode: NavMatchMode;
   icon: AppNavItem["icon"];
 }>;
@@ -212,6 +214,13 @@ const CLUB_NAV_DEFINITIONS: readonly ClubNavDef[] = Object.freeze([
     matchMode: "prefix",
     icon: Files,
   } satisfies ClubNavDef),
+  Object.freeze({
+    id: "disciplinary",
+    routePath: "dashboard/club/disciplinary",
+    labelKey: "navDisciplinary",
+    matchMode: "prefix",
+    icon: Scale,
+  } satisfies ClubNavDef),
 ]);
 
 const CLUB_GROUP_RANK: Record<string, number> = {
@@ -285,6 +294,7 @@ function ClubAdminShell({ title = "", subtitle, hintSubtitle, children }: ClubAd
         if (def.id === "teams") return (role === "club_admin" || role === "coach") && competitionAssigned;
         if (def.id === "finance") return role === "club_admin" && clubMgmtAssigned;
         if (def.id === "modules") return role === "club_admin";
+        if (def.id === "disciplinary") return role === "club_admin";
         if (def.id === "orders" || def.id === "invoices") return !clubMgmtAssigned;
         if (def.id === "documents") {
           if (!clubMgmtAssigned) return false;

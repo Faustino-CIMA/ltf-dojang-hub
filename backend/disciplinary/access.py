@@ -6,7 +6,7 @@ used when the caller must not learn that the case exists.
 
 from __future__ import annotations
 
-from django.db.models import Q, QuerySet
+from django.db.models import Exists, OuterRef, Q, QuerySet
 from django.utils import timezone
 
 from accounts.desks import active_club_id, holds_desk
@@ -51,12 +51,20 @@ def conflicted_case_q(user) -> Q:
     query = Q(subject_member__user_id=user.id) | Q(complainant_user_id=user.id)
     if member_ids:
         query |= Q(subject_member_id__in=member_ids) | Q(complainant_member_id__in=member_ids)
-        query |= Q(parties__role__in=CONFLICT_ROLES, parties__member_id__in=member_ids)
     if person_ids:
         query |= Q(complainant_person_id__in=person_ids)
-        query |= Q(parties__role__in=CONFLICT_ROLES, parties__person_id__in=person_ids)
         query |= Q(subject_member__converted_from_person_id__in=person_ids)
-    query |= Q(parties__role__in=CONFLICT_ROLES, parties__user_id=user.id)
+    party = Q(user_id=user.id)
+    if member_ids:
+        party |= Q(member_id__in=member_ids)
+    if person_ids:
+        party |= Q(person_id__in=person_ids)
+    conflict_party = DisciplinaryParty.objects.filter(
+        party,
+        case_id=OuterRef("pk"),
+        role__in=CONFLICT_ROLES,
+    )
+    query |= Q(Exists(conflict_party))
     return query
 
 
@@ -98,7 +106,7 @@ def visible_cases(request) -> QuerySet[DisciplinaryCase]:
         "opened_by",
         "regulation_version",
         "license",
-    ).prefetch_related("documents", "parties")
+    ).prefetch_related("documents", "parties", "defense", "appeal")
     if user is None or not getattr(user, "is_authenticated", False):
         return queryset.none()
     queryset = queryset.exclude(conflicted_case_q(user)).distinct()
@@ -118,3 +126,64 @@ def may_read_case_documents(request, case: DisciplinaryCase) -> bool:
     if operates_disciplinary_desk(request.user):
         return True
     return case.subject_club_id in club_committee_club_ids(request.user, request)
+
+
+AFTER_NOTICE = frozenset(
+    {
+        DisciplinaryCase.Status.NOTIFIED,
+        DisciplinaryCase.Status.DEFENSE_OPEN,
+        DisciplinaryCase.Status.DEFENSE_CLOSED,
+        DisciplinaryCase.Status.DECIDED,
+        DisciplinaryCase.Status.APPEAL_OPEN,
+        DisciplinaryCase.Status.APPEAL_DECIDED,
+        DisciplinaryCase.Status.CLOSED,
+    }
+)
+SUBJECT_DOCUMENT_KINDS = frozenset(
+    {
+        "notice",
+        "defense",
+        "appeal",
+        "decision",
+        "regulation_snapshot",
+    }
+)
+
+
+def respondent_cases(request) -> QuerySet[DisciplinaryCase]:
+    """Cases the signed-in adult subject or a guardian may answer. A minor login sees none."""
+    from members.age import is_underage_member
+    from members.competing import viewer_scope
+
+    user = request.user
+    queryset = DisciplinaryCase.objects.select_related(
+        "subject_member",
+        "subject_club",
+        "regulation_version",
+    ).prefetch_related("documents", "defense", "appeal")
+    if user is None or not getattr(user, "is_authenticated", False):
+        return queryset.none()
+    if getattr(user, "minor_account", False):
+        return queryset.none()
+    adult_ids = [
+        member.id
+        for member in Member.objects.filter(id__in=_linked_member_ids(user))
+        if not is_underage_member(member)
+    ]
+    guardian_ids = list(viewer_scope(user).get("guardian_ids") or [])
+    query = Q()
+    if adult_ids:
+        query |= Q(subject_member_id__in=adult_ids)
+    if guardian_ids:
+        query |= Q(subject_member_id__in=guardian_ids)
+    if not query:
+        return queryset.none()
+    return queryset.filter(query, status__in=AFTER_NOTICE)
+
+
+def respondent_case_or_none(request, case_id: int) -> DisciplinaryCase | None:
+    return respondent_cases(request).filter(pk=case_id).first()
+
+
+def may_read_subject_document(document) -> bool:
+    return document.kind in SUBJECT_DOCUMENT_KINDS

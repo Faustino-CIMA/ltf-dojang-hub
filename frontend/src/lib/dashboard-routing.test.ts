@@ -1,4 +1,4 @@
-import { getDashboardRouteForRole, routeAfterSignIn, showFederationDashboardLink } from "./dashboard-routing";
+import { getDashboardRouteForRole, routeAfterSignIn, routeForDesk, showFederationDashboardLink } from "./dashboard-routing";
 
 describe("dashboard routing", () => {
   it("maps member role to member history page", () => {
@@ -11,6 +11,10 @@ describe("dashboard routing", () => {
 
   it("returns null for unknown role", () => {
     expect(getDashboardRouteForRole("unknown", "en")).toBeNull();
+  });
+
+  it("opens the disciplinary desk on its own case list", () => {
+    expect(routeForDesk("disciplinary", "en")).toBe("/en/dashboard/disciplinary");
   });
 
   it("opens the last desk after sign-in and falls back to the role", () => {

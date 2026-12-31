@@ -1,0 +1,88 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+import { DisciplinaryCasesDesk } from "@/components/disciplinary/disciplinary-cases-desk";
+import {
+  getDisciplinarySettings,
+  listDisciplinaryCases,
+  searchDisciplinaryMembers,
+} from "@/lib/disciplinary-api";
+
+jest.mock("next-intl", () => {
+  const translate = (key: string) => key;
+  return {
+    useTranslations: () => translate,
+    useLocale: () => "en",
+  };
+});
+
+jest.mock("@/lib/disciplinary-api", () => ({
+  listDisciplinaryCases: jest.fn(),
+  getDisciplinaryCase: jest.fn(),
+  getDisciplinarySettings: jest.fn(),
+  searchDisciplinaryMembers: jest.fn(),
+  createDisciplinaryDraft: jest.fn(),
+  notifyDisciplinaryCase: jest.fn(),
+  recordDisciplinaryDefense: jest.fn(),
+  recordDisciplinaryDecision: jest.fn(),
+  recordDisciplinaryAppeal: jest.fn(),
+  recordDisciplinaryAppealDecision: jest.fn(),
+  liftDisciplinarySanction: jest.fn(),
+  closeDisciplinaryCase: jest.fn(),
+  withdrawDisciplinaryCase: jest.fn(),
+  downloadDisciplinaryDocument: jest.fn(),
+}));
+
+const list = listDisciplinaryCases as jest.MockedFunction<typeof listDisciplinaryCases>;
+const settings = getDisciplinarySettings as jest.MockedFunction<typeof getDisciplinarySettings>;
+const search = searchDisciplinaryMembers as jest.MockedFunction<typeof searchDisciplinaryMembers>;
+
+describe("Disciplinary cases desk", () => {
+  beforeEach(() => {
+    settings.mockResolvedValue({
+      defense_days: 14,
+      revocation_ban_days: 90,
+      appeal_days: 14,
+      current_regulation_id: null,
+      regulations: [],
+    });
+    search.mockResolvedValue([]);
+    list.mockResolvedValue([
+      {
+        id: 4,
+        kind: "disciplinary",
+        status: "defense_open",
+        subject_member: 9,
+        subject_name: "KELLER Lea",
+        subject_club: 2,
+        subject_club_name: "Example Dojang",
+        proposed_sanction: "suspension",
+        suspend_immediately: false,
+        auto_suspend_after_defense: false,
+        defense_due_on: "2026-12-31",
+        opened_at: "2026-12-17T10:00:00Z",
+      },
+    ]);
+  });
+
+  it("lists a case and offers a draft on the operator desk", async () => {
+    render(<DisciplinaryCasesDesk mode="operator" />);
+    expect(await screen.findByText("KELLER Lea")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "openDraft" })).toBeInTheDocument();
+    expect(screen.getByText("31.12.2026")).toBeInTheDocument();
+  });
+
+  it("hides draft creation for a club committee reader", async () => {
+    render(<DisciplinaryCasesDesk mode="committee" />);
+    expect(await screen.findByText("KELLER Lea")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "openDraft" })).not.toBeInTheDocument();
+  });
+
+  it("opens the draft panel from the operator desk", async () => {
+    render(<DisciplinaryCasesDesk mode="operator" />);
+    await screen.findByText("KELLER Lea");
+    fireEvent.click(screen.getByRole("button", { name: "openDraft" }));
+    await waitFor(() => {
+      expect(screen.getByText("saveDraft")).toBeInTheDocument();
+    });
+  });
+});

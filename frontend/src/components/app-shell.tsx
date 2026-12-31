@@ -818,6 +818,9 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, pinn
               {!deskReadOnly && (activeDesk?.desk === "ltf_finance" || (!activeDesk && me?.role === "ltf_finance")) ? (
                 <AdminNoticeBell audience="finance" />
               ) : null}
+              {!deskReadOnly && activeDesk?.desk === "disciplinary" ? (
+                <AdminNoticeBell namespace="LtfAdmin" />
+              ) : null}
               <Button type="button" variant="outline" className="shrink-0" onClick={() => setHelpOpen(true)}>
                 <CircleHelp aria-hidden />
                 {t("help")}
