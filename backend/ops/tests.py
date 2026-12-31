@@ -222,6 +222,20 @@ class OpsAuthTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data.get("Auth", {}).get("loginTitle"), "Ops Sign in")
 
+    def test_a_hundred_catalog_reads_still_leave_sign_in_available(self):
+        from django.core.cache import cache
+
+        cache.delete("throttle_anon_127.0.0.1")
+        for _ in range(100):
+            catalog = self.client.get("/api/i18n/en/")
+            self.assertEqual(catalog.status_code, 200)
+        login = self.client.post(
+            "/api/auth/login/",
+            {"username": "nobody", "password": "wrong-password"},
+            format="json",
+        )
+        self.assertEqual(login.status_code, 400)
+
 
 class HealthSummaryTests(TestCase):
     @patch("ops.health.probe_postgres", return_value={"ok": True, "detail": "connected"})
