@@ -15,6 +15,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from licenses.models import License, LicenseType
+from licenses.policy import find_conflicting_licenses, license_status_blocks_overlap
 from members.models import GradePromotionHistory, Member
 from members.services import add_grade_promotion
 
@@ -121,7 +122,16 @@ def apply_decisions(club_id: int, decisions: list, batch) -> None:
                             counts["created"] += 1
                         else:
                             counts["updated"] += 1
-            except (ValidationError, IntegrityError, SsnError, MissingFernetKey):
+            except ValidationError as exc:
+                late.append(
+                    {
+                        "sheet": item["sheet"],
+                        "line": item["line"],
+                        "code": _late_error_code(exc),
+                    }
+                )
+                counts["errors"] += 1
+            except (IntegrityError, SsnError, MissingFernetKey):
                 late.append({"sheet": item["sheet"], "line": item["line"], "code": "not_saved"})
                 counts["errors"] += 1
             batch.rows_done += 1
@@ -189,6 +199,7 @@ def _status_ok(item: dict) -> bool:
         "dob_mismatch",
         "promotion_too_early",
         "duplicate_in_file",
+        "overlapping_license",
         "bad_status",
         "bad_sex",
         *HOUSEHOLD_ERRORS,
@@ -295,6 +306,13 @@ def _apply_member(club_id, item, row, refs, validate_ssn, SsnError, MemberRecord
     return {"op": "update_member", "id": person.id, "previous": previous}
 
 
+def _late_error_code(exc: ValidationError) -> str:
+    messages = [str(item) for item in (getattr(exc, "messages", None) or [])]
+    if "overlapping_license" in messages:
+        return "overlapping_license"
+    return "not_saved"
+
+
 def _apply_licence(club_id, item, row, refs):
     person = _find_member(club_id, row, refs, item.get("member_id"))
     if person is None:
@@ -310,6 +328,19 @@ def _apply_licence(club_id, item, row, refs):
     start = _date_or(row["start_date"], date(year, 1, 1))
     end = _date_or(row["end_date"], date(year, 12, 31))
     status = row["status"].strip().lower() or License.Status.PENDING
+    if license_status_blocks_overlap(status):
+        exclude = None
+        if item.get("action") == "update" and item.get("license_id"):
+            exclude = [item["license_id"]]
+        if find_conflicting_licenses(
+            member_ids=[person.id],
+            license_type=kind,
+            target_year=year,
+            period_start=start,
+            period_end=end,
+            exclude_license_ids=exclude,
+        ).exists():
+            raise ValidationError("overlapping_license")
     licence = License(
         member=person,
         club_id=club_id,

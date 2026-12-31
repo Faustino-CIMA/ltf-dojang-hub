@@ -1889,7 +1889,7 @@ class ClubOrderViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSe
                     existing_status, 9
                 ):
                     conflict_by_type_member[(type_id, member_key)] = conflict
-                duplicate_status_by_type_member[(type_id, member_key)] = str(license_status)
+                    duplicate_status_by_type_member[(type_id, member_key)] = str(license_status)
 
         eligible_license_types = []
         ineligible_license_types = []

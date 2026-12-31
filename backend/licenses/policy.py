@@ -122,6 +122,55 @@ def order_period(license_type: LicenseType, target_year: int, order_date: date |
     return date(target_year, 1, 1), date(target_year, 12, 31)
 
 
+def license_status_blocks_overlap(status: str | None) -> bool:
+    value = (status or License.Status.PENDING).strip().lower()
+    return value in {License.Status.PENDING, License.Status.ACTIVE}
+
+
+def license_types_conflict(left: LicenseType, right: LicenseType) -> bool:
+    """True when two types cannot both be pending or active in the same period."""
+    group = (left.exclusivity_group or "").strip()
+    if group:
+        return group == (right.exclusivity_group or "").strip()
+    return left.pk == right.pk
+
+
+def license_periods_conflict(
+    *,
+    left_year: int,
+    left_start: date,
+    left_end: date,
+    right_year: int,
+    right_start: date,
+    right_end: date,
+) -> bool:
+    return left_year == right_year or (left_start <= right_end and left_end >= right_start)
+
+
+def proposed_licenses_conflict(
+    *,
+    left_type: LicenseType,
+    left_year: int,
+    left_start: date,
+    left_end: date,
+    right_type: LicenseType,
+    right_year: int,
+    right_start: date,
+    right_end: date,
+) -> bool:
+    same_rule = license_types_conflict(left_type, right_type) or license_types_conflict(
+        right_type, left_type
+    )
+    return same_rule and license_periods_conflict(
+        left_year=left_year,
+        left_start=left_start,
+        left_end=left_end,
+        right_year=right_year,
+        right_start=right_start,
+        right_end=right_end,
+    )
+
+
 def find_conflicting_licenses(
     *,
     member_ids,
