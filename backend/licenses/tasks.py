@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from accounts.email_utils import send_resend_email
 
+from .cancellations import license_activation_blocked, license_list_annotations
 from .history import expire_outdated_licenses, log_license_status_change
 from .validity import placeholder_activation_block, unlocked_duration_q
 from .models import FinanceAuditLog, Invoice, License, Order, PrintJob
@@ -494,6 +495,7 @@ def activate_eligible_paid_licenses() -> int:
             Q(order_items__order__status=Order.Status.PAID) | Q(club__isnull=True)
         )
         .select_related("member", "club")
+        .annotate(has_pending_cancellation=license_list_annotations()["has_pending_cancellation"])
         .distinct()
     )
 
@@ -501,6 +503,8 @@ def activate_eligible_paid_licenses() -> int:
     activated_license_ids = []
     conflict_license_ids = []
     for license_record in eligible_licenses:
+        if license_activation_blocked(license_record):
+            continue
         blocked = placeholder_activation_block(license_record, today)
         if blocked:
             continue

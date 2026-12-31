@@ -622,11 +622,15 @@ class OrderViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
 
         queryset = (
             Order.objects.select_related("club", "member", "invoice")
-            .prefetch_related(order_items_prefetch("items"))
+            .prefetch_related(
+                order_items_prefetch("items"),
+                "items__license",
+                "items__license__member",
+                "items__license__license_type",
+                "items__license__cancellation_lines",
+            )
             .annotate(item_quantity=Coalesce(Sum("items__quantity"), 0))
         )
-        if self.action != "list":
-            queryset = queryset.prefetch_related("items__license__member")
         return queryset
 
     def get_queryset(self):

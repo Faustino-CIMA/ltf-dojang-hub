@@ -33,6 +33,7 @@ import { DocumentCategoryBadges } from "@/components/finance/document-category-b
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDisplayDateTime } from "@/lib/date-display";
 import { FinanceOrder, getFinanceOrdersPage } from "@/lib/ltf-finance-api";
+import { stuckLicenseReasonLine } from "@/lib/stuck-license-reason";
 
 const AUTO_REFRESH_INTERVAL_MS = 30000;
 
@@ -377,6 +378,23 @@ export default function LtfFinanceOrdersPage() {
           columns={columns}
           rows={keptList.rows}
           onRowClick={(order) => router.push(`/${locale}/dashboard/ltf-finance/orders/${order.id}`)}
+          renderDetail={
+            pendingLicenseIssue
+              ? (order) => {
+                  const reasons = order.stuck_license_reasons ?? [];
+                  if (reasons.length === 0) {
+                    return null;
+                  }
+                  return (
+                    <ul className="space-y-1 px-3 text-sm text-foreground">
+                      {reasons.map((reason) => (
+                        <li key={reason.license_id}>{stuckLicenseReasonLine(reason, t)}</li>
+                      ))}
+                    </ul>
+                  );
+                }
+              : undefined
+          }
         />
       )}
     </LtfFinanceLayout>

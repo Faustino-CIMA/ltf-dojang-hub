@@ -253,7 +253,7 @@ L'enveloppe dans l'en-tête est [[Common.noticesLabel]]. Ouvrez-la pour voir ce 
 
 - Un **administrateur de club** ne voit que le club actuellement choisi : photos à vérifier, rappels médico-sportifs, rappels de cotisation, un module désactivé avec le motif, et une annulation de licence facturée que Finance a approuvée ou refusée. Un rappel de cotisation ouvre [[navBilling]].
 - **LTF Admin** voit les photos de tous les clubs, les rappels médico-sportifs seulement pour les sportifs de compétition, et une annulation de licence facturée que Finance a approuvée ou refusée. Les rappels de cotisation restent au club.
-- **LTF Finance** voit les points de finance ; chaque ligne ouvre la page de finance correspondante. Une licence payée pour une année suivante apparaît comme information, pas comme avertissement. Une demande en attente pour annuler des licences facturées ouvre cette demande. Voir [Annulations de licences](#ltf-cancellations).
+- **LTF Finance** voit les points de finance ; chaque ligne ouvre la page de finance correspondante. Une commande payée dont la licence devrait déjà être active et reste en attente est un avertissement. La liste des commandes indique pourquoi cette licence n'a pas pu être activée. Une licence payée pour une année suivante apparaît comme information, pas comme avertissement. Une demande en attente pour annuler des licences facturées ouvre cette demande. Voir [Annulations de licences](#ltf-cancellations).
 
 ![Avis pour l'administrateur de club](fig:notices-club)
 
@@ -1304,7 +1304,7 @@ La page a trois parties : [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nat
 
 Le menu des finances contient [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] et [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] reste épinglé en bas et contient les prix de licence, les frais des clubs, les frais de module et les moyens de paiement.
 
-L'enveloppe [[Common.noticesLabel]] liste les points de finance. Chaque ligne ouvre la page de finance correspondante. Une licence payée pour une année suivante apparaît comme information. Une demande d'annulation en attente ouvre cette demande. Voir [Avis](#notices) et [Annulations de licences](#ltf-cancellations).
+L'enveloppe [[Common.noticesLabel]] liste les points de finance. Chaque ligne ouvre la page de finance correspondante. Une commande payée dont la licence devrait déjà être active et reste en attente est un avertissement. [[LtfFinance.navOrders]] indique alors le motif, par exemple qu'une licence active d'un autre type la bloque, ou que l'année de licence est terminée. Une licence payée pour une année suivante apparaît comme information. Une demande d'annulation en attente ouvre cette demande. Voir [Avis](#notices) et [Annulations de licences](#ltf-cancellations).
 
 ![Avis de finance](fig:notices-finance)
 

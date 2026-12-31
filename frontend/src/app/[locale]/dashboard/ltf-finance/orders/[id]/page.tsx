@@ -28,6 +28,7 @@ import {
   orderItemsAreClubFees,
   orderItemYearLabel,
 } from "@/lib/ltf-finance-api";
+import { stuckLicenseReasonText } from "@/lib/stuck-license-reason";
 
 type OrderItemRow = {
   id: number;
@@ -36,6 +37,7 @@ type OrderItemRow = {
   ltfLicenseId: string;
   year: string;
   quantity: number;
+  stuckReason: string;
 };
 
 export default function LtfFinanceOrderDetailPage() {
@@ -112,8 +114,13 @@ export default function LtfFinanceOrderDetailPage() {
     if (!order) {
       return [];
     }
+    const reasonsByLicense = new Map(
+      (order.stuck_license_reasons ?? []).map((reason) => [reason.license_id, reason]),
+    );
     return (order.items ?? []).map((item) => {
       const display = orderItemMemberDisplay(item, memberById, "-");
+      const licenseId = item.license?.id;
+      const reason = licenseId != null ? reasonsByLicense.get(licenseId) : undefined;
       return {
         id: item.id,
         itemLabel: orderItemLabel(item),
@@ -121,9 +128,10 @@ export default function LtfFinanceOrderDetailPage() {
         ltfLicenseId: display.ltfLicenseId,
         year: orderItemYearLabel(item),
         quantity: item.quantity,
+        stuckReason: reason ? stuckLicenseReasonText(reason, t) : "—",
       };
     });
-  }, [order, memberById]);
+  }, [order, memberById, t]);
 
   const totalQuantity = useMemo(() => {
     if (!order) {
@@ -133,6 +141,7 @@ export default function LtfFinanceOrderDetailPage() {
   }, [order]);
 
   const feeOnly = orderItemsAreClubFees(order?.items);
+  const showStuckReason = (order?.stuck_license_reasons?.length ?? 0) > 0;
   const columns = feeOnly
     ? [
         { key: "itemLabel", header: t("invoiceItemLabel") },
@@ -143,6 +152,7 @@ export default function LtfFinanceOrderDetailPage() {
         { key: "ltfLicenseId", header: t("ltfLicenseLabel") },
         { key: "year", header: t("yearLabel") },
         { key: "quantity", header: common("qtyLabel") },
+        ...(showStuckReason ? [{ key: "stuckReason", header: t("stuckLicenseReasonLabel") }] : []),
       ];
 
   if (isLoading) {
