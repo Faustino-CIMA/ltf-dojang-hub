@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { BadgeEuro, Banknote, FileText, HandCoins, Landmark, Receipt, Scale, Send, ShoppingCart } from "lucide-react";
+import { BadgeEuro, Banknote, FileMinus, FileText, HandCoins, Landmark, Receipt, Scale, Send, ShoppingCart } from "lucide-react";
 
 import { useClubSelection } from "@/components/club-selection-provider";
 import { useClubFeatures } from "@/lib/feature-flags";
@@ -15,7 +15,7 @@ import {
   isClubModuleAssigned,
 } from "@/lib/modules-api";
 
-type FinanceTab = "orders" | "invoices" | "payments" | "billing" | "income" | "expenses" | "bank" | "reports" | "subsidies";
+type FinanceTab = "orders" | "invoices" | "credit-notes" | "payments" | "billing" | "income" | "expenses" | "bank" | "reports" | "subsidies";
 
 export type ClubLedgerFilterValue = "all" | "federation" | "club";
 
@@ -72,6 +72,9 @@ export function ClubLedgerFilter({
 }
 
 function tabFromPath(pathname: string | null): FinanceTab {
+  if (pathname?.includes("/credit-notes")) {
+    return "credit-notes";
+  }
   if (pathname?.includes("/payments")) {
     return "payments";
   }
@@ -137,6 +140,7 @@ export function ClubFinanceTabs() {
       options={[
         { value: "orders", label: t("navOrders"), icon: ShoppingCart },
         { value: "invoices", label: t("navInvoices"), icon: FileText },
+        { value: "credit-notes", label: t("navCreditNotes"), icon: FileMinus },
         { value: "payments", label: t("navPayments"), icon: Receipt },
         { value: "billing", label: t("navBilling"), icon: Send },
         { value: "income", label: t("navIncome"), icon: HandCoins },

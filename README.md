@@ -512,6 +512,7 @@ Stripe configuration:
 - Invoices do not include a QR code. The header shows the logo, the issuer's name and address, the email and website, and the issuer's default bank account. Other payment methods stay on the invoice email and the pay screens. A download saves the PDF under the invoice number, issuer, recipient, and issue date. Invoice and credit-note PDFs print a centred page number. On a multi-page invoice the last-page totals sit above that number, and earlier pages use the space that used to be reserved for the footer.
 - Invoice, reminder, credit note, and order emails group identical items into one table row with quantity, unit price, and total. A credit note lists the credited amount. Bank-transfer instructions stay on an unpaid invoice and a payment reminder.
 - The LTF Finance invoices list marks invoices that have a credit note and those that still owe a refund. Filters isolate those invoices. On the invoice page, credit notes, payments, and refunds sit above the line items.
+- LTF Finance keeps approved and declined license cancellation requests on the cancellations list. Credit notes have their own Finance list, and Club Admin has the same list for that club's member invoices.
 
 Webhook processing:
 - The Stripe webhook endpoint expects a valid signature and then dispatches work to Celery.
@@ -538,6 +539,8 @@ Finance API quick reference:
 - `POST /api/license-cancellations/` (LTF Admin or Club Admin; groups billed licenses by invoice)
 - `POST /api/license-cancellations/{id}/approve/` and `/decline/` (LTF Finance; one partial credit note, then revoke)
 - `GET /api/invoices/` (LTF Finance; supports `credit=with_credit_note` and `credit=refund_due`)
+- `GET /api/license-cancellations/?status=pending|approved|declined|all` (LTF Finance)
+- `GET /api/credit-notes/` (LTF Finance) and `GET /api/club-credit-notes/` (Club Admin, own club member invoices)
 
 Celery + Redis:
 - `CELERY_BROKER_URL` and `CELERY_RESULT_BACKEND` must point to Redis.

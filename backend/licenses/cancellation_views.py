@@ -32,7 +32,7 @@ class LicenseCancellationViewSet(viewsets.ViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_permissions(self):
-        if self.action in {"list", "retrieve", "approve", "decline"}:
+        if self.action in {"list", "retrieve", "approve", "decline", "counts"}:
             return [permissions.IsAuthenticated(), IsLtfFinance()]
         return [permissions.IsAuthenticated(), IsLtfAdminOrClubAdmin()]
 
@@ -42,11 +42,27 @@ class LicenseCancellationViewSet(viewsets.ViewSet):
             "invoice",
             "club",
             "requested_by",
+            "resolved_by",
             "credit_note",
         ).prefetch_related("lines__license")
         if status_filter and status_filter != "all":
             queryset = queryset.filter(status=status_filter)
         return Response([serialize_request(row) for row in queryset])
+
+    @action(detail=False, methods=["get"], url_path="counts")
+    def counts(self, request):
+        queryset = LicenseCancellationRequest.objects.all()
+        pending = queryset.filter(status=LicenseCancellationRequest.Status.PENDING).count()
+        approved = queryset.filter(status=LicenseCancellationRequest.Status.APPROVED).count()
+        declined = queryset.filter(status=LicenseCancellationRequest.Status.DECLINED).count()
+        return Response(
+            {
+                "pending": pending,
+                "approved": approved,
+                "declined": declined,
+                "all": pending + approved + declined,
+            }
+        )
 
     def retrieve(self, request, pk=None):
         row = (
@@ -54,6 +70,7 @@ class LicenseCancellationViewSet(viewsets.ViewSet):
                 "invoice",
                 "club",
                 "requested_by",
+                "resolved_by",
                 "credit_note",
             )
             .prefetch_related("lines__license")
@@ -105,6 +122,7 @@ class LicenseCancellationViewSet(viewsets.ViewSet):
                 "invoice",
                 "club",
                 "requested_by",
+                "resolved_by",
                 "credit_note",
             )
             .prefetch_related("lines__license")
@@ -127,6 +145,7 @@ class LicenseCancellationViewSet(viewsets.ViewSet):
                 "invoice",
                 "club",
                 "requested_by",
+                "resolved_by",
                 "credit_note",
             )
             .prefetch_related("lines__license")

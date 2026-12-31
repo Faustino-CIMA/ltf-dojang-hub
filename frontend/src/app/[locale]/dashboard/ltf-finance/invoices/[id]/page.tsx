@@ -242,6 +242,8 @@ export default function LtfFinanceInvoiceDetailPage() {
         onCancel={(input) => cancelFinanceInvoice(invoice.id, input)}
         onRefund={(input) => recordFinanceRefund(invoice.id, input)}
         onRemind={() => sendFinanceInvoiceReminder(invoice.id)}
+        creditNotesHref={`/${locale}/dashboard/ltf-finance/credit-notes`}
+        cancellationHref={(requestId) => `/${locale}/dashboard/ltf-finance/license-cancellations/${requestId}`}
       />
 
       <InvoiceLineItemsSection

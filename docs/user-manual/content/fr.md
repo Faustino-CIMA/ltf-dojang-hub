@@ -703,7 +703,7 @@ Pour répondre à une demande d'un autre club :
 
 <p class="roles"><span class="chip">Admin de club</span><span class="chip">Module gestion du club</span></p>
 
-Sous [[navFinance]] se trouvent les comptes du club. Les onglets en haut sont : [[navOrders]], [[navInvoices]], [[navPayments]], [[navBilling]], [[navMembershipFees]], [[navIncome]], [[navExpenses]], [[navBank]], [[navReports]] et [[navSubsidies]].
+Sous [[navFinance]] se trouvent les comptes du club. Les onglets en haut sont : [[navOrders]], [[navInvoices]], [[navCreditNotes]], [[navPayments]], [[navBilling]], [[navMembershipFees]], [[navIncome]], [[navExpenses]], [[navBank]], [[navReports]] et [[navSubsidies]].
 
 > [!NOTE]
 > Les comptes du club contiennent deux sortes de factures : les **factures LTF** (licences que votre club achète à la fédération) et les **factures du club** (cotisations et ventes de la boutique facturées à vos membres). Le filtre [[financeLedgerLabel]] dans [[navInvoices]] passe de l'une à l'autre.
@@ -808,6 +808,8 @@ Pour le configurer :
 ## Annuler une facture, notes de crédit et remboursements {#invoice-cancel}
 
 Sur une facture du club, [[cancelInvoice]] arrête cette facture. Une note de crédit réduit le montant encore dû. Si la facture a été payée par carte, un remboursement par carte peut être lancé depuis la facture. Si le prestataire de carte ne confirme pas, l'écran le dit, et vous pouvez réessayer le même remboursement ou enregistrer un remboursement manuel. L'argent qui circule hors de l'application s'enregistre avec [[refundRecord]].
+
+[[navCreditNotes]] liste les avoirs sur les factures des membres de ce club. Recherchez, filtrez par statut de remboursement ou par date, téléchargez le PDF et exportez la liste actuelle en CSV.
 
 ## Payer la LTF {#pay-ltf}
 
@@ -1302,7 +1304,7 @@ La page a trois parties : [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nat
 
 <p class="roles"><span class="chip">LTF Finance</span></p>
 
-Le menu des finances contient [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] et [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] reste épinglé en bas et contient les prix de licence, les frais des clubs, les frais de module et les moyens de paiement.
+Le menu des finances contient [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navCreditNotes]], [[LtfFinance.navLicenseCancellations]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] et [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] reste épinglé en bas et contient les prix de licence, les frais des clubs, les frais de module et les moyens de paiement.
 
 L'enveloppe [[Common.noticesLabel]] liste les points de finance. Chaque ligne ouvre la page de finance correspondante. Une licence payée pour une année suivante apparaît comme information. Une demande d'annulation en attente ouvre cette demande. Voir [Avis](#notices) et [Annulations de licences](#ltf-cancellations).
 
@@ -1347,7 +1349,9 @@ Un nouveau prix commence à la date que vous choisissez. Les factures déjà env
 3. Pour réduire ce qu'un club doit, saisissez un [[creditNoteAmountLabel]] et un [[creditNoteReasonLabel]], puis cliquez sur [[addCreditNoteAction]]. Une annulation approuvée dans [Annulations de licences](#ltf-cancellations) écrit sa propre note de crédit. N'en ajoutez pas une seconde pour les mêmes lignes.
 4. Pour relancer une facture impayée, cliquez sur [[sendReminderAction]]. [[lastRemindedAtLabel]] indique la date de votre dernière relance.
 
-Sur une facture de licence, le tableau des lignes a une colonne [[Common.invoiceLineCredited]]. Après une annulation approuvée, cette colonne nomme la note de crédit pour chaque ligne créditée.
+Sur une facture de licence, le tableau des lignes a une colonne [[Common.invoiceLineCredited]]. Après une annulation approuvée, cette colonne nomme la note de crédit pour chaque ligne créditée. Le numéro d'avoir ouvre [[LtfFinance.navCreditNotes]].
+
+[[LtfFinance.navCreditNotes]] liste chaque avoir de la fédération, le plus récent d'abord. Recherchez par numéro d'avoir, numéro de facture, club ou membre. Filtrez par statut de remboursement ou par date. Téléchargez le PDF, exportez la liste actuelle en CSV et ouvrez la facture d'origine. Lorsque l'avoir vient d'une demande d'annulation, la ligne ouvre aussi cette demande.
 
 Le total de l'e-mail est le même que celui du PDF. Une facture payée indique le montant payé. Une facture qui n'est pas payée indique le montant dû. Cela vaut aussi pour une facture de licence marquée payée dans la même étape que l'envoi. Une relance indique le montant encore dû, pas le total d'origine. L'e-mail lui-même est empilé en luxembourgeois, anglais, allemand et français. Le PDF utilise la langue choisie pour cette personne, sinon la langue du club, sinon l'anglais. Voir [Profil](#profile-tab).
 
@@ -1360,12 +1364,12 @@ Sur [[LtfFinance.navOrders]], [[LtfFinance.navInvoices]] et [[LtfFinance.navPaym
 L'administrateur de club et LTF Admin envoient ici les licences facturées lorsqu'elles doivent être annulées et créditées. Les demandes sont groupées par facture : plusieurs licences d'une même facture deviennent une seule demande.
 {: .lead}
 
-1. Ouvrez [[Common.noticesLabel]] et cliquez sur la ligne d'annulation. La page de la demande indique la facture, le club, qui a demandé, le motif et chaque licence.
+1. Ouvrez [[LtfFinance.navLicenseCancellations]], ou ouvrez [[Common.noticesLabel]] et cliquez sur la ligne d'annulation. La liste commence sur [[LtfFinance.cancellationTabOpen]]. [[LtfFinance.cancellationTabApproved]], [[LtfFinance.cancellationTabDeclined]] et [[LtfFinance.filterAllTitle]] gardent les demandes closes. La page de la demande indique la facture, le club, qui a demandé, le motif et chaque licence.
 2. Laissez la coche sur chaque licence que vous allez créditer. Décochez une licence pour la laisser sur la facture.
 3. Cliquez sur [[LtfFinance.cancellationApproveAction]]. Une note de crédit partielle est émise sur la facture d'origine, en une seule étape, que cette facture soit encore impayée ou déjà payée. La facture elle-même n'est pas réécrite. Les licences approuvées sont révoquées, avec une entrée d'historique. Le PDF de la note de crédit liste les lignes créditées. Une ligne déjà créditée ne peut pas l'être une seconde fois.
 4. Pour refuser, saisissez un [[LtfFinance.cancellationDeclineReasonLabel]] et cliquez sur [[LtfFinance.cancellationDeclineAction]]. Les licences et la facture restent comme elles sont.
 
-La personne qui a demandé voit la décision dans [[Common.noticesLabel]].
+La personne qui a demandé voit la décision dans [[Common.noticesLabel]]. Après l'approbation ou le refus, la demande close reste sur cette liste. Retour ouvre l'onglet correspondant.
 {: .result}
 
 ![Demandes d'annulation en attente de Finance](fig:fin-cancellations)

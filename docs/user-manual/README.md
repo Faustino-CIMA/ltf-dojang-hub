@@ -14,7 +14,7 @@ screenshots come from an invented demo data set. There is no real personal data.
 
 This edition describes exclusivity groups on license types. Types in the same group cannot overlap for one member in the same period, including when the existing license uses an archived type. Different groups, or a blank group, allow compatible licenses such as recreational and competition to be held together. A new figure shows the create form with the Exclusivity group field.
 
-It also describes billed-license cancellation. A license that is on an LTF invoice or a print job is not deleted. Club Admin and LTF Admin request cancellation and credit. Finance issues one partial credit note per invoice. New figures show the request window, the Finance queue, and the request page.
+It also describes billed-license cancellation. A license that is on an LTF invoice or a print job is not deleted. Club Admin and LTF Admin request cancellation and credit. Finance issues one partial credit note per invoice. Closed cancellation requests stay on the Finance list. Credit notes have their own Finance list, and Club Admin has the same list for that club's member invoices. New figures show the request window, the Finance queue, and the request page.
 
 ## Layout
 

@@ -185,6 +185,7 @@ export type FinanceInvoice = {
     reason: string;
     created_at: string;
     has_pdf?: boolean;
+    cancellation_request_id?: number | null;
     lines?: Array<{
       id: number;
       order_item: number;

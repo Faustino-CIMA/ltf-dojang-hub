@@ -10,6 +10,7 @@ jest.mock("@/lib/invoice-pdf", () => ({
 
 jest.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => "en",
 }));
 
 function invoice(status: string, paid = "0.00"): FinanceInvoice {

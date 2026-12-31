@@ -317,6 +317,7 @@ export default function ClubInvoiceDetailPage() {
           onCancel={(input) => cancelClubInvoice(invoice.id, input)}
           onRefund={(input) => recordClubRefund(invoice.id, input)}
           onRemind={() => sendClubInvoiceReminder(invoice.id)}
+          creditNotesHref={`/${locale}/dashboard/club/credit-notes`}
         />
       ) : null}
 

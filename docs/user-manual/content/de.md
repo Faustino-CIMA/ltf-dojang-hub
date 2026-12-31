@@ -709,7 +709,7 @@ So beantworten Sie eine Anfrage eines anderen Vereins:
 
 <p class="roles"><span class="chip">Club-Admin</span><span class="chip">Modul Vereinsverwaltung</span></p>
 
-Unter [[navFinance]] finden Sie die Bücher des Vereins. Die Reiter oben heißen: [[navOrders]], [[navInvoices]], [[navPayments]], [[navBilling]], [[navMembershipFees]], [[navIncome]], [[navExpenses]], [[navBank]], [[navReports]] und [[navSubsidies]].
+Unter [[navFinance]] finden Sie die Bücher des Vereins. Die Reiter oben heißen: [[navOrders]], [[navInvoices]], [[navCreditNotes]], [[navPayments]], [[navBilling]], [[navMembershipFees]], [[navIncome]], [[navExpenses]], [[navBank]], [[navReports]] und [[navSubsidies]].
 
 > [!NOTE]
 > Die Vereinsbücher enthalten zwei Arten von Rechnungen: **LTF-Rechnungen** (Lizenzen, die Ihr Verein beim Verband kauft) und **Vereinsrechnungen** (Mitgliedsbeiträge und Shopverkäufe an Ihre Mitglieder). Der Filter [[financeLedgerLabel]] unter [[navInvoices]] schaltet zwischen beiden um.
@@ -814,6 +814,8 @@ So richten Sie das ein:
 ## Rechnung stornieren, Gutschriften und Erstattungen {#invoice-cancel}
 
 Auf einer Vereinsrechnung stoppt [[cancelInvoice]] diese Rechnung. Eine Gutschrift verringert den noch offenen Betrag. Wurde die Rechnung mit Karte bezahlt, kann eine Kartenerstattung von der Rechnung aus gestartet werden. Bestätigt der Kartenanbieter nicht, sagt der Bildschirm das, und Sie können dieselbe Erstattung erneut versuchen oder eine manuelle Erstattung erfassen. Geld, das außerhalb der App fließt, wird mit [[refundRecord]] erfasst.
+
+[[navCreditNotes]] listet die Gutschriften auf den Mitgliederrechnungen dieses Vereins. Suchen, nach Erstattungsstatus oder Datum filtern, das PDF laden und die aktuelle Liste als CSV exportieren.
 
 ## Die LTF bezahlen {#pay-ltf}
 
@@ -1308,7 +1310,7 @@ Die Seite hat drei Teile: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nat
 
 <p class="roles"><span class="chip">LTF Finance</span></p>
 
-Das Finanzmenü enthält [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] und [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] bleibt unten angeheftet und enthält Lizenzpreise, Vereinsgebühren, Modulgebühren und Zahlungswege.
+Das Finanzmenü enthält [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navCreditNotes]], [[LtfFinance.navLicenseCancellations]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] und [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] bleibt unten angeheftet und enthält Lizenzpreise, Vereinsgebühren, Modulgebühren und Zahlungswege.
 
 Der Umschlag [[Common.noticesLabel]] listet Finanzpunkte. Jede Zeile öffnet die passende Finanzseite. Eine für ein späteres Jahr bezahlte Lizenz erscheint als Hinweis. Ein offener Stornierungsantrag öffnet diesen Antrag. Siehe [Hinweise](#notices) und [Lizenzstornierungen](#ltf-cancellations).
 
@@ -1353,7 +1355,9 @@ Ein neuer Preis gilt ab dem Datum, das Sie wählen. Schon verschickte Rechnungen
 3. Um den offenen Betrag eines Vereins zu verringern, geben Sie [[creditNoteAmountLabel]] und [[creditNoteReasonLabel]] ein und klicken Sie auf [[addCreditNoteAction]]. Eine unter [Lizenzstornierungen](#ltf-cancellations) genehmigte Stornierung schreibt ihre eigene Gutschrift. Legen Sie keine zweite für dieselben Zeilen an.
 4. Um eine offene Rechnung anzumahnen, klicken Sie auf [[sendReminderAction]]. [[lastRemindedAtLabel]] zeigt, wann Sie das zuletzt getan haben.
 
-Auf einer Lizenzrechnung hat die Zeilentabelle eine Spalte [[Common.invoiceLineCredited]]. Nach einer genehmigten Stornierung nennt diese Spalte die Gutschrift für jede gutgeschriebene Zeile.
+Auf einer Lizenzrechnung hat die Zeilentabelle eine Spalte [[Common.invoiceLineCredited]]. Nach einer genehmigten Stornierung nennt diese Spalte die Gutschrift für jede gutgeschriebene Zeile. Die Gutschriftnummer öffnet [[LtfFinance.navCreditNotes]].
+
+[[LtfFinance.navCreditNotes]] listet jede Verbandsgutschrift, die neueste zuerst. Suchen Sie nach Gutschriftnummer, Rechnungsnummer, Verein oder Mitglied. Filtern Sie nach Erstattungsstatus oder Datum. Laden Sie das PDF, exportieren Sie die aktuelle Liste als CSV und öffnen Sie die ursprüngliche Rechnung. Stammt die Gutschrift aus einem Stornierungsantrag, öffnet die Zeile auch diesen Antrag.
 
 Die Summe in der Rechnungs-E-Mail entspricht der Summe auf dem PDF. Eine bezahlte Rechnung nennt den bezahlten Betrag. Eine Rechnung, die nicht bezahlt ist, nennt den fälligen Betrag. Das gilt auch, wenn eine Lizenzrechnung im selben Schritt als bezahlt markiert und verschickt wird. Eine Erinnerung nennt den noch offenen Betrag, nicht die ursprüngliche Summe. Die E-Mail selbst steht auf Luxemburgisch, Englisch, Deutsch und Französisch. Das PDF nutzt die für diese Person gewählte Sprache, sonst die Vereinssprache, sonst Englisch.
 
@@ -1366,12 +1370,12 @@ Unter [[LtfFinance.navOrders]], [[LtfFinance.navInvoices]] und [[LtfFinance.navP
 Club-Admin und LTF Admin senden berechnete Lizenzen hierher, wenn diese Lizenzen storniert und gutgeschrieben werden müssen. Anträge werden nach Rechnung gruppiert, sodass mehrere Lizenzen einer Rechnung ein Antrag werden.
 {: .lead}
 
-1. Öffnen Sie [[Common.noticesLabel]] und klicken Sie auf die Stornierungszeile. Die Antragsseite nennt die Rechnung, den Verein, wer gefragt hat, den Grund und jede Lizenz.
+1. Öffnen Sie [[LtfFinance.navLicenseCancellations]], oder öffnen Sie [[Common.noticesLabel]] und klicken Sie auf die Stornierungszeile. Die Liste startet bei [[LtfFinance.cancellationTabOpen]]. [[LtfFinance.cancellationTabApproved]], [[LtfFinance.cancellationTabDeclined]] und [[LtfFinance.filterAllTitle]] behalten geschlossene Anträge. Die Antragsseite nennt die Rechnung, den Verein, wer gefragt hat, den Grund und jede Lizenz.
 2. Lassen Sie den Haken bei jeder Lizenz, die Sie gutschreiben. Entfernen Sie den Haken, um eine Lizenz auf der Rechnung zu lassen.
 3. Klicken Sie auf [[LtfFinance.cancellationApproveAction]]. Eine Teilgutschrift wird in einem Schritt auf der ursprünglichen Rechnung ausgestellt, ob die Rechnung noch offen oder schon bezahlt ist. Die Rechnung selbst wird nicht umgeschrieben. Die genehmigten Lizenzen werden widerrufen, mit einem Eintrag im Verlauf. Das PDF der Gutschrift listet die gutgeschriebenen Zeilen. Eine schon gutgeschriebene Zeile kann nicht erneut gutgeschrieben werden.
 4. Zum Ablehnen geben Sie einen [[LtfFinance.cancellationDeclineReasonLabel]] ein und klicken Sie auf [[LtfFinance.cancellationDeclineAction]]. Lizenzen und Rechnung bleiben, wie sie sind.
 
-Wer gefragt hat, sieht die Entscheidung in [[Common.noticesLabel]].
+Wer gefragt hat, sieht die Entscheidung in [[Common.noticesLabel]]. Nach Genehmigen oder Ablehnen bleibt der geschlossene Antrag auf dieser Liste. Zurück öffnet den passenden Reiter.
 {: .result}
 
 ![Stornierungsanträge, die auf Finance warten](fig:fin-cancellations)

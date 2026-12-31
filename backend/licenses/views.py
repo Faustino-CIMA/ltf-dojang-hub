@@ -1031,7 +1031,12 @@ class InvoiceViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelViewSet)
         if holds_desk(user, "ltf_finance"):
             queryset = (
                 Invoice.objects.select_related("club", "member", "order")
-                .prefetch_related("credit_notes", "payments", order_items_prefetch("order__items"))
+                .prefetch_related(
+                    "credit_notes",
+                    "credit_notes__license_cancellation_requests",
+                    "payments",
+                    order_items_prefetch("order__items"),
+                )
                 .annotate(item_quantity=Coalesce(Sum("order__items__quantity"), 0))
                 .filter(federation_q(through_order=True))
             )
@@ -2574,7 +2579,12 @@ class ClubInvoiceViewSet(OptionalPaginationListMixin, viewsets.ReadOnlyModelView
 
         queryset = apply_optional_ledger(
             Invoice.objects.select_related("club", "member", "order")
-            .prefetch_related("credit_notes", "payments", order_items_prefetch("order__items"))
+            .prefetch_related(
+                "credit_notes",
+                "credit_notes__license_cancellation_requests",
+                "payments",
+                order_items_prefetch("order__items"),
+            )
             .annotate(item_quantity=Coalesce(Sum("order__items__quantity"), 0))
             .filter(club__admins=user),
             self.request,

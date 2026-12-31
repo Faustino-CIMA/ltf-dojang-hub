@@ -33,6 +33,8 @@ class LicenseCancellationTests(APITestCase):
             username="cancel-finance",
             password="pass12345",
             role=User.Roles.LTF_FINANCE,
+            first_name="Lea",
+            last_name="Finance",
         )
         self.club_admin = User.objects.create_user(
             username="cancel-club",
@@ -415,3 +417,72 @@ class LicenseCancellationTests(APITestCase):
             format="json",
         )
         self.assertEqual(created.status_code, 403)
+
+    def test_finance_list_defaults_to_pending_and_history_keeps_closed_requests(self):
+        pending_license = self._license(self.member_a, self.club)
+        approved_license = self._license(self.member_b, self.club)
+        declined_license = self._license(
+            Member.objects.create(club=self.club, first_name="Cora", last_name="Sample"),
+            self.club,
+        )
+        self._billed([pending_license], invoice_status=Invoice.Status.PAID, paid=True)
+        self._billed([approved_license], invoice_status=Invoice.Status.PAID, paid=True)
+        self._billed([declined_license], invoice_status=Invoice.Status.PAID, paid=True)
+        self._auth(self.ltf, "ltf_admin")
+        pending_id = self.client.post(
+            "/api/license-cancellations/",
+            {"license_ids": [pending_license.id], "reason": "Still open"},
+            format="json",
+        ).data["requests"][0]["id"]
+        approved_id = self.client.post(
+            "/api/license-cancellations/",
+            {"license_ids": [approved_license.id], "reason": "Credit this"},
+            format="json",
+        ).data["requests"][0]["id"]
+        declined_id = self.client.post(
+            "/api/license-cancellations/",
+            {"license_ids": [declined_license.id], "reason": "Please decline"},
+            format="json",
+        ).data["requests"][0]["id"]
+        self._auth(self.finance, "ltf_finance")
+        approved = self.client.post(f"/api/license-cancellations/{approved_id}/approve/", {}, format="json")
+        declined = self.client.post(
+            f"/api/license-cancellations/{declined_id}/decline/",
+            {"reason": "Keep the license"},
+            format="json",
+        )
+        self.assertEqual(approved.status_code, 200, approved.data)
+        self.assertEqual(declined.status_code, 200, declined.data)
+        self.assertEqual(approved.data["resolved_by_name"], "Finance Lea")
+        self.assertEqual(declined.data["resolved_by_name"], "Finance Lea")
+
+        default_list = self.client.get("/api/license-cancellations/")
+        self.assertEqual(default_list.status_code, 200)
+        self.assertEqual([row["id"] for row in default_list.data], [pending_id])
+
+        approved_list = self.client.get("/api/license-cancellations/?status=approved")
+        self.assertEqual([row["id"] for row in approved_list.data], [approved_id])
+        self.assertEqual(approved_list.data[0]["resolved_by_name"], "Finance Lea")
+        self.assertTrue(approved_list.data[0]["credit_number"].startswith("CN-"))
+        self.assertIsNotNone(approved_list.data[0]["resolved_at"])
+
+        declined_list = self.client.get("/api/license-cancellations/?status=declined")
+        self.assertEqual([row["id"] for row in declined_list.data], [declined_id])
+        self.assertEqual(declined_list.data[0]["decline_reason"], "Keep the license")
+        self.assertEqual(declined_list.data[0]["resolved_by_name"], "Finance Lea")
+
+        all_list = self.client.get("/api/license-cancellations/?status=all")
+        self.assertEqual({row["id"] for row in all_list.data}, {pending_id, approved_id, declined_id})
+
+        counts = self.client.get("/api/license-cancellations/counts/")
+        self.assertEqual(counts.status_code, 200)
+        self.assertEqual(counts.data, {"pending": 1, "approved": 1, "declined": 1, "all": 3})
+
+        closed = self.client.get(f"/api/license-cancellations/{approved_id}/")
+        self.assertEqual(closed.status_code, 200)
+        self.assertEqual(closed.data["status"], "approved")
+        self.assertEqual(closed.data["resolved_by_name"], "Finance Lea")
+
+        self._auth(self.club_admin, f"club_admin:{self.club.id}")
+        self.assertEqual(self.client.get("/api/license-cancellations/?status=all").status_code, 403)
+        self.assertEqual(self.client.get("/api/license-cancellations/counts/").status_code, 403)

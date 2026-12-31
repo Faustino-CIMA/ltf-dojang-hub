@@ -703,7 +703,7 @@ Esou äntwert Dir op eng Ufro vun engem anere Veräin:
 
 <p class="roles"><span class="chip">Club-Admin</span><span class="chip">Modul Clubverwaltung</span></p>
 
-Ënner [[navFinance]] fannt Dir d'Comptabilitéit vum Veräin. D'Ongleten uewen heeschen: [[navOrders]], [[navInvoices]], [[navPayments]], [[navBilling]], [[navMembershipFees]], [[navIncome]], [[navExpenses]], [[navBank]], [[navReports]] an [[navSubsidies]].
+Ënner [[navFinance]] fannt Dir d'Comptabilitéit vum Veräin. D'Ongleten uewen heeschen: [[navOrders]], [[navInvoices]], [[navCreditNotes]], [[navPayments]], [[navBilling]], [[navMembershipFees]], [[navIncome]], [[navExpenses]], [[navBank]], [[navReports]] an [[navSubsidies]].
 
 > [!NOTE]
 > An der Comptabilitéit vum Veräin ginn et zwou Zorte vu Rechnungen: **LTF-Rechnungen** (Lizenzen, déi Äre Veräin bei der Federatioun keeft) a **Veräinsrechnungen** (Cotisatiounen a Verkeef aus dem Buttek un Är Memberen). De Filter [[financeLedgerLabel]] ënner [[navInvoices]] wiesselt tëscht deenen zwou.
@@ -808,6 +808,8 @@ Esou riicht Dir dat an:
 ## Eng Rechnung annuléieren, Gutschrëften an Zeréckbezuelungen {#invoice-cancel}
 
 Op enger Veräinsrechnung hält [[cancelInvoice]] dës Rechnung un. Eng Gutschrëft reduzéiert de Betrag, deen nach op ass. Wann d'Rechnung mat Kaart bezuelt gouf, kann eng Kaart-Zeréckbezuelung vun der Rechnung aus gestart ginn. Wann de Kaartenubidder net confirméiert, seet den Ecran dat, an Dir kënnt déi selwecht Zeréckbezuelung nach eng Kéier probéieren oder eng manuell Zeréckbezuelung erfaassen. Suen, déi ausserhalb vun der App fléissen, ginn mat [[refundRecord]] erfaasst.
+
+[[navCreditNotes]] weist d'Gutschrëften op de Memberrechnunge vun dësem Veräin. Sicht, filtert no Erstattungsstatus oder Datum, luet de PDF a exportéiert déi aktuell Lëscht als CSV.
 
 ## D'LTF bezuelen {#pay-ltf}
 
@@ -1302,7 +1304,7 @@ D'Säit huet dräi Deeler: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.na
 
 <p class="roles"><span class="chip">LTF-Finanzen</span></p>
 
-De Finanzmenü enthält [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] an [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] bleift ënnen ugepinnt a enthält Lizenzpräisser, Käschte fir d'Veräiner, Modulkäschten a Bezuelweeër.
+De Finanzmenü enthält [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navCreditNotes]], [[LtfFinance.navLicenseCancellations]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] an [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] bleift ënnen ugepinnt a enthält Lizenzpräisser, Käschte fir d'Veräiner, Modulkäschten a Bezuelweeër.
 
 Den Ëmschlag [[Common.noticesLabel]] weist Finanzpunkten. All Zeil mécht déi passend Finanzsäit op. Eng Lizenz, déi fir e spéidert Joer bezuelt ass, erschéngt als Informatioun. Eng oppen Annulatiounsufro mécht déi Ufro op. Kuckt [Matdeelungen](#notices) a [Lizenzannulatiounen](#ltf-cancellations).
 
@@ -1347,7 +1349,9 @@ En neie Präis gëllt vum Datum un, deen Dir wielt. Rechnungen, déi scho versch
 3. Fir dat ze reduzéieren, wat e Veräin schëlleg ass, gitt e [[creditNoteAmountLabel]] an e [[creditNoteReasonLabel]] an a klickt op [[addCreditNoteAction]]. Eng Annulatioun, déi ënner [Lizenzannulatiounen](#ltf-cancellations) guttgeheescht gouf, schreift hir eege Gutschrëft. Setzt keng zweet fir déi selwecht Zeilen derbäi.
 4. Fir eng net bezuelt Rechnung nozefroen, klickt op [[sendReminderAction]]. [[lastRemindedAtLabel]] weist, wéini Dir dat déi leschte Kéier gemaach hutt.
 
-Op enger Lizenzrechnung huet d'Zeilentabell eng Kolonn [[Common.invoiceLineCredited]]. No enger guttgeheeschter Annulatioun nennt dës Kolonn d'Gutschrëft fir all gutgeschriwwen Zeil.
+Op enger Lizenzrechnung huet d'Zeilentabell eng Kolonn [[Common.invoiceLineCredited]]. No enger guttgeheeschter Annulatioun nennt dës Kolonn d'Gutschrëft fir all gutgeschriwwen Zeil. D'Gutschrëftsnummer mécht [[LtfFinance.navCreditNotes]] op.
+
+[[LtfFinance.navCreditNotes]] weist all Gutschrëft vun der Federatioun, déi neisten als éischt. Sicht no Gutschrëftsnummer, Rechnungsnummer, Veräin oder Member. Filtert no Erstattungsstatus oder Datum. Luet de PDF, exportéiert déi aktuell Lëscht als CSV a maacht déi ursprénglech Rechnung op. Wann d'Gutschrëft aus enger Annulatiounsufro kënnt, mécht d'Zeil och déi Ufro op.
 
 D'Somm an der E-Mail ass déi selwecht wéi um PDF. Eng bezuelt Rechnung nennt de bezuelte Montant. Eng Rechnung, déi net bezuelt ass, nennt de Montant, deen nach op ass. Dat gëllt och, wann eng Lizenzrechnung am selwechte Schrëtt als bezuelt markéiert a verschéckt gëtt. Eng Erënnerung nennt de Montant, deen nach op ass, net déi ursprénglech Somm. D'E-Mail selwer steet op Lëtzebuergesch, Englesch, Däitsch a Franséisch. D'PDF benotzt d'Sprooch, déi fir déi Persoun gewielt ass, soss d'Sprooch vum Veräin, soss Englesch. Kuckt [Profil](#profile-tab).
 
@@ -1360,12 +1364,12 @@ D'Somm an der E-Mail ass déi selwecht wéi um PDF. Eng bezuelt Rechnung nennt d
 De Club-Admin an den LTF-Admin schécken facturéiert Lizenzen heihin, wann dës Lizenzen annuléiert a gutgeschriwwe musse ginn. D'Ufroe ginn no Rechnung gruppéiert, sou datt méi Lizenze vun enger Rechnung eng Ufro ginn.
 {: .lead}
 
-1. Maacht [[Common.noticesLabel]] op a klickt op d'Annulatiounszeil. D'Säit vun der Ufro nennt d'Rechnung, de Veräin, wien gefrot huet, de Grond an all Lizenz.
+1. Maacht [[LtfFinance.navLicenseCancellations]] op, oder maacht [[Common.noticesLabel]] op a klickt op d'Annulatiounszeil. D'Lëscht fänkt bei [[LtfFinance.cancellationTabOpen]] un. [[LtfFinance.cancellationTabApproved]], [[LtfFinance.cancellationTabDeclined]] an [[LtfFinance.filterAllTitle]] halen zouen Ufroen. D'Säit vun der Ufro nennt d'Rechnung, de Veräin, wien gefrot huet, de Grond an all Lizenz.
 2. Loosst den Hoken bei all Lizenz, déi Dir gutschreift. Huelt den Hoken ewech, fir eng Lizenz op der Rechnung ze loossen.
 3. Klickt op [[LtfFinance.cancellationApproveAction]]. Eng deelweis Gutschrëft gëtt an engem Schrëtt op der ursprénglecher Rechnung ausgestallt, egal ob déi Rechnung nach op ass oder scho bezuelt. D'Rechnung selwer gëtt net ëmgeschriwwen. Déi guttgeheescht Lizenze ginn zréckgezunn, mat engem Andro an der Geschicht. De PDF vun der Gutschrëft weist déi gutgeschriwwen Zeilen. Eng Zeil, déi scho gutgeschriwwen ass, kann net nach eng Kéier gutgeschriwwe ginn.
 4. Fir ze refuséieren, gitt e [[LtfFinance.cancellationDeclineReasonLabel]] an a klickt op [[LtfFinance.cancellationDeclineAction]]. D'Lizenzen an d'Rechnung bleiwen, wéi se sinn.
 
-Wien gefrot huet, gesäit d'Decisioun an [[Common.noticesLabel]].
+Wien gefrot huet, gesäit d'Decisioun an [[Common.noticesLabel]]. No Guttgeheeschen oder Refuséieren bleift déi zouen Ufro op dëser Lëscht. Zréck mécht den passende Reider op.
 {: .result}
 
 ![Annulatiounsufroen, déi op d'Finanze waarden](fig:fin-cancellations)
