@@ -272,7 +272,7 @@ export default function LtfFinanceOrdersPage() {
         render: (row: FinanceOrder) => formatDisplayDateTime(row.created_at),
       },
     ],
-    [common, getOrderStatusMeta, pendingLicenseIssue, t]
+    [common, getOrderStatusMeta, t]
   );
 
   return (
