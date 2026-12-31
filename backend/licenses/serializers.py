@@ -494,6 +494,7 @@ class OrderListSerializer(serializers.ModelSerializer):
     item_quantity = serializers.SerializerMethodField()
     categories = serializers.SerializerMethodField()
     club_name = serializers.CharField(source="club.name", read_only=True)
+    stuck_license_reasons = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -511,10 +512,18 @@ class OrderListSerializer(serializers.ModelSerializer):
             "total",
             "item_quantity",
             "categories",
+            "stuck_license_reasons",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["order_number", "ledger", "categories", "created_at", "updated_at"]
+        read_only_fields = [
+            "order_number",
+            "ledger",
+            "categories",
+            "stuck_license_reasons",
+            "created_at",
+            "updated_at",
+        ]
 
     def get_item_quantity(self, obj: Order) -> int:
         annotated_value = getattr(obj, "item_quantity", None)
@@ -527,12 +536,24 @@ class OrderListSerializer(serializers.ModelSerializer):
 
         return order_categories(obj)
 
+    def get_stuck_license_reasons(self, obj: Order) -> list[dict]:
+        request = self.context.get("request")
+        issue = ""
+        if request is not None:
+            issue = (request.query_params.get("issue") or "").strip()
+        if issue != "paid_pending_licenses":
+            return []
+        from .display_status import order_stuck_license_reasons
+
+        return order_stuck_license_reasons(obj)
+
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
     invoice = InvoiceSerializer(read_only=True)
     item_quantity = serializers.SerializerMethodField()
     categories = serializers.SerializerMethodField()
+    stuck_license_reasons = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -555,13 +576,26 @@ class OrderSerializer(serializers.ModelSerializer):
             "categories",
             "items",
             "invoice",
+            "stuck_license_reasons",
         ]
-        read_only_fields = ["order_number", "ledger", "categories", "created_at", "updated_at"]
+        read_only_fields = [
+            "order_number",
+            "ledger",
+            "categories",
+            "stuck_license_reasons",
+            "created_at",
+            "updated_at",
+        ]
 
     def get_categories(self, obj: Order) -> list[str]:
         from .document_categories import order_categories
 
         return order_categories(obj)
+
+    def get_stuck_license_reasons(self, obj: Order) -> list[dict]:
+        from .display_status import order_stuck_license_reasons
+
+        return order_stuck_license_reasons(obj)
 
     def get_item_quantity(self, obj: Order) -> int:
         annotated_value = getattr(obj, "item_quantity", None)

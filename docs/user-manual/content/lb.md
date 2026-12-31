@@ -253,7 +253,7 @@ Den Ëmschlag an der Kappzeil ass [[Common.noticesLabel]]. Maacht en op, fir ze 
 
 - E **Club-Admin** gesäit nëmmen de Veräin, deen elo gewielt ass: Fotoen zum Nokucken, Médico-sportif-Erënnerungen, Cotisatiounserënnerungen, e Modul, dat ausgeschalt gouf, mam Grond, an eng Annulatioun vun enger facturéierter Lizenz, déi d'Finanzen guttgeheescht oder refuséiert hunn. Eng Cotisatiounserënnerung mécht [[navBilling]] op.
 - **LTF-Admin** gesäit Fotoen aus alle Veräiner, Médico-sportif-Erënnerungen nëmme fir Competitiounssportler, an eng Annulatioun vun enger facturéierter Lizenz, déi d'Finanzen guttgeheescht oder refuséiert hunn. Cotisatiounserënnerunge bleiwen beim Veräin.
-- **LTF-Finanzen** gesäit Finanzpunkten; all Zeil mécht déi passend Finanzsäit op. Eng Lizenz, déi fir e spéidert Joer bezuelt ass, erschéngt als Informatioun, net als Warnung. Eng oppen Ufro, facturéiert Lizenzen z'annuléieren, mécht déi Ufro op. Kuckt [Lizenzannulatiounen](#ltf-cancellations).
+- **LTF-Finanzen** gesäit Finanzpunkten; all Zeil mécht déi passend Finanzsäit op. Eng bezuelt Bestellung, där hir Lizenz schonn aktiv misst sinn an nach ofhängeg ass, ass eng Warnung. D'Bestellungslëscht nennt de Grond, firwat dës Lizenz net aktivéiert konnt ginn. Eng Lizenz, déi fir e spéidert Joer bezuelt ass, erschéngt als Informatioun, net als Warnung. Eng oppen Ufro, facturéiert Lizenzen z'annuléieren, mécht déi Ufro op. Kuckt [Lizenzannulatiounen](#ltf-cancellations).
 
 ![Matdeelunge fir de Club-Admin](fig:notices-club)
 
@@ -1304,7 +1304,7 @@ D'Säit huet dräi Deeler: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.na
 
 De Finanzmenü enthält [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] an [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] bleift ënnen ugepinnt a enthält Lizenzpräisser, Käschte fir d'Veräiner, Modulkäschten a Bezuelweeër.
 
-Den Ëmschlag [[Common.noticesLabel]] weist Finanzpunkten. All Zeil mécht déi passend Finanzsäit op. Eng Lizenz, déi fir e spéidert Joer bezuelt ass, erschéngt als Informatioun. Eng oppen Annulatiounsufro mécht déi Ufro op. Kuckt [Matdeelungen](#notices) a [Lizenzannulatiounen](#ltf-cancellations).
+Den Ëmschlag [[Common.noticesLabel]] weist Finanzpunkten. All Zeil mécht déi passend Finanzsäit op. Eng bezuelt Bestellung, där hir Lizenz schonn aktiv misst sinn an nach ofhängeg ass, ass eng Warnung. [[LtfFinance.navOrders]] nennt dann de Grond, zum Beispill datt eng aktiv Lizenz vun engem aneren Typ se blockéiert, oder datt d'Lizenzjoer eriwwer ass. Eng Lizenz, déi fir e spéidert Joer bezuelt ass, erschéngt als Informatioun. Eng oppen Annulatiounsufro mécht déi Ufro op. Kuckt [Matdeelungen](#notices) a [Lizenzannulatiounen](#ltf-cancellations).
 
 ![Finanz-Matdeelungen](fig:notices-finance)
 

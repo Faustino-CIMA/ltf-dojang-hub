@@ -94,6 +94,12 @@ class ScheduledLicenseDisplayTests(TestCase):
         self.assertIn(stuck_order.id, ids)
         self.assertNotIn(future_order.id, ids)
         self.assertNotIn(unpaid_order.id, ids)
+        stuck_row = next(
+            row
+            for row in (listed.data["results"] if isinstance(listed.data, dict) else listed.data)
+            if row["id"] == stuck_order.id
+        )
+        self.assertEqual(stuck_row["stuck_license_reasons"][0]["code"], "could_not_activate")
 
         cache.clear()
         overview = self.client.get("/api/dashboard/overview/ltf-finance/")

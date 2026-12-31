@@ -253,7 +253,7 @@ Der Umschlag in der Kopfzeile ist [[Common.noticesLabel]]. Öffnen Sie ihn, um z
 
 - Ein **Club-Admin** sieht nur den gerade gewählten Verein: Fotos zur Prüfung, Médico-sportif-Erinnerungen, Beitragserinnerungen, ein ausgeschaltetes Modul mit dem Grund, und eine Stornierung einer berechneten Lizenz, die Finance genehmigt oder abgelehnt hat. Eine Beitragserinnerung öffnet [[navBilling]].
 - **LTF Admin** sieht Fotoprüfungen aller Vereine, Médico-sportif-Erinnerungen nur für Wettkampfsportler, und eine Stornierung einer berechneten Lizenz, die Finance genehmigt oder abgelehnt hat. Beitragserinnerungen bleiben beim Verein.
-- **LTF Finance** sieht Finanzpunkte; jede Zeile öffnet die passende Finanzseite. Eine für ein späteres Jahr bezahlte Lizenz erscheint als Hinweis, nicht als Warnung. Ein offener Antrag, berechnete Lizenzen zu stornieren, öffnet diesen Antrag. Siehe [Lizenzstornierungen](#ltf-cancellations).
+- **LTF Finance** sieht Finanzpunkte; jede Zeile öffnet die passende Finanzseite. Eine bezahlte Bestellung, deren Lizenz bereits aktiv sein sollte und noch aussteht, ist eine Warnung. Die Bestellliste nennt den Grund, warum diese Lizenz nicht aktiviert werden konnte. Eine für ein späteres Jahr bezahlte Lizenz erscheint als Hinweis, nicht als Warnung. Ein offener Antrag, berechnete Lizenzen zu stornieren, öffnet diesen Antrag. Siehe [Lizenzstornierungen](#ltf-cancellations).
 
 ![Hinweise für den Club-Admin](fig:notices-club)
 
@@ -1310,7 +1310,7 @@ Die Seite hat drei Teile: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nat
 
 Das Finanzmenü enthält [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] und [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] bleibt unten angeheftet und enthält Lizenzpreise, Vereinsgebühren, Modulgebühren und Zahlungswege.
 
-Der Umschlag [[Common.noticesLabel]] listet Finanzpunkte. Jede Zeile öffnet die passende Finanzseite. Eine für ein späteres Jahr bezahlte Lizenz erscheint als Hinweis. Ein offener Stornierungsantrag öffnet diesen Antrag. Siehe [Hinweise](#notices) und [Lizenzstornierungen](#ltf-cancellations).
+Der Umschlag [[Common.noticesLabel]] listet Finanzpunkte. Jede Zeile öffnet die passende Finanzseite. Eine bezahlte Bestellung, deren Lizenz bereits aktiv sein sollte und noch aussteht, ist eine Warnung. [[LtfFinance.navOrders]] nennt dann den Grund, zum Beispiel dass eine aktive Lizenz eines anderen Typs sie blockiert oder dass das Lizenzjahr beendet ist. Eine für ein späteres Jahr bezahlte Lizenz erscheint als Hinweis. Ein offener Stornierungsantrag öffnet diesen Antrag. Siehe [Hinweise](#notices) und [Lizenzstornierungen](#ltf-cancellations).
 
 ![Finanzhinweise](fig:notices-finance)
 

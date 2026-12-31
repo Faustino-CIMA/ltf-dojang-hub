@@ -2,6 +2,7 @@ import { API_URL, apiRequest } from "./api";
 import { getToken } from "./auth";
 import { formatFullName } from "./person-name";
 import { PaginatedResponse, unwrapListResponse } from "./pagination";
+import type { StuckLicenseReason } from "./stuck-license-reason";
 
 type ApiCallOptions = {
   signal?: AbortSignal;
@@ -233,6 +234,7 @@ export type FinanceOrder = {
   updated_at: string;
   items?: FinanceOrderItem[];
   invoice?: FinanceInvoice | null;
+  stuck_license_reasons?: StuckLicenseReason[];
 };
 
 export type FinanceAuditLogMetadataRow = {

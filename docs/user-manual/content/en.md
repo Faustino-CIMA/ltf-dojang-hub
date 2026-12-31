@@ -253,7 +253,7 @@ The envelope in the header is [[Common.noticesLabel]]. Open it to see what is wa
 
 - A **club admin** sees only the club currently selected: photos waiting for review, médico-sportif reminders, membership-fee reminders, a module that was switched off, with the reason, and a billed-license cancellation that Finance approved or declined. A fee reminder opens [[navBilling]].
 - **LTF Admin** sees photo reviews from every club, médico-sportif reminders for competing athletes only, and a billed-license cancellation that Finance approved or declined. Club fee reminders stay with the club.
-- **LTF Finance** sees finance items, each opening the matching finance page. A license paid for a later year is shown as information, not as a warning. A pending request to cancel billed licenses opens that request. See [License cancellations](#ltf-cancellations).
+- **LTF Finance** sees finance items, each opening the matching finance page. A paid order whose license should already be active, and is still pending, is a warning. The orders list names why that license could not be activated. A license paid for a later year is shown as information, not as a warning. A pending request to cancel billed licenses opens that request. See [License cancellations](#ltf-cancellations).
 
 ![Notices for the club admin](fig:notices-club)
 
@@ -1312,7 +1312,7 @@ The page has three parts: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nat
 
 The finance menu contains [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] and [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] stays pinned at the bottom and holds license prices, club fees, module fees and payment methods.
 
-The envelope [[Common.noticesLabel]] lists finance items. Each line opens the matching finance page. A license paid for a later year is shown as information. A pending cancellation request opens that request. See [Notices](#notices) and [License cancellations](#ltf-cancellations).
+The envelope [[Common.noticesLabel]] lists finance items. Each line opens the matching finance page. A paid order whose license should already be active, and is still pending, is a warning. [[LtfFinance.navOrders]] then names the reason, for example that an active license of another type blocks it, or that the license year has ended. A license paid for a later year is shown as information. A pending cancellation request opens that request. See [Notices](#notices) and [License cancellations](#ltf-cancellations).
 
 ![Finance notices](fig:notices-finance)
 
