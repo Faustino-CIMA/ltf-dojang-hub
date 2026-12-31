@@ -29,8 +29,16 @@ export type LicenseCancellationRequest = {
   credit_number: string;
   created_at: string;
   resolved_at: string | null;
+  resolved_by_name: string;
   total: string;
   lines: LicenseCancellationLine[];
+};
+
+export type LicenseCancellationCounts = {
+  pending: number;
+  approved: number;
+  declined: number;
+  all: number;
 };
 
 export type LicenseCancellationPreviewGroup = {
@@ -90,6 +98,10 @@ export function getLicenseCancellations(status = "pending") {
   return apiRequest<LicenseCancellationRequest[]>(
     `/api/license-cancellations/${suffix ? `?${suffix}` : ""}`,
   );
+}
+
+export function getLicenseCancellationCounts() {
+  return apiRequest<LicenseCancellationCounts>("/api/license-cancellations/counts/");
 }
 
 export function getLicenseCancellation(id: number) {

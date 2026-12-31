@@ -400,7 +400,7 @@ def mark_invoice_reminded(invoice: Invoice, actor=None) -> None:
 def reload_invoice(invoice: Invoice) -> Invoice:
     return (
         Invoice.objects.select_related("club", "member", "order")
-        .prefetch_related("credit_notes", "payments")
+        .prefetch_related("credit_notes", "credit_notes__license_cancellation_requests", "payments")
         .get(pk=invoice.pk)
     )
 

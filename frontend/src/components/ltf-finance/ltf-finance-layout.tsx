@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useContext, useEffect, useMemo, useState } from "react";
-import { BadgeDollarSign, Banknote, Boxes, FileText, HandCoins, Landmark, LayoutDashboard, Medal, Receipt, Scale, ScrollText, Settings, Wallet } from "lucide-react";
+import { BadgeDollarSign, Banknote, Boxes, FileMinus, FileText, HandCoins, Landmark, LayoutDashboard, Medal, Receipt, Scale, ScrollText, Settings, Wallet } from "lucide-react";
 
 import { AppShell, resolveActiveId, type AppNavItem } from "@/components/app-shell";
 import { EmptyState } from "@/components/club-admin/empty-state";
@@ -32,6 +32,8 @@ type LtfFinanceNavDef = {
     | "navModules"
     | "navManualInvoice"
     | "navInvoices"
+    | "navCreditNotes"
+    | "navLicenseCancellations"
     | "navPayments"
     | "navIncome"
     | "navExpenses"
@@ -65,6 +67,20 @@ const LTF_FINANCE_NAV_DEFINITIONS: LtfFinanceNavDef[] = [
     labelKey: "navInvoices",
     matchMode: "prefix",
     icon: FileText,
+  },
+  {
+    id: "credit-notes",
+    href: (l) => `/${l}/dashboard/ltf-finance/credit-notes`,
+    labelKey: "navCreditNotes",
+    matchMode: "prefix",
+    icon: FileMinus,
+  },
+  {
+    id: "license-cancellations",
+    href: (l) => `/${l}/dashboard/ltf-finance/license-cancellations`,
+    labelKey: "navLicenseCancellations",
+    matchMode: "prefix",
+    icon: FileMinus,
   },
   {
     id: "club-billing",

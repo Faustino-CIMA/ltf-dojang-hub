@@ -552,6 +552,10 @@ def serialize_request(cancellation: LicenseCancellationRequest) -> dict:
     requester_name = ""
     if requester is not None:
         requester_name = f"{requester.last_name} {requester.first_name}".strip() or requester.username
+    resolver = cancellation.resolved_by
+    resolved_by_name = ""
+    if resolver is not None:
+        resolved_by_name = f"{resolver.last_name} {resolver.first_name}".strip() or resolver.username
     return {
         "id": cancellation.id,
         "status": cancellation.status,
@@ -569,6 +573,7 @@ def serialize_request(cancellation: LicenseCancellationRequest) -> dict:
         "credit_number": cancellation.credit_note.credit_number if cancellation.credit_note_id else "",
         "created_at": cancellation.created_at,
         "resolved_at": cancellation.resolved_at,
+        "resolved_by_name": resolved_by_name,
         "total": f"{(pending_total if cancellation.status == LicenseCancellationRequest.Status.PENDING else total):.2f}",
         "lines": [
             {

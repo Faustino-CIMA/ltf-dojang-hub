@@ -288,6 +288,7 @@ class CreditNoteLineSerializer(serializers.ModelSerializer):
 
 class CreditNoteSerializer(serializers.ModelSerializer):
     has_pdf = serializers.SerializerMethodField()
+    cancellation_request_id = serializers.SerializerMethodField()
     lines = CreditNoteLineSerializer(many=True, read_only=True)
 
     class Meta:
@@ -301,12 +302,25 @@ class CreditNoteSerializer(serializers.ModelSerializer):
             "created_by",
             "created_at",
             "has_pdf",
+            "cancellation_request_id",
             "lines",
         ]
-        read_only_fields = ["credit_number", "invoice", "created_by", "created_at", "has_pdf", "lines"]
+        read_only_fields = [
+            "credit_number",
+            "invoice",
+            "created_by",
+            "created_at",
+            "has_pdf",
+            "cancellation_request_id",
+            "lines",
+        ]
 
     def get_has_pdf(self, obj: CreditNote) -> bool:
         return bool(obj.pdf_sha256)
+
+    def get_cancellation_request_id(self, obj: CreditNote) -> int | None:
+        request = obj.license_cancellation_requests.order_by("id").first()
+        return request.id if request is not None else None
 
 
 class InvoiceSerializer(serializers.ModelSerializer):

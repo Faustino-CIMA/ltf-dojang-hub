@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { EmptyState } from "@/components/club-admin/empty-state";
@@ -22,6 +23,8 @@ export function InvoiceCollectionsPanel({
   onCancel,
   onRefund,
   onRemind,
+  creditNotesHref,
+  cancellationHref,
 }: {
   invoice: FinanceInvoice;
   canMutate: boolean;
@@ -30,6 +33,8 @@ export function InvoiceCollectionsPanel({
   onCancel?: (input: { reason: string }) => Promise<FinanceInvoice>;
   onRefund?: (input: { amount: string; method: string; refunded_on: string; reference?: string }) => Promise<FinanceInvoice>;
   onRemind: () => Promise<FinanceInvoice>;
+  creditNotesHref?: string;
+  cancellationHref?: (requestId: number) => string;
 }) {
   const t = useTranslations("LtfFinance");
   const [amount, setAmount] = useState("");
@@ -156,7 +161,21 @@ export function InvoiceCollectionsPanel({
       ) : (
         <EntityTable
           columns={[
-            { key: "credit_number", header: t("creditNoteNumberLabel") },
+            {
+              key: "credit_number",
+              header: t("creditNoteNumberLabel"),
+              render: (row: { id: number; credit_number: string }) =>
+                creditNotesHref ? (
+                  <Link
+                    className="text-link underline-offset-2 hover:underline"
+                    href={`${creditNotesHref}?id=${row.id}`}
+                  >
+                    {row.credit_number}
+                  </Link>
+                ) : (
+                  row.credit_number
+                ),
+            },
             { key: "amount", header: t("expenseAmountLabel") },
             { key: "reason", header: t("creditNoteReasonLabel") },
             {
@@ -164,6 +183,25 @@ export function InvoiceCollectionsPanel({
               header: t("issuedAtLabel"),
               render: (row: { created_at: string }) => formatDisplayDate(row.created_at),
             },
+            ...(cancellationHref
+              ? [
+                  {
+                    key: "request",
+                    header: t("cancellationDetailTitle"),
+                    render: (row: { cancellation_request_id?: number | null }) =>
+                      row.cancellation_request_id ? (
+                        <Link
+                          className="text-link underline-offset-2 hover:underline"
+                          href={cancellationHref(row.cancellation_request_id)}
+                        >
+                          {t("creditNotesOpenRequest")}
+                        </Link>
+                      ) : (
+                        "—"
+                      ),
+                  },
+                ]
+              : []),
             {
               key: "pdf",
               header: t("downloadCreditNote"),

@@ -711,7 +711,7 @@ To answer a request from another club:
 
 <p class="roles"><span class="chip">Club admin</span><span class="chip">Club management module</span></p>
 
-Under [[navFinance]] you find the club's books. The tabs across the top are: [[navOrders]], [[navInvoices]], [[navPayments]], [[navBilling]], [[navMembershipFees]], [[navIncome]], [[navExpenses]], [[navBank]], [[navReports]] and [[navSubsidies]].
+Under [[navFinance]] you find the club's books. The tabs across the top are: [[navOrders]], [[navInvoices]], [[navCreditNotes]], [[navPayments]], [[navBilling]], [[navMembershipFees]], [[navIncome]], [[navExpenses]], [[navBank]], [[navReports]] and [[navSubsidies]].
 
 > [!NOTE]
 > The club's books contain two kinds of invoices: **LTF invoices** (licenses your club buys from the federation) and **club invoices** (membership fees and shop sales you bill to your members). The [[financeLedgerLabel]] filter on [[navInvoices]] switches between them.
@@ -816,6 +816,8 @@ To set this up:
 ## Cancelling an invoice, credit notes and refunds {#invoice-cancel}
 
 On a club invoice, [[cancelInvoice]] stops that bill. A credit note reduces what is still owed. If the invoice was paid by card, a card refund can be started from the invoice. If the card provider does not confirm, the screen says so and you can try the same refund again or record a manual refund. Money that moves outside the app is recorded with [[refundRecord]].
+
+[[navCreditNotes]] lists the credit notes on this club's member invoices. Search, filter by refund status or date, download the PDF, and export the current list as CSV.
 
 ## Paying the LTF {#pay-ltf}
 
@@ -1310,7 +1312,7 @@ The page has three parts: [[LtfAdmin.nationalTeamTabSelections]], [[LtfAdmin.nat
 
 <p class="roles"><span class="chip">LTF Finance</span></p>
 
-The finance menu contains [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] and [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] stays pinned at the bottom and holds license prices, club fees, module fees and payment methods.
+The finance menu contains [[LtfFinance.navOverview]], [[LtfFinance.navOrders]], [[LtfFinance.navModules]], [[LtfFinance.navInvoices]], [[LtfFinance.navCreditNotes]], [[LtfFinance.navLicenseCancellations]], [[LtfFinance.navManualInvoice]], [[LtfFinance.navPayments]], [[LtfFinance.navIncome]], [[LtfFinance.navExpenses]], [[LtfFinance.navBank]], [[LtfFinance.navReports]], [[LtfFinance.navAuditLog]] and [[LtfFinance.navNationalTeam]]. [[LtfFinance.navSettings]] stays pinned at the bottom and holds license prices, club fees, module fees and payment methods.
 
 The envelope [[Common.noticesLabel]] lists finance items. Each line opens the matching finance page. A paid order whose license should already be active, and is still pending, is a warning. [[LtfFinance.navOrders]] then names the reason, for example that an active license of another type blocks it, or that the license year has ended. A license paid for a later year is shown as information. A pending cancellation request opens that request. See [Notices](#notices) and [License cancellations](#ltf-cancellations).
 
@@ -1355,7 +1357,9 @@ A new price starts on the date you choose. Invoices already sent stay as they ar
 3. To reduce what a club owes, enter a [[creditNoteAmountLabel]] and [[creditNoteReasonLabel]] and click [[addCreditNoteAction]]. A cancellation approved under [License cancellations](#ltf-cancellations) writes its own credit note. Do not add a second one for the same lines.
 4. To chase an unpaid invoice, click [[sendReminderAction]]. [[lastRemindedAtLabel]] shows when you last did.
 
-On a license invoice, the lines table has a [[Common.invoiceLineCredited]] column. After a cancellation is approved, that column names the credit note for each credited line.
+On a license invoice, the lines table has a [[Common.invoiceLineCredited]] column. After a cancellation is approved, that column names the credit note for each credited line. The credit-note number opens [[LtfFinance.navCreditNotes]].
+
+[[LtfFinance.navCreditNotes]] lists every federation credit note, newest first. Search by credit-note number, invoice number, club or member. Filter by refund status or date. Download the PDF, export the current list as CSV, and open the original invoice. When the credit note came from a cancellation request, the row also opens that request.
 
 The total in the email is the same total as on the PDF. A paid invoice says the amount paid. An invoice that is not paid says the amount due. That includes a license invoice marked paid in the same step as the email. A reminder states the amount still due, not the original total. The email itself is stacked in Luxembourgish, English, German and French. The PDF uses the language chosen for that person, otherwise the club language, otherwise English. See [Profile](#profile-tab).
 
@@ -1368,12 +1372,12 @@ On [[LtfFinance.navOrders]], [[LtfFinance.navInvoices]], and [[LtfFinance.navPay
 Club Admin and LTF Admin send billed licenses here when those licenses must be cancelled and credited. Requests are grouped by invoice, so several licenses on one invoice become one request.
 {: .lead}
 
-1. Open [[Common.noticesLabel]] and click the cancellation line. The request page lists the invoice, the club, who asked, the reason, and each license.
+1. Open [[LtfFinance.navLicenseCancellations]], or open [[Common.noticesLabel]] and click the cancellation line. The list starts on [[LtfFinance.cancellationTabOpen]]. [[LtfFinance.cancellationTabApproved]], [[LtfFinance.cancellationTabDeclined]] and [[LtfFinance.filterAllTitle]] keep closed requests. The request page lists the invoice, the club, who asked, the reason, and each license.
 2. Leave a tick on every license you will credit. Untick a license to leave it on the invoice.
 3. Click [[LtfFinance.cancellationApproveAction]]. One partial credit note is issued on the original invoice, in one step, whether that invoice is still unpaid or already paid. The invoice itself is not rewritten. The approved licenses are revoked, with a history entry. The credit-note PDF lists the credited lines. A line already credited cannot be credited again.
 4. To refuse, enter a [[LtfFinance.cancellationDeclineReasonLabel]] and click [[LtfFinance.cancellationDeclineAction]]. The licenses and the invoice stay as they are.
 
-The requester sees the decision in [[Common.noticesLabel]].
+The requester sees the decision in [[Common.noticesLabel]]. After you approve or decline, the closed request stays on this list. Back opens the matching tab.
 {: .result}
 
 ![Cancellation requests waiting for Finance](fig:fin-cancellations)

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 
 import { EmptyState } from "@/components/club-admin/empty-state";
 import { EntityTable } from "@/components/club-admin/entity-table";
@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { ActionNotices, FormPanel } from "@/components/ui/list-page-chrome";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { formatDisplayDate } from "@/lib/date-display";
 import {
   approveLicenseCancellation,
   declineLicenseCancellation,
@@ -20,12 +21,20 @@ import {
   type LicenseCancellationRequest,
 } from "@/lib/license-cancellation-api";
 
+function listHref(locale: string, status: string | null, rowStatus?: string) {
+  const tab = status === "approved" || status === "declined" || status === "all" ? status : rowStatus;
+  const suffix =
+    tab === "approved" || tab === "declined" || tab === "all" ? `?status=${tab}` : "";
+  return `/${locale}/dashboard/ltf-finance/license-cancellations${suffix}`;
+}
+
 export default function LicenseCancellationDetailPage() {
   const t = useTranslations("LtfFinance");
   const common = useTranslations("Common");
   const locale = useLocale();
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const requestId = useMemo(() => {
     const raw = params?.id;
     return Number(Array.isArray(raw) ? raw[0] : raw);
@@ -99,6 +108,8 @@ export default function LicenseCancellationDetailPage() {
     }
   };
 
+  const backHref = listHref(locale, searchParams.get("status"), row?.status);
+
   if (isLoading) {
     return (
       <LtfFinanceLayout title={t("cancellationDetailTitle")} subtitle={t("cancellationQueueSubtitle")}>
@@ -116,16 +127,29 @@ export default function LicenseCancellationDetailPage() {
   }
 
   const pending = row.status === "pending";
+  const statusLabel =
+    row.status === "approved"
+      ? t("cancellationStatusApproved")
+      : row.status === "declined"
+        ? t("cancellationStatusDeclined")
+        : common("cancellationRequestedBadge");
 
   return (
     <LtfFinanceLayout title={t("cancellationDetailTitle")} subtitle={t("cancellationQueueSubtitle")}>
       <div className="flex flex-wrap gap-2">
         <Button asChild variant="outline">
-          <Link href={`/${locale}/dashboard/ltf-finance/license-cancellations`}>{t("cancellationBackToQueue")}</Link>
+          <Link href={backHref}>{t("cancellationBackToQueue")}</Link>
         </Button>
         <Button asChild variant="outline">
           <Link href={`/${locale}/dashboard/ltf-finance/invoices/${row.invoice_id}`}>{row.invoice_number}</Link>
         </Button>
+        {row.credit_note_id ? (
+          <Button asChild variant="outline">
+            <Link href={`/${locale}/dashboard/ltf-finance/credit-notes?id=${row.credit_note_id}`}>
+              {row.credit_number}
+            </Link>
+          </Button>
+        ) : null}
       </div>
       <ActionNotices
         error={errorMessage}
@@ -144,7 +168,7 @@ export default function LicenseCancellationDetailPage() {
           <div>
             <p className="text-xs text-muted">{t("statusLabel")}</p>
             <StatusBadge
-              label={pending ? common("cancellationRequestedBadge") : row.status}
+              label={statusLabel}
               tone={pending ? "warning" : row.status === "approved" ? "success" : "neutral"}
             />
           </div>
@@ -169,6 +193,24 @@ export default function LicenseCancellationDetailPage() {
             <p className="text-xs text-muted">{common("cancellationReasonLabel")}</p>
             <p className="font-medium">{row.reason}</p>
           </div>
+          {row.resolved_at ? (
+            <div>
+              <p className="text-xs text-muted">{t("cancellationResolvedOnLabel")}</p>
+              <p className="font-medium">{formatDisplayDate(row.resolved_at)}</p>
+            </div>
+          ) : null}
+          {row.resolved_by_name ? (
+            <div>
+              <p className="text-xs text-muted">{t("cancellationResolvedByLabel")}</p>
+              <p className="font-medium">{row.resolved_by_name}</p>
+            </div>
+          ) : null}
+          {row.status === "declined" && row.decline_reason ? (
+            <div>
+              <p className="text-xs text-muted">{t("cancellationDeclineReasonLabel")}</p>
+              <p className="font-medium">{row.decline_reason}</p>
+            </div>
+          ) : null}
         </div>
       </FormPanel>
       <EntityTable
@@ -230,7 +272,7 @@ export default function LicenseCancellationDetailPage() {
       ) : (
         <FormPanel>
           <p className="text-sm text-foreground">{t("cancellationResolvedHint")}</p>
-          <Button type="button" variant="outline" className="mt-3" onClick={() => router.push(`/${locale}/dashboard/ltf-finance/license-cancellations`)}>
+          <Button type="button" variant="outline" className="mt-3" onClick={() => router.push(backHref)}>
             {t("cancellationBackToQueue")}
           </Button>
         </FormPanel>
