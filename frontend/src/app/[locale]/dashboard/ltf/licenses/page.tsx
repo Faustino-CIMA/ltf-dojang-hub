@@ -354,7 +354,7 @@ export default function LtfAdminLicensesPage() {
   };
 
   const startEdit = (license: License) => {
-    const editableStatus = license.status === "revoked" ? "expired" : license.status;
+    const editableStatus = license.status === "revoked" || license.status === "suspended" ? "expired" : license.status;
     setEditingLicense(license);
     setIsFormOpen(true);
     reset({
@@ -516,6 +516,9 @@ export default function LtfAdminLicensesPage() {
     if (status === "revoked") {
       return t("statusRevoked");
     }
+    if (status === "suspended") {
+      return t("statusSuspended");
+    }
     return status;
   };
 
@@ -611,6 +614,7 @@ export default function LtfAdminLicensesPage() {
             scheduledOn={license.scheduled_activation_date}
             label={getStatusLabel(license.status)}
             tone={getStatusTone(license.status)}
+            underInvestigation={Boolean(license.under_investigation)}
           />
           {license.cancellation_status === "requested" ? (
             <StatusBadge label={common("cancellationRequestedBadge")} tone="warning" />

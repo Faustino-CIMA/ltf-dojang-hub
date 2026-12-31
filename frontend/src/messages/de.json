@@ -677,7 +677,10 @@
     "invoiceItemsSearchEmpty": "Keine Position entspricht dieser Suche.",
     "noticeDisciplinaryReview": "Ein Disziplinarverfahren muss geprüft werden.",
     "noticeDisciplinaryClub": "Lizenzhinweis: {detail}",
-    "noticeDisciplinarySubject": "Eine disziplinarische Mitteilung wartet auf eine Antwort."
+    "noticeDisciplinarySubject": "Eine disziplinarische Mitteilung wartet auf eine Antwort.",
+    "statusSuspended": "Suspendiert",
+    "investigationBadge": "Untersuchung",
+    "investigationNote": "Wettkampfteilnahme untersagt"
   },
   "ClubAdmin": {
     "expiresLabel": "Läuft ab",
@@ -2756,7 +2759,9 @@
     "moduleSwitchedOffReason": "{reason} · {date}",
     "navCreditNotes": "Gutschriften",
     "creditNotesClubSubtitle": "Gutschriften auf den Mitgliederrechnungen dieses Vereins.",
-    "navDisciplinary": "Disziplinar"
+    "navDisciplinary": "Disziplinar",
+    "statusSuspended": "Suspendiert",
+    "dataImportCode_license_hold_active": "Dieses Mitglied kann keine neue Lizenz erhalten, solange eine disziplinarische Sperre offen ist. Die Zeile wurde nicht hinzugefügt."
   },
   "LtfAdmin": {
     "expiresLabel": "Läuft ab",
@@ -4066,7 +4071,8 @@
     "moduleClubManagement": "Clubverwaltung",
     "moduleCompetition": "Wettkampf",
     "moduleEventCalendar": "Veranstaltungskalender",
-    "navDisciplinary": "Disziplinar"
+    "navDisciplinary": "Disziplinar",
+    "statusSuspended": "Suspendiert"
   },
   "ClubMgmt": {
     "useForInvoice": "Rechnungen hierhin schicken",
@@ -5420,7 +5426,8 @@
     "creditNoteRefunded": "Erstattet",
     "creditNotesListEmptyTitle": "Keine Gutschriften",
     "creditNotesListEmptySubtitle": "Gutschriften erscheinen hier, nachdem sie ausgestellt wurden.",
-    "creditNotesOpenRequest": "Antrag öffnen"
+    "creditNotesOpenRequest": "Antrag öffnen",
+    "stuckLicenseReasonHold": "Blockiert durch eine disziplinarische Sperre"
   },
   "Events": {
     "calendarModuleOffTitle": "Modul nicht verfügbar",
@@ -6827,7 +6834,7 @@
   },
   "Disciplinary": {
     "casesTitle": "Disziplinarverfahren",
-    "casesSubtitle": "Entwurf öffnen, Mitteilung senden, Verteidigung lesen und Entscheidung festhalten. Der Lizenzstatus bleibt in diesem Schritt unverändert.",
+    "casesSubtitle": "Einen Entwurf öffnen, die Mitteilung senden, die Verteidigung lesen und die Entscheidung festhalten.",
     "clubCasesSubtitle": "Verfahren zu Mitgliedern dieses Vereins. Gewöhnliche Club-Admins sehen diese Liste nicht.",
     "myCasesTitle": "Disziplinarverfahren",
     "myCasesSubtitle": "Lesen Sie die Mitteilung und senden Sie eine Verteidigung oder Berufung vor der Frist.",
@@ -6851,7 +6858,7 @@
     "banDays": "Sperre nach Entzug (Tage)",
     "defenseDue": "Verteidigungsfrist",
     "appealDue": "Berufungsfrist",
-    "licenseUnchanged": "Die Lizenz bleibt bis zum nächsten Schritt unverändert.",
+    "licenseUnchanged": "Eine Suspendierung oder ein Entzug in diesem Fall ändert die Lizenz.",
     "sendNotice": "Mitteilung senden",
     "noticeSent": "Mitteilung gesendet.",
     "recordDefense": "Verteidigung erfassen",
@@ -6907,5 +6914,15 @@
     "status_appeal_decided": "Beruf entschieden",
     "status_closed": "Geschlossen",
     "status_withdrawn": "Zurückgezogen"
+  },
+  "VerifyLicense": {
+    "title": "Lizenzprüfung",
+    "unavailable": "Diese Lizenz konnte nicht geprüft werden.",
+    "status_valid": "Gültig",
+    "status_suspended": "Suspendiert",
+    "status_revoked": "Entzogen",
+    "status_expired": "Abgelaufen",
+    "status_not_valid": "Nicht gültig",
+    "dates": "{start} – {end}"
   }
 }

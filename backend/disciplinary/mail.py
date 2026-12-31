@@ -213,6 +213,62 @@ COPY = {
         "de": "Fall öffnen",
         "lb": "Dossier opmaachen",
     },
+    "effect_suspension_subject": {
+        "en": "License suspended",
+        "fr": "Licence suspendue",
+        "de": "Lizenz suspendiert",
+        "lb": "Lizenz suspendéiert",
+    },
+    "effect_reactivation_subject": {
+        "en": "License restored",
+        "fr": "Licence rétablie",
+        "de": "Lizenz wiederhergestellt",
+        "lb": "Lizenz restauréiert",
+    },
+    "effect_revocation_subject": {
+        "en": "License revoked",
+        "fr": "Licence révoquée",
+        "de": "Lizenz entzogen",
+        "lb": "Lizenz entzunn",
+    },
+    "effect_suspension_member": {
+        "en": "The license is suspended until {date}. It is not valid during that time.",
+        "fr": "La licence est suspendue jusqu'au {date}. Elle n'est pas valable pendant cette période.",
+        "de": "Die Lizenz ist bis zum {date} suspendiert. Sie ist in dieser Zeit nicht gültig.",
+        "lb": "D'Lizenz ass bis den {date} suspendéiert. Si ass an där Zäit net gülteg.",
+    },
+    "effect_suspension_member_open": {
+        "en": "The license is suspended. It is not valid until LTF lifts the hold.",
+        "fr": "La licence est suspendue. Elle n'est pas valable tant que la fédération n'a pas levé la suspension.",
+        "de": "Die Lizenz ist suspendiert. Sie ist nicht gültig, bis der Verband die Sperre aufhebt.",
+        "lb": "D'Lizenz ass suspendéiert. Si ass net gülteg, bis de Verband d'Spär ophieft.",
+    },
+    "effect_reactivation_member": {
+        "en": "The license is active again, or expired if its dates have passed.",
+        "fr": "La licence est de nouveau active, ou expirée si ses dates sont passées.",
+        "de": "Die Lizenz ist wieder aktiv, oder abgelaufen, wenn ihre Daten vorbei sind.",
+        "lb": "D'Lizenz ass erëm aktiv, oder ofgelaf wann hir Datumer eriwwer sinn.",
+    },
+    "effect_revocation_member": {
+        "en": "The license is revoked. A new license is blocked until {date}. The fee stays paid.",
+        "fr": "La licence est révoquée. Une nouvelle licence est bloquée jusqu'au {date}. Les frais restent payés.",
+        "de": "Die Lizenz ist entzogen. Eine neue Lizenz ist bis zum {date} gesperrt. Die Gebühr bleibt bezahlt.",
+        "lb": "D'Lizenz ass entzunn. Eng nei Lizenz ass bis den {date} gespaart. D'Gebühr bleift bezuelt.",
+    },
+    "effect_club": {
+        "en": "A license for {member} is {status}. Dates: {dates}.",
+        "fr": "Une licence pour {member} est {status}. Dates : {dates}.",
+        "de": "Eine Lizenz für {member} ist {status}. Daten: {dates}.",
+        "lb": "Eng Lizenz fir {member} ass {status}. Datumer: {dates}.",
+    },
+}
+
+
+LICENSE_STATUS = {
+    "en": {"suspended": "suspended", "revoked": "revoked", "active": "active", "expired": "expired"},
+    "fr": {"suspended": "suspendue", "revoked": "révoquée", "active": "active", "expired": "expirée"},
+    "de": {"suspended": "suspendiert", "revoked": "entzogen", "active": "aktiv", "expired": "abgelaufen"},
+    "lb": {"suspended": "suspendéiert", "revoked": "entzunn", "active": "aktiv", "expired": "ofgelaf"},
 }
 
 
@@ -364,6 +420,75 @@ def club_dates_line(case) -> str:
     if case.appeal_due_on:
         parts.append(format_display_date(case.appeal_due_on))
     return ", ".join(parts) if parts else "—"
+
+
+def send_license_effect_notices(case, effect: str) -> None:
+    """Club and member notices for suspension, reactivation, and revocation."""
+    from members.age import is_underage_member
+
+    from .notices import refresh_club_notice
+    from .recipients import notice_recipients
+
+    refresh_club_notice(case)
+    member = case.subject_member
+    recipients = notice_recipients(member)
+    minor = is_underage_member(member)
+    until = None
+    if effect == "suspension":
+        until = case.suspension_ends_on
+    elif effect == "revocation":
+        until = case.revocation_ban_until
+    license_status = "suspended" if effect == "suspension" else "revoked" if effect == "revocation" else "active"
+    if case.license_id:
+        case.license.refresh_from_db()
+        license_status = case.license.status
+    dates = club_dates_line(case)
+    member_name = display_name(member)
+    for address, greeting_name in recipients:
+        sections = []
+        for language in STACK_LANGUAGES:
+            if effect == "suspension" and until:
+                body = COPY["effect_suspension_member"][language].format(date=format_display_date(until))
+            elif effect == "suspension":
+                body = COPY["effect_suspension_member_open"][language]
+            elif effect == "revocation":
+                body = COPY["effect_revocation_member"][language].format(
+                    date=format_display_date(until) or "—"
+                )
+            else:
+                body = COPY["effect_reactivation_member"][language]
+            paragraphs = [_hello(language, greeting_name), body]
+            if minor:
+                paragraphs.insert(1, COPY["notice_minor"][language].format(member=member_name))
+            sections.append(
+                {
+                    "language": language,
+                    "subject": COPY[f"effect_{effect}_subject"][language],
+                    "paragraphs": paragraphs,
+                }
+            )
+        _send(address, sections, member.club)
+    if case.subject_club_id:
+        for admin in case.subject_club.admins.all():
+            if not str(admin.email or "").strip():
+                continue
+            sections = []
+            for language in STACK_LANGUAGES:
+                sentence = COPY["effect_club"][language].format(
+                    member=member_name,
+                    status=LICENSE_STATUS[language].get(license_status, license_status),
+                    dates=dates,
+                )
+                sections.append(
+                    {
+                        "language": language,
+                        "subject": COPY["club_subject"][language],
+                        "paragraphs": [sentence],
+                        "action_label": COPY["club_action"][language],
+                        "action_url": f"{str(getattr(settings, 'FRONTEND_BASE_URL', '') or '').rstrip('/')}/{str(getattr(settings, 'FRONTEND_DEFAULT_LOCALE', 'en') or 'en')}/dashboard/club",
+                    }
+                )
+            _send(admin.email, sections, case.subject_club)
 
 
 def send_club_notice(case, address: str) -> None:

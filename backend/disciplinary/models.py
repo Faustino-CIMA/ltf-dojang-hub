@@ -350,7 +350,7 @@ class DisciplinaryAppeal(models.Model):
 
 
 class LicenseHold(models.Model):
-    """One sanction hold. License status itself is unchanged in this step."""
+    """One sanction hold. Ordering and the public verify page read this plus License.status."""
 
     class Kind(models.TextChoices):
         PROVISIONAL_SUSPENSION = "provisional_suspension", "Provisional suspension"

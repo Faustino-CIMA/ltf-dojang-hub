@@ -13,6 +13,7 @@ export type CurrentLicense = {
   scheduled_activation_date?: string | null;
   license_type: number;
   license_type_name: string;
+  under_investigation?: boolean;
 };
 
 type CurrentLicensesPanelProps = {
@@ -29,6 +30,7 @@ type CurrentLicensesPanelProps = {
   activeLabel: string;
   expiredLabel: string;
   revokedLabel: string;
+  suspendedLabel?: string;
   cardPreviewTitle: string;
   cardPreviewFrontLabel: string;
   cardPreviewBackLabel: string;
@@ -45,7 +47,7 @@ function statusTone(status: string): "success" | "warning" | "neutral" | "danger
   if (status === "pending") {
     return "warning";
   }
-  if (status === "revoked") {
+  if (status === "revoked" || status === "suspended") {
     return "danger";
   }
   return "neutral";
@@ -53,7 +55,10 @@ function statusTone(status: string): "success" | "warning" | "neutral" | "danger
 
 function statusLabelFor(
   status: string,
-  labels: Pick<CurrentLicensesPanelProps, "pendingLabel" | "activeLabel" | "expiredLabel" | "revokedLabel">
+  labels: Pick<
+    CurrentLicensesPanelProps,
+    "pendingLabel" | "activeLabel" | "expiredLabel" | "revokedLabel" | "suspendedLabel"
+  >
 ) {
   if (status === "pending") {
     return labels.pendingLabel;
@@ -66,6 +71,9 @@ function statusLabelFor(
   }
   if (status === "revoked") {
     return labels.revokedLabel;
+  }
+  if (status === "suspended") {
+    return labels.suspendedLabel || status;
   }
   return status;
 }
@@ -84,6 +92,7 @@ export function CurrentLicensesPanel({
   activeLabel,
   expiredLabel,
   revokedLabel,
+  suspendedLabel,
   cardPreviewTitle,
   cardPreviewFrontLabel,
   cardPreviewBackLabel,
@@ -151,8 +160,10 @@ export function CurrentLicensesPanel({
                         activeLabel,
                         expiredLabel,
                         revokedLabel,
+                        suspendedLabel,
                       })}
                       tone={statusTone(license.status)}
+                      underInvestigation={Boolean(license.under_investigation)}
                     />
                   </td>
                 </tr>

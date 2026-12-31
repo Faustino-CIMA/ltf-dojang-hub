@@ -549,6 +549,7 @@ class License(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
         ACTIVE = "active", "Active"
+        SUSPENDED = "suspended", "Suspended"
         EXPIRED = "expired", "Expired"
         REVOKED = "revoked", "Revoked"
 
@@ -590,7 +591,7 @@ class License(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["member", "exclusivity_group"],
-                condition=Q(status="active") & ~Q(exclusivity_group=""),
+                condition=Q(status__in=["active", "suspended"]) & ~Q(exclusivity_group=""),
                 name="unique_active_license_per_member_group",
             )
         ]

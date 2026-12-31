@@ -164,6 +164,8 @@ def _map_order_eligibility_reason_code(detail_text: str) -> str:
         return "invalid_target_year"
     if "already has a pending or active" in normalized:
         return "duplicate_pending_or_active"
+    if "cannot receive a new license" in normalized or "license_hold_active" in normalized:
+        return "license_hold_active"
     if "invalid policy" in normalized:
         return "invalid_policy_configuration"
     return "not_eligible"
@@ -352,10 +354,21 @@ class LicenseViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
 
         from .cancellations import license_list_annotations
 
+        from disciplinary.holds import OPEN_INVESTIGATION
+        from disciplinary.models import DisciplinaryCase
+
         license_base = (
             License.objects.select_related("member", "club", "license_type")
             .prefetch_related("order_items__order__invoice", "print_job_items")
             .annotate(**license_list_annotations())
+            .annotate(
+                under_investigation=Exists(
+                    DisciplinaryCase.objects.filter(
+                        subject_member_id=OuterRef("member_id"),
+                        status__in=OPEN_INVESTIGATION,
+                    )
+                )
+            )
         )
         if holds_desk(user, "ltf_admin") or holds_desk(user, "ltf_finance") or user.role == "ltf_admin":
             queryset = license_base.all()
@@ -462,6 +475,9 @@ class LicenseViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
                     )
                 }
             )
+        from disciplinary.holds import refuse_if_hold
+
+        refuse_if_hold(member)
         license_record = serializer.save()
         log_license_created(
             license_record,
@@ -473,6 +489,10 @@ class LicenseViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
     def perform_update(self, serializer):
         previous_status = serializer.instance.status
         next_status = serializer.validated_data.get("status", previous_status)
+        if next_status in {License.Status.ACTIVE, License.Status.PENDING} and previous_status != next_status:
+            from disciplinary.holds import refuse_if_hold
+
+            refuse_if_hold(serializer.instance.member)
         if next_status == License.Status.ACTIVE and previous_status != License.Status.ACTIVE:
             from .cancellations import license_activation_blocked
 
@@ -498,6 +518,13 @@ class LicenseViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
         )
         if license_record is None:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        from disciplinary.holds import license_print_blocked, print_refusal_message
+
+        if license_print_blocked(license_record):
+            return Response(
+                {"detail": print_refusal_message(), "code": "license_not_valid"},
+                status=status.HTTP_409_CONFLICT,
+            )
         slot_query = request.query_params.getlist("selected_slots")
         try:
             jobs, _skipped = print_license_cards(

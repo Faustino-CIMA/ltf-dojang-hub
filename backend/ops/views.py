@@ -63,6 +63,9 @@ class OpsAuditPagination(OpsPageNumberPagination):
 class PublicI18nView(views.APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
+    # The site server reads this catalog on every page. Those reads must not
+    # use up the shared anonymous cap that sign-in depends on.
+    throttle_classes = []
 
     def get(self, request, locale: str):
         from clubs.document_copy import document_language

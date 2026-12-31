@@ -1151,6 +1151,7 @@ def _status(codes: list[str]) -> str:
         "promotion_too_early",
         "duplicate_in_file",
         "overlapping_license",
+        "license_hold_active",
         "bad_status",
         "bad_sex",
         *HOUSEHOLD_ERRORS,
@@ -1303,6 +1304,10 @@ def _decide_row(sheet, row, *, by_license, by_wt, by_name, by_number, other_club
             codes.append("unknown_member")
         elif member is not None:
             member_id = member.id
+            from disciplinary.holds import member_has_open_hold
+
+            if member_has_open_hold(member):
+                codes.append("license_hold_active")
         status = row["status"].strip().lower()
         if status and status not in {item.value for item in License.Status}:
             codes.append("bad_status")

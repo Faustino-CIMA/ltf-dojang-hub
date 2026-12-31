@@ -804,16 +804,31 @@ class MemberSerializer(serializers.ModelSerializer):
         prefetched = getattr(obj, "current_licenses_prefetched", None)
         if prefetched is None:
             licenses = list(
-                obj.licenses.filter(status__in=[License.Status.PENDING, License.Status.ACTIVE])
+                obj.licenses.filter(
+                    status__in=[
+                        License.Status.PENDING,
+                        License.Status.ACTIVE,
+                        License.Status.SUSPENDED,
+                        License.Status.REVOKED,
+                    ]
+                )
                 .select_related("license_type")
                 .order_by("-year", "id")
             )
         else:
             licenses = list(prefetched)
+        from disciplinary.holds import investigation_open_for_member
         from licenses.display_status import license_display
 
+        investigating = getattr(obj, "under_investigation", None)
+        if investigating is None:
+            investigating = investigation_open_for_member(obj.id)
         rows = []
         for license_record in licenses:
+            if license_record.status == License.Status.REVOKED:
+                holds = list(license_record.holds.all())
+                if not holds:
+                    continue
             shown, day = license_display(license_record)
             rows.append(
                 {
@@ -824,6 +839,7 @@ class MemberSerializer(serializers.ModelSerializer):
                     "scheduled_activation_date": day.isoformat() if day else None,
                     "license_type": license_record.license_type_id,
                     "license_type_name": license_record.license_type.name,
+                    "under_investigation": investigating,
                 }
             )
         return rows

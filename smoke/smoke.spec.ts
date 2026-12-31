@@ -156,6 +156,11 @@ test("the disciplinary desk can read the case list", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Disciplinary cases" })).toBeVisible();
 });
 
+test("the public license verify page opens without a login", async ({ page }) => {
+  await page.goto("/en/verify-license/1");
+  await expect(page.getByRole("heading", { name: "License check" })).toBeVisible();
+});
+
 test("the member can download their own file", async ({ page }) => {
   await signIn(page, process.env.SMOKE_MEMBER_USERNAME || "smoke-member");
   await page.goto("/en/dashboard/member");

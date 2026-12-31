@@ -677,7 +677,10 @@
     "invoiceItemsSearchEmpty": "Aucune ligne ne correspond à cette recherche.",
     "noticeDisciplinaryReview": "Un dossier disciplinaire doit être examiné.",
     "noticeDisciplinaryClub": "Avis de licence : {detail}",
-    "noticeDisciplinarySubject": "Un avis disciplinaire attend une réponse."
+    "noticeDisciplinarySubject": "Un avis disciplinaire attend une réponse.",
+    "statusSuspended": "Suspendue",
+    "investigationBadge": "Instruction",
+    "investigationNote": "Compétition interdite"
   },
   "ClubAdmin": {
     "expiresLabel": "Expire le",
@@ -2756,7 +2759,9 @@
     "moduleSwitchedOffReason": "{reason} · {date}",
     "navCreditNotes": "Avoirs",
     "creditNotesClubSubtitle": "Avoirs sur les factures des membres de ce club.",
-    "navDisciplinary": "Disciplinaire"
+    "navDisciplinary": "Disciplinaire",
+    "statusSuspended": "Suspendue",
+    "dataImportCode_license_hold_active": "Ce membre ne peut pas recevoir de nouvelle licence tant qu'une suspension disciplinaire est ouverte. La ligne n'a pas été ajoutée."
   },
   "LtfAdmin": {
     "expiresLabel": "Expire le",
@@ -4066,7 +4071,8 @@
     "moduleClubManagement": "Gestion du club",
     "moduleCompetition": "Compétition",
     "moduleEventCalendar": "Calendrier des événements",
-    "navDisciplinary": "Disciplinaire"
+    "navDisciplinary": "Disciplinaire",
+    "statusSuspended": "Suspendue"
   },
   "ClubMgmt": {
     "useForInvoice": "Envoyer les factures ici",
@@ -5420,7 +5426,8 @@
     "creditNoteRefunded": "Remboursé",
     "creditNotesListEmptyTitle": "Aucun avoir",
     "creditNotesListEmptySubtitle": "Les avoirs apparaissent ici après leur émission.",
-    "creditNotesOpenRequest": "Ouvrir la demande"
+    "creditNotesOpenRequest": "Ouvrir la demande",
+    "stuckLicenseReasonHold": "Bloquée par une suspension disciplinaire"
   },
   "Events": {
     "calendarModuleOffTitle": "Module non disponible",
@@ -6827,7 +6834,7 @@
   },
   "Disciplinary": {
     "casesTitle": "Dossiers disciplinaires",
-    "casesSubtitle": "Ouvrez un brouillon, envoyez l'avis, lisez la défense et enregistrez la décision. Le statut de la licence reste inchangé à cette étape.",
+    "casesSubtitle": "Ouvrir un brouillon, envoyer l'avis, lire la défense et enregistrer la décision.",
     "clubCasesSubtitle": "Dossiers des membres de ce club. Les admins de club ordinaires ne voient pas cette liste.",
     "myCasesTitle": "Dossier disciplinaire",
     "myCasesSubtitle": "Lisez l'avis et envoyez une défense ou un appel avant la date limite.",
@@ -6851,7 +6858,7 @@
     "banDays": "Interdiction après révocation (jours)",
     "defenseDue": "Date limite de défense",
     "appealDue": "Date limite d'appel",
-    "licenseUnchanged": "La licence reste inchangée jusqu'à l'étape suivante.",
+    "licenseUnchanged": "Une suspension ou une révocation dans ce dossier change la licence.",
     "sendNotice": "Envoyer l'avis",
     "noticeSent": "Avis envoyé.",
     "recordDefense": "Enregistrer une défense",
@@ -6907,5 +6914,15 @@
     "status_appeal_decided": "Appel décidé",
     "status_closed": "Clos",
     "status_withdrawn": "Retiré"
+  },
+  "VerifyLicense": {
+    "title": "Contrôle de licence",
+    "unavailable": "Cette licence n'a pas pu être contrôlée.",
+    "status_valid": "Valable",
+    "status_suspended": "Suspendue",
+    "status_revoked": "Révoquée",
+    "status_expired": "Expirée",
+    "status_not_valid": "Non valable",
+    "dates": "{start} – {end}"
   }
 }

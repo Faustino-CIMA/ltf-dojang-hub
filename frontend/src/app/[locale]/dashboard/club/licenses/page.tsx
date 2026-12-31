@@ -269,6 +269,9 @@ export default function ClubAdminLicensesPage() {
     if (status === "revoked") {
       return t("statusRevoked");
     }
+    if (status === "suspended") {
+      return t("statusSuspended");
+    }
     return status;
   };
 
@@ -345,6 +348,7 @@ export default function ClubAdminLicensesPage() {
             scheduledOn={license.scheduled_activation_date}
             label={getStatusLabel(license.status)}
             tone={getStatusTone(license.status)}
+            underInvestigation={Boolean(license.under_investigation)}
           />
           {license.cancellation_status === "requested" ? (
             <StatusBadge label={common("cancellationRequestedBadge")} tone="warning" />

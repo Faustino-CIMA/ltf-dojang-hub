@@ -11,6 +11,7 @@ const KEYS = [
   "stuckLicenseReasonBlockedByActive",
   "stuckLicenseReasonYearEnded",
   "stuckLicenseReasonCouldNotActivate",
+  "stuckLicenseReasonHold",
 ] as const;
 
 const translate = (key: string, values?: Record<string, string | number>) => {

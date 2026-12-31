@@ -34,4 +34,23 @@ describe("Scheduled license badge", () => {
     expect(screen.getByText("Pending")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /licenseAutoActivates/ })).not.toBeInTheDocument();
   });
+
+  it("shows Investigation and Competing prohibited beside the license status", () => {
+    render(
+      <LicenseStatusMark
+        status="active"
+        displayStatus="active"
+        label="Active"
+        tone="success"
+        underInvestigation
+      />,
+    );
+    expect(screen.getByText("Active")).toBeInTheDocument();
+    expect(screen.getByText("investigationBadge")).toBeInTheDocument();
+    const about = screen.getByRole("button", { name: "investigationNote" });
+    fireEvent.mouseEnter(about);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("investigationNote");
+    fireEvent.click(about);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("investigationNote");
+  });
 });

@@ -103,11 +103,12 @@ export type Member = {
 export type CurrentLicense = {
   id: number;
   year: number;
-  status: "pending" | "active" | "expired" | "revoked";
+  status: "pending" | "active" | "suspended" | "expired" | "revoked";
   display_status?: string | null;
   scheduled_activation_date?: string | null;
   license_type: number;
   license_type_name: string;
+  under_investigation?: boolean;
 };
 
 export type MemberProfilePicture = {
@@ -141,9 +142,10 @@ export type License = {
   year: number;
   start_date: string;
   end_date: string;
-  status: "pending" | "active" | "expired" | "revoked";
+  status: "pending" | "active" | "suspended" | "expired" | "revoked";
   display_status?: string | null;
   scheduled_activation_date?: string | null;
+  under_investigation?: boolean;
   can_delete?: boolean;
   can_request_cancellation?: boolean;
   cancellation_status?: "" | "requested" | "credited";

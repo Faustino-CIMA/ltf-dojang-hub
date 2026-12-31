@@ -612,6 +612,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "disciplinary.tasks.close_disciplinary_defense_windows",
         "schedule": crontab(hour=3, minute=35),
     },
+    "reactivate-disciplinary-suspensions-daily": {
+        "task": "disciplinary.tasks.reactivate_disciplinary_suspensions",
+        "schedule": crontab(hour=3, minute=20),
+    },
 }
 CELERY_TASK_ROUTES = {
     "licenses.tasks.execute_print_job_task": {"queue": CELERY_PRINT_JOB_QUEUE},

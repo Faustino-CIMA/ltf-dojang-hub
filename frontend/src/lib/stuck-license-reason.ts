@@ -1,4 +1,8 @@
-export type StuckLicenseReasonCode = "blocked_by_active" | "year_ended" | "could_not_activate";
+export type StuckLicenseReasonCode =
+  | "blocked_by_active"
+  | "year_ended"
+  | "could_not_activate"
+  | "license_hold_active";
 
 export type StuckLicenseReason = {
   license_id: number;
@@ -21,6 +25,9 @@ export function stuckLicenseReasonText(reason: StuckLicenseReason, t: Translate)
   }
   if (reason.code === "year_ended") {
     return t("stuckLicenseReasonYearEnded");
+  }
+  if (reason.code === "license_hold_active") {
+    return t("stuckLicenseReasonHold");
   }
   return t("stuckLicenseReasonCouldNotActivate");
 }
