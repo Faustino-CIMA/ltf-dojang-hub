@@ -15,6 +15,7 @@ import {
   LayoutDashboard,
   Layers,
   Printer,
+  Scale,
   Settings,
   Sparkles,
   UserCog,
@@ -63,7 +64,8 @@ type LtfNavDef = {
     | "navSettings"
     | "navPreview"
     | "navCalendar"
-    | "navCommittee";
+    | "navCommittee"
+    | "navDisciplinary";
   matchMode: NavMatchMode;
   icon: AppNavItem["icon"];
 };
@@ -84,6 +86,7 @@ const LTF_NAV_DEFINITIONS: LtfNavDef[] = [
   { id: "parked-members", href: (l) => `/${l}/dashboard/ltf/parked-members`, labelKey: "navParkedMembers", matchMode: "prefix", icon: Archive },
   { id: "national-team", href: (l) => `/${l}/dashboard/ltf/national-team`, labelKey: "navNationalTeam", matchMode: "prefix", icon: Medal },
   { id: "licenses", href: (l) => `/${l}/dashboard/ltf/licenses`, labelKey: "navLicenses", matchMode: "prefix", icon: IdCard },
+  { id: "disciplinary", href: (l) => `/${l}/dashboard/ltf/disciplinary`, labelKey: "navDisciplinary", matchMode: "prefix", icon: Scale },
   {
     id: "license-cards",
     href: (l) => `/${l}/dashboard/ltf/license-cards`,

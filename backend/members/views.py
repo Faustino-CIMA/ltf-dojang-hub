@@ -1107,6 +1107,40 @@ def _ltf_medico_notices(notices):
     return notices.filter(pk__in=keep)
 
 
+def _notice_rows(notices):
+    from .models import AdminNotice
+
+    rows = []
+    ordered = notices if isinstance(notices, list) else list(notices.order_by("-opened_at", "-id"))
+    if isinstance(notices, list):
+        ordered = sorted(notices, key=lambda notice: (notice.opened_at, notice.id), reverse=True)
+    for notice in ordered:
+        member = notice.member
+        name = ""
+        if member is not None:
+            name = f"{member.last_name} {member.first_name}".strip()
+        show_reason = notice.kind in {
+            AdminNotice.Kind.MODULE_SWITCHED_OFF,
+            AdminNotice.Kind.LICENSE_CANCELLATION_APPROVED,
+            AdminNotice.Kind.LICENSE_CANCELLATION_DECLINED,
+            AdminNotice.Kind.DISCIPLINARY_CLUB,
+        }
+        rows.append(
+            {
+                "id": notice.id,
+                "kind": notice.kind,
+                "member_id": notice.member_id,
+                "name": name,
+                "club_id": notice.club_id,
+                "opened_at": notice.opened_at,
+                "reason": notice.reason if show_reason else "",
+                "module_id": notice.decision if notice.kind == AdminNotice.Kind.MODULE_SWITCHED_OFF else "",
+                "case_id": notice.disciplinary_case_id,
+            }
+        )
+    return rows
+
+
 class AdminNoticeListView(APIView):
     """Open admin notices. Photo review is the first kind. Others can be added later."""
 
@@ -1125,6 +1159,16 @@ class AdminNoticeListView(APIView):
             from licenses.finance_attention import finance_attention_notices
 
             return Response(finance_attention_notices())
+        disciplinary_desk = desk == "disciplinary"
+        if disciplinary_desk:
+            from disciplinary.access import operates_disciplinary_desk
+            from disciplinary.notices import reviewer_notices
+
+            if not operates_disciplinary_desk(request.user):
+                notices = AdminNotice.objects.none()
+            else:
+                notices = reviewer_notices()
+            return Response(_notice_rows(notices))
         if reviewer_mode(request) in {"decide_all", "decide_clubs"}:
             from clubmgmt.billing_reminder import sync_fee_notices_for
 
@@ -1144,34 +1188,30 @@ class AdminNoticeListView(APIView):
             notices = open_notices_for(request).filter(kind__in=kinds)
             if mode == "decide_all":
                 notices = _ltf_medico_notices(notices)
+                from disciplinary.access import operates_disciplinary_desk
+                from disciplinary.notices import reviewer_notices
+
+                if operates_disciplinary_desk(request.user):
+                    notices = list(notices) + list(reviewer_notices())
+                else:
+                    notices = list(notices)
+            elif mode == "decide_clubs":
+                from disciplinary.access import club_committee_club_ids
+                from disciplinary.notices import club_notices
+                from accounts.desks import current_active_club
+
+                club_ids = set()
+                active = current_active_club()
+                if active:
+                    club_ids.add(active)
+                club_ids.update(club_committee_club_ids(request.user, request))
+                notices = list(notices) + list(club_notices(club_ids))
         else:
-            notices = member_rejection_notices(request.user)
-        rows = []
-        for notice in notices.order_by("-opened_at", "-id"):
-            member = notice.member
-            name = ""
-            if member is not None:
-                name = f"{member.last_name} {member.first_name}".strip()
-            rows.append(
-                {
-                    "id": notice.id,
-                    "kind": notice.kind,
-                    "member_id": notice.member_id,
-                    "name": name,
-                    "club_id": notice.club_id,
-                    "opened_at": notice.opened_at,
-                    "reason": notice.reason
-                    if notice.kind
-                    in {
-                        AdminNotice.Kind.MODULE_SWITCHED_OFF,
-                        AdminNotice.Kind.LICENSE_CANCELLATION_APPROVED,
-                        AdminNotice.Kind.LICENSE_CANCELLATION_DECLINED,
-                    }
-                    else "",
-                    "module_id": notice.decision if notice.kind == AdminNotice.Kind.MODULE_SWITCHED_OFF else "",
-                }
-            )
-        return Response(rows)
+            notices = list(member_rejection_notices(request.user))
+            from disciplinary.notices import subject_notices_for
+
+            notices = notices + list(subject_notices_for(request.user))
+        return Response(_notice_rows(notices))
 
 
 class RewriteLtfLicensePrefixView(APIView):

@@ -20,6 +20,9 @@ export function routeForDesk(desk: string, locale: string): string | null {
   if (desk === "member") {
     return `/${locale}/dashboard/member`;
   }
+  if (desk === "disciplinary") {
+    return `/${locale}/dashboard/disciplinary`;
+  }
   return null;
 }
 

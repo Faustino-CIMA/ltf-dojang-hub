@@ -247,7 +247,11 @@ export function AdminNoticeBell({
         setRows(
           items.filter((item) => {
             if (audience === "member") {
-              return item.kind === "picture_rejected" || item.kind === "medico_exam";
+              return (
+                item.kind === "picture_rejected" ||
+                item.kind === "medico_exam" ||
+                item.kind === "disciplinary_subject"
+              );
             }
             if (audience === "finance") {
               return FINANCE_KINDS.has(item.kind);
@@ -257,7 +261,8 @@ export function AdminNoticeBell({
                 item.kind === "picture_review" ||
                 item.kind === "medico_reminder" ||
                 item.kind === "license_cancellation_approved" ||
-                item.kind === "license_cancellation_declined"
+                item.kind === "license_cancellation_declined" ||
+                item.kind === "disciplinary_review"
               );
             }
             return (
@@ -266,7 +271,8 @@ export function AdminNoticeBell({
               item.kind === "fee_reminder" ||
               item.kind === "module_switched_off" ||
               item.kind === "license_cancellation_approved" ||
-              item.kind === "license_cancellation_declined"
+              item.kind === "license_cancellation_declined" ||
+              item.kind === "disciplinary_club"
             );
           }),
         ),
@@ -353,6 +359,25 @@ export function AdminNoticeBell({
                     router.push(`/${locale}/dashboard/club/modules`);
                     return;
                   }
+                  if (row.kind === "disciplinary_review") {
+                    setListOpen(false);
+                    router.push(
+                      namespace === "LtfAdmin"
+                        ? `/${locale}/dashboard/ltf/disciplinary`
+                        : `/${locale}/dashboard/disciplinary`,
+                    );
+                    return;
+                  }
+                  if (row.kind === "disciplinary_club") {
+                    setListOpen(false);
+                    router.push(`/${locale}/dashboard/club/disciplinary`);
+                    return;
+                  }
+                  if (row.kind === "disciplinary_subject") {
+                    setListOpen(false);
+                    router.push(`/${locale}/dashboard/member/disciplinary`);
+                    return;
+                  }
                   if (row.kind === "medico_exam") {
                     window.open(
                       locale === "de"
@@ -403,6 +428,12 @@ export function AdminNoticeBell({
                   ? common("noticeFeeReminder")
                   : row.kind === "medico_reminder"
                   ? common("noticeMedicoReminder")
+                  : row.kind === "disciplinary_review"
+                  ? common("noticeDisciplinaryReview")
+                  : row.kind === "disciplinary_club"
+                  ? common("noticeDisciplinaryClub", { detail: row.reason ?? "" })
+                  : row.kind === "disciplinary_subject"
+                  ? common("noticeDisciplinarySubject")
                   : row.kind === "medico_exam"
                   ? common("noticeMedicoExam")
                   : audience === "member"

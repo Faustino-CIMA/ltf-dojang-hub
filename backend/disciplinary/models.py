@@ -193,6 +193,22 @@ class DisciplinaryCase(models.Model):
     appeal_days = models.PositiveSmallIntegerField(default=DEFAULT_APPEAL_DAYS)
     appeal_due_on = models.DateField(null=True, blank=True)
     appeal_decision = models.CharField(max_length=20, choices=AppealDecision.choices, blank=True)
+    appeal_decision_reason = EncryptedTextField(blank=True)
+    appeal_decided_at = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
+    revocation_ban_days = models.PositiveSmallIntegerField(default=DEFAULT_REVOCATION_BAN_DAYS)
+    guardian_email_missing = models.BooleanField(default=False)
+    response_token_hash = models.CharField(max_length=64, blank=True)
+    lifted_at = models.DateTimeField(null=True, blank=True)
+    lifted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="disciplinary_sanctions_lifted",
+    )
+    lift_reason = EncryptedTextField(blank=True)
     regulation_version = models.ForeignKey(
         DisciplinaryRegulationVersion,
         on_delete=models.SET_NULL,
@@ -306,6 +322,7 @@ class DisciplinaryDefense(models.Model):
     submitted_at = models.DateTimeField(null=True, blank=True)
     on_behalf_of_minor = models.BooleanField(default=False)
     recorded_by_ltf = models.BooleanField(default=False)
+    replacement_count = models.PositiveSmallIntegerField(default=0)
 
     def __str__(self) -> str:
         return f"Defense {self.case_id}"
@@ -326,6 +343,7 @@ class DisciplinaryAppeal(models.Model):
     submitted_at = models.DateTimeField(null=True, blank=True)
     on_behalf_of_minor = models.BooleanField(default=False)
     recorded_by_ltf = models.BooleanField(default=False)
+    replacement_count = models.PositiveSmallIntegerField(default=0)
 
     def __str__(self) -> str:
         return f"Appeal {self.case_id}"

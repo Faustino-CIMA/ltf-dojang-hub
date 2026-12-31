@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CalendarDays, Camera, History } from "lucide-react";
+import { CalendarDays, Camera, History, Scale } from "lucide-react";
 
 import { AppShell, type AppNavItem } from "@/components/app-shell";
 import { apiRequest } from "@/lib/api";
@@ -65,6 +65,18 @@ export function MemberLayout({ title, subtitle, hintSubtitle, children }: Member
         matchMode: "prefix" as const,
         group: { id: "member", label: common("navGroupMember") },
       },
+      ...(!minorAccount
+        ? [
+            {
+              id: "disciplinary",
+              href: `/${locale}/dashboard/member/disciplinary`,
+              label: t("navDisciplinary"),
+              icon: Scale,
+              matchMode: "prefix" as const,
+              group: { id: "member", label: common("navGroupMember") },
+            },
+          ]
+        : []),
       ...(calendarEntitled && !minorAccount
         ? [
             {

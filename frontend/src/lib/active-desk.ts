@@ -78,6 +78,9 @@ export function pathNeedsDesk(pathname: string | null): string | null {
   if (path.startsWith("/dashboard/ltf")) {
     return "ltf_admin";
   }
+  if (path.startsWith("/dashboard/disciplinary")) {
+    return "disciplinary";
+  }
   if (path.startsWith("/dashboard/club")) {
     return "club";
   }

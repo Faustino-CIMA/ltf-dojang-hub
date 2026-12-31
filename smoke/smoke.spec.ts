@@ -148,6 +148,14 @@ test("member and statement downloads are PDFs for the fake club", async ({ page 
   expect(pdfText(memberBytes)).toContain("Example Club");
 });
 
+test("the disciplinary desk can read the case list", async ({ page }) => {
+  const username = process.env.SMOKE_DISCIPLINARY_USERNAME;
+  test.skip(!username, "Seed a disciplinary smoke login before this run.");
+  await signIn(page, username || "smoke-disciplinary");
+  await page.goto("/en/dashboard/disciplinary");
+  await expect(page.getByRole("heading", { name: "Disciplinary cases" })).toBeVisible();
+});
+
 test("the member can download their own file", async ({ page }) => {
   await signIn(page, process.env.SMOKE_MEMBER_USERNAME || "smoke-member");
   await page.goto("/en/dashboard/member");

@@ -19,7 +19,7 @@ admin.site.register(DisciplinaryRegulationVersion)
 class DisciplinaryCaseAdmin(admin.ModelAdmin):
     list_display = ("id", "kind", "status", "subject_member", "subject_club", "opened_at")
     list_filter = ("kind", "status")
-    exclude = ("summary", "decision_reason")
+    exclude = ("summary", "decision_reason", "appeal_decision_reason", "lift_reason", "response_token_hash")
 
 
 @admin.register(DisciplinaryParty)

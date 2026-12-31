@@ -122,3 +122,54 @@ class AuthSmokeTests(TestCase):
         self._desk(owner, "ltf_admin", None)
         self._desk(reviewer, "disciplinary", None)
         self._desk(ops, "ops", None)
+
+    def test_disciplinary_desk_can_read_one_case(self):
+        from disciplinary.models import DisciplinaryCase
+        from members.models import Member
+
+        owner = self._user("smoke-owner-case", User.Roles.LTF_ADMIN)
+        club = Club.objects.create(name="Smoke Case Club", created_by=owner)
+        subject = Member.objects.create(
+            club=club,
+            first_name="Lea",
+            last_name="Keller",
+            date_of_birth=date(1996, 3, 2),
+        )
+        case = DisciplinaryCase.objects.create(
+            subject_member=subject,
+            subject_club=club,
+            opened_by=owner,
+            summary="Missed the bow at the Example Open.",
+            status=DisciplinaryCase.Status.DEFENSE_OPEN,
+        )
+        reviewer = self._user("smoke-disciplinary-read", User.Roles.MEMBER)
+        DeskGrant.objects.create(
+            user=reviewer,
+            desk="disciplinary",
+            level="full",
+            source="manual",
+            valid_from=date.today(),
+            reason="Smoke disciplinary read",
+        )
+        client = APIClient()
+        started = client.post(
+            "/api/auth/login/",
+            {"username": reviewer.username, "password": "pass12345"},
+            format="json",
+        )
+        self.assertEqual(started.status_code, 200)
+        confirmed = client.post(
+            "/api/auth/mfa/confirm/",
+            {"token": started.data["token"], "code": _code(_SECRET)},
+            format="json",
+        )
+        self.assertEqual(confirmed.status_code, 200, confirmed.data)
+        client.cookies.clear()
+        client.credentials(
+            HTTP_AUTHORIZATION=f"Token {confirmed.data['token']}",
+            HTTP_X_DESK="disciplinary",
+        )
+        detail = client.get(f"/api/disciplinary/cases/{case.id}/")
+        self.assertEqual(detail.status_code, 200, detail.data)
+        self.assertEqual(detail.data["subject_name"], "KELLER Lea")
+        self.assertEqual(detail.data["summary"], "Missed the bow at the Example Open.")

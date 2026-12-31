@@ -517,6 +517,9 @@ class AdminNotice(models.Model):
         MODULE_SWITCHED_OFF = "module_switched_off", _("Module switched off")
         LICENSE_CANCELLATION_APPROVED = "license_cancellation_approved", _("License cancellation approved")
         LICENSE_CANCELLATION_DECLINED = "license_cancellation_declined", _("License cancellation declined")
+        DISCIPLINARY_REVIEW = "disciplinary_review", _("Disciplinary review")
+        DISCIPLINARY_SUBJECT = "disciplinary_subject", _("Disciplinary notice")
+        DISCIPLINARY_CLUB = "disciplinary_club", _("Disciplinary club notice")
 
     kind = models.CharField(max_length=40, choices=Kind.choices)
     club = models.ForeignKey(
@@ -544,14 +547,26 @@ class AdminNotice(models.Model):
     )
     decision = models.CharField(max_length=20, blank=True)
     reason = models.TextField(blank=True)
+    disciplinary_case = models.ForeignKey(
+        "disciplinary.DisciplinaryCase",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="admin_notices",
+    )
 
     class Meta:
         ordering = ["-opened_at", "-id"]
         constraints = [
             models.UniqueConstraint(
                 fields=["member", "kind"],
-                condition=models.Q(resolved_at__isnull=True),
+                condition=models.Q(resolved_at__isnull=True, disciplinary_case__isnull=True),
                 name="one_open_admin_notice_per_member_kind",
+            ),
+            models.UniqueConstraint(
+                fields=["disciplinary_case", "kind"],
+                condition=models.Q(resolved_at__isnull=True, disciplinary_case__isnull=False),
+                name="one_open_disciplinary_notice_per_case_kind",
             ),
         ]
 

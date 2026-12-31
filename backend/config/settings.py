@@ -608,6 +608,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "clubmgmt.tasks.purge_onboarding_submissions",
         "schedule": crontab(hour=3, minute=25),
     },
+    "close-disciplinary-defense-windows-daily": {
+        "task": "disciplinary.tasks.close_disciplinary_defense_windows",
+        "schedule": crontab(hour=3, minute=35),
+    },
 }
 CELERY_TASK_ROUTES = {
     "licenses.tasks.execute_print_job_task": {"queue": CELERY_PRINT_JOB_QUEUE},
