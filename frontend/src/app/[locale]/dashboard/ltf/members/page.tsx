@@ -358,6 +358,9 @@ export default function LtfAdminMembersPage() {
       if (status === "expired") {
         return { label: t("statusExpired"), tone: "neutral" as const };
       }
+      if (status === "suspended") {
+        return { label: t("statusSuspended"), tone: "danger" as const };
+      }
       return { label: t("statusRevoked"), tone: "danger" as const };
     },
     [t]
@@ -495,6 +498,7 @@ export default function LtfAdminMembersPage() {
                 scheduledOn={current.scheduled_activation_date}
                 label={`${meta.label}${extra}`}
                 tone={meta.tone}
+                underInvestigation={Boolean(current.under_investigation)}
               />
             </span>
           );

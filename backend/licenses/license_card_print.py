@@ -217,6 +217,11 @@ def print_license_cards(
         )
     order = {value: index for index, value in enumerate(ids)}
     licenses.sort(key=lambda row: order[row.id])
+    from disciplinary.holds import license_print_blocked
+
+    blocked = [row.id for row in licenses if license_print_blocked(row)]
+    if blocked:
+        raise LicenseCardPrintError("license_not_valid")
     skipped = [row.id for row in licenses if row.club_id is None]
     grouped: dict[int, list[License]] = defaultdict(list)
     for row in licenses:

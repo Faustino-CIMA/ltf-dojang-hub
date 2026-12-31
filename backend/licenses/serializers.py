@@ -54,6 +54,7 @@ class LicenseSerializer(serializers.ModelSerializer):
     billed_invoice_number = serializers.SerializerMethodField()
     billed_invoice_status = serializers.SerializerMethodField()
     billed_amount = serializers.SerializerMethodField()
+    under_investigation = serializers.SerializerMethodField()
 
     class Meta:
         model = License
@@ -76,6 +77,7 @@ class LicenseSerializer(serializers.ModelSerializer):
             "billed_invoice_number",
             "billed_invoice_status",
             "billed_amount",
+            "under_investigation",
             "issued_at",
             "created_at",
             "updated_at",
@@ -92,6 +94,7 @@ class LicenseSerializer(serializers.ModelSerializer):
             "billed_invoice_number",
             "billed_invoice_status",
             "billed_amount",
+            "under_investigation",
             "created_at",
             "updated_at",
         ]
@@ -138,6 +141,14 @@ class LicenseSerializer(serializers.ModelSerializer):
         _status, day = license_display(obj)
         return day.isoformat() if day else None
 
+    def get_under_investigation(self, obj: License) -> bool:
+        annotated = getattr(obj, "under_investigation", None)
+        if annotated is not None:
+            return bool(annotated)
+        from disciplinary.holds import investigation_open_for_member
+
+        return investigation_open_for_member(obj.member_id)
+
     def validate_license_type(self, value):
         if value.archived_at and (
             self.instance is None or self.instance.license_type_id != value.id
@@ -152,6 +163,10 @@ class LicenseSerializer(serializers.ModelSerializer):
         status_value = attrs.get("status") or getattr(self.instance, "status", License.Status.PENDING)
         if member is None or license_type is None or year is None:
             return attrs
+        from disciplinary.holds import refuse_if_hold
+
+        if status_value in {License.Status.PENDING, License.Status.ACTIVE}:
+            refuse_if_hold(member)
         if status_value not in {License.Status.PENDING, License.Status.ACTIVE}:
             return attrs
         start = attrs.get("start_date") or getattr(self.instance, "start_date", None)

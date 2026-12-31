@@ -124,7 +124,7 @@ def order_period(license_type: LicenseType, target_year: int, order_date: date |
 
 def license_status_blocks_overlap(status: str | None) -> bool:
     value = (status or License.Status.PENDING).strip().lower()
-    return value in {License.Status.PENDING, License.Status.ACTIVE}
+    return value in {License.Status.PENDING, License.Status.ACTIVE, License.Status.SUSPENDED}
 
 
 def license_types_conflict(left: LicenseType, right: LicenseType) -> bool:
@@ -185,7 +185,7 @@ def find_conflicting_licenses(
         period_start, period_end = order_period(license_type, target_year)
     queryset = License.objects.filter(
         member_id__in=list(member_ids),
-        status__in=[License.Status.PENDING, License.Status.ACTIVE],
+        status__in=[License.Status.PENDING, License.Status.ACTIVE, License.Status.SUSPENDED],
     ).select_related("license_type")
     if exclude_license_ids:
         queryset = queryset.exclude(id__in=list(exclude_license_ids))
@@ -220,6 +220,10 @@ def validate_member_license_order(
     order_date = order_date or timezone.localdate()
     current_year = order_date.year
     policy = policy or get_or_create_license_type_policy(license_type)
+
+    from disciplinary.holds import refuse_if_hold
+
+    refuse_if_hold(member, order_date)
 
     if target_year not in [current_year, current_year + 1]:
         raise serializers.ValidationError(

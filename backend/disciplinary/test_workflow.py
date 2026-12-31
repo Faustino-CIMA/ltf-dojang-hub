@@ -89,7 +89,7 @@ class DisciplinaryWorkflowTests(DisciplinaryTestCase):
         due = (timezone.localdate() + timedelta(days=14)).strftime("%d.%m.%Y")
         self.assertIn(due, html)
         self.license.refresh_from_db()
-        self.assertEqual(self.license.status, License.Status.ACTIVE)
+        self.assertEqual(self.license.status, License.Status.SUSPENDED)
         self.assertTrue(
             AdminNotice.objects.filter(
                 disciplinary_case_id=row["id"],
@@ -211,7 +211,7 @@ class DisciplinaryWorkflowTests(DisciplinaryTestCase):
         )
         self.assertEqual(submitted.status_code, 200, submitted.data)
 
-    def test_decision_appeal_window_and_license_status_stay_put(self):
+    def test_decision_appeal_window_and_revocation_changes_the_license(self):
         row = self._create_draft()
         with patch("disciplinary.mail.send_resend_email", return_value=(True, "")):
             self.client.post(f"/api/disciplinary/cases/{row['id']}/notify/")
@@ -234,7 +234,7 @@ class DisciplinaryWorkflowTests(DisciplinaryTestCase):
             (timezone.localdate() + timedelta(days=90)).isoformat(),
         )
         self.license.refresh_from_db()
-        self.assertEqual(self.license.status, License.Status.ACTIVE)
+        self.assertEqual(self.license.status, License.Status.REVOKED)
         self._auth(self.member_user, "member")
         appeal = self.client.post(
             f"/api/disciplinary/my-cases/{row['id']}/appeal/",
@@ -327,7 +327,7 @@ class DisciplinaryWorkflowTests(DisciplinaryTestCase):
         self.assertEqual(submitted.status_code, 200, submitted.data)
         self.assertTrue(submitted.data["defense"]["on_behalf_of_minor"])
 
-    def test_early_lift_needs_a_reason_and_does_not_change_the_license(self):
+    def test_early_lift_needs_a_reason_and_restores_the_license(self):
         row = self._create_draft()
         with patch("disciplinary.mail.send_resend_email", return_value=(True, "")):
             self.client.post(f"/api/disciplinary/cases/{row['id']}/notify/")
@@ -402,3 +402,13 @@ class DisciplinaryWorkflowTests(DisciplinaryTestCase):
         english = json.loads((root / "en.json").read_text())["Disciplinary"]
         self.assertIn("license", english["licenseUnchanged"].lower())
         self.assertNotIn("licence", english["licenseUnchanged"].lower())
+        catalogs = {locale: json.loads((root / f"{locale}.json").read_text()) for locale in ("en", "fr", "de", "lb")}
+        for locale, catalog in catalogs.items():
+            self.assertTrue(str(catalog["Common"]["investigationBadge"]).strip(), locale)
+            self.assertTrue(str(catalog["Common"]["investigationNote"]).strip(), locale)
+            self.assertTrue(str(catalog["VerifyLicense"]["status_suspended"]).strip(), locale)
+            self.assertTrue(str(catalog["ClubAdmin"]["statusSuspended"]).strip(), locale)
+        self.assertEqual(catalogs["en"]["Common"]["investigationBadge"], "Investigation")
+        self.assertEqual(catalogs["en"]["Common"]["investigationNote"], "Competing prohibited")
+        self.assertIn("license", catalogs["en"]["VerifyLicense"]["title"].lower())
+        self.assertIn("licence", catalogs["fr"]["VerifyLicense"]["title"].lower())

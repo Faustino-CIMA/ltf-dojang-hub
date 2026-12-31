@@ -666,6 +666,7 @@ export default function ClubMemberDetailPage() {
                 activeLabel={t("statusActive")}
                 expiredLabel={t("statusExpired")}
                 revokedLabel={t("statusRevoked")}
+                suspendedLabel={t("statusSuspended")}
                 cardPreviewTitle={t("cardPreviewTitle")}
                 cardPreviewFrontLabel={t("cardPreviewFrontLabel")}
                 cardPreviewBackLabel={t("cardPreviewBackLabel")}

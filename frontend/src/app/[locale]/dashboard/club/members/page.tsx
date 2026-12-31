@@ -1221,7 +1221,8 @@ export default function ClubAdminMembersPage() {
                           displayStatus={license.display_status}
                           scheduledOn={license.scheduled_activation_date}
                           label={`${license.license_type_name} ${license.year}`}
-                          tone={license.status === "active" ? "success" : "warning"}
+                          tone={license.status === "active" ? "success" : license.status === "suspended" || license.status === "revoked" ? "danger" : "warning"}
+                          underInvestigation={Boolean(license.under_investigation)}
                         />
                       ))}
                     </div>

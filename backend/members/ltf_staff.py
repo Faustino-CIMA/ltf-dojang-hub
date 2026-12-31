@@ -323,9 +323,13 @@ def issue_staff_license(member: Member, *, license_type: LicenseType, year, acto
         raise LtfStaffError("past_year")
     if year_value > today.year + 1:
         raise LtfStaffError("year_not_allowed")
+    from disciplinary.holds import member_has_open_hold
+
+    if member_has_open_hold(member):
+        raise LtfStaffError("license_hold_active")
     if member.licenses.filter(
         year=year_value,
-        status__in=[License.Status.ACTIVE, License.Status.PENDING],
+        status__in=[License.Status.ACTIVE, License.Status.PENDING, License.Status.SUSPENDED],
     ).exists():
         raise LtfStaffError("licence_exists_for_year")
     # This year is inside its start/end dates, so it is active at once, the

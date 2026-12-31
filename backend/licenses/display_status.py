@@ -12,6 +12,7 @@ from .validity import placeholder_activation_block
 STUCK_REASON_BLOCKED_BY_ACTIVE = "blocked_by_active"
 STUCK_REASON_YEAR_ENDED = "year_ended"
 STUCK_REASON_COULD_NOT_ACTIVATE = "could_not_activate"
+STUCK_REASON_LICENSE_HOLD = "license_hold_active"
 
 
 def license_display(license_record, today: date | None = None) -> tuple[str, date | None]:
@@ -147,7 +148,15 @@ def stuck_license_reason(license_record, today: date | None = None) -> dict | No
         "code": STUCK_REASON_COULD_NOT_ACTIVATE,
         "conflicting_license_name": "",
         "conflicting_license_year": None,
+        "hold_until": None,
     }
+    from disciplinary.holds import member_hold_block
+
+    hold = member_hold_block(getattr(license_record, "member", None), day)
+    if hold is not None:
+        payload["code"] = STUCK_REASON_LICENSE_HOLD
+        payload["hold_until"] = hold["until"].isoformat() if hold.get("until") else None
+        return payload
     if license_record.end_date < day:
         payload["code"] = STUCK_REASON_YEAR_ENDED
         return payload

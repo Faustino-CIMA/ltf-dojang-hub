@@ -76,6 +76,7 @@ from members.parked_views import (
 )
 from clubs.access_links import ClubAdminAccessLinkView, ClubAdminAccessLinksCsvView
 from clubs.public_stats import PublicStatsView
+from disciplinary.verify import PublicLicenseVerifyView
 from setup.views import (
     SetupAdminLinkView,
     SetupAdminLinksCsvView,
@@ -400,6 +401,11 @@ urlpatterns = [
     path("api/photos/cutout/", ServerCutoutView.as_view(), name="photo-cutout"),
     path("api/health/", health_check, name="health-check"),
     path("api/public/stats/", PublicStatsView.as_view(), name="public-stats"),
+    path(
+        "api/public/verify-license/<int:license_id>/",
+        PublicLicenseVerifyView.as_view(),
+        name="public-verify-license",
+    ),
     path("api/i18n/<str:locale>/", PublicI18nView.as_view(), name="public-i18n"),
     path("api/ops/", include("ops.urls")),
     path("api/modules/", include("modules.urls")),

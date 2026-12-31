@@ -545,7 +545,10 @@
     "invoiceItemsSearchEmpty": "Keng Positioun passt zu dëser Sich.",
     "noticeDisciplinaryReview": "En disziplinareschen Dossier muss nogekuckt ginn.",
     "noticeDisciplinaryClub": "Lizenzmatdeelung: {detail}",
-    "noticeDisciplinarySubject": "Eng disziplinaresch Matdeelung waart op eng Äntwert."
+    "noticeDisciplinarySubject": "Eng disziplinaresch Matdeelung waart op eng Äntwert.",
+    "statusSuspended": "Suspendéiert",
+    "investigationBadge": "Enquête",
+    "investigationNote": "Kompetitioun verbueden"
   },
   "Auth": {
     "loginTitle": "Aloggen",
@@ -3149,7 +3152,9 @@
     "moduleSwitchedOffReason": "{reason} · {date}",
     "navCreditNotes": "Gutschrëften",
     "creditNotesClubSubtitle": "Gutschrëften op de Memberrechnunge vun dësem Veräin.",
-    "navDisciplinary": "Disziplinär"
+    "navDisciplinary": "Disziplinär",
+    "statusSuspended": "Suspendéiert",
+    "dataImportCode_license_hold_active": "Dëse Member kann keng nei Lizenz kréien, soulaang eng disziplinaresch Spär op ass. D'Zeil gouf net derbäigesat."
   },
   "LtfFinance": {
     "navOverview": "Iwwersiicht",
@@ -3980,7 +3985,8 @@
     "creditNoteRefunded": "Erstatt",
     "creditNotesListEmptyTitle": "Keng Gutschrëften",
     "creditNotesListEmptySubtitle": "Gutschrëften erschéngen hei, nodeems se ausgestallt goufen.",
-    "creditNotesOpenRequest": "Ufro opmaachen"
+    "creditNotesOpenRequest": "Ufro opmaachen",
+    "stuckLicenseReasonHold": "Blockéiert duerch eng disziplinaresch Spär"
   },
   "LtfAdmin": {
     "federationLabel": "Federatioun",
@@ -5290,7 +5296,8 @@
     "moduleClubManagement": "Clubverwaltung",
     "moduleCompetition": "Competitioun",
     "moduleEventCalendar": "Eventkalenner",
-    "navDisciplinary": "Disziplinär"
+    "navDisciplinary": "Disziplinär",
+    "statusSuspended": "Suspendéiert"
   },
   "Member": {
     "title": "Mäi Verlaf",
@@ -6827,7 +6834,7 @@
   },
   "Disciplinary": {
     "casesTitle": "Disziplinaresch Dossieren",
-    "casesSubtitle": "Maacht en Entworf op, schéckt d'Matdeelung, liest d'Verteidegung a haalt d'Decisioun fest. De Lizenzstatus bleift an dësem Schrëtt onverännert.",
+    "casesSubtitle": "En Entworf opmaachen, d'Matdeelung schécken, d'Verteidegung liesen an d'Decisioun festhalen.",
     "clubCasesSubtitle": "Dossiere vu Memberen vun dësem Veräin. Gewéinlech Club-Adminne gesinn dës Lëscht net.",
     "myCasesTitle": "Disziplinareschen Dossier",
     "myCasesSubtitle": "Liest d'Matdeelung a schéckt eng Verteidegung oder en Appell virun der Deadline.",
@@ -6851,7 +6858,7 @@
     "banDays": "Spär no Entzuch (Deeg)",
     "defenseDue": "Verteidegungsdeadline",
     "appealDue": "Appelldeadline",
-    "licenseUnchanged": "D'Lizenz bleift bis zum nächste Schrëtt onverännert.",
+    "licenseUnchanged": "Eng Suspensioun oder en Entzuch an dësem Dossier ännert d'Lizenz.",
     "sendNotice": "Matdeelung schécken",
     "noticeSent": "Matdeelung geschéckt.",
     "recordDefense": "Verteidegung aschreiwen",
@@ -6907,5 +6914,15 @@
     "status_appeal_decided": "Appell entscheet",
     "status_closed": "Zou",
     "status_withdrawn": "Zeréckgezunn"
+  },
+  "VerifyLicense": {
+    "title": "Lizenzkontroll",
+    "unavailable": "Dës Lizenz konnt net kontrolléiert ginn.",
+    "status_valid": "Gülteg",
+    "status_suspended": "Suspendéiert",
+    "status_revoked": "Entzunn",
+    "status_expired": "Ofgelaf",
+    "status_not_valid": "Net gülteg",
+    "dates": "{start} – {end}"
   }
 }

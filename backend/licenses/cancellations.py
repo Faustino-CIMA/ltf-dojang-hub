@@ -139,6 +139,10 @@ def billed_federation_item(license_record: License) -> OrderItem | None:
 def license_activation_blocked(license_record: License) -> bool:
     if license_record.status == License.Status.REVOKED:
         return True
+    from disciplinary.holds import license_activation_held
+
+    if license_activation_held(license_record):
+        return True
     pending = getattr(license_record, "has_pending_cancellation", None)
     if pending is not None:
         return bool(pending)

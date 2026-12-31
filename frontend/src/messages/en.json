@@ -545,7 +545,10 @@
     "invoiceItemsSearchEmpty": "No line items match this search.",
     "noticeDisciplinaryReview": "A disciplinary case needs a review.",
     "noticeDisciplinaryClub": "License notice: {detail}",
-    "noticeDisciplinarySubject": "A disciplinary notice is waiting for an answer."
+    "noticeDisciplinarySubject": "A disciplinary notice is waiting for an answer.",
+    "statusSuspended": "Suspended",
+    "investigationBadge": "Investigation",
+    "investigationNote": "Competing prohibited"
   },
   "Auth": {
     "loginTitle": "Sign in",
@@ -3149,7 +3152,9 @@
     "moduleSwitchedOffReason": "{reason} · {date}",
     "navCreditNotes": "Credit notes",
     "creditNotesClubSubtitle": "Credit notes on this club's member invoices.",
-    "navDisciplinary": "Disciplinary"
+    "navDisciplinary": "Disciplinary",
+    "statusSuspended": "Suspended",
+    "dataImportCode_license_hold_active": "This member cannot receive a new license while a disciplinary hold is open. The row was not added."
   },
   "LtfFinance": {
     "navOverview": "Overview",
@@ -3980,7 +3985,8 @@
     "creditNoteRefunded": "Refunded",
     "creditNotesListEmptyTitle": "No credit notes",
     "creditNotesListEmptySubtitle": "Credit notes appear here after they are issued.",
-    "creditNotesOpenRequest": "Open request"
+    "creditNotesOpenRequest": "Open request",
+    "stuckLicenseReasonHold": "Blocked by a disciplinary hold"
   },
   "LtfAdmin": {
     "federationLabel": "Federation",
@@ -5290,7 +5296,8 @@
     "moduleClubManagement": "Club management",
     "moduleCompetition": "Competition",
     "moduleEventCalendar": "Event calendar",
-    "navDisciplinary": "Disciplinary"
+    "navDisciplinary": "Disciplinary",
+    "statusSuspended": "Suspended"
   },
   "Member": {
     "title": "My history",
@@ -6827,7 +6834,7 @@
   },
   "Disciplinary": {
     "casesTitle": "Disciplinary cases",
-    "casesSubtitle": "Open a draft, send the notice, read the defense, and record the decision. License status stays unchanged in this step.",
+    "casesSubtitle": "Open a draft, send the notice, read the defense, and record the decision.",
     "clubCasesSubtitle": "Cases for members of this club. Regular club admins do not see this list.",
     "myCasesTitle": "Disciplinary case",
     "myCasesSubtitle": "Read the notice and send a defense or an appeal before the deadline.",
@@ -6851,7 +6858,7 @@
     "banDays": "Revocation ban (days)",
     "defenseDue": "Defense deadline",
     "appealDue": "Appeal deadline",
-    "licenseUnchanged": "The license stays unchanged until the next step.",
+    "licenseUnchanged": "A suspension or revocation on this case changes the license.",
     "sendNotice": "Send notice",
     "noticeSent": "Notice sent.",
     "recordDefense": "Record a defense",
@@ -6907,5 +6914,15 @@
     "status_appeal_decided": "Appeal decided",
     "status_closed": "Closed",
     "status_withdrawn": "Withdrawn"
+  },
+  "VerifyLicense": {
+    "title": "License check",
+    "unavailable": "This license could not be checked.",
+    "status_valid": "Valid",
+    "status_suspended": "Suspended",
+    "status_revoked": "Revoked",
+    "status_expired": "Expired",
+    "status_not_valid": "Not valid",
+    "dates": "{start} – {end}"
   }
 }

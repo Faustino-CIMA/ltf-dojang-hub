@@ -261,20 +261,34 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
                 queryset, self.request.query_params.get("issue")
             )
 
+        from disciplinary.holds import OPEN_INVESTIGATION
+        from disciplinary.models import DisciplinaryCase
+
         queryset = queryset.annotate(
             completed_transfer_count=Count(
                 "transfers",
                 filter=Q(transfers__status=MemberTransfer.Status.COMPLETED),
-            )
+            ),
+            under_investigation=Exists(
+                DisciplinaryCase.objects.filter(
+                    subject_member_id=OuterRef("pk"),
+                    status__in=OPEN_INVESTIGATION,
+                )
+            ),
         )
         queryset = queryset.prefetch_related(
             Prefetch(
                 "licenses",
                 queryset=License.objects.filter(
-                    status__in=[License.Status.PENDING, License.Status.ACTIVE]
+                    status__in=[
+                        License.Status.PENDING,
+                        License.Status.ACTIVE,
+                        License.Status.SUSPENDED,
+                        License.Status.REVOKED,
+                    ]
                 )
                 .select_related("license_type")
-                .prefetch_related("order_items__order")
+                .prefetch_related("order_items__order", "holds")
                 .order_by("-year", "id"),
                 to_attr="current_licenses_prefetched",
             ),
@@ -625,6 +639,13 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
                 license_record = None
         if license_record is None:
             license_record = resolve_printable_license(member)
+        from disciplinary.holds import license_print_blocked, print_refusal_message
+
+        if license_print_blocked(license_record):
+            return Response(
+                {"detail": print_refusal_message(), "code": "license_not_valid"},
+                status=status.HTTP_409_CONFLICT,
+            )
         version = resolve_published_standard_card_version()
         if version is None:
             return Response(

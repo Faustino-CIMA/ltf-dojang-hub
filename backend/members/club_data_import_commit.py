@@ -310,6 +310,8 @@ def _late_error_code(exc: ValidationError) -> str:
     messages = [str(item) for item in (getattr(exc, "messages", None) or [])]
     if "overlapping_license" in messages:
         return "overlapping_license"
+    if "license_hold_active" in messages:
+        return "license_hold_active"
     return "not_saved"
 
 
@@ -328,6 +330,10 @@ def _apply_licence(club_id, item, row, refs):
     start = _date_or(row["start_date"], date(year, 1, 1))
     end = _date_or(row["end_date"], date(year, 12, 31))
     status = row["status"].strip().lower() or License.Status.PENDING
+    from disciplinary.holds import member_has_open_hold
+
+    if member_has_open_hold(person):
+        raise ValidationError("license_hold_active")
     if license_status_blocks_overlap(status):
         exclude = None
         if item.get("action") == "update" and item.get("license_id"):

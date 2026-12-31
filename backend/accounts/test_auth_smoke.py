@@ -173,3 +173,32 @@ class AuthSmokeTests(TestCase):
         self.assertEqual(detail.status_code, 200, detail.data)
         self.assertEqual(detail.data["subject_name"], "KELLER Lea")
         self.assertEqual(detail.data["summary"], "Missed the bow at the Example Open.")
+
+    def test_public_verify_license_needs_no_login(self):
+        from licenses.models import License, LicenseType
+        from members.models import Member
+
+        owner = self._user("smoke-owner-verify", User.Roles.LTF_ADMIN)
+        club = Club.objects.create(name="Smoke Verify Club", created_by=owner)
+        member = Member.objects.create(
+            club=club,
+            first_name="Lea",
+            last_name="Keller",
+            date_of_birth=date(1996, 3, 2),
+        )
+        license_type = LicenseType.objects.create(name="Smoke Annual", code="smoke-annual")
+        license_record = License.objects.create(
+            member=member,
+            club=club,
+            license_type=license_type,
+            year=date.today().year,
+            start_date=date(date.today().year, 1, 1),
+            end_date=date(date.today().year, 12, 31),
+            status=License.Status.ACTIVE,
+        )
+        client = APIClient()
+        response = client.get(f"/api/public/verify-license/{license_record.id}/")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["status"], "valid")
+        self.assertNotIn("Keller", str(response.data))
+        self.assertNotIn("first_name", response.data)

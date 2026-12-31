@@ -203,6 +203,7 @@ export default function MemberDashboardPage() {
               activeLabel={licenseT("statusActive")}
               expiredLabel={licenseT("statusExpired")}
               revokedLabel={licenseT("statusRevoked")}
+              suspendedLabel={licenseT("statusSuspended")}
               cardPreviewTitle={licenseT("cardPreviewTitle")}
               cardPreviewFrontLabel={licenseT("cardPreviewFrontLabel")}
               cardPreviewBackLabel={licenseT("cardPreviewBackLabel")}

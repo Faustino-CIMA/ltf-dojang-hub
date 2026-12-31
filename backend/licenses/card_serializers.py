@@ -723,6 +723,15 @@ class PrintJobCreateSerializer(serializers.Serializer):
                 }
             )
 
+        from disciplinary.holds import license_print_blocked, print_refusal_message
+
+        blocked = [
+            item["license"]
+            for item in resolved_items
+            if item.get("license") is not None and license_print_blocked(item["license"])
+        ]
+        if blocked:
+            raise serializers.ValidationError({"detail": print_refusal_message(), "code": "license_not_valid"})
         if not resolved_items:
             raise serializers.ValidationError({"detail": "No printable items were resolved."})
         if selected_slots:
