@@ -86,7 +86,7 @@ export function OpsDesksDesk() {
   }, [load]);
 
   const officeLabel = (office: string) => (office in OFFICE_KEYS ? t(OFFICE_KEYS[office as keyof typeof OFFICE_KEYS]) : office);
-  const deskLabel = (value: string) => (value === "ltf_finance" ? t("deskFinance") : value === "ltf_admin" ? t("deskAdmin") : value === "member" ? t("deskMember") : value);
+  const deskLabel = (value: string) => (value === "ltf_finance" ? t("deskFinance") : value === "ltf_admin" ? t("deskAdmin") : value === "disciplinary" ? t("deskDisciplinary") : value === "member" ? t("deskMember") : value);
   const levelLabel = (value: string) => (value === "read_only" ? t("deskReadOnly") : t("deskFull"));
 
   const saveMap = async () => {
@@ -245,6 +245,7 @@ export function OpsDesksDesk() {
                 <option value="">—</option>
                 <option value="ltf_admin">{t("deskAdmin")}</option>
                 <option value="ltf_finance">{t("deskFinance")}</option>
+                <option value="disciplinary">{t("deskDisciplinary")}</option>
                 <option value="member">{t("deskMember")}</option>
               </select>
               <Label htmlFor={`map-level-${index}`}>{t("deskLevel")}</Label>
@@ -269,6 +270,7 @@ export function OpsDesksDesk() {
             <select id="grant-desk" className="h-10 w-full rounded-[var(--radius-form)] border border-border bg-surface px-2" value={desk} onChange={(event) => setDesk(event.target.value)}>
               <option value="ltf_finance">{t("deskFinance")}</option>
               <option value="ltf_admin">{t("deskAdmin")}</option>
+              <option value="disciplinary">{t("deskDisciplinary")}</option>
             </select>
             <Label htmlFor="grant-level" required>{t("deskLevel")}</Label>
             <select id="grant-level" className="h-10 w-full rounded-[var(--radius-form)] border border-border bg-surface px-2" value={level} onChange={(event) => setLevel(event.target.value)}>

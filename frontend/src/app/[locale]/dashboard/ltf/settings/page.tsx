@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Landmark, Printer, Settings, SlidersHorizontal, UserCog } from "lucide-react";
+import { Landmark, Printer, Scale, Settings, SlidersHorizontal, UserCog } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -19,6 +19,7 @@ import { InfoHint } from "@/components/ui/info-hint";
 import Link from "next/link";
 import { LtfClubAdminsBoard } from "@/components/ltf-admin/ltf-club-admins-board";
 import { LtfPrinterProfilesDesk } from "@/components/ltf-admin/ltf-printer-profiles-desk";
+import { LtfDisciplinarySettings } from "@/components/ltf-admin/ltf-disciplinary-settings";
 import { CommitteePage } from "@/components/clubmgmt/committee-page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,7 +44,7 @@ import {
   useFederationFeatures,
 } from "@/lib/feature-flags";
 
-const SETTINGS_TABS = ["profile", "printers", "committee", "club-admins", "features"] as const;
+const SETTINGS_TABS = ["profile", "printers", "committee", "club-admins", "features", "disciplinary"] as const;
 type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 function parseSettingsTab(value: string | null): SettingsTab {
@@ -292,6 +293,7 @@ export default function LtfAdminSettingsPage() {
               ...(committeeOn ? [{ value: "committee" as const, label: t("navCommittee"), icon: Landmark }] : []),
               { value: "club-admins", label: t("navClubAdmins"), icon: UserCog },
               { value: "features", label: t("ltfSettingsFeaturesTab"), icon: SlidersHorizontal },
+              { value: "disciplinary", label: t("ltfSettingsDisciplinaryTab"), icon: Scale },
             ]}
           />
           {activeTab === "features" ? (
@@ -338,6 +340,12 @@ export default function LtfAdminSettingsPage() {
             </div>
           ) : null}
           {activeTab === "printers" ? <LtfPrinterProfilesDesk /> : null}
+          {activeTab === "disciplinary" ? (
+            <LtfDisciplinarySettings
+              onError={setErrorMessage}
+              onSaved={setSuccessMessage}
+            />
+          ) : null}
           {activeTab === "committee" && committeeOn ? <CommitteePage variant="ltf" embed /> : null}
           {activeTab === "club-admins" ? <LtfClubAdminsBoard /> : null}
           {activeTab === "profile" || (activeTab === "committee" && !committeeOn) ? (

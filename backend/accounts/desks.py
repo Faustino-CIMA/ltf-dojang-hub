@@ -25,6 +25,7 @@ NAMED_DESKS = frozenset(
         DeskGrant.Desk.LTF_FINANCE,
         DeskGrant.Desk.LTF_ADMIN,
         DeskGrant.Desk.MEMBER,
+        DeskGrant.Desk.DISCIPLINARY,
         "ops",
     }
 )

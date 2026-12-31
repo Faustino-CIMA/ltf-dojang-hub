@@ -64,7 +64,7 @@
 | --- | --- | --- |
 | 👥 **Members and onboarding** Club rosters, adult and child join, and the signed enrolment form. | 🪪 **Licences and the card designer** Licence types, print jobs, and a two-sided card designer. | 💳 **Billing** Orders, invoices, credit notes, and Stripe checkout. |
 | 🏛️ **Club management** Committees, families, fees, and the club profile. | 📅 **Event calendar** Dates, venues, and who can see each event. | 🌐 **Four languages** English, French, German, and Luxembourgish. |
-| 📄 **PDFs** Invoices, credit notes, enrolment forms, and licence cards. | | |
+| 📄 **PDFs** Invoices, credit notes, enrolment forms, and licence cards. | ⚖️ **Disciplinary** Case records, conflict exclusion, and the LTF Settings regulation slot. License status is unchanged in this step. | |
 
 ## Tech stack
 
@@ -643,6 +643,7 @@ Rollout and rollback checklists:
 If you have existing users from earlier versions:
 - A legacy role value `nma_admin` is automatically normalized to `ltf_admin` by a migration.
 - Run migrations after upgrading: `docker compose exec backend python manage.py migrate`.
+- Disciplinary settings, cases, and the `disciplinary` desk arrive in `disciplinary.0001_initial` and `accounts.0017_disciplinary_desk`. Deploy runs migrate. No extra Coolify command is required.
 - After migrating, verify any admin/finance users still have the correct role in the admin UI.
 
 Recommended host alignment (prevents CORS errors):

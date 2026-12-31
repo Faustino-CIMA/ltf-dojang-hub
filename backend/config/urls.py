@@ -404,6 +404,7 @@ urlpatterns = [
     path("api/ops/", include("ops.urls")),
     path("api/modules/", include("modules.urls")),
     path("api/club-management/", include("clubmgmt.urls")),
+    path("api/disciplinary/", include("disciplinary.urls")),
     path(
         "api/members/ltf-license-prefix-rewrite/",
         RewriteLtfLicensePrefixView.as_view(),

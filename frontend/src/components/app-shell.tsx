@@ -432,6 +432,7 @@ export function AppShell({ title, subtitle, hintSubtitle = false, navItems, pinn
 
   const deskNames: Record<string, string> = {
     ltf_admin: t("roleLtfAdmin"),
+    disciplinary: t("roleDisciplinary"),
     ltf_finance: t("roleLtfFinance"),
     club_admin: t("roleClubAdmin"),
     coach: t("roleCoach"),

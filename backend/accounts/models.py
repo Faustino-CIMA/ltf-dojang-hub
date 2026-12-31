@@ -76,6 +76,7 @@ class DeskGrant(models.Model):
         CLUB_ADMIN = "club_admin", _("Club Admin")
         COACH = "coach", _("Coach")
         MEMBER = "member", _("Member")
+        DISCIPLINARY = "disciplinary", _("Disciplinary")
 
     class Level(models.TextChoices):
         FULL = "full", _("Full")
@@ -139,7 +140,7 @@ class DeskGrant(models.Model):
             ),
             models.CheckConstraint(
                 condition=(
-                    Q(desk__in=["ltf_finance", "ltf_admin", "member"])
+                    Q(desk__in=["ltf_finance", "ltf_admin", "member", "disciplinary"])
                     | Q(club__isnull=False)
                     | Q(source="legacy")
                 ),

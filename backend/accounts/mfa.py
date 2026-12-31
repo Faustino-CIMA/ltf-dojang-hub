@@ -32,7 +32,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from .models import EmailMfa, EmailMfaCode, MfaPolicy, StaffMfaGrace, User
 
 ELEVATED_ROLES = frozenset({User.Roles.LTF_ADMIN, User.Roles.LTF_FINANCE, User.Roles.CLUB_ADMIN})
-ELEVATED_HEADER_DESKS = frozenset({"ltf_admin", "ltf_finance", "club_admin", "ops"})
+ELEVATED_HEADER_DESKS = frozenset({"ltf_admin", "ltf_finance", "club_admin", "disciplinary", "ops"})
 STRONG_TYPES = frozenset({Authenticator.Type.TOTP, Authenticator.Type.WEBAUTHN})
 PROOF_TYPES = frozenset({Authenticator.Type.TOTP, Authenticator.Type.WEBAUTHN, Authenticator.Type.RECOVERY_CODES})
 EXEMPT_PREFIXES = (
@@ -76,7 +76,7 @@ def is_staff_account(user) -> bool:
     return (
         DeskGrant.objects.filter(
             user_id=user.id,
-            desk__in=ELEVATED_ROLES,
+            desk__in={*ELEVATED_ROLES, "disciplinary"},
             valid_from__lte=today,
         )
         .filter(Q(valid_until__isnull=True) | Q(valid_until__gt=today))
@@ -222,7 +222,7 @@ def _mfa_refusal(request, user) -> str | None:
     fresh_grant = (
         grant is not None
         and grant.source in {"office", "manual"}
-        and grant.desk in {"ltf_finance", "ltf_admin", "club_admin"}
+        and grant.desk in {"ltf_finance", "ltf_admin", "club_admin", "disciplinary"}
     )
     if enrolled:
         if Authenticator.Type.RECOVERY_CODES not in types:
