@@ -16,6 +16,7 @@ from members.models import Member
 
 from .access import (
     case_or_none,
+    club_committee_club_ids,
     may_read_case_documents,
     may_read_subject_document,
     operates_disciplinary_desk,
@@ -188,6 +189,14 @@ def _files(request):
             return files
     upload = request.FILES.get("file")
     return [upload] if upload is not None else []
+
+
+class ClubAccessView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        club_ids = club_committee_club_ids(request.user, request)
+        return Response({"can_read_cases": bool(club_ids)})
 
 
 class CaseListView(APIView):

@@ -13,6 +13,7 @@ from .views import (
     CaseListView,
     CaseNotifyView,
     CaseWithdrawView,
+    ClubAccessView,
     DisciplinarySettingsView,
     MemberSearchView,
     RegulationCurrentView,
@@ -43,6 +44,7 @@ urlpatterns = [
         name="disciplinary-regulation-file",
     ),
     path("members/", MemberSearchView.as_view(), name="disciplinary-members"),
+    path("club-access/", ClubAccessView.as_view(), name="disciplinary-club-access"),
     path("cases/", CaseListView.as_view(), name="disciplinary-cases"),
     path("cases/<int:case_id>/", CaseDetailView.as_view(), name="disciplinary-case-detail"),
     path(

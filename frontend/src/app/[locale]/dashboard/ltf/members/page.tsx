@@ -499,6 +499,7 @@ export default function LtfAdminMembersPage() {
                 label={`${meta.label}${extra}`}
                 tone={meta.tone}
                 underInvestigation={Boolean(current.under_investigation)}
+                sanctionUntil={current.sanction_until}
               />
             </span>
           );

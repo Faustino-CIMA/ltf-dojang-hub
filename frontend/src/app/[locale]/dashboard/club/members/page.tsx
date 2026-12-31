@@ -1223,6 +1223,7 @@ export default function ClubAdminMembersPage() {
                           label={`${license.license_type_name} ${license.year}`}
                           tone={license.status === "active" ? "success" : license.status === "suspended" || license.status === "revoked" ? "danger" : "warning"}
                           underInvestigation={Boolean(license.under_investigation)}
+                          sanctionUntil={license.sanction_until}
                         />
                       ))}
                     </div>

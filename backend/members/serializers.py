@@ -817,7 +817,7 @@ class MemberSerializer(serializers.ModelSerializer):
             )
         else:
             licenses = list(prefetched)
-        from disciplinary.holds import investigation_open_for_member
+        from disciplinary.holds import investigation_open_for_member, sanction_until_for_license
         from licenses.display_status import license_display
 
         investigating = getattr(obj, "under_investigation", None)
@@ -830,6 +830,7 @@ class MemberSerializer(serializers.ModelSerializer):
                 if not holds:
                     continue
             shown, day = license_display(license_record)
+            until = sanction_until_for_license(license_record)
             rows.append(
                 {
                     "id": license_record.id,
@@ -840,6 +841,7 @@ class MemberSerializer(serializers.ModelSerializer):
                     "license_type": license_record.license_type_id,
                     "license_type_name": license_record.license_type.name,
                     "under_investigation": investigating,
+                    "sanction_until": until.isoformat() if until else None,
                 }
             )
         return rows

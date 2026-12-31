@@ -680,7 +680,8 @@
     "noticeDisciplinarySubject": "Un avis disciplinaire attend une réponse.",
     "statusSuspended": "Suspendue",
     "investigationBadge": "Instruction",
-    "investigationNote": "Compétition interdite"
+    "investigationNote": "Compétition interdite",
+    "sanctionUntil": "Jusqu'au {date}"
   },
   "ClubAdmin": {
     "expiresLabel": "Expire le",
@@ -6835,7 +6836,7 @@
   "Disciplinary": {
     "casesTitle": "Dossiers disciplinaires",
     "casesSubtitle": "Ouvrir un brouillon, envoyer l'avis, lire la défense et enregistrer la décision.",
-    "clubCasesSubtitle": "Dossiers des membres de ce club. Les admins de club ordinaires ne voient pas cette liste.",
+    "clubCasesSubtitle": "Dossiers des membres de ce club. Vous pouvez lire les documents. Vous ne pouvez ni décider ni modifier.",
     "myCasesTitle": "Dossier disciplinaire",
     "myCasesSubtitle": "Lisez l'avis et envoyez une défense ou un appel avant la date limite.",
     "myCasesEmpty": "Aucun dossier disciplinaire à traiter.",
@@ -6913,16 +6914,19 @@
     "status_appeal_open": "Appel ouvert",
     "status_appeal_decided": "Appel décidé",
     "status_closed": "Clos",
-    "status_withdrawn": "Retiré"
+    "status_withdrawn": "Retiré",
+    "appealDays": "Jours d'appel",
+    "addEvidence": "Ajouter une pièce",
+    "evidenceNeedFile": "Choisissez un fichier à ajouter comme pièce.",
+    "evidenceSaved": "Pièce enregistrée.",
+    "regulationLinked": "Le règlement disciplinaire lié à ce dossier figure dans les documents.",
+    "clubAccessDeniedTitle": "Statut de licence seulement",
+    "clubAccessDenied": "Ce bureau montre le statut de la licence, le badge Instruction et les dates. Les documents du dossier sont réservés à un admin de club qui détient un mandat actuel au comité du club."
   },
   "VerifyLicense": {
     "title": "Contrôle de licence",
     "unavailable": "Cette licence n'a pas pu être contrôlée.",
     "status_valid": "Valable",
-    "status_suspended": "Suspendue",
-    "status_revoked": "Révoquée",
-    "status_expired": "Expirée",
-    "status_not_valid": "Non valable",
-    "dates": "{start} – {end}"
+    "status_not_valid": "Non valable"
   }
 }

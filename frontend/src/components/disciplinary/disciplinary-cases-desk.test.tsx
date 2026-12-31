@@ -30,6 +30,7 @@ jest.mock("@/lib/disciplinary-api", () => ({
   closeDisciplinaryCase: jest.fn(),
   withdrawDisciplinaryCase: jest.fn(),
   downloadDisciplinaryDocument: jest.fn(),
+  uploadDisciplinaryEvidence: jest.fn(),
 }));
 
 const list = listDisciplinaryCases as jest.MockedFunction<typeof listDisciplinaryCases>;
@@ -75,6 +76,13 @@ describe("Disciplinary cases desk", () => {
     render(<DisciplinaryCasesDesk mode="committee" />);
     expect(await screen.findByText("KELLER Lea")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "openDraft" })).not.toBeInTheDocument();
+  });
+
+  it("shows an empty state when this desk has no case", async () => {
+    list.mockResolvedValue([]);
+    render(<DisciplinaryCasesDesk mode="committee" />);
+    expect(await screen.findByText("emptyTitle")).toBeInTheDocument();
+    expect(screen.getByText("emptySubtitle")).toBeInTheDocument();
   });
 
   it("opens the draft panel from the operator desk", async () => {

@@ -615,6 +615,7 @@ export default function LtfAdminLicensesPage() {
             label={getStatusLabel(license.status)}
             tone={getStatusTone(license.status)}
             underInvestigation={Boolean(license.under_investigation)}
+            sanctionUntil={license.sanction_until}
           />
           {license.cancellation_status === "requested" ? (
             <StatusBadge label={common("cancellationRequestedBadge")} tone="warning" />

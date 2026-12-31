@@ -548,7 +548,8 @@
     "noticeDisciplinarySubject": "Eng disziplinaresch Matdeelung waart op eng Äntwert.",
     "statusSuspended": "Suspendéiert",
     "investigationBadge": "Enquête",
-    "investigationNote": "Kompetitioun verbueden"
+    "investigationNote": "Kompetitioun verbueden",
+    "sanctionUntil": "Bis den {date}"
   },
   "Auth": {
     "loginTitle": "Aloggen",
@@ -6835,7 +6836,7 @@
   "Disciplinary": {
     "casesTitle": "Disziplinaresch Dossieren",
     "casesSubtitle": "En Entworf opmaachen, d'Matdeelung schécken, d'Verteidegung liesen an d'Decisioun festhalen.",
-    "clubCasesSubtitle": "Dossiere vu Memberen vun dësem Veräin. Gewéinlech Club-Adminne gesinn dës Lëscht net.",
+    "clubCasesSubtitle": "Dossiere vu Memberen vun dësem Veräin. Dir kënnt d'Dokumenter liesen. Dir kënnt net entscheeden oder änneren.",
     "myCasesTitle": "Disziplinareschen Dossier",
     "myCasesSubtitle": "Liest d'Matdeelung a schéckt eng Verteidegung oder en Appell virun der Deadline.",
     "myCasesEmpty": "Et gëtt keen disziplinareschen Dossier fir ze äntweren.",
@@ -6913,16 +6914,19 @@
     "status_appeal_open": "Appell op",
     "status_appeal_decided": "Appell entscheet",
     "status_closed": "Zou",
-    "status_withdrawn": "Zeréckgezunn"
+    "status_withdrawn": "Zeréckgezunn",
+    "appealDays": "Appelldeeg",
+    "addEvidence": "Beweis derbäisetzen",
+    "evidenceNeedFile": "Wielt e Fichier als Beweis.",
+    "evidenceSaved": "Beweis gespäichert.",
+    "regulationLinked": "Dat Disziplinarreglement vun dësem Dossier steet bei den Dokumenter.",
+    "clubAccessDeniedTitle": "Nëmme Lizenzstatus",
+    "clubAccessDenied": "Dëse Büro weist de Lizenzstatus, d'Badge Enquête an d'Datumer. Dossierdokumenter sinn fir e Club-Admin mat engem aktuelle Veräinscomité-Mandat."
   },
   "VerifyLicense": {
     "title": "Lizenzkontroll",
     "unavailable": "Dës Lizenz konnt net kontrolléiert ginn.",
     "status_valid": "Gülteg",
-    "status_suspended": "Suspendéiert",
-    "status_revoked": "Entzunn",
-    "status_expired": "Ofgelaf",
-    "status_not_valid": "Net gülteg",
-    "dates": "{start} – {end}"
+    "status_not_valid": "Net gülteg"
   }
 }

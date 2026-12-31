@@ -81,6 +81,7 @@ export function DisciplinaryRespondForm({
               {t("appealDue")}: {formatDisplayDate(detail.appeal_due_on)}
             </p>
           ) : null}
+          {detail.regulation_version ? <p className="text-sm text-muted">{t("regulationLinked")}</p> : null}
           {detail.documents.map((document) => (
             <Button
               key={document.id}

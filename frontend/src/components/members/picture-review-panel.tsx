@@ -14,6 +14,7 @@ import { getToken } from "@/lib/auth";
 import { readActiveDeskHeader } from "@/lib/active-desk";
 import { useDeskLiveRefresh } from "@/lib/desk-live-refresh";
 import { financeQueueLabelKey } from "@/lib/overview-attention";
+import { getClubDisciplinaryAccess } from "@/lib/disciplinary-api";
 import { reviewShowsSkippedFaceCheck } from "@/lib/face-check";
 import { memberPhotoAspectRatio } from "@/lib/member-photo-frame";
 
@@ -46,6 +47,14 @@ type AdminNotice = {
 };
 
 const FINANCE_KINDS = new Set(["finance_attention"]);
+
+function clubNoticeDetail(reason: string, t: (key: string) => string): string {
+  const [status, dates] = reason.split("|");
+  const statusKey = status ? `status_${status}` : "";
+  const label = statusKey ? t(statusKey) : "";
+  const shownStatus = label && label !== statusKey ? label : status;
+  return [shownStatus, dates].filter(Boolean).join(" · ");
+}
 
 async function loadProtectedImage(url: string): Promise<string> {
   if (!url) return "";
@@ -240,6 +249,8 @@ export function AdminNoticeBell({
   const [rows, setRows] = useState<AdminNotice[]>([]);
   const [listOpen, setListOpen] = useState(false);
   const [memberId, setMemberId] = useState<number | null>(null);
+  const [canReadClubCases, setCanReadClubCases] = useState(false);
+  const disciplinary = useTranslations("Disciplinary");
 
   const load = useCallback(() => {
     apiRequest<AdminNotice[]>("/api/notices/")
@@ -283,6 +294,16 @@ export function AdminNoticeBell({
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (namespace === "LtfAdmin" || audience === "member" || audience === "finance") {
+      setCanReadClubCases(false);
+      return;
+    }
+    getClubDisciplinaryAccess()
+      .then((access) => setCanReadClubCases(Boolean(access.can_read_cases)))
+      .catch(() => setCanReadClubCases(false));
+  }, [audience, namespace]);
 
   useEffect(() => {
     if (listOpen) {
@@ -370,7 +391,11 @@ export function AdminNoticeBell({
                   }
                   if (row.kind === "disciplinary_club") {
                     setListOpen(false);
-                    router.push(`/${locale}/dashboard/club/disciplinary`);
+                    router.push(
+                      canReadClubCases
+                        ? `/${locale}/dashboard/club/disciplinary`
+                        : `/${locale}/dashboard/club/licenses`,
+                    );
                     return;
                   }
                   if (row.kind === "disciplinary_subject") {
@@ -431,7 +456,7 @@ export function AdminNoticeBell({
                   : row.kind === "disciplinary_review"
                   ? common("noticeDisciplinaryReview")
                   : row.kind === "disciplinary_club"
-                  ? common("noticeDisciplinaryClub", { detail: row.reason ?? "" })
+                  ? common("noticeDisciplinaryClub", { detail: clubNoticeDetail(row.reason ?? "", disciplinary) })
                   : row.kind === "disciplinary_subject"
                   ? common("noticeDisciplinarySubject")
                   : row.kind === "medico_exam"

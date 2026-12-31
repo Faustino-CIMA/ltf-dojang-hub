@@ -28,6 +28,7 @@ import {
   recordDisciplinaryDecision,
   recordDisciplinaryDefense,
   searchDisciplinaryMembers,
+  uploadDisciplinaryEvidence,
   withdrawDisciplinaryCase,
   type DisciplinaryCaseDetail,
   type DisciplinaryCaseListItem,
@@ -44,12 +45,15 @@ export function DisciplinaryCasesDesk({ mode }: { mode: Mode }) {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const operator = mode === "operator";
 
   const load = useCallback(() => {
+    setLoading(true);
     listDisciplinaryCases()
       .then(setRows)
-      .catch((caught: unknown) => setError(caught instanceof Error ? caught.message : t("loadError")));
+      .catch((caught: unknown) => setError(caught instanceof Error ? caught.message : t("loadError")))
+      .finally(() => setLoading(false));
   }, [t]);
 
   useEffect(() => {
@@ -75,9 +79,11 @@ export function DisciplinaryCasesDesk({ mode }: { mode: Mode }) {
           </Button>
         </div>
       ) : null}
-      {rows.length === 0 ? (
+      {loading ? <p className="text-sm text-muted">{common("loading")}</p> : null}
+      {!loading && rows.length === 0 ? (
         <EmptyState title={t("emptyTitle")} description={t("emptySubtitle")} />
-      ) : (
+      ) : null}
+      {!loading && rows.length > 0 ? (
         <EntityTable
           rows={rows}
           onRowClick={(row) => void openCase(row)}
@@ -96,7 +102,7 @@ export function DisciplinaryCasesDesk({ mode }: { mode: Mode }) {
             },
           ]}
         />
-      )}
+      ) : null}
       {creating ? (
         <DraftPanel
           onClose={() => setCreating(false)}
@@ -262,6 +268,15 @@ function DraftPanel({
             onChange={(event) => setBanDays(Number(event.target.value))}
           />
         </div>
+        <div className="space-y-2">
+          <Label htmlFor="disciplinary-case-appeal-days">{t("appealDays")}</Label>
+          <Input
+            id="disciplinary-case-appeal-days"
+            type="number"
+            value={appealDays}
+            onChange={(event) => setAppealDays(Number(event.target.value))}
+          />
+        </div>
         <p className="text-sm text-muted">{t("licenseUnchanged")}</p>
         <Button type="button" onClick={() => void save()}>
           {t("saveDraft")}
@@ -295,10 +310,19 @@ function CasePanel({
   const [ends, setEnds] = useState("");
   const [banUntil, setBanUntil] = useState(detail.revocation_ban_until ?? "");
   const [appealText, setAppealText] = useState("");
+  const [appealFile, setAppealFile] = useState<File | null>(null);
+  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
   const [appealDecision, setAppealDecision] = useState("upheld");
   const [liftOpen, setLiftOpen] = useState(false);
   const [liftReason, setLiftReason] = useState("");
   const decided = detail.status === "decided" || detail.status === "appeal_open" || detail.status === "appeal_decided";
+  const canLift =
+    operator &&
+    !detail.lifted_at &&
+    detail.status !== "draft" &&
+    detail.status !== "closed" &&
+    detail.status !== "withdrawn" &&
+    (detail.suspend_immediately || decided);
 
   async function run(action: () => Promise<DisciplinaryCaseDetail>, message: string) {
     try {
@@ -319,6 +343,24 @@ function CasePanel({
             {t("defenseDue")}: {formatDisplayDate(detail.defense_due_on)}
           </p>
         ) : null}
+        {detail.appeal_due_on ? (
+          <p className="text-sm text-muted">
+            {t("appealDue")}: {formatDisplayDate(detail.appeal_due_on)}
+          </p>
+        ) : null}
+        {detail.suspension_starts_on || detail.suspension_ends_on ? (
+          <p className="text-sm text-muted">
+            {t("suspensionStart")}: {formatDisplayDate(detail.suspension_starts_on)}
+            {" · "}
+            {t("suspensionEnd")}: {formatDisplayDate(detail.suspension_ends_on)}
+          </p>
+        ) : null}
+        {detail.revocation_ban_until ? (
+          <p className="text-sm text-muted">
+            {t("banUntil")}: {formatDisplayDate(detail.revocation_ban_until)}
+          </p>
+        ) : null}
+        {detail.regulation_version ? <p className="text-sm text-muted">{t("regulationLinked")}</p> : null}
         {detail.documents.map((document) => (
           <Button
             key={document.id}
@@ -335,6 +377,36 @@ function CasePanel({
           </Button>
         ))}
         {detail.defense ? <p className="text-sm text-foreground">{detail.defense.text}</p> : null}
+        {operator ? (
+          <FormPanel>
+            <div className="space-y-2">
+              <Label htmlFor="disciplinary-evidence-file">{t("addEvidence")}</Label>
+              <FilePicker
+                id="disciplinary-evidence-file"
+                accept=".pdf,.png,.jpg,.jpeg"
+                file={evidenceFile}
+                chooseLabel={t("chooseFile")}
+                replaceLabel={t("replaceFile")}
+                removeLabel={t("removeFile")}
+                emptyLabel={t("noFile")}
+                onChange={setEvidenceFile}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  if (!evidenceFile) {
+                    onError(t("evidenceNeedFile"));
+                    return;
+                  }
+                  void run(() => uploadDisciplinaryEvidence(detail.id, evidenceFile), t("evidenceSaved"));
+                }}
+              >
+                {t("addEvidence")}
+              </Button>
+            </div>
+          </FormPanel>
+        ) : null}
         {operator && detail.status === "draft" ? (
           <Button type="button" onClick={() => void run(() => notifyDisciplinaryCase(detail.id), t("noticeSent"))}>
             {t("sendNotice")}
@@ -429,29 +501,31 @@ function CasePanel({
             <p className="text-sm text-foreground">{t("decisionSaved")}</p>
             <p className="text-sm text-muted">{t("nextStepAppeal")}</p>
             {detail.decision_reason ? <p className="text-sm text-foreground">{detail.decision_reason}</p> : null}
-            {operator && !detail.lifted_at ? (
-              liftOpen ? (
-                <div className="space-y-2">
-                  <Label htmlFor="disciplinary-lift-reason">{t("liftReason")}</Label>
-                  <AppTextarea
-                    id="disciplinary-lift-reason"
-                    value={liftReason}
-                    onChange={(event) => setLiftReason(event.target.value)}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => void run(() => liftDisciplinarySanction(detail.id, liftReason), t("liftSaved"))}
-                  >
-                    {t("confirmLift")}
-                  </Button>
-                </div>
-              ) : (
-                <Button type="button" variant="outline" onClick={() => setLiftOpen(true)}>
-                  {t("earlyLift")}
+          </FormPanel>
+        ) : null}
+        {canLift ? (
+          <FormPanel>
+            {liftOpen ? (
+              <div className="space-y-2">
+                <Label htmlFor="disciplinary-lift-reason">{t("liftReason")}</Label>
+                <AppTextarea
+                  id="disciplinary-lift-reason"
+                  value={liftReason}
+                  onChange={(event) => setLiftReason(event.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void run(() => liftDisciplinarySanction(detail.id, liftReason), t("liftSaved"))}
+                >
+                  {t("confirmLift")}
                 </Button>
-              )
-            ) : null}
+              </div>
+            ) : (
+              <Button type="button" variant="outline" onClick={() => setLiftOpen(true)}>
+                {t("earlyLift")}
+              </Button>
+            )}
           </FormPanel>
         ) : null}
         {operator && detail.status === "decided" ? (
@@ -462,10 +536,25 @@ function CasePanel({
               value={appealText}
               onChange={(event) => setAppealText(event.target.value)}
             />
+            <FilePicker
+              id="disciplinary-record-appeal-file"
+              accept=".pdf,.png,.jpg,.jpeg"
+              file={appealFile}
+              chooseLabel={t("chooseFile")}
+              replaceLabel={t("replaceFile")}
+              removeLabel={t("removeFile")}
+              emptyLabel={t("noFile")}
+              onChange={setAppealFile}
+            />
             <Button
               type="button"
               variant="outline"
-              onClick={() => void run(() => recordDisciplinaryAppeal(detail.id, appealText, []), t("appealSaved"))}
+              onClick={() =>
+                void run(
+                  () => recordDisciplinaryAppeal(detail.id, appealText, appealFile ? [appealFile] : []),
+                  t("appealSaved"),
+                )
+              }
             >
               {t("recordAppeal")}
             </Button>

@@ -359,7 +359,7 @@ class LicenseViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet):
 
         license_base = (
             License.objects.select_related("member", "club", "license_type")
-            .prefetch_related("order_items__order__invoice", "print_job_items")
+            .prefetch_related("order_items__order__invoice", "print_job_items", "holds")
             .annotate(**license_list_annotations())
             .annotate(
                 under_investigation=Exists(

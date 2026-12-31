@@ -55,6 +55,7 @@ class LicenseSerializer(serializers.ModelSerializer):
     billed_invoice_status = serializers.SerializerMethodField()
     billed_amount = serializers.SerializerMethodField()
     under_investigation = serializers.SerializerMethodField()
+    sanction_until = serializers.SerializerMethodField()
 
     class Meta:
         model = License
@@ -78,6 +79,7 @@ class LicenseSerializer(serializers.ModelSerializer):
             "billed_invoice_status",
             "billed_amount",
             "under_investigation",
+            "sanction_until",
             "issued_at",
             "created_at",
             "updated_at",
@@ -95,6 +97,7 @@ class LicenseSerializer(serializers.ModelSerializer):
             "billed_invoice_status",
             "billed_amount",
             "under_investigation",
+            "sanction_until",
             "created_at",
             "updated_at",
         ]
@@ -148,6 +151,12 @@ class LicenseSerializer(serializers.ModelSerializer):
         from disciplinary.holds import investigation_open_for_member
 
         return investigation_open_for_member(obj.member_id)
+
+    def get_sanction_until(self, obj: License) -> str | None:
+        from disciplinary.holds import sanction_until_for_license
+
+        until = sanction_until_for_license(obj)
+        return until.isoformat() if until else None
 
     def validate_license_type(self, value):
         if value.archived_at and (

@@ -282,8 +282,27 @@ class DisciplinaryWorkflowTests(DisciplinaryTestCase):
         self._auth(self.committee_admin, f"club_admin:{self.club.id}")
         committee = self.client.get(f"/api/disciplinary/cases/{row['id']}/")
         self.assertEqual(committee.status_code, 200)
+        self.assertEqual(committee.data["summary"], "Missed the bow at the Example Open.")
+        committee_file = self.client.get(f"/api/disciplinary/cases/{row['id']}/documents/{document.id}/file/")
+        self.assertEqual(committee_file.status_code, 200)
+        self.assertTrue(committee_file.content)
         committee_write = self.client.post(f"/api/disciplinary/cases/{row['id']}/notify/")
         self.assertEqual(committee_write.status_code, 403)
+        committee_decide = self.client.post(
+            f"/api/disciplinary/cases/{row['id']}/decision/",
+            {"decision": "no_sanction", "decision_reason": "No."},
+            format="json",
+        )
+        self.assertEqual(committee_decide.status_code, 403)
+        committee_edit = self.client.patch(
+            f"/api/disciplinary/cases/{row['id']}/",
+            {"summary": "Changed."},
+            format="json",
+        )
+        self.assertEqual(committee_edit.status_code, 403)
+        self._auth(self.other_admin, f"club_admin:{self.other_club.id}")
+        other_file = self.client.get(f"/api/disciplinary/cases/{row['id']}/documents/{document.id}/file/")
+        self.assertEqual(other_file.status_code, 404)
         self._auth(self.finance, "ltf_finance")
         finance = self.client.get(f"/api/disciplinary/cases/{row['id']}/")
         self.assertEqual(finance.status_code, 404)
@@ -402,11 +421,21 @@ class DisciplinaryWorkflowTests(DisciplinaryTestCase):
         english = json.loads((root / "en.json").read_text())["Disciplinary"]
         self.assertIn("license", english["licenseUnchanged"].lower())
         self.assertNotIn("licence", english["licenseUnchanged"].lower())
+        for key in english:
+            for locale in ("fr", "de", "lb"):
+                other = json.loads((root / f"{locale}.json").read_text())["Disciplinary"]
+                self.assertIn(key, other, f"{locale} {key}")
+                self.assertTrue(str(other[key]).strip(), f"{locale} {key}")
+        french = json.loads((root / "fr.json").read_text())["Disciplinary"]
+        self.assertIn("licence", french["licenseUnchanged"].lower())
+        self.assertNotIn("license", french["clubAccessDenied"].lower())
         catalogs = {locale: json.loads((root / f"{locale}.json").read_text()) for locale in ("en", "fr", "de", "lb")}
         for locale, catalog in catalogs.items():
             self.assertTrue(str(catalog["Common"]["investigationBadge"]).strip(), locale)
             self.assertTrue(str(catalog["Common"]["investigationNote"]).strip(), locale)
-            self.assertTrue(str(catalog["VerifyLicense"]["status_suspended"]).strip(), locale)
+            self.assertTrue(str(catalog["VerifyLicense"]["status_not_valid"]).strip(), locale)
+            self.assertTrue(str(catalog["Disciplinary"]["clubAccessDenied"]).strip(), locale)
+            self.assertTrue(str(catalog["Disciplinary"]["appealDays"]).strip(), locale)
             self.assertTrue(str(catalog["ClubAdmin"]["statusSuspended"]).strip(), locale)
         self.assertEqual(catalogs["en"]["Common"]["investigationBadge"], "Investigation")
         self.assertEqual(catalogs["en"]["Common"]["investigationNote"], "Competing prohibited")

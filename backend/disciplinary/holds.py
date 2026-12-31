@@ -188,14 +188,12 @@ def investigation_map(member_ids) -> dict[int, bool]:
 
 
 def public_verify_payload(license_id) -> dict:
-    """Public QR payload. No name, club, case, or investigation."""
+    """Public QR payload. Valid or not valid, year, and type name. No personal data."""
     empty = {
         "valid": False,
         "status": "not_valid",
         "year": None,
         "license_type_name": "",
-        "start_date": None,
-        "end_date": None,
     }
     try:
         pk = int(license_id)
@@ -208,27 +206,32 @@ def public_verify_payload(license_id) -> dict:
         return empty
     today = luxembourg_today()
     status = str(license_record.status or "")
-    public_status = "not_valid"
-    valid = False
-    if status == License.Status.ACTIVE and license_record.start_date <= today <= license_record.end_date:
-        public_status = "valid"
-        valid = True
-    elif status == License.Status.SUSPENDED:
-        public_status = "suspended"
-    elif status == License.Status.REVOKED:
-        public_status = "revoked"
-    elif status == License.Status.EXPIRED or (
-        status == License.Status.ACTIVE and license_record.end_date < today
-    ):
-        public_status = "expired"
+    valid = (
+        status == License.Status.ACTIVE
+        and license_record.start_date is not None
+        and license_record.end_date is not None
+        and license_record.start_date <= today <= license_record.end_date
+    )
     return {
         "valid": valid,
-        "status": public_status,
+        "status": "valid" if valid else "not_valid",
         "year": license_record.year,
         "license_type_name": getattr(license_record.license_type, "name", "") or "",
-        "start_date": license_record.start_date.isoformat() if license_record.start_date else None,
-        "end_date": license_record.end_date.isoformat() if license_record.end_date else None,
     }
+
+
+def sanction_until_for_license(license_record) -> date | None:
+    """Last day of an open hold on this license. No case facts."""
+    if license_record is None:
+        return None
+    holds = getattr(license_record, "holds", None)
+    rows = list(holds.all()) if holds is not None else []
+    today = luxembourg_today()
+    open_rows = [hold for hold in rows if hold_is_open(hold, today)]
+    if not open_rows:
+        return None
+    open_rows.sort(key=lambda hold: (hold.starts_on or today, hold.id), reverse=True)
+    return open_rows[0].ends_on
 
 
 def _subject_licenses(member):

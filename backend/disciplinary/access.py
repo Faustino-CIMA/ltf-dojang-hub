@@ -114,7 +114,8 @@ def visible_cases(request) -> QuerySet[DisciplinaryCase]:
         return queryset
     club_ids = club_committee_club_ids(user, request)
     if club_ids:
-        return queryset.filter(subject_club_id__in=club_ids)
+        # A draft has not been notified. Club committee readers see cases after notice.
+        return queryset.filter(subject_club_id__in=club_ids).exclude(status=DisciplinaryCase.Status.DRAFT)
     return queryset.none()
 
 
