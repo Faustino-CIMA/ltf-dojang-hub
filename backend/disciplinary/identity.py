@@ -69,15 +69,21 @@ def attach_subject_ssn_key(case: DisciplinaryCase) -> DisciplinaryCase:
 
 
 def sync_member_ssn_keys(member) -> None:
-    """Attach the member's current key to every case about that person."""
+    """Attach the subject member's current key. A twin record does not rewrite the case."""
     key = member_ssn_key(member)
     if not key or member is None:
         return
-    cases = DisciplinaryCase.objects.filter(
-        Q(subject_member_id=member.id) | Q(subject_ssn_key=key) | Q(previous_ssn_keys__contains=[key])
-    ).exclude(status=DisciplinaryCase.Status.WITHDRAWN)
+    cases = DisciplinaryCase.objects.filter(subject_member_id=member.id).exclude(
+        status=DisciplinaryCase.Status.WITHDRAWN
+    )
     for case in cases:
+        previous = str(case.subject_ssn_key or "")
         remember_ssn_key(case, key)
+        if previous != key:
+            from .models import DisciplinaryCaseEvent
+            from .workflow import record_case_event
+
+            record_case_event(case, DisciplinaryCaseEvent.Action.SSN_ATTACHED)
 
 
 def keys_for_member(member) -> list[str]:

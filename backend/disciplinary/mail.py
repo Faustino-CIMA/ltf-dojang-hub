@@ -446,6 +446,24 @@ def club_dates_line(case, language: str = "en") -> str:
     return ", ".join(parts) if parts else "—"
 
 
+def club_notice_dates_line(case) -> str:
+    """Club envelope dates. An open-ended ban stores a token the screen translates."""
+    parts = []
+    if case.defense_due_on:
+        parts.append(format_display_date(case.defense_due_on))
+    if case.suspension_starts_on:
+        parts.append(format_display_date(case.suspension_starts_on))
+    if case.suspension_ends_on:
+        parts.append(format_display_date(case.suspension_ends_on))
+    if case.revocation_ban_mode == case.BanMode.OPEN_ENDED and case.decision == case.Decision.REVOCATION:
+        parts.append("until_lifted")
+    elif case.revocation_ban_until:
+        parts.append(format_display_date(case.revocation_ban_until))
+    if case.appeal_due_on:
+        parts.append(format_display_date(case.appeal_due_on))
+    return ", ".join(parts) if parts else "—"
+
+
 def send_license_effect_notices(case, effect: str) -> None:
     """Club and member notices for suspension, reactivation, and revocation."""
     from members.age import is_underage_member

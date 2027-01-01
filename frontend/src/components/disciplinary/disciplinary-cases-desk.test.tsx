@@ -98,4 +98,21 @@ describe("Disciplinary cases desk", () => {
     });
     expect(screen.getByLabelText("club")).toBeInTheDocument();
   });
+
+  it("warns on the draft when the chosen member has no social security number", async () => {
+    search.mockResolvedValue([
+      {
+        id: 9,
+        name: "KELLER Lea",
+        club_id: 2,
+        club_name: "Example Dojang",
+        ssn_missing: true,
+      },
+    ]);
+    render(<DisciplinaryCasesDesk mode="operator" />);
+    await screen.findByText("KELLER Lea");
+    fireEvent.click(screen.getByRole("button", { name: "openDraft" }));
+    fireEvent.click(await screen.findByRole("button", { name: "KELLER Lea · Example Dojang" }));
+    expect(await screen.findByText("ssnMissing")).toBeInTheDocument();
+  });
 });

@@ -213,6 +213,54 @@ test("an LTF admin can record an open-ended ban and close it with a reason", asy
   await expect(page.getByText("Not valid")).toBeVisible();
   await expect(page.getByText("EXAMPLE")).toHaveCount(0);
 
+  const otherClubId = process.env.SMOKE_OTHER_CLUB_ID;
+  const veraSsn = process.env.SMOKE_VERA_SSN;
+  const veraId = process.env.SMOKE_VERIFIED_ID;
+  test.skip(!otherClubId || !veraSsn || !veraId, "Seed the second smoke club before this run.");
+  await signIn(page, process.env.SMOKE_USERNAME || "smoke-club");
+  const clubToken = await page.evaluate(() => window.localStorage.getItem("ltf_token"));
+  const clubId = process.env.SMOKE_CLUB_ID;
+  const unlocked = await page.request.post(`http://127.0.0.1:8000/api/members/${veraId}/verification/unlock/`, {
+    headers: {
+      Authorization: `Token ${clubToken}`,
+      "X-Desk": `club_admin:${clubId}`,
+    },
+    data: { reason: "Smoke unlock so the old number can be reused." },
+  });
+  expect(unlocked.status(), await unlocked.text()).toBe(200);
+  const changed = await page.request.patch(`http://127.0.0.1:8000/api/members/${veraId}/`, {
+    headers: {
+      Authorization: `Token ${clubToken}`,
+      "X-Desk": `club_admin:${clubId}`,
+    },
+    data: {
+      social_security_number: "1998040401298",
+      social_security_country: "LU",
+    },
+  });
+  expect(changed.status(), await changed.text()).toBe(200);
+  const blocked = await page.request.post("http://127.0.0.1:8000/api/members/", {
+    headers: {
+      Authorization: `Token ${clubToken}`,
+      "X-Desk": `club_admin:${otherClubId}`,
+    },
+    data: {
+      first_name: "Vera",
+      last_name: "EXAMPLE",
+      club: Number(otherClubId),
+      date_of_birth: "1990-01-01",
+      sex: "F",
+      social_security_number: veraSsn,
+      social_security_country: "LU",
+    },
+  });
+  expect(blocked.status()).toBe(400);
+  const blockedBody = await blocked.text();
+  expect(blockedBody).toContain("license_hold_active");
+  expect(blockedBody).not.toContain("Repeated refusal");
+  expect(blockedBody).not.toContain(veraSsn || "");
+
+  await signIn(page, process.env.SMOKE_OWNER_USERNAME || "smoke-owner");
   await page.goto("/en/dashboard/ltf/disciplinary");
   await page.getByText("EXAMPLE Vera").click();
   await page.getByRole("button", { name: "Close the ban" }).click();

@@ -125,6 +125,7 @@ export type DisciplinaryMemberOption = {
   name: string;
   club_id: number | null;
   club_name: string;
+  ssn_missing: boolean;
 };
 
 export type DisciplinaryClubOption = {

@@ -65,7 +65,15 @@ class Command(BaseCommand):
             created_by=owner,
         )
         club.admins.add(admin, committee_admin)
+        other_club = Club.objects.create(
+            name="Other Example Club",
+            city="Esch",
+            address="2 Road",
+            created_by=owner,
+        )
+        other_club.admins.add(admin)
         self._enable_club_management(club, owner)
+        self._enable_club_management(other_club, owner)
 
         open_member = self._member(
             club,
@@ -192,6 +200,8 @@ class Command(BaseCommand):
             )
         lines = {
             "SMOKE_CLUB_ID": club.id,
+            "SMOKE_OTHER_CLUB_ID": other_club.id,
+            "SMOKE_VERA_SSN": _number("19900101120"),
             "SMOKE_OPEN_ID": open_member.id,
             "SMOKE_MISSING_ID": missing_number.id,
             "SMOKE_VERIFIED_ID": verified.id,

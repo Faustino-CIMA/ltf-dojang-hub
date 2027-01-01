@@ -11,9 +11,12 @@ from rest_framework.authtoken.models import Token
 
 from clubmgmt.models import MemberRecord
 from clubmgmt.onboarding_models import ClubOnboardingSettings, ClubRulesVersion, JoinEmailProof
+from licenses.cancellations import license_activation_blocked
 from licenses.models import License, LicensePrice, LicenseType, LicenseTypePolicy
 from licenses.policy import validate_member_license_order
-from members.models import Member
+from members.club_data_import import check_upload, parse_upload
+from members.models import Member, MemberTransfer
+from members.transfers import accept_transfer, create_transfer
 from members.ssn_countries import luxembourg_check_digits
 from members.ssn_identity import ssn_hmac
 from ops.models import OpsAuditLog
@@ -169,6 +172,12 @@ class OpenBanAndSsnTests(DisciplinaryTestCase):
         )
         row = self._draft(subject_member=bare.id)
         self.assertTrue(row["subject_ssn_missing"])
+        search = self.client.get(f"/api/disciplinary/members/?q=Keller&club={self.club.id}")
+        self.assertEqual(search.status_code, 200)
+        bare_row = next(item for item in search.data if item["id"] == bare.id)
+        self.assertTrue(bare_row["ssn_missing"])
+        self.assertNotIn("ssn_key", bare_row)
+        self.assertNotIn(self.other_number, str(search.data))
         MemberRecord.objects.create(
             member=bare,
             social_security_country="LU",
@@ -228,6 +237,16 @@ class OpenBanAndSsnTests(DisciplinaryTestCase):
         self.assertIn("cannot receive a new license", str(created.data).lower())
         self.assertNotIn("Repeated refusal", str(created.data))
         self.assertNotIn(self.number, str(created.data))
+        pending = License.objects.create(
+            member=twin,
+            club=self.other_club,
+            license_type=self.license_type,
+            year=timezone.localdate().year,
+            start_date=date(timezone.localdate().year, 1, 1),
+            end_date=date(timezone.localdate().year, 12, 31),
+            status=License.Status.PENDING,
+        )
+        self.assertTrue(license_activation_blocked(pending))
 
     def test_join_flow_refuses_a_sanctioned_social_security_number(self):
         import hashlib
@@ -328,8 +347,20 @@ class OpenBanAndSsnTests(DisciplinaryTestCase):
         row = self._draft(revocation_ban_mode="open_ended")
         self._notify_and_close_defense(row["id"])
         self._revoke(row["id"], revocation_ban_mode="open_ended")
-        self.subject.club = self.other_club
-        self.subject.save(update_fields=["club"])
+        with patch("members.transfers.send_member_transfer_request_email"), patch(
+            "members.transfers.send_member_transfer_status_email"
+        ):
+            created = create_transfer(
+                user=self.club_admin,
+                member_id=self.subject.id,
+                to_club_id=self.other_club.id,
+                fee_amount="0",
+                note="Move Lea.",
+            )
+            transfer = MemberTransfer.objects.get(pk=created["id"])
+            accept_transfer(user=self.other_admin, transfer_id=transfer.id)
+        self.subject.refresh_from_db()
+        self.assertEqual(self.subject.club_id, self.other_club.id)
         self.assertIsNotNone(member_hold_block(self.subject))
         with self.assertRaises(Exception):
             validate_member_license_order(
@@ -337,6 +368,18 @@ class OpenBanAndSsnTests(DisciplinaryTestCase):
                 license_type=self.license_type,
                 target_year=timezone.localdate().year,
             )
+
+    def test_import_refuses_a_sanctioned_social_security_number(self):
+        self._second_member_after_ssn_change()
+        raw = (
+            "last_name,first_name,date_of_birth,social_security_number,social_security_country\n"
+            f"KELLER,Lea,1996-03-02,{self.number},LU\n"
+        ).encode()
+        report = check_upload(parse_upload(raw, "csv"), self.other_club.id, {})
+        row = report["rows"][0]
+        self.assertIn("license_hold_active", row["codes"])
+        self.assertNotIn(self.number, str(report))
+        self.assertNotIn("Repeated refusal", str(report))
 
     def test_changing_the_ssn_keeps_the_old_key_blocked(self):
         row = self._draft(revocation_ban_mode="open_ended")
@@ -350,6 +393,21 @@ class OpenBanAndSsnTests(DisciplinaryTestCase):
         self.assertEqual(case.subject_ssn_key, ssn_hmac("LU", self.other_number))
         self.assertIn(old_key, case.previous_ssn_keys)
         self.assertIsNotNone(member_hold_block(self.subject))
+        twin = Member.objects.create(
+            club=self.other_club,
+            first_name="Lea",
+            last_name="Keller",
+            date_of_birth=date(1996, 3, 2),
+        )
+        MemberRecord.objects.create(
+            member=twin,
+            social_security_country="LU",
+            social_security_number=self.number,
+        )
+        case.refresh_from_db()
+        self.assertEqual(case.subject_ssn_key, ssn_hmac("LU", self.other_number))
+        self.assertIn(old_key, case.previous_ssn_keys)
+        self.assertIsNotNone(member_hold_block(twin))
 
     def test_lifting_clears_the_block_for_every_matching_record(self):
         row, twin = self._second_member_after_ssn_change()
@@ -397,3 +455,17 @@ class OpenBanAndSsnTests(DisciplinaryTestCase):
         ids = [item["id"] for item in rows.data]
         self.assertIn(self.other_member.id, ids)
         self.assertNotIn(self.subject.id, ids)
+        found = self.client.get("/api/disciplinary/members/?q=Keller")
+        self.assertEqual(found.status_code, 200)
+        subject_row = next(item for item in found.data if item["id"] == self.subject.id)
+        self.assertFalse(subject_row["ssn_missing"])
+        self.assertNotIn(self.number, str(found.data))
+
+    def test_ssn_attach_receiver_stays_connected(self):
+        import gc
+
+        from django.db.models.signals import post_save
+
+        gc.collect()
+        uids = [item[0][0] if isinstance(item[0], tuple) else item[0] for item in post_save.receivers]
+        self.assertIn("disciplinary_attach_ssn_key", uids)

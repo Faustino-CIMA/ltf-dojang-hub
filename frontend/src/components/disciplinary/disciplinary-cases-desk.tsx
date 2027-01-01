@@ -247,7 +247,7 @@ function DraftPanel({
                   onClick={() => {
                     setMemberId(member.id);
                     setQuery(member.name);
-                    setSsnMissing(false);
+                    setSsnMissing(Boolean(member.ssn_missing));
                   }}
                 >
                   {member.name}
@@ -366,17 +366,16 @@ function CasePanel({
   const [liftOpen, setLiftOpen] = useState(false);
   const [liftReason, setLiftReason] = useState("");
   const decided = detail.status === "decided" || detail.status === "appeal_open" || detail.status === "appeal_decided";
+  const closedOpenBan =
+    detail.status === "closed" &&
+    detail.revocation_ban_mode === "open_ended" &&
+    detail.decision === "revocation";
   const canLift =
     operator &&
     !detail.lifted_at &&
     detail.status !== "draft" &&
-    detail.status !== "closed" &&
     detail.status !== "withdrawn" &&
-    (detail.suspend_immediately ||
-      decided ||
-      (detail.status === "closed" &&
-        detail.revocation_ban_mode === "open_ended" &&
-        detail.decision === "revocation"));
+    (closedOpenBan || (detail.status !== "closed" && (detail.suspend_immediately || decided)));
 
   async function run(action: () => Promise<DisciplinaryCaseDetail>, message: string) {
     try {

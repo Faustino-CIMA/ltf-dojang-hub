@@ -205,12 +205,10 @@ def print_refusal_message() -> str:
 def investigation_open_for_member(member_id: int | None) -> bool:
     if not member_id:
         return False
-    from members.models import Member
-
-    member = Member.objects.filter(pk=member_id).first()
-    if member is None:
-        return False
-    return DisciplinaryCase.objects.filter(matching_member_q(member), status__in=OPEN_INVESTIGATION).exists()
+    return DisciplinaryCase.objects.filter(
+        subject_member_id=member_id,
+        status__in=OPEN_INVESTIGATION,
+    ).exists()
 
 
 def investigation_map(member_ids) -> dict[int, bool]:
