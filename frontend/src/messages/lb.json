@@ -549,7 +549,8 @@
     "statusSuspended": "Suspendéiert",
     "investigationBadge": "Enquête",
     "investigationNote": "Kompetitioun verbueden",
-    "sanctionUntil": "Bis den {date}"
+    "sanctionUntil": "Bis den {date}",
+    "sanctionUntilLifted": "Bis de Verband d'Spär ophieft"
   },
   "Auth": {
     "loginTitle": "Aloggen",
@@ -6921,7 +6922,14 @@
     "evidenceSaved": "Beweis gespäichert.",
     "regulationLinked": "Dat Disziplinarreglement vun dësem Dossier steet bei den Dokumenter.",
     "clubAccessDeniedTitle": "Nëmme Lizenzstatus",
-    "clubAccessDenied": "Dëse Büro weist de Lizenzstatus, d'Badge Enquête an d'Datumer. Dossierdokumenter sinn fir e Club-Admin mat engem aktuelle Veräinscomité-Mandat."
+    "clubAccessDenied": "Dëse Büro weist de Lizenzstatus, d'Badge Enquête an d'Datumer. Dossierdokumenter sinn fir e Club-Admin mat engem aktuelle Veräinscomité-Mandat.",
+    "allClubs": "All Veräiner",
+    "banMode": "Spär no Entzuch",
+    "banModeFixed": "Fix Zuel vun Deeg",
+    "banModeOpen": "Bis de Verband d'Spär ophieft",
+    "banUntilLifted": "bis de Verband d'Spär ophieft",
+    "closeBan": "Spär ophiewen",
+    "ssnMissing": "Dëse Member huet keng Sozialversécherungsnummer. D'Sanktioun follegt der Persoun, soubal eng Nummer gespäichert ass."
   },
   "VerifyLicense": {
     "title": "Lizenzkontroll",

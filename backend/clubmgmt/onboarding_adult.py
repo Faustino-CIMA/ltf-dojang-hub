@@ -262,6 +262,10 @@ def submit_adult(request, token: str) -> OnboardingSubmission:
 
     if member_ssn_taken(country, number) or submission_ssn_taken(country, number):
         raise JoinCodeError("ssn_unaccepted", 400)
+    from disciplinary.identity import ssn_key_under_open_sanction
+
+    if ssn_key_under_open_sanction(ssn_hmac(country, number)):
+        raise JoinCodeError("ssn_unaccepted", 400)
     address = _address(data.get("address"))
     home = _clip(data.get("phone_home"), 40)
     mobile = _clip(data.get("phone_mobile"), 40)

@@ -4,6 +4,7 @@ import { DisciplinaryCasesDesk } from "@/components/disciplinary/disciplinary-ca
 import {
   getDisciplinarySettings,
   listDisciplinaryCases,
+  listDisciplinaryClubs,
   searchDisciplinaryMembers,
 } from "@/lib/disciplinary-api";
 
@@ -20,6 +21,7 @@ jest.mock("@/lib/disciplinary-api", () => ({
   getDisciplinaryCase: jest.fn(),
   getDisciplinarySettings: jest.fn(),
   searchDisciplinaryMembers: jest.fn(),
+  listDisciplinaryClubs: jest.fn(),
   createDisciplinaryDraft: jest.fn(),
   notifyDisciplinaryCase: jest.fn(),
   recordDisciplinaryDefense: jest.fn(),
@@ -36,6 +38,7 @@ jest.mock("@/lib/disciplinary-api", () => ({
 const list = listDisciplinaryCases as jest.MockedFunction<typeof listDisciplinaryCases>;
 const settings = getDisciplinarySettings as jest.MockedFunction<typeof getDisciplinarySettings>;
 const search = searchDisciplinaryMembers as jest.MockedFunction<typeof searchDisciplinaryMembers>;
+const clubs = listDisciplinaryClubs as jest.MockedFunction<typeof listDisciplinaryClubs>;
 
 describe("Disciplinary cases desk", () => {
   beforeEach(() => {
@@ -47,6 +50,7 @@ describe("Disciplinary cases desk", () => {
       regulations: [],
     });
     search.mockResolvedValue([]);
+    clubs.mockResolvedValue([{ id: 2, name: "Example Dojang" }]);
     list.mockResolvedValue([
       {
         id: 4,
@@ -92,5 +96,6 @@ describe("Disciplinary cases desk", () => {
     await waitFor(() => {
       expect(screen.getByText("saveDraft")).toBeInTheDocument();
     });
+    expect(screen.getByLabelText("club")).toBeInTheDocument();
   });
 });

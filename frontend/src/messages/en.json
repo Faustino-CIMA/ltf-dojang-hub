@@ -549,7 +549,8 @@
     "statusSuspended": "Suspended",
     "investigationBadge": "Investigation",
     "investigationNote": "Competing prohibited",
-    "sanctionUntil": "Until {date}"
+    "sanctionUntil": "Until {date}",
+    "sanctionUntilLifted": "Until lifted by LTF"
   },
   "Auth": {
     "loginTitle": "Sign in",
@@ -6921,7 +6922,14 @@
     "evidenceSaved": "Evidence saved.",
     "regulationLinked": "The disciplinary regulation linked to this case is in the documents.",
     "clubAccessDeniedTitle": "License status only",
-    "clubAccessDenied": "This desk shows license status, the Investigation badge, and dates. Case documents are for a club admin who holds a current club committee mandate."
+    "clubAccessDenied": "This desk shows license status, the Investigation badge, and dates. Case documents are for a club admin who holds a current club committee mandate.",
+    "allClubs": "All clubs",
+    "banMode": "Revocation ban",
+    "banModeFixed": "Fixed number of days",
+    "banModeOpen": "Until lifted by LTF",
+    "banUntilLifted": "until lifted by LTF",
+    "closeBan": "Close the ban",
+    "ssnMissing": "This member has no social security number on file. The sanction will attach to the person as soon as a number is saved."
   },
   "VerifyLicense": {
     "title": "License check",

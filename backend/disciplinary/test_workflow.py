@@ -32,9 +32,9 @@ class DisciplinaryWorkflowTests(DisciplinaryTestCase):
             member=self.subject,
             club=self.club,
             license_type=license_type,
-            year=2026,
-            start_date=date(2026, 1, 1),
-            end_date=date(2026, 12, 31),
+            year=timezone.localdate().year,
+            start_date=date(timezone.localdate().year, 1, 1),
+            end_date=date(timezone.localdate().year, 12, 31),
             status=License.Status.ACTIVE,
         )
         self.case.license = self.license
@@ -358,8 +358,8 @@ class DisciplinaryWorkflowTests(DisciplinaryTestCase):
             {
                 "decision": "suspension",
                 "decision_reason": "Unsafe kick.",
-                "suspension_starts_on": "2026-12-01",
-                "suspension_ends_on": "2026-12-31",
+                "suspension_starts_on": f"{timezone.localdate().year}-01-01",
+                "suspension_ends_on": f"{timezone.localdate().year}-12-31",
             },
             format="json",
         )

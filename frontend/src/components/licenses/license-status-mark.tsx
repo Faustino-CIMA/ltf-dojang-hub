@@ -16,6 +16,7 @@ export function LicenseStatusMark({
   tone,
   underInvestigation = false,
   sanctionUntil = null,
+  sanctionOpenEnded = false,
 }: {
   status: string;
   displayStatus?: string | null;
@@ -24,12 +25,17 @@ export function LicenseStatusMark({
   tone: StatusTone;
   underInvestigation?: boolean;
   sanctionUntil?: string | null;
+  sanctionOpenEnded?: boolean;
 }) {
   const t = useTranslations("Common");
   const scheduled = displayStatus === "scheduled" && Boolean(scheduledOn);
   const note = scheduled ? t("licenseAutoActivates", { date: formatDisplayDate(scheduledOn) }) : "";
   const investigationNote = t("investigationNote");
-  const sanctionNote = sanctionUntil ? t("sanctionUntil", { date: formatDisplayDate(sanctionUntil) }) : "";
+  const sanctionNote = sanctionOpenEnded
+    ? t("sanctionUntilLifted")
+    : sanctionUntil
+      ? t("sanctionUntil", { date: formatDisplayDate(sanctionUntil) })
+      : "";
   return (
     <span className="inline-flex items-center gap-1">
       <StatusBadge label={scheduled ? t("statusScheduled") : label || status} tone={scheduled ? "info" : tone} />

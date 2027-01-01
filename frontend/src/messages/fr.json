@@ -681,7 +681,8 @@
     "statusSuspended": "Suspendue",
     "investigationBadge": "Instruction",
     "investigationNote": "Compétition interdite",
-    "sanctionUntil": "Jusqu'au {date}"
+    "sanctionUntil": "Jusqu'au {date}",
+    "sanctionUntilLifted": "Jusqu'à levée par la fédération"
   },
   "ClubAdmin": {
     "expiresLabel": "Expire le",
@@ -6921,7 +6922,14 @@
     "evidenceSaved": "Pièce enregistrée.",
     "regulationLinked": "Le règlement disciplinaire lié à ce dossier figure dans les documents.",
     "clubAccessDeniedTitle": "Statut de licence seulement",
-    "clubAccessDenied": "Ce bureau montre le statut de la licence, le badge Instruction et les dates. Les documents du dossier sont réservés à un admin de club qui détient un mandat actuel au comité du club."
+    "clubAccessDenied": "Ce bureau montre le statut de la licence, le badge Instruction et les dates. Les documents du dossier sont réservés à un admin de club qui détient un mandat actuel au comité du club.",
+    "allClubs": "Tous les clubs",
+    "banMode": "Interdiction après révocation",
+    "banModeFixed": "Nombre de jours fixe",
+    "banModeOpen": "Jusqu'à levée par la fédération",
+    "banUntilLifted": "jusqu'à levée par la fédération",
+    "closeBan": "Lever l'interdiction",
+    "ssnMissing": "Ce membre n'a pas de numéro de sécurité sociale. La sanction suivra la personne dès qu'un numéro sera enregistré."
   },
   "VerifyLicense": {
     "title": "Contrôle de licence",

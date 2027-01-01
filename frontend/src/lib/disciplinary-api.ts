@@ -92,6 +92,8 @@ export type DisciplinaryCaseDetail = DisciplinaryCaseListItem & {
   summary: string;
   defense_days: number;
   revocation_ban_days: number;
+  revocation_ban_mode: string;
+  subject_ssn_missing: boolean;
   notified_at: string | null;
   defense_closed_at: string | null;
   decided_at: string | null;
@@ -115,12 +117,19 @@ export type DisciplinaryCaseDetail = DisciplinaryCaseListItem & {
   subject_is_minor: boolean;
   defense_open: boolean;
   appeal_open: boolean;
+  events: { action: string; reason: string; created_at: string | null }[];
 };
 
 export type DisciplinaryMemberOption = {
   id: number;
   name: string;
+  club_id: number | null;
   club_name: string;
+};
+
+export type DisciplinaryClubOption = {
+  id: number;
+  name: string;
 };
 
 export async function getClubDisciplinaryAccess(): Promise<{ can_read_cases: boolean }> {
@@ -135,9 +144,23 @@ export async function getDisciplinaryCase(caseId: number): Promise<DisciplinaryC
   return apiRequest<DisciplinaryCaseDetail>(`/api/disciplinary/cases/${caseId}/`);
 }
 
-export async function searchDisciplinaryMembers(query: string): Promise<DisciplinaryMemberOption[]> {
-  const suffix = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : "";
+export async function searchDisciplinaryMembers(
+  query: string,
+  clubId?: string,
+): Promise<DisciplinaryMemberOption[]> {
+  const params = new URLSearchParams();
+  if (query.trim()) {
+    params.set("q", query.trim());
+  }
+  if (clubId) {
+    params.set("club", clubId);
+  }
+  const suffix = params.toString() ? `?${params.toString()}` : "";
   return apiRequest<DisciplinaryMemberOption[]>(`/api/disciplinary/members/${suffix}`);
+}
+
+export async function listDisciplinaryClubs(): Promise<DisciplinaryClubOption[]> {
+  return apiRequest<DisciplinaryClubOption[]>("/api/disciplinary/clubs/");
 }
 
 export async function createDisciplinaryDraft(input: {
@@ -148,6 +171,7 @@ export async function createDisciplinaryDraft(input: {
   auto_suspend_after_defense: boolean;
   defense_days: number;
   revocation_ban_days: number;
+  revocation_ban_mode: string;
   appeal_days: number;
 }): Promise<DisciplinaryCaseDetail> {
   return apiRequest<DisciplinaryCaseDetail>("/api/disciplinary/cases/", {

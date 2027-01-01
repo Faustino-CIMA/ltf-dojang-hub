@@ -350,6 +350,7 @@ export default function ClubAdminLicensesPage() {
             tone={getStatusTone(license.status)}
             underInvestigation={Boolean(license.under_investigation)}
             sanctionUntil={license.sanction_until}
+            sanctionOpenEnded={license.sanction_open_ended}
           />
           {license.cancellation_status === "requested" ? (
             <StatusBadge label={common("cancellationRequestedBadge")} tone="warning" />

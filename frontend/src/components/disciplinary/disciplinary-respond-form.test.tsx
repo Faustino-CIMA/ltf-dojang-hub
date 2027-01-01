@@ -35,6 +35,8 @@ const detail: DisciplinaryCaseDetail = {
   summary: "Missed the bow at the Example Open.",
   defense_days: 14,
   revocation_ban_days: 90,
+  revocation_ban_mode: "fixed",
+  subject_ssn_missing: false,
   notified_at: "2026-12-17T10:00:00Z",
   defense_closed_at: null,
   decided_at: null,
@@ -58,6 +60,7 @@ const detail: DisciplinaryCaseDetail = {
   subject_is_minor: false,
   defense_open: true,
   appeal_open: false,
+  events: [],
 };
 
 describe("Disciplinary defense form", () => {

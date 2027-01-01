@@ -191,6 +191,36 @@ test("an LTF admin can suspend a license, and an early lift restores it", async 
   await expect(page.getByText("Valid")).toBeVisible();
 });
 
+test("an LTF admin can record an open-ended ban and close it with a reason", async ({ page }) => {
+  const licenseId = process.env.SMOKE_VERA_LICENSE_ID;
+  test.skip(!licenseId, "Seed the smoke club before this run.");
+  await signIn(page, process.env.SMOKE_OWNER_USERNAME || "smoke-owner");
+  await page.goto("/en/dashboard/ltf/disciplinary");
+  await page.getByRole("button", { name: "Open a draft" }).click();
+  await expect(page.getByRole("button", { name: "Club", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByText("EXAMPLE Vera").click();
+  await page.locator("#disciplinary-decision").selectOption("revocation");
+  await page.locator("#disciplinary-decision-ban-mode").selectOption("open_ended");
+  await page.locator("textarea").last().fill("Repeated refusal to follow the referee.");
+  await page.getByRole("button", { name: "Record decision" }).click();
+  await expect(page.getByRole("status").getByText("Decision recorded.")).toBeVisible();
+  await expect(page.getByText("until lifted by LTF")).toBeVisible();
+
+  await page.goto("/en/dashboard/ltf/licenses");
+  await expect(page.getByText("Revoked").first()).toBeVisible();
+  await page.goto(`/en/verify-license/${licenseId}`);
+  await expect(page.getByText("Not valid")).toBeVisible();
+  await expect(page.getByText("EXAMPLE")).toHaveCount(0);
+
+  await page.goto("/en/dashboard/ltf/disciplinary");
+  await page.getByText("EXAMPLE Vera").click();
+  await page.getByRole("button", { name: "Close the ban" }).click();
+  await page.locator("#disciplinary-lift-reason").fill("The committee closed the ban.");
+  await page.getByRole("button", { name: "Confirm lift" }).click();
+  await expect(page.getByRole("status").getByText("Sanction lifted.")).toBeVisible();
+});
+
 test("a club committee admin can read a case document and a regular club admin cannot", async ({ page }) => {
   const licenseId = process.env.SMOKE_LICENSE_ID;
   test.skip(!licenseId, "Seed the smoke club before this run.");

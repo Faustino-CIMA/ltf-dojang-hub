@@ -355,17 +355,34 @@ class MemberSearchView(APIView):
         _require_operator(request)
         query = str(request.query_params.get("q") or "").strip()
         rows = Member.objects.select_related("club").order_by("last_name", "first_name")
+        club_id = str(request.query_params.get("club") or "").strip()
+        if club_id.isdigit():
+            rows = rows.filter(club_id=int(club_id))
         if query:
             rows = rows.filter(last_name__icontains=query) | rows.filter(first_name__icontains=query)
+            if club_id.isdigit():
+                rows = rows.filter(club_id=int(club_id))
         payload = [
             {
                 "id": member.id,
                 "name": member_display_name(member),
+                "club_id": member.club_id,
                 "club_name": member.club.name if member.club_id else "",
             }
             for member in rows[:20]
         ]
         return Response(payload)
+
+
+class ClubSearchView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        _require_operator(request)
+        from clubs.models import Club
+
+        rows = Club.objects.order_by("name")
+        return Response([{"id": club.id, "name": club.name} for club in rows])
 
 
 class RespondentCaseListView(APIView):

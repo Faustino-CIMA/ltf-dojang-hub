@@ -98,6 +98,18 @@ def _reject_invalid_ssn(raw, country, *, member_id=None, reveal_taken: bool = Tr
     except SsnTaken as exc:
         code = "ssn_taken" if reveal_taken else PUBLIC_UNACCEPTED
         raise serializers.ValidationError({"social_security_number": [code]}) from exc
+    from disciplinary.identity import refuse_if_ssn_sanctioned
+
+    try:
+        refuse_if_ssn_sanctioned(chosen, compact, except_member_id=member_id)
+    except Exception as exc:
+        from rest_framework.exceptions import ValidationError as DrfValidationError
+
+        if isinstance(exc, DrfValidationError):
+            if reveal_taken:
+                raise serializers.ValidationError({"social_security_number": ["license_hold_active"]}) from exc
+            raise serializers.ValidationError({"social_security_number": [PUBLIC_UNACCEPTED]}) from exc
+        raise
     if not _get_fernets():
         raise FernetMissing()
 
@@ -817,7 +829,7 @@ class MemberSerializer(serializers.ModelSerializer):
             )
         else:
             licenses = list(prefetched)
-        from disciplinary.holds import investigation_open_for_member, sanction_until_for_license
+        from disciplinary.holds import investigation_open_for_member, sanction_mark_for_license
         from licenses.display_status import license_display
 
         investigating = getattr(obj, "under_investigation", None)
@@ -830,7 +842,8 @@ class MemberSerializer(serializers.ModelSerializer):
                 if not holds:
                     continue
             shown, day = license_display(license_record)
-            until = sanction_until_for_license(license_record)
+            mark = sanction_mark_for_license(license_record)
+            until = mark.get("until") if mark else None
             rows.append(
                 {
                     "id": license_record.id,
@@ -842,6 +855,7 @@ class MemberSerializer(serializers.ModelSerializer):
                     "license_type_name": license_record.license_type.name,
                     "under_investigation": investigating,
                     "sanction_until": until.isoformat() if until else None,
+                    "sanction_open_ended": bool(mark and mark.get("open_ended")),
                 }
             )
         return rows

@@ -64,7 +64,7 @@
 | --- | --- | --- |
 | 👥 **Members and onboarding** Club rosters, adult and child join, and the signed enrolment form. | 🪪 **Licences and the card designer** Licence types, print jobs, and a two-sided card designer. | 💳 **Billing** Orders, invoices, credit notes, and Stripe checkout. |
 | 🏛️ **Club management** Committees, families, fees, and the club profile. | 📅 **Event calendar** Dates, venues, and who can see each event. | 🌐 **Four languages** English, French, German, and Luxembourgish. |
-| 📄 **PDFs** Invoices, credit notes, enrolment forms, and licence cards. | ⚖️ **Disciplinary** Case workflow, license suspension and revocation, club committee document access, and a public license check. | |
+| 📄 **PDFs** Invoices, credit notes, enrolment forms, and licence cards. | ⚖️ **Disciplinary** Case workflow, license suspension and revocation, open-ended bans, sanctions that follow the person, club committee document access, and a public license check. | |
 
 ## Tech stack
 
@@ -643,7 +643,7 @@ Rollout and rollback checklists:
 If you have existing users from earlier versions:
 - A legacy role value `nma_admin` is automatically normalized to `ltf_admin` by a migration.
 - Run migrations after upgrading: `docker compose exec backend python manage.py migrate`.
-- Disciplinary settings, cases, and the `disciplinary` desk arrive in `disciplinary.0001_initial` and `accounts.0017_disciplinary_desk`. Case workflow fields and notice kinds arrive in `disciplinary.0002_disciplinaryappeal_replacement_count_and_more` and `members.0040_remove_adminnotice_one_open_admin_notice_per_member_kind_and_more`. The `suspended` license status arrives in `licenses.0073_license_suspended_status`. Deploy runs migrate. Restart beat so it picks up `reactivate-disciplinary-suspensions-daily`. No extra Coolify command is required.
+- Disciplinary settings, cases, and the `disciplinary` desk arrive in `disciplinary.0001_initial` and `accounts.0017_disciplinary_desk`. Case workflow fields and notice kinds arrive in `disciplinary.0002_disciplinaryappeal_replacement_count_and_more` and `members.0040_remove_adminnotice_one_open_admin_notice_per_member_kind_and_more`. The `suspended` license status arrives in `licenses.0073_license_suspended_status`. Open-ended bans, the subject SSN key, and case history arrive in `disciplinary.0003_open_ended_ban_and_ssn_key`. Existing cases receive the SSN key in `disciplinary.0004_backfill_subject_ssn_key`. Deploy runs migrate. Restart beat so it picks up `reactivate-disciplinary-suspensions-daily`. No extra Coolify command is required.
 - After migrating, verify any admin/finance users still have the correct role in the admin UI.
 
 Recommended host alignment (prevents CORS errors):

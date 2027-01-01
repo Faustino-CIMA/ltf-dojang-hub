@@ -165,6 +165,12 @@ COPY = {
         "de": "Eine neue Lizenz ist bis zum {date} gesperrt.",
         "lb": "Eng nei Lizenz ass bis den {date} gespaart.",
     },
+    "decision_ban_open": {
+        "en": "A new license is blocked until LTF lifts the ban.",
+        "fr": "Une nouvelle licence est bloquée jusqu'à ce que la fédération lève l'interdiction.",
+        "de": "Eine neue Lizenz ist gesperrt, bis der Verband die Sperre aufhebt.",
+        "lb": "Eng nei Lizenz ass gespaart, bis de Verband d'Spär ophieft.",
+    },
     "decision_appeal": {
         "en": "You may appeal until the end of {date}.",
         "fr": "Vous pouvez faire appel jusqu'à la fin du {date}.",
@@ -254,6 +260,12 @@ COPY = {
         "fr": "La licence est révoquée. Une nouvelle licence est bloquée jusqu'au {date}. Les frais restent payés.",
         "de": "Die Lizenz ist entzogen. Eine neue Lizenz ist bis zum {date} gesperrt. Die Gebühr bleibt bezahlt.",
         "lb": "D'Lizenz ass entzunn. Eng nei Lizenz ass bis den {date} gespaart. D'Gebühr bleift bezuelt.",
+    },
+    "effect_revocation_member_open": {
+        "en": "The license is revoked. A new license is blocked until LTF lifts the ban. The fee stays paid.",
+        "fr": "La licence est révoquée. Une nouvelle licence est bloquée jusqu'à ce que la fédération lève l'interdiction. Les frais restent payés.",
+        "de": "Die Lizenz ist entzogen. Eine neue Lizenz ist gesperrt, bis der Verband die Sperre aufhebt. Die Gebühr bleibt bezahlt.",
+        "lb": "D'Lizenz ass entzunn. Eng nei Lizenz ass gespaart, bis de Verband d'Spär ophieft. D'Gebühr bleift bezuelt.",
     },
     "effect_club": {
         "en": "A license for {member} is {status}. Dates: {dates}.",
@@ -362,7 +374,9 @@ def send_decision_notice(case, recipients: list[tuple[str, str]], token: str) ->
                         end=format_display_date(case.suspension_ends_on),
                     )
                 )
-            if case.decision == case.Decision.REVOCATION and case.revocation_ban_until:
+            if case.decision == case.Decision.REVOCATION and case.revocation_ban_mode == case.BanMode.OPEN_ENDED:
+                paragraphs.append(COPY["decision_ban_open"][language])
+            elif case.decision == case.Decision.REVOCATION and case.revocation_ban_until:
                 paragraphs.append(
                     COPY["decision_ban"][language].format(date=format_display_date(case.revocation_ban_until))
                 )
@@ -407,7 +421,15 @@ def send_reviewer_notice(case, address: str) -> None:
     _send(address, sections, case.subject_club)
 
 
-def club_dates_line(case) -> str:
+OPEN_BAN_DATES = {
+    "en": "until lifted by LTF",
+    "fr": "jusqu'à levée par la fédération",
+    "de": "bis zur Aufhebung durch den Verband",
+    "lb": "bis de Verband d'Spär ophieft",
+}
+
+
+def club_dates_line(case, language: str = "en") -> str:
     parts = []
     if case.defense_due_on:
         parts.append(format_display_date(case.defense_due_on))
@@ -415,7 +437,9 @@ def club_dates_line(case) -> str:
         parts.append(format_display_date(case.suspension_starts_on))
     if case.suspension_ends_on:
         parts.append(format_display_date(case.suspension_ends_on))
-    if case.revocation_ban_until:
+    if case.revocation_ban_mode == case.BanMode.OPEN_ENDED and case.decision == case.Decision.REVOCATION:
+        parts.append(OPEN_BAN_DATES.get(language, OPEN_BAN_DATES["en"]))
+    elif case.revocation_ban_until:
         parts.append(format_display_date(case.revocation_ban_until))
     if case.appeal_due_on:
         parts.append(format_display_date(case.appeal_due_on))
@@ -442,7 +466,6 @@ def send_license_effect_notices(case, effect: str) -> None:
     if case.license_id:
         case.license.refresh_from_db()
         license_status = case.license.status
-    dates = club_dates_line(case)
     member_name = display_name(member)
     for address, greeting_name in recipients:
         sections = []
@@ -451,6 +474,8 @@ def send_license_effect_notices(case, effect: str) -> None:
                 body = COPY["effect_suspension_member"][language].format(date=format_display_date(until))
             elif effect == "suspension":
                 body = COPY["effect_suspension_member_open"][language]
+            elif effect == "revocation" and case.revocation_ban_mode == case.BanMode.OPEN_ENDED:
+                body = COPY["effect_revocation_member_open"][language]
             elif effect == "revocation":
                 body = COPY["effect_revocation_member"][language].format(
                     date=format_display_date(until) or "—"
@@ -477,7 +502,7 @@ def send_license_effect_notices(case, effect: str) -> None:
                 sentence = COPY["effect_club"][language].format(
                     member=member_name,
                     status=LICENSE_STATUS[language].get(license_status, license_status),
-                    dates=dates,
+                    dates=club_dates_line(case, language),
                 )
                 sections.append(
                     {
@@ -498,13 +523,12 @@ def send_club_notice(case, address: str) -> None:
     origin = str(getattr(settings, "FRONTEND_BASE_URL", "") or "").rstrip("/")
     locale = str(getattr(settings, "FRONTEND_DEFAULT_LOCALE", "en") or "en")
     url = f"{origin}/{locale}/dashboard/club"
-    dates = club_dates_line(case)
     sections = []
     for language in STACK_LANGUAGES:
         sentence = COPY["club_body"][language].format(
             member=member_name,
             status=STATUS[language].get(case.status, case.status),
-            dates=dates,
+            dates=club_dates_line(case, language),
         )
         sections.append(
             {

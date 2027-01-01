@@ -69,4 +69,19 @@ describe("Scheduled license badge", () => {
     fireEvent.mouseEnter(about);
     expect(screen.getByRole("tooltip")).toHaveTextContent("sanctionUntil 31.12.2026");
   });
+
+  it("shows until lifted by LTF for an open-ended ban", () => {
+    render(
+      <LicenseStatusMark
+        status="revoked"
+        displayStatus="revoked"
+        label="Revoked"
+        tone="danger"
+        sanctionOpenEnded
+      />,
+    );
+    const about = screen.getByRole("button", { name: "sanctionUntilLifted" });
+    fireEvent.mouseEnter(about);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("sanctionUntilLifted");
+  });
 });
