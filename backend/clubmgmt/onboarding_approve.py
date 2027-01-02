@@ -284,6 +284,11 @@ def _refuse_taken(applicants) -> None:
     for applicant in applicants:
         if member_ssn_taken(applicant.ssn_country, applicant.social_security_number):
             raise EnrolmentPdfError("ssn_taken")
+        from disciplinary.identity import ssn_key_under_open_sanction
+        from members.ssn_identity import ssn_hmac
+
+        if ssn_key_under_open_sanction(ssn_hmac(applicant.ssn_country, applicant.social_security_number)):
+            raise EnrolmentPdfError("license_hold_active")
 
 
 def _create_member(club, details: dict, applicant: OnboardingApplicant, email: str, address: dict, language: str = "") -> Member:

@@ -110,6 +110,7 @@ export type CurrentLicense = {
   license_type_name: string;
   under_investigation?: boolean;
   sanction_until?: string | null;
+  sanction_open_ended?: boolean;
 };
 
 export type MemberProfilePicture = {
@@ -148,6 +149,7 @@ export type License = {
   scheduled_activation_date?: string | null;
   under_investigation?: boolean;
   sanction_until?: string | null;
+  sanction_open_ended?: boolean;
   can_delete?: boolean;
   can_request_cancellation?: boolean;
   cancellation_status?: "" | "requested" | "credited";

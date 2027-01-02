@@ -16,10 +16,12 @@ from members.age import is_underage_member
 from members.models import Member
 
 from . import hooks
+from .identity import attach_subject_ssn_key
 from .mail import send_club_notice, send_decision_notice, send_reviewer_notice, send_subject_notice
 from .models import (
     DisciplinaryAppeal,
     DisciplinaryCase,
+    DisciplinaryCaseEvent,
     DisciplinaryDefense,
     DisciplinaryDocument,
     DisciplinaryParty,
@@ -52,6 +54,32 @@ def luxembourg_today():
 
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _ban_mode(value) -> str:
+    mode = str(value or DisciplinaryCase.BanMode.FIXED).strip() or DisciplinaryCase.BanMode.FIXED
+    if mode not in DisciplinaryCase.BanMode.values:
+        raise ValidationError({"revocation_ban_mode": "Choose a fixed ban or a ban until LTF lifts it."})
+    return mode
+
+
+def record_case_event(case: DisciplinaryCase, action: str, *, actor=None, reason: str = "") -> None:
+    DisciplinaryCaseEvent.objects.create(
+        case=case,
+        action=action,
+        actor=actor,
+        reason=(reason or "")[:255],
+    )
+    from ops.models import OpsAuditLog
+
+    OpsAuditLog.objects.create(
+        actor=actor,
+        action=f"disciplinary.{action}",
+        target_type="disciplinary_case",
+        target_id=str(case.pk),
+        message=action,
+        metadata={"case_id": case.pk, "action": action},
+    )
 
 
 def _days(value, field: str) -> int:
@@ -122,7 +150,10 @@ def create_draft(*, actor, payload: dict) -> DisciplinaryCase:
     if proposed not in DisciplinaryCase.ProposedSanction.values:
         raise ValidationError({"proposed_sanction": "Choose a proposed sanction."})
     defense_days = _days(payload.get("defense_days", settings_row.defense_days), "defense_days")
-    ban_days = _days(payload.get("revocation_ban_days", settings_row.revocation_ban_days), "revocation_ban_days")
+    ban_mode = _ban_mode(payload.get("revocation_ban_mode"))
+    ban_days = settings_row.revocation_ban_days
+    if ban_mode == DisciplinaryCase.BanMode.FIXED:
+        ban_days = _days(payload.get("revocation_ban_days", settings_row.revocation_ban_days), "revocation_ban_days")
     appeal_days = _days(payload.get("appeal_days", settings_row.appeal_days), "appeal_days")
     case = DisciplinaryCase(
         subject_member=member,
@@ -134,10 +165,13 @@ def create_draft(*, actor, payload: dict) -> DisciplinaryCase:
         auto_suspend_after_defense=bool(payload.get("auto_suspend_after_defense")),
         defense_days=defense_days,
         revocation_ban_days=ban_days,
+        revocation_ban_mode=ban_mode,
         appeal_days=appeal_days,
         status=DisciplinaryCase.Status.DRAFT,
     )
     case.save()
+    attach_subject_ssn_key(case)
+    record_case_event(case, DisciplinaryCaseEvent.Action.OPENED, actor=actor)
     DisciplinaryParty.objects.create(
         case=case,
         role=DisciplinaryParty.Role.SUBJECT,
@@ -171,7 +205,9 @@ def update_draft(case: DisciplinaryCase, payload: dict) -> DisciplinaryCase:
         case.auto_suspend_after_defense = bool(payload.get("auto_suspend_after_defense"))
     if "defense_days" in payload:
         case.defense_days = _days(payload.get("defense_days"), "defense_days")
-    if "revocation_ban_days" in payload:
+    if "revocation_ban_mode" in payload:
+        case.revocation_ban_mode = _ban_mode(payload.get("revocation_ban_mode"))
+    if "revocation_ban_days" in payload and case.revocation_ban_mode == DisciplinaryCase.BanMode.FIXED:
         case.revocation_ban_days = _days(payload.get("revocation_ban_days"), "revocation_ban_days")
     if "appeal_days" in payload:
         case.appeal_days = _days(payload.get("appeal_days"), "appeal_days")
@@ -332,6 +368,8 @@ def record_decision(case: DisciplinaryCase, payload: dict, actor) -> Disciplinar
     case.suspension_starts_on = None
     case.suspension_ends_on = None
     case.revocation_ban_until = None
+    if "revocation_ban_mode" in payload:
+        case.revocation_ban_mode = _ban_mode(payload.get("revocation_ban_mode"))
     if decision == DisciplinaryCase.Decision.SUSPENSION:
         starts = _parse_date(payload.get("suspension_starts_on"), "suspension_starts_on")
         ends = _parse_date(payload.get("suspension_ends_on"), "suspension_ends_on")
@@ -340,11 +378,16 @@ def record_decision(case: DisciplinaryCase, payload: dict, actor) -> Disciplinar
         case.suspension_starts_on = starts
         case.suspension_ends_on = ends
     if decision == DisciplinaryCase.Decision.REVOCATION:
-        raw_until = payload.get("revocation_ban_until")
-        if raw_until:
-            case.revocation_ban_until = _parse_date(raw_until, "revocation_ban_until")
+        if case.revocation_ban_mode == DisciplinaryCase.BanMode.OPEN_ENDED:
+            case.revocation_ban_until = None
         else:
-            case.revocation_ban_until = today + timedelta(days=case.revocation_ban_days)
+            raw_until = payload.get("revocation_ban_until")
+            if raw_until:
+                case.revocation_ban_until = _parse_date(raw_until, "revocation_ban_until")
+            else:
+                case.revocation_ban_until = today + timedelta(days=case.revocation_ban_days)
+    else:
+        case.revocation_ban_mode = DisciplinaryCase.BanMode.FIXED
     case.appeal_due_on = today + timedelta(days=case.appeal_days)
     case.status = DisciplinaryCase.Status.DECIDED
     token = _issue_token(case)
@@ -429,9 +472,14 @@ def record_appeal_decision(case: DisciplinaryCase, payload: dict) -> Disciplinar
             case.suspension_ends_on = _parse_date(payload.get("suspension_ends_on"), "suspension_ends_on")
             case.revocation_ban_until = None
         elif varied == DisciplinaryCase.Decision.REVOCATION:
-            raw_until = payload.get("revocation_ban_until")
-            if raw_until:
-                case.revocation_ban_until = _parse_date(raw_until, "revocation_ban_until")
+            if "revocation_ban_mode" in payload:
+                case.revocation_ban_mode = _ban_mode(payload.get("revocation_ban_mode"))
+            if case.revocation_ban_mode == DisciplinaryCase.BanMode.OPEN_ENDED:
+                case.revocation_ban_until = None
+            else:
+                raw_until = payload.get("revocation_ban_until")
+                if raw_until:
+                    case.revocation_ban_until = _parse_date(raw_until, "revocation_ban_until")
             case.suspension_starts_on = None
             case.suspension_ends_on = None
         else:
@@ -459,9 +507,14 @@ def early_lift(case: DisciplinaryCase, reason: str, actor) -> DisciplinaryCase:
         raise ValidationError({"status": "There is no sanction to lift."})
     if case.status in {
         DisciplinaryCase.Status.DRAFT,
-        DisciplinaryCase.Status.CLOSED,
         DisciplinaryCase.Status.WITHDRAWN,
     }:
+        raise ValidationError({"status": "This case cannot be lifted."})
+    if case.status == DisciplinaryCase.Status.CLOSED and not (
+        case.decision == DisciplinaryCase.Decision.REVOCATION
+        and case.revocation_ban_mode == DisciplinaryCase.BanMode.OPEN_ENDED
+        and not case.lifted_at
+    ):
         raise ValidationError({"status": "This case cannot be lifted."})
     if case.lifted_at:
         raise ValidationError({"status": "The sanction is already lifted."})
@@ -469,6 +522,12 @@ def early_lift(case: DisciplinaryCase, reason: str, actor) -> DisciplinaryCase:
     case.lifted_by = actor
     case.lift_reason = cleaned
     case.save(update_fields=["lifted_at", "lifted_by", "lift_reason"])
+    action = (
+        DisciplinaryCaseEvent.Action.BAN_CLOSED
+        if case.revocation_ban_mode == DisciplinaryCase.BanMode.OPEN_ENDED
+        else DisciplinaryCaseEvent.Action.LIFTED
+    )
+    record_case_event(case, action, actor=actor, reason=cleaned)
     hooks.after_early_lift(case)
     return case
 

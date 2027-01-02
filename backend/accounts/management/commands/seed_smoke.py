@@ -44,6 +44,9 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         clubs = Club.objects.filter(created_by__username__in=SMOKE_USERNAMES)
+        from disciplinary.models import DisciplinaryCase
+
+        DisciplinaryCase.objects.filter(subject_club__in=clubs).delete()
         Member.objects.filter(club__in=clubs).delete()
         Member.objects.filter(
             ltf_licenseid__in=("LTF-EX-0001", "LTF-EX-0002", "LTF-EX-0003", "LTF-EX-0004")
@@ -62,7 +65,15 @@ class Command(BaseCommand):
             created_by=owner,
         )
         club.admins.add(admin, committee_admin)
+        other_club = Club.objects.create(
+            name="Other Example Club",
+            city="Esch",
+            address="2 Road",
+            created_by=owner,
+        )
+        other_club.admins.add(admin)
         self._enable_club_management(club, owner)
+        self._enable_club_management(other_club, owner)
 
         open_member = self._member(
             club,
@@ -134,6 +145,30 @@ class Command(BaseCommand):
             end_date=date(year, 12, 31),
             status=License.Status.ACTIVE,
         )
+        vera_license = License.objects.create(
+            member=verified,
+            club=club,
+            license_type=license_type,
+            year=year,
+            start_date=date(year, 1, 1),
+            end_date=date(year, 12, 31),
+            status=License.Status.ACTIVE,
+        )
+        from disciplinary.models import DisciplinaryCase
+
+        vera_case = DisciplinaryCase.objects.create(
+            subject_member=verified,
+            subject_club=club,
+            opened_by=owner,
+            summary="Stepped off the mat at the Example Open.",
+            proposed_sanction=DisciplinaryCase.ProposedSanction.REVOCATION,
+            status=DisciplinaryCase.Status.DEFENSE_CLOSED,
+            defense_due_on=timezone.localdate() - timedelta(days=1),
+            revocation_ban_mode=DisciplinaryCase.BanMode.OPEN_ENDED,
+        )
+        from disciplinary.identity import attach_subject_ssn_key
+
+        attach_subject_ssn_key(vera_case)
         join_settings = ClubOnboardingSettings.objects.create(
             club=club,
             public_link_enabled=True,
@@ -165,6 +200,8 @@ class Command(BaseCommand):
             )
         lines = {
             "SMOKE_CLUB_ID": club.id,
+            "SMOKE_OTHER_CLUB_ID": other_club.id,
+            "SMOKE_VERA_SSN": _number("19900101120"),
             "SMOKE_OPEN_ID": open_member.id,
             "SMOKE_MISSING_ID": missing_number.id,
             "SMOKE_VERIFIED_ID": verified.id,
@@ -173,6 +210,7 @@ class Command(BaseCommand):
             "SMOKE_COMMITTEE_USERNAME": committee_admin.username,
             "SMOKE_OWNER_USERNAME": owner.username,
             "SMOKE_LICENSE_ID": license_record.id,
+            "SMOKE_VERA_LICENSE_ID": vera_license.id,
             "SMOKE_MEMBER_USERNAME": member_user.username,
             "SMOKE_PASSWORD": SMOKE_PASSWORD,
             "SMOKE_TOTP_SECRET": SMOKE_TOTP_SECRET,

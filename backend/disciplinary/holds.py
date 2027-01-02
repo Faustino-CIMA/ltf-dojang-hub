@@ -15,6 +15,7 @@ from rest_framework import serializers
 from licenses.history import log_license_status_change
 from licenses.models import License
 
+from .identity import hold_match_q, matching_member_q, member_ssn_key
 from .models import DisciplinaryCase, LicenseHold
 
 HOLD_CODE = "license_hold_active"
@@ -64,11 +65,28 @@ def hold_is_open(hold: LicenseHold, today: date | None = None) -> bool:
     return True
 
 
-def open_holds_for_member(member_id: int, today: date | None = None):
+def open_holds_for_member(member, today: date | None = None):
     day = today or luxembourg_today()
-    return LicenseHold.objects.filter(member_id=member_id, lifted_at__isnull=True).filter(
+    if member is None:
+        return LicenseHold.objects.none()
+    if isinstance(member, int):
+        from members.models import Member
+
+        member = Member.objects.filter(pk=member).first()
+        if member is None:
+            return LicenseHold.objects.none()
+    return LicenseHold.objects.filter(hold_match_q(member), lifted_at__isnull=True).filter(
         Q(starts_on__lte=day) & (Q(ends_on__isnull=True) | Q(ends_on__gte=day))
     )
+
+
+def _open_ended_revocation(hold: LicenseHold) -> bool:
+    if hold.kind != LicenseHold.Kind.REVOCATION:
+        return False
+    case = getattr(hold, "case", None)
+    if case is None:
+        return hold.ends_on is None
+    return case.revocation_ban_mode == DisciplinaryCase.BanMode.OPEN_ENDED and hold.ends_on is None
 
 
 def member_hold_block(member, today: date | None = None) -> dict | None:
@@ -76,33 +94,50 @@ def member_hold_block(member, today: date | None = None) -> dict | None:
     if member is None:
         return None
     day = today or luxembourg_today()
-    hold = open_holds_for_member(member.id, day).order_by("-starts_on", "-id").first()
+    hold = open_holds_for_member(member, day).select_related("case").order_by("-starts_on", "-id").first()
     if hold is None:
-        case_block = _case_block_without_hold(member.id, day)
-        return case_block
-    until = hold.ends_on
+        return _case_block_without_hold(member, day)
+    until = None if _open_ended_revocation(hold) else hold.ends_on
     return {
         "code": HOLD_CODE,
         "until": until,
         "kind": hold.kind,
+        "open_ended": _open_ended_revocation(hold) or (hold.kind != LicenseHold.Kind.REVOCATION and until is None),
         "message": hold_block_message(until),
     }
 
 
-def _case_block_without_hold(member_id: int, today: date) -> dict | None:
+def _revocation_still_blocks(case: DisciplinaryCase, today: date) -> dict | None:
+    if case.decision != DisciplinaryCase.Decision.REVOCATION or case.lifted_at:
+        return None
+    if case.revocation_ban_mode == DisciplinaryCase.BanMode.OPEN_ENDED:
+        return {
+            "code": HOLD_CODE,
+            "until": None,
+            "kind": LicenseHold.Kind.REVOCATION,
+            "open_ended": True,
+            "message": hold_block_message(None),
+        }
+    if case.revocation_ban_until and case.revocation_ban_until >= today:
+        return {
+            "code": HOLD_CODE,
+            "until": case.revocation_ban_until,
+            "kind": LicenseHold.Kind.REVOCATION,
+            "open_ended": False,
+            "message": hold_block_message(case.revocation_ban_until),
+        }
+    return None
+
+
+def _case_block_without_hold(member, today: date) -> dict | None:
     """A decided ban still blocks ordering when no license row existed to hold."""
-    cases = DisciplinaryCase.objects.filter(subject_member_id=member_id, lifted_at__isnull=True).exclude(
+    cases = DisciplinaryCase.objects.filter(matching_member_q(member), lifted_at__isnull=True).exclude(
         status__in={DisciplinaryCase.Status.DRAFT, DisciplinaryCase.Status.WITHDRAWN}
     )
     for case in cases:
-        if case.decision == DisciplinaryCase.Decision.REVOCATION and case.revocation_ban_until:
-            if case.revocation_ban_until >= today:
-                return {
-                    "code": HOLD_CODE,
-                    "until": case.revocation_ban_until,
-                    "kind": LicenseHold.Kind.REVOCATION,
-                    "message": hold_block_message(case.revocation_ban_until),
-                }
+        revocation = _revocation_still_blocks(case, today)
+        if revocation is not None:
+            return revocation
         if case.decision == DisciplinaryCase.Decision.SUSPENSION and case.suspension_ends_on:
             starts = case.suspension_starts_on or today
             if starts <= today <= case.suspension_ends_on:
@@ -110,6 +145,7 @@ def _case_block_without_hold(member_id: int, today: date) -> dict | None:
                     "code": HOLD_CODE,
                     "until": case.suspension_ends_on,
                     "kind": LicenseHold.Kind.SUSPENSION,
+                    "open_ended": False,
                     "message": hold_block_message(case.suspension_ends_on),
                 }
         if case.suspend_immediately and case.decision == "" and case.status in OPEN_INVESTIGATION:
@@ -117,6 +153,7 @@ def _case_block_without_hold(member_id: int, today: date) -> dict | None:
                 "code": HOLD_CODE,
                 "until": None,
                 "kind": LicenseHold.Kind.PROVISIONAL_SUSPENSION,
+                "open_ended": True,
                 "message": hold_block_message(None),
             }
     return None
@@ -178,13 +215,7 @@ def investigation_map(member_ids) -> dict[int, bool]:
     ids = [int(value) for value in member_ids if value]
     if not ids:
         return {}
-    open_ids = set(
-        DisciplinaryCase.objects.filter(
-            subject_member_id__in=ids,
-            status__in=OPEN_INVESTIGATION,
-        ).values_list("subject_member_id", flat=True)
-    )
-    return {member_id: member_id in open_ids for member_id in ids}
+    return {member_id: investigation_open_for_member(member_id) for member_id in ids}
 
 
 def public_verify_payload(license_id) -> dict:
@@ -222,6 +253,14 @@ def public_verify_payload(license_id) -> dict:
 
 def sanction_until_for_license(license_record) -> date | None:
     """Last day of an open hold on this license. No case facts."""
+    payload = sanction_mark_for_license(license_record)
+    if payload is None:
+        return None
+    return payload["until"]
+
+
+def sanction_mark_for_license(license_record) -> dict | None:
+    """Until date, or an open-ended ban. No case facts."""
     if license_record is None:
         return None
     holds = getattr(license_record, "holds", None)
@@ -229,9 +268,15 @@ def sanction_until_for_license(license_record) -> date | None:
     today = luxembourg_today()
     open_rows = [hold for hold in rows if hold_is_open(hold, today)]
     if not open_rows:
-        return None
+        member = getattr(license_record, "member", None)
+        block = member_hold_block(member, today) if member is not None else None
+        if block is None:
+            return None
+        return {"until": block.get("until"), "open_ended": bool(block.get("open_ended"))}
     open_rows.sort(key=lambda hold: (hold.starts_on or today, hold.id), reverse=True)
-    return open_rows[0].ends_on
+    hold = open_rows[0]
+    open_ended = _open_ended_revocation(hold)
+    return {"until": None if open_ended else hold.ends_on, "open_ended": open_ended}
 
 
 def _subject_licenses(member):
@@ -288,13 +333,15 @@ def _write_hold(
         existing.kind = kind
         existing.starts_on = starts_on
         existing.ends_on = ends_on
-        existing.save(update_fields=["kind", "starts_on", "ends_on"])
+        existing.ssn_key = case.subject_ssn_key or member_ssn_key(case.subject_member)
+        existing.save(update_fields=["kind", "starts_on", "ends_on", "ssn_key"])
         return existing
     return LicenseHold.objects.create(
         member=case.subject_member,
         license=license_record,
         case=case,
         kind=kind,
+        ssn_key=case.subject_ssn_key or member_ssn_key(case.subject_member),
         starts_on=starts_on,
         ends_on=ends_on,
     )
@@ -551,7 +598,7 @@ def reactivate_ended_suspensions(today: date | None = None) -> int:
                 _lift_hold(hold, reason="Suspension ended.")
             continue
         seen_licenses.add(license_record.id)
-        still_held = open_holds_for_member(license_record.member_id, day).filter(
+        still_held = open_holds_for_member(license_record.member, day).filter(
             kind__in=SUSPENSION_KINDS
         ).exists()
         if still_held:
@@ -571,6 +618,7 @@ def reactivate_ended_suspensions(today: date | None = None) -> int:
         kind=LicenseHold.Kind.REVOCATION,
         lifted_at__isnull=True,
         ends_on__lt=day,
+        case__revocation_ban_mode=DisciplinaryCase.BanMode.FIXED,
     )
     for hold in bans:
         _lift_hold(hold, reason="Revocation ban ended.")

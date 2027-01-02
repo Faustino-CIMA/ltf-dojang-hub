@@ -31,11 +31,9 @@ def operates_disciplinary_desk(user) -> bool:
 
 
 def _linked_member_ids(user) -> list[int]:
-    ids = list(Member.objects.filter(user_id=user.id).values_list("id", flat=True))
-    converted = list(
-        Member.objects.filter(converted_from_person__user_id=user.id).values_list("id", flat=True)
-    )
-    return list({*ids, *converted})
+    from .identity import linked_member_ids_for_user
+
+    return linked_member_ids_for_user(user)
 
 
 def _linked_person_ids(user) -> list[int]:
@@ -51,6 +49,15 @@ def conflicted_case_q(user) -> Q:
     query = Q(subject_member__user_id=user.id) | Q(complainant_user_id=user.id)
     if member_ids:
         query |= Q(subject_member_id__in=member_ids) | Q(complainant_member_id__in=member_ids)
+        from clubmgmt.models import MemberRecord
+
+        keys = list(
+            MemberRecord.objects.filter(member_id__in=member_ids).exclude(ssn_key="").values_list("ssn_key", flat=True)
+        )
+        if keys:
+            query |= Q(subject_ssn_key__in=keys)
+            for key in keys:
+                query |= Q(previous_ssn_keys__contains=[key])
     if person_ids:
         query |= Q(complainant_person_id__in=person_ids)
         query |= Q(subject_member__converted_from_person_id__in=person_ids)
@@ -106,7 +113,7 @@ def visible_cases(request) -> QuerySet[DisciplinaryCase]:
         "opened_by",
         "regulation_version",
         "license",
-    ).prefetch_related("documents", "parties", "defense", "appeal")
+    ).prefetch_related("documents", "parties", "defense", "appeal", "events")
     if user is None or not getattr(user, "is_authenticated", False):
         return queryset.none()
     queryset = queryset.exclude(conflicted_case_q(user)).distinct()

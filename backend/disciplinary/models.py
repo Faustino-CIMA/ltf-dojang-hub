@@ -129,6 +129,10 @@ class DisciplinaryCase(models.Model):
         VARIED = "varied", "Varied"
         OVERTURNED = "overturned", "Overturned"
 
+    class BanMode(models.TextChoices):
+        FIXED = "fixed", "Fixed days"
+        OPEN_ENDED = "open_ended", "Until lifted by LTF"
+
     kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.DISCIPLINARY)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
     subject_member = models.ForeignKey(
@@ -190,6 +194,13 @@ class DisciplinaryCase(models.Model):
     suspension_starts_on = models.DateField(null=True, blank=True)
     suspension_ends_on = models.DateField(null=True, blank=True)
     revocation_ban_until = models.DateField(null=True, blank=True)
+    revocation_ban_mode = models.CharField(
+        max_length=20,
+        choices=BanMode.choices,
+        default=BanMode.FIXED,
+    )
+    subject_ssn_key = models.CharField(max_length=64, blank=True)
+    previous_ssn_keys = models.JSONField(default=list, blank=True)
     appeal_days = models.PositiveSmallIntegerField(default=DEFAULT_APPEAL_DAYS)
     appeal_due_on = models.DateField(null=True, blank=True)
     appeal_decision = models.CharField(max_length=20, choices=AppealDecision.choices, blank=True)
@@ -365,6 +376,7 @@ class LicenseHold(models.Model):
     )
     case = models.ForeignKey(DisciplinaryCase, on_delete=models.CASCADE, related_name="holds")
     kind = models.CharField(max_length=32, choices=Kind.choices)
+    ssn_key = models.CharField(max_length=64, blank=True)
     starts_on = models.DateField()
     ends_on = models.DateField(null=True, blank=True)
     lifted_at = models.DateTimeField(null=True, blank=True)
@@ -382,3 +394,31 @@ class LicenseHold(models.Model):
 
     def __str__(self) -> str:
         return f"Hold {self.kind} {self.license_id}"
+
+
+class DisciplinaryCaseEvent(models.Model):
+    """Case history. The reason is stored; the social security number is not."""
+
+    class Action(models.TextChoices):
+        OPENED = "opened", "Opened"
+        LIFTED = "lifted", "Lifted"
+        BAN_CLOSED = "ban_closed", "Ban closed"
+        SSN_ATTACHED = "ssn_attached", "SSN key attached"
+
+    case = models.ForeignKey(DisciplinaryCase, on_delete=models.CASCADE, related_name="events")
+    action = models.CharField(max_length=20, choices=Action.choices)
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="disciplinary_case_events",
+    )
+    reason = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self) -> str:
+        return f"{self.case_id} {self.action}"

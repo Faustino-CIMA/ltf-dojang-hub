@@ -11,6 +11,7 @@ import { FilePicker } from "@/components/ui/file-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ActionNotices, AppTextarea, FormPanel } from "@/components/ui/list-page-chrome";
+import { PopoverSelect } from "@/components/ui/popover-select";
 import { SidePanel } from "@/components/ui/side-panel";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDisplayDate } from "@/lib/date-display";
@@ -27,11 +28,13 @@ import {
   recordDisciplinaryAppealDecision,
   recordDisciplinaryDecision,
   recordDisciplinaryDefense,
+  listDisciplinaryClubs,
   searchDisciplinaryMembers,
   uploadDisciplinaryEvidence,
   withdrawDisciplinaryCase,
   type DisciplinaryCaseDetail,
   type DisciplinaryCaseListItem,
+  type DisciplinaryClubOption,
   type DisciplinaryMemberOption,
 } from "@/lib/disciplinary-api";
 
@@ -146,13 +149,17 @@ function DraftPanel({
   const common = useTranslations("Common");
   const [query, setQuery] = useState("");
   const [members, setMembers] = useState<DisciplinaryMemberOption[]>([]);
+  const [clubs, setClubs] = useState<DisciplinaryClubOption[]>([]);
+  const [clubId, setClubId] = useState("");
   const [memberId, setMemberId] = useState<number | null>(null);
+  const [ssnMissing, setSsnMissing] = useState(false);
   const [summary, setSummary] = useState("");
   const [proposed, setProposed] = useState("none");
   const [immediate, setImmediate] = useState(false);
   const [autoSuspend, setAutoSuspend] = useState(false);
   const [defenseDays, setDefenseDays] = useState(14);
   const [banDays, setBanDays] = useState(90);
+  const [banMode, setBanMode] = useState("fixed");
   const [appealDays, setAppealDays] = useState(14);
 
   useEffect(() => {
@@ -166,10 +173,16 @@ function DraftPanel({
   }, []);
 
   useEffect(() => {
-    searchDisciplinaryMembers(query)
+    listDisciplinaryClubs()
+      .then(setClubs)
+      .catch(() => setClubs([]));
+  }, []);
+
+  useEffect(() => {
+    searchDisciplinaryMembers(query, clubId)
       .then(setMembers)
       .catch(() => setMembers([]));
-  }, [query]);
+  }, [query, clubId]);
 
   async function save() {
     if (!memberId || !summary.trim()) {
@@ -185,6 +198,7 @@ function DraftPanel({
         auto_suspend_after_defense: autoSuspend,
         defense_days: defenseDays,
         revocation_ban_days: banDays,
+        revocation_ban_mode: banMode,
         appeal_days: appealDays,
       });
       onCreated(created);
@@ -196,6 +210,25 @@ function DraftPanel({
   return (
     <SidePanel open title={t("openDraft")} closeLabel={common("modalClose")} onClose={onClose} wide>
       <div className="space-y-3">
+        <div className="space-y-2">
+          <Label htmlFor="disciplinary-club-filter">{t("club")}</Label>
+          <PopoverSelect
+            ariaLabel={t("club")}
+            value={clubId}
+            onValueChange={(value) => {
+              setClubId(value);
+              setMemberId(null);
+              setSsnMissing(false);
+            }}
+            options={[
+              { value: "", label: t("allClubs") },
+              ...clubs.map((club) => ({ value: String(club.id), label: club.name })),
+            ]}
+            searchable
+            searchPlaceholder={t("club")}
+            className="w-full"
+          />
+        </div>
         <div className="space-y-2">
           <Label htmlFor="disciplinary-member-search" required>
             {t("subject")}
@@ -214,6 +247,7 @@ function DraftPanel({
                   onClick={() => {
                     setMemberId(member.id);
                     setQuery(member.name);
+                    setSsnMissing(Boolean(member.ssn_missing));
                   }}
                 >
                   {member.name}
@@ -222,6 +256,7 @@ function DraftPanel({
               </li>
             ))}
           </ul>
+          {ssnMissing ? <p className="text-sm text-foreground">{t("ssnMissing")}</p> : null}
         </div>
         <div className="space-y-2">
           <Label htmlFor="disciplinary-facts" required>
@@ -260,14 +295,28 @@ function DraftPanel({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="disciplinary-case-ban-days">{t("banDays")}</Label>
-          <Input
-            id="disciplinary-case-ban-days"
-            type="number"
-            value={banDays}
-            onChange={(event) => setBanDays(Number(event.target.value))}
-          />
+          <Label htmlFor="disciplinary-case-ban-mode">{t("banMode")}</Label>
+          <select
+            id="disciplinary-case-ban-mode"
+            className="h-[var(--control-height)] w-full rounded-[var(--radius-form)] border border-[var(--border)] bg-[var(--field-background)] px-3 text-sm"
+            value={banMode}
+            onChange={(event) => setBanMode(event.target.value)}
+          >
+            <option value="fixed">{t("banModeFixed")}</option>
+            <option value="open_ended">{t("banModeOpen")}</option>
+          </select>
         </div>
+        {banMode === "fixed" ? (
+          <div className="space-y-2">
+            <Label htmlFor="disciplinary-case-ban-days">{t("banDays")}</Label>
+            <Input
+              id="disciplinary-case-ban-days"
+              type="number"
+              value={banDays}
+              onChange={(event) => setBanDays(Number(event.target.value))}
+            />
+          </div>
+        ) : null}
         <div className="space-y-2">
           <Label htmlFor="disciplinary-case-appeal-days">{t("appealDays")}</Label>
           <Input
@@ -309,6 +358,7 @@ function CasePanel({
   const [starts, setStarts] = useState("");
   const [ends, setEnds] = useState("");
   const [banUntil, setBanUntil] = useState(detail.revocation_ban_until ?? "");
+  const [banMode, setBanMode] = useState(detail.revocation_ban_mode || "fixed");
   const [appealText, setAppealText] = useState("");
   const [appealFile, setAppealFile] = useState<File | null>(null);
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
@@ -316,13 +366,16 @@ function CasePanel({
   const [liftOpen, setLiftOpen] = useState(false);
   const [liftReason, setLiftReason] = useState("");
   const decided = detail.status === "decided" || detail.status === "appeal_open" || detail.status === "appeal_decided";
+  const closedOpenBan =
+    detail.status === "closed" &&
+    detail.revocation_ban_mode === "open_ended" &&
+    detail.decision === "revocation";
   const canLift =
     operator &&
     !detail.lifted_at &&
     detail.status !== "draft" &&
-    detail.status !== "closed" &&
     detail.status !== "withdrawn" &&
-    (detail.suspend_immediately || decided);
+    (closedOpenBan || (detail.status !== "closed" && (detail.suspend_immediately || decided)));
 
   async function run(action: () => Promise<DisciplinaryCaseDetail>, message: string) {
     try {
@@ -338,6 +391,7 @@ function CasePanel({
         <StatusBadge label={t(`status_${detail.status}`)} tone="warning" />
         <p className="text-sm text-foreground">{detail.summary}</p>
         {detail.guardian_email_missing ? <p className="text-sm text-foreground">{t("guardianEmailMissing")}</p> : null}
+        {detail.subject_ssn_missing ? <p className="text-sm text-foreground">{t("ssnMissing")}</p> : null}
         {detail.defense_due_on ? (
           <p className="text-sm text-muted">
             {t("defenseDue")}: {formatDisplayDate(detail.defense_due_on)}
@@ -355,7 +409,11 @@ function CasePanel({
             {t("suspensionEnd")}: {formatDisplayDate(detail.suspension_ends_on)}
           </p>
         ) : null}
-        {detail.revocation_ban_until ? (
+        {detail.revocation_ban_mode === "open_ended" && detail.decision === "revocation" ? (
+          <p className="text-sm text-muted">
+            {t("banUntil")}: {t("banUntilLifted")}
+          </p>
+        ) : detail.revocation_ban_until ? (
           <p className="text-sm text-muted">
             {t("banUntil")}: {formatDisplayDate(detail.revocation_ban_until)}
           </p>
@@ -471,8 +529,24 @@ function CasePanel({
               ) : null}
               {decision === "revocation" ? (
                 <>
-                  <Label htmlFor="disciplinary-ban-until">{t("banUntil")}</Label>
-                  <Input id="disciplinary-ban-until" type="date" value={banUntil} onChange={(event) => setBanUntil(event.target.value)} />
+                  <Label htmlFor="disciplinary-decision-ban-mode">{t("banMode")}</Label>
+                  <select
+                    id="disciplinary-decision-ban-mode"
+                    className="h-[var(--control-height)] w-full rounded-[var(--radius-form)] border border-[var(--border)] bg-[var(--field-background)] px-3 text-sm"
+                    value={banMode}
+                    onChange={(event) => setBanMode(event.target.value)}
+                  >
+                    <option value="fixed">{t("banModeFixed")}</option>
+                    <option value="open_ended">{t("banModeOpen")}</option>
+                  </select>
+                  {banMode === "fixed" ? (
+                    <>
+                      <Label htmlFor="disciplinary-ban-until">{t("banUntil")}</Label>
+                      <Input id="disciplinary-ban-until" type="date" value={banUntil} onChange={(event) => setBanUntil(event.target.value)} />
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted">{t("banUntilLifted")}</p>
+                  )}
                 </>
               ) : null}
               <Button
@@ -485,7 +559,8 @@ function CasePanel({
                         decision_reason: reason,
                         suspension_starts_on: starts,
                         suspension_ends_on: ends,
-                        revocation_ban_until: banUntil,
+                        revocation_ban_until: banMode === "fixed" ? banUntil : "",
+                        revocation_ban_mode: banMode,
                       }),
                     t("decisionSaved"),
                   )
@@ -523,7 +598,7 @@ function CasePanel({
               </div>
             ) : (
               <Button type="button" variant="outline" onClick={() => setLiftOpen(true)}>
-                {t("earlyLift")}
+                {detail.revocation_ban_mode === "open_ended" ? t("closeBan") : t("earlyLift")}
               </Button>
             )}
           </FormPanel>

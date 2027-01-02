@@ -1,6 +1,6 @@
 # Disciplinary license suspension and revocation
 
-Status: spec only. No app code until this spec is merged and the maintainer says go. Nothing in this pull request changes the app, the database, or a dependency.
+Status: Phase 1/2 is live. This page is the product rule, including the open-ended ban, the SSN identity of a sanction, and the club filter on the draft panel.
 
 Faustino decided the product points on 30 Dec 2026. Nothing in this spec is still open. Defaults that were not named in that review are marked **decided default**.
 
@@ -21,7 +21,7 @@ LTF opens a disciplinary case on a member. From the notice until the case is clo
 
 The member, or the guardian of a minor, is told the facts, the proposed sanction, and the deadline to answer. On opening, LTF may tick **suspend immediately**, or **suspend automatically after the defense deadline** if the case is still unresolved, or neither and decide by hand after defense closes.
 
-After defense, LTF may suspend the license until a date, or revoke it. A revocation ban on new licenses defaults to 90 days, can be changed on the case, and LTF can lift it at any time. While the license is suspended or revoked, the card and the public QR page say the license is not valid. They do not say why. When a temporary suspension ends, the same license becomes Active again if it is still inside its dates, or Expired if those dates have passed. A revoked license stays revoked. After the ban ends or is lifted, the club may order a new license. The revoked license fee stays paid. Disciplinary revocation does not write a credit note.
+After defense, LTF may suspend the license until a date, or revoke it. A revocation ban on new licenses defaults to 90 days, can be changed on the case, and LTF can lift it at any time. LTF may also choose an open-ended ban that stays in force until LTF closes it with a written reason. The sanction follows the person: the case stores the HMAC of the social security number, never the plain number, and every license block matches that key as well as the member id. While the license is suspended or revoked, the card and the public QR page say the license is not valid. They do not say why. When a temporary suspension ends, the same license becomes Active again if it is still inside its dates, or Expired if those dates have passed. A revoked license stays revoked. After the ban ends or is lifted, the club may order a new license. The revoked license fee stays paid. Disciplinary revocation does not write a credit note.
 
 The subject may appeal. The license stays suspended or revoked during the appeal unless LTF lifts it.
 
@@ -102,7 +102,10 @@ New app `backend/disciplinary/`. Do not put case text on `License`.
 | `decision` | `no_sanction`, `suspension`, `revocation` |
 | `decision_reason` | Encrypted |
 | `suspension_starts_on`, `suspension_ends_on` | Inclusive Luxembourg dates |
-| `revocation_ban_until` | Last day a new license is blocked. Copied from `revocation_ban_days` at decision, then editable |
+| `revocation_ban_until` | Last day a new license is blocked. Copied from `revocation_ban_days` at decision, then editable. Empty when the ban is open-ended |
+| `revocation_ban_mode` | `fixed` or `open_ended`. Stored explicitly. A null `revocation_ban_until` is not the open-ended flag |
+| `subject_ssn_key` | HMAC of the subject's social security number at open, or as soon as a number is saved. Empty when none is on file |
+| `previous_ssn_keys` | Earlier HMAC keys kept after the member's number changes, so the old key still matches |
 | `appeal_days`, `appeal_due_on` | Copied from settings, then overridable |
 | `appeal_decision` | `upheld`, `varied`, `overturned` |
 | `regulation_version` | The regulation row linked in the notice, if one exists |
@@ -118,7 +121,9 @@ The two opening checkboxes are independent. Both off means LTF decides by hand a
 
 **`DisciplinaryAppeal`** — one current appeal per case: encrypted text, optional files, `submitted_by`, `submitted_at`, `on_behalf_of_minor`, `recorded_by_ltf`.
 
-**`LicenseHold`** — one row per sanction: `member`, `license`, `case`, `kind` (`provisional_suspension`, `suspension`, or `revocation`), `starts_on`, `ends_on` (the suspension end, or `revocation_ban_until`), `lifted_at`, `lifted_by`, `lift_reason`. Ordering and QR read this plus `License.status`. History stays on `LicenseHistoryEvent`.
+**`LicenseHold`** — one row per sanction: `member`, `license`, `case`, `kind` (`provisional_suspension`, `suspension`, or `revocation`), `ssn_key`, `starts_on`, `ends_on` (the suspension end, or `revocation_ban_until`; empty for an open-ended ban), `lifted_at`, `lifted_by`, `lift_reason`. Ordering and QR read this plus `License.status`. History stays on `LicenseHistoryEvent`.
+
+**`DisciplinaryCaseEvent`** — case history: `action`, `actor`, `reason`, `created_at`. Closing an open-ended ban writes `ban_closed`. The social security number is not stored.
 
 Add `License.Status.SUSPENDED = "suspended"`. Keep `revoked` for both finance cancellation and disciplinary revocation. Distinguish them with `LicenseHold.kind` and history `reason` / `metadata.source = "disciplinary"`. Do not reuse finance cancellation to revoke for discipline: that path credits an invoice.
 
@@ -134,11 +139,15 @@ Phase 2/2 adds a complaint create endpoint, complainant notices, and listing for
 4. Adult: notice and defense on the member desk, and email to the member. Minor: notice, email, and defense go to the legal guardian. Recipients are `MemberContact` with relation `mother`, `father`, or `guardian` who have an email, plus `guardian_notice_email` when set. The child is not emailed. If no guardian email exists, the case stays `notified`, the screen says so, and LTF can record a paper defense. Same pattern as the competing-member notice.
 5. Defense is text plus optional files, until the end of `defense_due_on` in Europe/Luxembourg. One replacement is allowed until the deadline. After the deadline, status `defense_closed`. No defense is a valid close. **Decided default:** if the guardian has no login, email notice plus LTF recording an emailed or paper defense on the case covers Phase 1/2.
 6. If `auto_suspend_after_defense` is on, the case is still unresolved, and no hold is already open, the daily job sets the license to `suspended` on the day after `defense_due_on`. Unresolved means status `defense_closed` or `defense_open` with the deadline passed, and no decision yet.
-7. Decision: no sanction, suspension with start and end, or revocation. Suspension sets `License.status` to `suspended` and writes `LicenseHold`. Revocation sets `revoked` and sets `revocation_ban_until` to the decision date plus `revocation_ban_days` (default 90), unless LTF edits that date on the case. Pending licenses of that member do not activate while a hold is open. The Investigation badge stays until the case is closed.
+7. Decision: no sanction, suspension with start and end, or revocation. Suspension sets `License.status` to `suspended` and writes `LicenseHold`. Revocation sets `revoked`. A fixed ban sets `revocation_ban_until` to the decision date plus `revocation_ban_days` (default 90), unless LTF edits that date on the case. An open-ended ban leaves `revocation_ban_until` empty and sets `revocation_ban_mode` to `open_ended`. Pending licenses of that member do not activate while a hold is open. The Investigation badge stays until the case is closed.
 8. Appeal. After the decision notice, the subject or guardian may appeal until `appeal_due_on` (default 14 days, per-case override). Status `appeal_open`. The license stays suspended or revoked unless LTF lifts it. LTF reviews and records `upheld`, `varied`, or `overturned`. Overturning a suspension restores the license as in auto-reactivation. Overturning a revocation lifts the ban; the revoked row stays revoked, and a new license may be ordered. **Decided default:** if the guardian has no login, LTF may record an emailed or paper appeal the same way as a defense.
 9. Close the case. The Investigation badge goes. Documents stay. A withdrawn draft writes nothing on the license. Withdrawing a notified case removes the badge and lifts a provisional hold that has not become a decision.
 
-**Early lift.** LTF may end a provisional suspension, a suspension, or a revocation ban before its end date, at any time, including during appeal. The action requires a reason. It writes `LicenseHold.lifted_at`, `lifted_by`, and `lift_reason`, and a `LicenseHistoryEvent`. Lifting a suspension restores the license as in auto-reactivation. Lifting a revocation ban allows a new order; the revoked row stays revoked. Early lift stays behind a secondary action on the confirmation screen (`docs/ui-design-rules.md`).
+**Early lift.** LTF may end a provisional suspension, a suspension, or a dated revocation ban before its end date, at any time, including during appeal. The action requires a reason. It writes `LicenseHold.lifted_at`, `lifted_by`, and `lift_reason`, a `LicenseHistoryEvent`, a case-history row, and an audit log. Lifting a suspension restores the license as in auto-reactivation. Lifting a revocation ban allows a new order; the revoked row stays revoked. Early lift stays behind a secondary action on the confirmation screen (`docs/ui-design-rules.md`).
+
+**Open-ended ban.** The draft and the revocation decision offer a ban that stays in force until LTF closes it. It blocks new licenses on every ordering and activation path, the same as a dated ban. Screens, notices, and emails say **until lifted by LTF** in the four languages, not a date. Daily jobs do not expire it. Closing it is an LTF Admin action that requires a written reason, recorded with actor and timestamp. Subject and club notices follow the existing lift flow. An appeal that overturns the revocation also lifts it. The public verify page still says only Valid or Not valid.
+
+**Sanction attached to the person.** When the case is opened, the subject's `ssn_key` is stored on the case and on each hold. If no number is on file, the desk and the draft form warn LTF, and the key is attached as soon as a number is saved. If the number later changes, the case keeps the old key and the new one. Every block check (`member_hold_block`, the case fallback, activation, order validation, import, join, staff issue, payment, and LTF Admin edit) matches the member id or the SSN key, in any club. A second member record with the same key cannot receive a license. Join and import refuse that number. A transfer keeps the block. Subject exclusion, including the 404, applies to any login linked to a member with the same key. Another club sees only the existing status-only block reason. The plain number is not stored on the case, written to the audit log, or returned by the disciplinary API.
 
 Notices: new `AdminNotice` kinds for the reviewer desk, the subject or guardian, and the club. Club Admin notices carry status, the Investigation badge, and dates only. Case text stays off the envelope for a regular Club Admin. Notices follow the active desk (`docs/ui-design-rules.md` §7).
 
@@ -178,11 +187,11 @@ Block new licenses while a hold is open, in one helper called from:
 - `apply_payment_and_activate` and `activate_eligible_paid_licenses` (do not activate a pending license under a hold)
 - LTF Admin PATCH that would set `active` or `pending`
 
-The refusal code is `license_hold_active`. The club message is that this member cannot receive a new license until a given date, or until LTF lifts the hold. It does not include case facts.
+The refusal code is `license_hold_active`. The club message is that this member cannot receive a new license until a given date, or until LTF lifts the hold. An open-ended ban uses the second sentence. It does not include case facts.
 
 **Decided default, pending orders.** A paid pending license stays pending and does not activate until the hold lifts. An unpaid order is not auto-cancelled. After the hold lifts, the existing payment and activation path can still complete.
 
-**Auto-reactivation.** Daily job after expiry, Europe/Luxembourg. For each suspension whose `ends_on` is before today, or that was lifted: if `end_date` is today or later, set `active` and lift the hold if it is still open; if `end_date` is past, set `expired` and lift the hold. Write history. Idempotent. Revocation does not auto-restore the revoked row. After `revocation_ban_until`, or after LTF lifts the ban, ordering is allowed; the old row stays `revoked`.
+**Auto-reactivation.** Daily job after expiry, Europe/Luxembourg. For each suspension whose `ends_on` is before today, or that was lifted: if `end_date` is today or later, set `active` and lift the hold if it is still open; if `end_date` is past, set `expired` and lift the hold. Write history. Idempotent. Revocation does not auto-restore the revoked row. After a fixed `revocation_ban_until`, or after LTF lifts the ban, ordering is allowed; the old row stays `revoked`. An open-ended ban is not lifted by this job.
 
 **Staff licenses.** The same sanction, hold, Investigation badge, ordering block, and reactivation rules apply to an LTF staff license with no club. There is no club-committee document view.
 
@@ -194,7 +203,7 @@ LTF Settings gets a Disciplinary tab: default defense days, default revocation b
 
 ## Notifications, UI, languages
 
-Copy in `en`, `fr`, `de`, `lb`. Emails through `render_system_email`, stacked LB, EN, DE, FR. Screens: LTF Disciplinary list and case panel, including the two opening checkboxes, appeal review, and early lift; member or guardian defense and appeal pages; club member license row showing Investigation, Suspended, or Revoked and dates; public verify page. Use `StatusBadge` and `InfoHint`. After a decision, the reviewer sees a confirmation and the next step. Early lift stays behind a secondary action.
+Copy in `en`, `fr`, `de`, `lb`. Emails through `render_system_email`, stacked LB, EN, DE, FR. Screens: LTF Disciplinary list and case panel, including the two opening checkboxes, the club filter on **Open a draft** (all LTF clubs, searchable, default All clubs), the ban mode, appeal review, and early lift; member or guardian defense and appeal pages; club member license row showing Investigation, Suspended, or Revoked and dates, or **until lifted by LTF**; public verify page. Use `StatusBadge` and `InfoHint`. After a decision, the reviewer sees a confirmation and the next step. Early lift stays behind a secondary action.
 
 ## Decisions (30 Dec 2026)
 
@@ -207,7 +216,7 @@ Faustino decided these. The remaining minor items are decided defaults.
 5. Regular Club Admins see license status, the Investigation badge, and dates. Club Admins who hold an active club committee mandate see case documents for members of their own club. A subject is excluded from seeing or acting on that case, at queryset and API level.
 6. No regulation document exists yet. LTF Settings holds a versioned PDF slot for later upload.
 7. An open case shows **Investigation** and **Competing prohibited**. A draft shows neither.
-8. Revocation ban defaults to 90 days, editable on the case. LTF can lift the ban at any time.
+8. Revocation ban defaults to 90 days, editable on the case. LTF can lift the ban at any time. LTF may instead choose an open-ended ban that stays until LTF closes it with a written reason.
 9. On opening, LTF may suspend immediately, or automatically after the defense deadline, or neither.
 10. Appeal is part of Phase 1/2. The license stays suspended or revoked during appeal unless LTF lifts it. Early lift of a suspension or a ban is allowed at any time, with a reason.
 11. A revoked license fee stays paid. No automatic credit note.
@@ -215,6 +224,8 @@ Faustino decided these. The remaining minor items are decided defaults.
 13. Staff licenses with no club follow the same sanction rules. There is no club-committee visibility.
 14. A guardian without a login is covered by email notice plus LTF recording an emailed or paper defense or appeal.
 15. Appeal window default is 14 days, configurable, with a per-case override.
+16. A sanction follows the person through the HMAC of the social security number. The plain number is not stored on the case.
+17. The draft panel filters the member picker by club.
 
 ## Build order
 

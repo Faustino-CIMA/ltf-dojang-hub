@@ -150,6 +150,8 @@ class CaseDetailSerializer(CaseListSerializer):
             "summary",
             "defense_days",
             "revocation_ban_days",
+            "revocation_ban_mode",
+            "subject_ssn_missing",
             "notified_at",
             "defense_closed_at",
             "decided_at",
@@ -176,7 +178,26 @@ class CaseDetailSerializer(CaseListSerializer):
             "subject_is_minor",
             "defense_open",
             "appeal_open",
+            "events",
         )
+
+    subject_ssn_missing = serializers.SerializerMethodField()
+    events = serializers.SerializerMethodField()
+
+    def get_subject_ssn_missing(self, row: DisciplinaryCase) -> bool:
+        from .identity import case_ssn_keys, member_ssn_key
+
+        return not case_ssn_keys(row) and not member_ssn_key(row.subject_member)
+
+    def get_events(self, row: DisciplinaryCase):
+        return [
+            {
+                "action": event.action,
+                "reason": event.reason,
+                "created_at": event.created_at.isoformat() if event.created_at else None,
+            }
+            for event in row.events.all()
+        ]
 
     def get_defense(self, row: DisciplinaryCase):
         try:

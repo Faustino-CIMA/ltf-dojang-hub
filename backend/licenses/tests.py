@@ -1130,7 +1130,7 @@ class OrderApiTests(TestCase):
             "items": [
                 {
                     "license_type": self.license_type.id,
-                    "year": 2026,
+                    "year": timezone.localdate().year,
                     "price_snapshot": "30.00",
                     "quantity": 1,
                 }

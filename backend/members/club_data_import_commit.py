@@ -247,6 +247,12 @@ def _apply_member(club_id, item, row, refs, validate_ssn, SsnError, MemberRecord
         owner_id = item.get("member_id") if item.get("action") != "create" else None
         if member_ssn_taken(country or "LU", clean_number, except_member_id=owner_id):
             raise ValidationError("ssn_taken")
+        from disciplinary.identity import refuse_if_ssn_sanctioned
+
+        try:
+            refuse_if_ssn_sanctioned(country or "LU", clean_number, except_member_id=owner_id)
+        except Exception as exc:
+            raise ValidationError("license_hold_active") from exc
     if item["action"] == "create" or not item.get("member_id"):
         person = Member(
             club_id=club_id,

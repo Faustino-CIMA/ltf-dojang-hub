@@ -1274,6 +1274,11 @@ def _decide_row(sheet, row, *, by_license, by_wt, by_name, by_number, other_club
                 codes.append("ssn_taken")
                 action = "skip"
                 member_id = None
+        if number_key and "ssn_taken" not in codes:
+            from disciplinary.identity import ssn_key_under_open_sanction
+
+            if ssn_key_under_open_sanction(number_key):
+                codes.append("license_hold_active")
         if matched is None and last_name and first_name and stored_date:
             key = (last_name.casefold(), first_name.casefold(), stored_date)
             if key in by_name:

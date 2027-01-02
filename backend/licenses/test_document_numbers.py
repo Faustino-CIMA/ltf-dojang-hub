@@ -22,6 +22,16 @@ from modules.registry import CLUB_MANAGEMENT_MODULE_ID
 ISSUED_ON = timezone.make_aware(datetime(2026, 12, 8, 12, 0))
 
 
+def _invoice_year():
+    """Invoice numbers use the Luxembourg year of issued_at."""
+    return timezone.localtime(ISSUED_ON).year
+
+
+def _order_year():
+    """Order numbers use the current Luxembourg year."""
+    return timezone.localdate().year
+
+
 def _order(club, ledger):
     return Order.objects.create(
         club=club,
@@ -69,24 +79,26 @@ class YearlyNumberTests(TestCase):
 
         first = _invoice(self.club, Order.Ledger.CLUB)
         second = _invoice(self.club, Order.Ledger.CLUB)
-        self.assertEqual(first.invoice_number, f"INV-{self.club.code}-2026-001")
-        self.assertEqual(second.invoice_number, f"INV-{self.club.code}-2026-002")
-        self.assertEqual(first.order.order_number, f"ORD-{self.club.code}-2026-002")
+        invoice_year = _invoice_year()
+        self.assertEqual(first.invoice_number, f"INV-{self.club.code}-{invoice_year}-001")
+        self.assertEqual(second.invoice_number, f"INV-{self.club.code}-{invoice_year}-002")
+        self.assertEqual(first.order.order_number, f"ORD-{self.club.code}-{_order_year()}-002")
 
     def test_each_issuer_has_its_own_sequence(self):
         club_invoice = _invoice(self.club, Order.Ledger.CLUB)
         other_invoice = _invoice(self.other, Order.Ledger.CLUB)
         federation = _invoice(self.club, Order.Ledger.FEDERATION)
-        self.assertEqual(club_invoice.invoice_number, f"INV-{self.club.code}-2026-001")
-        self.assertEqual(other_invoice.invoice_number, f"INV-{self.other.code}-2026-001")
-        self.assertEqual(federation.invoice_number, "INV-LTF-2026-001")
+        invoice_year = _invoice_year()
+        self.assertEqual(club_invoice.invoice_number, f"INV-{self.club.code}-{invoice_year}-001")
+        self.assertEqual(other_invoice.invoice_number, f"INV-{self.other.code}-{invoice_year}-001")
+        self.assertEqual(federation.invoice_number, f"INV-LTF-{invoice_year}-001")
 
     def test_a_draft_takes_no_number_and_deleting_it_leaves_no_gap(self):
         draft = _invoice(self.club, Order.Ledger.CLUB, status=Invoice.Status.DRAFT, issued_at=None)
         self.assertEqual(draft.invoice_number, "")
         draft.delete()
         issued = _invoice(self.club, Order.Ledger.CLUB)
-        self.assertEqual(issued.invoice_number, f"INV-{self.club.code}-2026-001")
+        self.assertEqual(issued.invoice_number, f"INV-{self.club.code}-{_invoice_year()}-001")
 
     def test_a_rolled_back_issue_does_not_consume_a_number(self):
         with self.assertRaises(RuntimeError):
@@ -94,8 +106,11 @@ class YearlyNumberTests(TestCase):
                 _invoice(self.club, Order.Ledger.CLUB)
                 raise RuntimeError("rollback")
         issued = _invoice(self.club, Order.Ledger.CLUB)
-        self.assertEqual(issued.invoice_number, f"INV-{self.club.code}-2026-001")
-        self.assertFalse(Invoice.objects.filter(invoice_number=f"INV-{self.club.code}-2026-002").exists())
+        invoice_year = _invoice_year()
+        self.assertEqual(issued.invoice_number, f"INV-{self.club.code}-{invoice_year}-001")
+        self.assertFalse(
+            Invoice.objects.filter(invoice_number=f"INV-{self.club.code}-{invoice_year}-002").exists()
+        )
 
     def test_credit_notes_use_their_own_yearly_sequence(self):
         invoice = _invoice(self.club, Order.Ledger.CLUB)
@@ -118,17 +133,18 @@ class YearlyNumberTests(TestCase):
         self.assertEqual(federation_note.credit_number, f"CN-LTF-{year}-001")
 
     def test_the_next_number_continues_the_stored_counter(self):
+        invoice_year = _invoice_year()
         DocumentNumberSequence.objects.create(
             kind=DocumentNumberSequence.Kind.INVOICE,
-            year=2026,
+            year=invoice_year,
             club=self.club,
             last_value=7,
         )
         kept = _invoice(self.club, Order.Ledger.CLUB, number="INV-2026-0004")
         self.assertEqual(kept.invoice_number, "INV-2026-0004")
         issued = _invoice(self.club, Order.Ledger.CLUB)
-        self.assertEqual(issued.invoice_number, f"INV-{self.club.code}-2026-008")
-        self.assertEqual(issued.order.order_number, f"ORD-{self.club.code}-2026-002")
+        self.assertEqual(issued.invoice_number, f"INV-{self.club.code}-{invoice_year}-008")
+        self.assertEqual(issued.order.order_number, f"ORD-{self.club.code}-{_order_year()}-002")
 
     def test_yearly_drafts_keep_legacy_and_prefixed_numbers(self):
         self.assertIsNotNone(_YEARLY_NUMBER.match("INV-2026-0001"))
@@ -180,7 +196,11 @@ class YearlyNumberConcurrencyTests(TransactionTestCase):
             )
         )
         code = club.code
-        self.assertEqual(sorted(numbers), [f"INV-{code}-2026-001", f"INV-{code}-2026-002"])
+        invoice_year = _invoice_year()
+        self.assertEqual(
+            sorted(numbers),
+            [f"INV-{code}-{invoice_year}-001", f"INV-{code}-{invoice_year}-002"],
+        )
 
 
 @override_settings(DEBUG=True, MODULE_CODE_PUBLIC_KEY="", MODULE_CODE_PRIVATE_KEY="")
@@ -241,7 +261,8 @@ class DraftDeleteTests(TestCase):
         self.assertEqual(issued_delete.status_code, 400, getattr(issued_delete, "data", None))
         self.assertEqual(issued_delete.data["detail"], "invoice_not_draft")
         issued.refresh_from_db()
-        self.assertEqual(issued.invoice_number, f"INV-{self.club.code}-2026-001")
+        invoice_year = _invoice_year()
+        self.assertEqual(issued.invoice_number, f"INV-{self.club.code}-{invoice_year}-001")
 
         self.client.force_authenticate(self.finance)
         finance_on_club = self.client.delete(f"/api/club-invoices/{club_draft.id}/")
@@ -252,7 +273,7 @@ class DraftDeleteTests(TestCase):
         self.assertEqual(deleted.status_code, 204)
         self.assertFalse(Invoice.objects.filter(pk=club_draft.id).exists())
         nxt = _invoice(self.club, Order.Ledger.CLUB)
-        self.assertEqual(nxt.invoice_number, f"INV-{self.club.code}-2026-002")
+        self.assertEqual(nxt.invoice_number, f"INV-{self.club.code}-{invoice_year}-002")
 
         federation_draft = _invoice(
             self.club, Order.Ledger.FEDERATION, status=Invoice.Status.DRAFT, issued_at=None

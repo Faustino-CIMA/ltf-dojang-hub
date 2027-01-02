@@ -681,7 +681,8 @@
     "statusSuspended": "Suspendiert",
     "investigationBadge": "Untersuchung",
     "investigationNote": "Wettkampfteilnahme untersagt",
-    "sanctionUntil": "Bis {date}"
+    "sanctionUntil": "Bis {date}",
+    "sanctionUntilLifted": "Bis zur Aufhebung durch den Verband"
   },
   "ClubAdmin": {
     "expiresLabel": "Läuft ab",
@@ -6921,7 +6922,14 @@
     "evidenceSaved": "Nachweis gespeichert.",
     "regulationLinked": "Die mit diesem Fall verknüpfte Disziplinarordnung steht bei den Dokumenten.",
     "clubAccessDeniedTitle": "Nur Lizenzstatus",
-    "clubAccessDenied": "Dieser Bereich zeigt den Lizenzstatus, das Abzeichen Untersuchung und die Daten. Fallunterlagen sieht ein Club-Admin mit einem aktuellen Vereinskomitee-Mandat."
+    "clubAccessDenied": "Dieser Bereich zeigt den Lizenzstatus, das Abzeichen Untersuchung und die Daten. Fallunterlagen sieht ein Club-Admin mit einem aktuellen Vereinskomitee-Mandat.",
+    "allClubs": "Alle Vereine",
+    "banMode": "Sperre nach Entzug",
+    "banModeFixed": "Feste Anzahl von Tagen",
+    "banModeOpen": "Bis zur Aufhebung durch den Verband",
+    "banUntilLifted": "bis zur Aufhebung durch den Verband",
+    "closeBan": "Sperre aufheben",
+    "ssnMissing": "Für dieses Mitglied ist keine Sozialversicherungsnummer hinterlegt. Die Sanktion folgt der Person, sobald eine Nummer gespeichert ist."
   },
   "VerifyLicense": {
     "title": "Lizenzprüfung",

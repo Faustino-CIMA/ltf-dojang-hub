@@ -53,7 +53,12 @@ function clubNoticeDetail(reason: string, t: (key: string) => string): string {
   const statusKey = status ? `status_${status}` : "";
   const label = statusKey ? t(statusKey) : "";
   const shownStatus = label && label !== statusKey ? label : status;
-  return [shownStatus, dates].filter(Boolean).join(" · ");
+  const shownDates = (dates || "")
+    .split(", ")
+    .map((part) => (part === "until_lifted" ? t("banUntilLifted") : part))
+    .filter(Boolean)
+    .join(", ");
+  return [shownStatus, shownDates].filter(Boolean).join(" · ");
 }
 
 async function loadProtectedImage(url: string): Promise<string> {

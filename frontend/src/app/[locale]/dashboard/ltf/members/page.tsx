@@ -500,6 +500,7 @@ export default function LtfAdminMembersPage() {
                 tone={meta.tone}
                 underInvestigation={Boolean(current.under_investigation)}
                 sanctionUntil={current.sanction_until}
+                sanctionOpenEnded={current.sanction_open_ended}
               />
             </span>
           );

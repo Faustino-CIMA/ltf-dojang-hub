@@ -244,6 +244,11 @@ def _unique_numbers(pairs: list[tuple[str, str]]) -> None:
         key = (country, number)
         if key in seen or member_ssn_taken(country, number) or submission_ssn_taken(country, number):
             raise JoinCodeError("ssn_unaccepted", 400)
+        from disciplinary.identity import ssn_key_under_open_sanction
+        from members.ssn_identity import ssn_hmac
+
+        if ssn_key_under_open_sanction(ssn_hmac(country, number)):
+            raise JoinCodeError("ssn_unaccepted", 400)
         seen.add(key)
 
 

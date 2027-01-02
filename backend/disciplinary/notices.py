@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from members.models import AdminNotice
 
-from .mail import club_dates_line
+from .mail import club_notice_dates_line
 
 REVIEW_KIND = AdminNotice.Kind.DISCIPLINARY_REVIEW
 SUBJECT_KIND = AdminNotice.Kind.DISCIPLINARY_SUBJECT
@@ -39,7 +39,7 @@ def _open(case, kind: str, *, reason: str = "") -> AdminNotice:
 def open_case_notices(case, *, include_subject: bool) -> None:
     _open(case, REVIEW_KIND)
     if case.subject_club_id:
-        _open(case, CLUB_KIND, reason=f"{case.status}|{club_dates_line(case)}")
+        _open(case, CLUB_KIND, reason=f"{case.status}|{club_notice_dates_line(case)}")
     if include_subject:
         _open(case, SUBJECT_KIND)
 
@@ -54,7 +54,7 @@ def refresh_club_notice(case) -> None:
     ).first()
     if notice is None:
         return
-    notice.reason = f"{case.status}|{club_dates_line(case)}"
+    notice.reason = f"{case.status}|{club_notice_dates_line(case)}"
     notice.save(update_fields=["reason"])
 
 

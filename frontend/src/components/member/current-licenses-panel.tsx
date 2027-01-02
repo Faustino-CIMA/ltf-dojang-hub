@@ -15,6 +15,7 @@ export type CurrentLicense = {
   license_type_name: string;
   under_investigation?: boolean;
   sanction_until?: string | null;
+  sanction_open_ended?: boolean;
 };
 
 type CurrentLicensesPanelProps = {
@@ -166,6 +167,7 @@ export function CurrentLicensesPanel({
                       tone={statusTone(license.status)}
                       underInvestigation={Boolean(license.under_investigation)}
                       sanctionUntil={license.sanction_until}
+                      sanctionOpenEnded={license.sanction_open_ended}
                     />
                   </td>
                 </tr>

@@ -354,18 +354,41 @@ class MemberSearchView(APIView):
     def get(self, request):
         _require_operator(request)
         query = str(request.query_params.get("q") or "").strip()
-        rows = Member.objects.select_related("club").order_by("last_name", "first_name")
+        rows = Member.objects.select_related("club", "club_record").order_by("last_name", "first_name")
+        club_id = str(request.query_params.get("club") or "").strip()
+        if club_id.isdigit():
+            rows = rows.filter(club_id=int(club_id))
         if query:
             rows = rows.filter(last_name__icontains=query) | rows.filter(first_name__icontains=query)
-        payload = [
-            {
-                "id": member.id,
-                "name": member_display_name(member),
-                "club_name": member.club.name if member.club_id else "",
-            }
-            for member in rows[:20]
-        ]
+            if club_id.isdigit():
+                rows = rows.filter(club_id=int(club_id))
+        payload = []
+        for member in rows[:20]:
+            try:
+                record = member.club_record
+            except Member.club_record.RelatedObjectDoesNotExist:
+                record = None
+            payload.append(
+                {
+                    "id": member.id,
+                    "name": member_display_name(member),
+                    "club_id": member.club_id,
+                    "club_name": member.club.name if member.club_id else "",
+                    "ssn_missing": not str(getattr(record, "ssn_key", "") or "").strip(),
+                }
+            )
         return Response(payload)
+
+
+class ClubSearchView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        _require_operator(request)
+        from clubs.models import Club
+
+        rows = Club.objects.order_by("name")
+        return Response([{"id": club.id, "name": club.name} for club in rows])
 
 
 class RespondentCaseListView(APIView):
