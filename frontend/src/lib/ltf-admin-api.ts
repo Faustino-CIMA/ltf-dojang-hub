@@ -183,8 +183,15 @@ export type LicenseHistoryEvent = {
   license_year: number;
   status_before: string;
   status_after: string;
+  license_status?: string | null;
+  license_start_date?: string | null;
+  license_end_date?: string | null;
+  license_issued_at?: string | null;
   display_status?: string | null;
   scheduled_activation_date?: string | null;
+  under_investigation?: boolean;
+  sanction_until?: string | null;
+  sanction_open_ended?: boolean;
   club_name_snapshot: string;
   license_type_name?: string;
   created_at: string;

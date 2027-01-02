@@ -910,6 +910,93 @@ class MemberApiTests(TestCase):
         self.assertEqual(len(response.data["license_history"]), 1)
         self.assertEqual(len(response.data["grade_history"]), 1)
 
+    def test_license_history_returns_current_status_after_expiry(self):
+        license_record = License.objects.create(
+            member=self.member,
+            club=self.club,
+            license_type=self.license_type,
+            year=2026,
+            status=License.Status.ACTIVE,
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 12, 31),
+        )
+        LicenseHistoryEvent.objects.create(
+            member=self.member,
+            license=license_record,
+            club=self.club,
+            event_type=LicenseHistoryEvent.EventType.ISSUED,
+            event_at=timezone.now(),
+            license_year=license_record.year,
+            status_after=License.Status.ACTIVE,
+            club_name_snapshot=self.club.name,
+        )
+        license_record.status = License.Status.EXPIRED
+        license_record.save(update_fields=["status", "updated_at"])
+        LicenseHistoryEvent.objects.create(
+            member=self.member,
+            license=license_record,
+            club=self.club,
+            event_type=LicenseHistoryEvent.EventType.EXPIRED,
+            license_year=license_record.year,
+            status_before=License.Status.ACTIVE,
+            status_after=License.Status.EXPIRED,
+            club_name_snapshot=self.club.name,
+        )
+
+        self.client.force_authenticate(user=self.club_admin)
+        response = self.client.get(f"/api/members/{self.member.id}/license-history/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 2)
+        for row in response.data:
+            self.assertEqual(row["license"], license_record.id)
+            self.assertEqual(row["license_status"], License.Status.EXPIRED)
+            self.assertEqual(row["display_status"], License.Status.EXPIRED)
+            self.assertEqual(row["license_start_date"], "2026-01-01")
+            self.assertEqual(row["license_end_date"], "2026-12-31")
+        active_event = next(row for row in response.data if row["status_after"] == License.Status.ACTIVE)
+        self.assertEqual(active_event["license_status"], License.Status.EXPIRED)
+
+        history = self.client.get(f"/api/members/{self.member.id}/history/")
+        self.assertEqual(history.status_code, status.HTTP_200_OK)
+        self.assertTrue(history.data["license_history"])
+        self.assertEqual(history.data["license_history"][0]["license_status"], License.Status.EXPIRED)
+
+    def test_license_history_returns_suspended_status(self):
+        license_record = License.objects.create(
+            member=self.member,
+            club=self.club,
+            license_type=self.license_type,
+            year=2027,
+            status=License.Status.SUSPENDED,
+        )
+        LicenseHistoryEvent.objects.create(
+            member=self.member,
+            license=license_record,
+            club=self.club,
+            event_type=LicenseHistoryEvent.EventType.ISSUED,
+            license_year=license_record.year,
+            status_after=License.Status.ACTIVE,
+            club_name_snapshot=self.club.name,
+        )
+        LicenseHistoryEvent.objects.create(
+            member=self.member,
+            license=license_record,
+            club=self.club,
+            event_type=LicenseHistoryEvent.EventType.STATUS_CHANGED,
+            license_year=license_record.year,
+            status_before=License.Status.ACTIVE,
+            status_after=License.Status.SUSPENDED,
+            club_name_snapshot=self.club.name,
+        )
+
+        self.client.force_authenticate(user=self.club_admin)
+        response = self.client.get(f"/api/members/{self.member.id}/history/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data["license_history"]), 2)
+        for row in response.data["license_history"]:
+            self.assertEqual(row["license_status"], License.Status.SUSPENDED)
+            self.assertEqual(row["display_status"], License.Status.SUSPENDED)
+
     def test_finance_history_only_financial_events(self):
         license_record = License.objects.create(
             member=self.member,

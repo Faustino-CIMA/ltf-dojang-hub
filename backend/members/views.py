@@ -698,11 +698,12 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
             LicenseHistoryEvent.objects.select_related(
                 "license",
                 "license__license_type",
+                "license__member",
                 "club",
                 "order",
                 "payment",
                 "actor",
-            ).prefetch_related("license__order_items__order")
+            ).prefetch_related("license__order_items__order", "license__holds")
             .filter(member=member)
             .order_by("-event_at", "-id")
         )
@@ -741,11 +742,12 @@ class MemberViewSet(OptionalPaginationListMixin, viewsets.ModelViewSet, MemberVe
             LicenseHistoryEvent.objects.select_related(
                 "license",
                 "license__license_type",
+                "license__member",
                 "club",
                 "order",
                 "payment",
                 "actor",
-            ).prefetch_related("license__order_items__order")
+            ).prefetch_related("license__order_items__order", "license__holds")
             .filter(member=member)
             .order_by("-event_at", "-id")
         )

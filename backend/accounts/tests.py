@@ -199,6 +199,9 @@ class AuthApiTests(TestCase):
         self.assertTrue(response.data["profile_photo"]["has_profile_picture"])
         self.assertEqual(len(response.data["license_history"]), 1)
         self.assertEqual(len(response.data["grade_history"]), 1)
+        exported = response.data["license_history"][0]
+        self.assertEqual(exported["license_status"], license_record.status)
+        self.assertEqual(exported["license_end_date"], license_record.end_date.isoformat())
 
     def test_data_delete_anonymizes_grade_history_notes(self):
         self.user.give_consent()

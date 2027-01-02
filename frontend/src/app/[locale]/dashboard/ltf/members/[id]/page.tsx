@@ -186,8 +186,8 @@ export default function LtfMemberDetailPage() {
   }, [loadMember]);
 
   const licenseHistoryCount = useMemo(() => {
-    const years = new Set((history?.license_history ?? []).map((entry) => entry.license_year));
-    return years.size;
+    const licenses = new Set((history?.license_history ?? []).map((entry) => entry.license));
+    return licenses.size;
   }, [history]);
   const gradeHistoryCount = history?.grade_history.length ?? 0;
   const committeeCount = history?.committee_history?.length ?? 0;
@@ -246,6 +246,8 @@ export default function LtfMemberDetailPage() {
     licenseYearLabel: t("historyLicenseYearColumn"),
     licenseTypeLabel: t("historyLicenseTypeColumn"),
     licenseStatusLabel: t("historyLicenseStatusColumn"),
+    licenseStartLabel: t("historyLicenseStartColumn"),
+    licenseExpiresLabel: t("historyLicenseExpiresColumn"),
     licenseIssuedLabel: t("historyLicenseIssuedColumn"),
     gradeDateLabel: t("historyGradeDateColumn"),
     gradeLabel: t("historyGradeColumn"),

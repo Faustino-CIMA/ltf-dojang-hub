@@ -910,8 +910,15 @@ class GradePromotionUpdateSerializer(serializers.Serializer):
 
 class LicenseHistoryEventSerializer(serializers.ModelSerializer):
     license_type_name = serializers.SerializerMethodField()
+    license_status = serializers.SerializerMethodField()
+    license_start_date = serializers.SerializerMethodField()
+    license_end_date = serializers.SerializerMethodField()
+    license_issued_at = serializers.SerializerMethodField()
     display_status = serializers.SerializerMethodField()
     scheduled_activation_date = serializers.SerializerMethodField()
+    under_investigation = serializers.SerializerMethodField()
+    sanction_until = serializers.SerializerMethodField()
+    sanction_open_ended = serializers.SerializerMethodField()
 
     class Meta:
         model = LicenseHistoryEvent
@@ -930,21 +937,30 @@ class LicenseHistoryEventSerializer(serializers.ModelSerializer):
             "license_year",
             "status_before",
             "status_after",
+            "license_status",
+            "license_start_date",
+            "license_end_date",
+            "license_issued_at",
             "display_status",
             "scheduled_activation_date",
+            "under_investigation",
+            "sanction_until",
+            "sanction_open_ended",
             "club_name_snapshot",
             "license_type_name",
             "created_at",
         ]
 
+    def _license(self, obj: LicenseHistoryEvent):
+        return getattr(obj, "license", None)
+
     def _shown(self, obj: LicenseHistoryEvent) -> tuple[str, str | None]:
         from licenses.display_status import license_display
 
-        if obj.status_after != "pending" or not obj.license_id:
+        license_record = self._license(obj)
+        if license_record is None:
             return obj.status_after, None
-        shown, day = license_display(obj.license)
-        if shown != "scheduled":
-            return obj.status_after, None
+        shown, day = license_display(license_record)
         return shown, day.isoformat() if day else None
 
     def get_display_status(self, obj: LicenseHistoryEvent) -> str:
@@ -955,8 +971,62 @@ class LicenseHistoryEventSerializer(serializers.ModelSerializer):
         _shown, day = self._shown(obj)
         return day
 
+    def get_license_status(self, obj: LicenseHistoryEvent) -> str:
+        license_record = self._license(obj)
+        if license_record is None:
+            return obj.status_after
+        return str(license_record.status or "")
+
+    def get_license_start_date(self, obj: LicenseHistoryEvent) -> str | None:
+        license_record = self._license(obj)
+        if license_record is None or license_record.start_date is None:
+            return None
+        return license_record.start_date.isoformat()
+
+    def get_license_end_date(self, obj: LicenseHistoryEvent) -> str | None:
+        license_record = self._license(obj)
+        if license_record is None or license_record.end_date is None:
+            return None
+        return license_record.end_date.isoformat()
+
+    def get_license_issued_at(self, obj: LicenseHistoryEvent) -> str | None:
+        license_record = self._license(obj)
+        if license_record is None or license_record.issued_at is None:
+            return None
+        return license_record.issued_at.isoformat()
+
+    def get_under_investigation(self, obj: LicenseHistoryEvent) -> bool:
+        cached = self.context.get("_history_under_investigation")
+        if cached is None:
+            from disciplinary.holds import investigation_open_for_member
+
+            cached = investigation_open_for_member(obj.member_id)
+            self.context["_history_under_investigation"] = cached
+        return bool(cached)
+
+    def _sanction_mark(self, obj: LicenseHistoryEvent) -> dict | None:
+        license_record = self._license(obj)
+        cache = self.context.setdefault("_history_sanction_marks", {})
+        license_id = getattr(license_record, "id", None)
+        if license_id in cache:
+            return cache[license_id]
+        from disciplinary.holds import sanction_mark_for_license
+
+        mark = sanction_mark_for_license(license_record)
+        cache[license_id] = mark
+        return mark
+
+    def get_sanction_until(self, obj: LicenseHistoryEvent) -> str | None:
+        mark = self._sanction_mark(obj)
+        until = mark.get("until") if mark else None
+        return until.isoformat() if until else None
+
+    def get_sanction_open_ended(self, obj: LicenseHistoryEvent) -> bool:
+        mark = self._sanction_mark(obj)
+        return bool(mark and mark.get("open_ended"))
+
     def get_license_type_name(self, obj: LicenseHistoryEvent) -> str:
-        license_record = getattr(obj, "license", None)
+        license_record = self._license(obj)
         if not license_record:
             return ""
         license_type = getattr(license_record, "license_type", None)

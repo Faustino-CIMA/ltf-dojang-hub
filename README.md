@@ -737,7 +737,7 @@ docker compose run --rm frontend npm test -- --runInBand
 
 Member history endpoints:
 - `GET /api/members/{id}/history/` (combined license + grade history)
-- `GET /api/members/{id}/license-history/`
+- `GET /api/members/{id}/license-history/` (each event includes the license's current `license_status`, start date, and end date)
 - `GET /api/members/{id}/grade-history/`
 - `POST /api/members/{id}/promote-grade/` (Club Admin / Coach)
 - `PATCH /api/members/{id}/grade-history/{history_id}/` (Club Admin / Coach)
@@ -807,7 +807,7 @@ GDPR:
 - Club admin management (LTF assigns, limits per club)
 - License type management (LTF-managed)
 - Finance module: orders, invoices, Stripe checkout, audit logs (finance-only access)
-- License history timeline (immutable events + django-simple-history)
+- License history timeline (one row per license, current status; immutable events + django-simple-history)
 - Grade promotion history timeline with member current grade sync
 - Profile picture upload/edit flow (drag-drop, camera, 8:10 crop, optional client-side background removal)
 - CSV import for clubs and members with mapping + preview. Club data import matches a social security number through `ssn_key` and refuses a date of birth that does not match the number.
