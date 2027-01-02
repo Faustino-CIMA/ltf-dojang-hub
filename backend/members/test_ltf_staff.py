@@ -63,7 +63,7 @@ class LtfStaffApiTests(TestCase):
                     "sex": "M",
                     "function": "media",
                     "license_type": self.license_type.id,
-                    "license_year": 2026,
+                    "license_year": timezone.localdate().year,
                     "create_login_role": "ltf_admin",
                 },
                 format="json",
@@ -103,7 +103,7 @@ class LtfStaffApiTests(TestCase):
                 "last_name": "Keller",
                 "function": "coach",
                 "license_type": self.license_type.id,
-                "license_year": 2026,
+                "license_year": timezone.localdate().year,
             },
             format="json",
         )
@@ -138,7 +138,7 @@ class LtfStaffApiTests(TestCase):
                 "last_name": "Medic",
                 "function": "medic",
                 "license_type": self.license_type.id,
-                "license_year": 2026,
+                "license_year": timezone.localdate().year,
             },
             format="json",
         )
@@ -179,7 +179,7 @@ class LtfStaffApiTests(TestCase):
                 "last_name": "Lens",
                 "function": "photographer",
                 "license_type": self.license_type.id,
-                "license_year": 2026,
+                "license_year": timezone.localdate().year,
             },
             format="json",
         )
@@ -227,7 +227,7 @@ class LtfStaffApiTests(TestCase):
         self.assertTrue(response.data["is_ltf_staff"])
         issue = self.client.post(
             f"/api/members/{self.club_member.id}/ltf-staff-license/",
-            {"license_type": self.license_type.id, "year": 2026},
+            {"license_type": self.license_type.id, "year": timezone.localdate().year},
             format="json",
         )
         self.assertEqual(issue.status_code, status.HTTP_400_BAD_REQUEST)

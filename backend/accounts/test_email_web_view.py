@@ -284,7 +284,7 @@ class FinanceEmailTests(TestCase):
                     "items": [
                         {
                             "license_type": self.license_type,
-                            "year": 2026,
+                            "year": timezone.localdate().year,
                             "price_snapshot": Decimal("10.00"),
                             "quantity": 1,
                         }
