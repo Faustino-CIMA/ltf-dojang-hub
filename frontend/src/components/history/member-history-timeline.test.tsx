@@ -2,8 +2,17 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { MemberHistoryTimeline } from "./member-history-timeline";
 
+const STATUS_LABELS: Record<string, string> = {
+  statusPending: "Pending",
+  statusActive: "Active",
+  statusExpired: "Expired",
+  statusRevoked: "Revoked",
+  statusSuspended: "Suspended",
+  statusCancelled: "Cancelled",
+};
+
 jest.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string) => STATUS_LABELS[key] ?? key,
 }));
 
 describe("MemberHistoryTimeline", () => {
@@ -14,6 +23,8 @@ describe("MemberHistoryTimeline", () => {
     licenseYearLabel: "Year",
     licenseTypeLabel: "License type",
     licenseStatusLabel: "Status",
+    licenseStartLabel: "Starts",
+    licenseExpiresLabel: "Expires",
     licenseIssuedLabel: "Issued",
     gradeDateLabel: "Date",
     gradeLabel: "Grade",
@@ -25,6 +36,165 @@ describe("MemberHistoryTimeline", () => {
   it("renders empty states", () => {
     render(<MemberHistoryTimeline {...baseProps} />);
     expect(screen.getAllByText("No history entries yet.").length).toBeGreaterThan(0);
+  });
+
+  it("shows Expired when a license was active and later expired", () => {
+    render(
+      <MemberHistoryTimeline
+        {...baseProps}
+        visibleSection="licenses"
+        licenseHistory={[
+          {
+            id: 11,
+            member: 1,
+            license: 40,
+            club: 1,
+            order: null,
+            payment: null,
+            actor: null,
+            event_type: "issued",
+            event_at: "2026-11-20T00:00:00Z",
+            reason: "Created",
+            metadata: {},
+            license_year: 2026,
+            status_before: "",
+            status_after: "active",
+            license_status: "expired",
+            license_start_date: "2026-11-20",
+            license_end_date: "2026-12-31",
+            license_issued_at: "2026-11-20T00:00:00Z",
+            display_status: "expired",
+            club_name_snapshot: "Club",
+            license_type_name: "Semi",
+            created_at: "2026-11-20T00:00:00Z",
+          },
+          {
+            id: 12,
+            member: 1,
+            license: 40,
+            club: 1,
+            order: null,
+            payment: null,
+            actor: null,
+            event_type: "expired",
+            event_at: "2027-01-01T00:00:00Z",
+            reason: "Automatic expiry reconciliation task.",
+            metadata: {},
+            license_year: 2026,
+            status_before: "active",
+            status_after: "expired",
+            license_status: "expired",
+            license_start_date: "2026-11-20",
+            license_end_date: "2026-12-31",
+            license_issued_at: "2026-11-20T00:00:00Z",
+            display_status: "expired",
+            club_name_snapshot: "Club",
+            license_type_name: "Semi",
+            created_at: "2027-01-01T00:00:00Z",
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText("Semi")).toBeInTheDocument();
+    expect(screen.getByText("Expired")).toBeInTheDocument();
+    expect(screen.queryByText("Active")).toBeNull();
+    expect(screen.getAllByText("Semi")).toHaveLength(1);
+  });
+
+  it("shows two licenses from the same year as two rows", () => {
+    render(
+      <MemberHistoryTimeline
+        {...baseProps}
+        visibleSection="licenses"
+        licenseHistory={[
+          {
+            id: 21,
+            member: 1,
+            license: 51,
+            club: 1,
+            order: null,
+            payment: null,
+            actor: null,
+            event_type: "issued",
+            event_at: "2026-01-01T00:00:00Z",
+            reason: "Created",
+            metadata: {},
+            license_year: 2026,
+            status_before: "",
+            status_after: "expired",
+            license_status: "expired",
+            license_start_date: "2026-01-01",
+            license_end_date: "2026-12-31",
+            display_status: "expired",
+            club_name_snapshot: "Club",
+            license_type_name: "Annual",
+            created_at: "2026-01-01T00:00:00Z",
+          },
+          {
+            id: 22,
+            member: 1,
+            license: 52,
+            club: 1,
+            order: null,
+            payment: null,
+            actor: null,
+            event_type: "issued",
+            event_at: "2026-11-20T00:00:00Z",
+            reason: "Created",
+            metadata: {},
+            license_year: 2026,
+            status_before: "",
+            status_after: "expired",
+            license_status: "expired",
+            license_start_date: "2026-11-20",
+            license_end_date: "2026-12-31",
+            display_status: "expired",
+            club_name_snapshot: "Club",
+            license_type_name: "Semi",
+            created_at: "2026-11-20T00:00:00Z",
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText("Annual")).toBeInTheDocument();
+    expect(screen.getByText("Semi")).toBeInTheDocument();
+    expect(screen.getAllByText("2026")).toHaveLength(2);
+  });
+
+  it("shows Suspended for a suspended license", () => {
+    render(
+      <MemberHistoryTimeline
+        {...baseProps}
+        visibleSection="licenses"
+        licenseHistory={[
+          {
+            id: 31,
+            member: 1,
+            license: 61,
+            club: 1,
+            order: null,
+            payment: null,
+            actor: null,
+            event_type: "issued",
+            event_at: "2027-01-01T00:00:00Z",
+            reason: "Created",
+            metadata: {},
+            license_year: 2027,
+            status_before: "",
+            status_after: "active",
+            license_status: "suspended",
+            license_start_date: "2027-01-01",
+            license_end_date: "2027-12-31",
+            display_status: "suspended",
+            club_name_snapshot: "Club",
+            license_type_name: "Annual",
+            created_at: "2027-01-01T00:00:00Z",
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText("Suspended")).toBeInTheDocument();
+    expect(screen.queryByText("Active")).toBeNull();
   });
 
   it("renders history table rows", () => {

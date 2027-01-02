@@ -224,6 +224,8 @@ export default function MemberDashboardPage() {
               licenseYearLabel={t("historyLicenseYearColumn")}
               licenseTypeLabel={t("historyLicenseTypeColumn")}
               licenseStatusLabel={t("historyLicenseStatusColumn")}
+              licenseStartLabel={t("historyLicenseStartColumn")}
+              licenseExpiresLabel={t("historyLicenseExpiresColumn")}
               licenseIssuedLabel={t("historyLicenseIssuedColumn")}
               gradeDateLabel={t("historyGradeDateColumn")}
               gradeLabel={t("historyGradeColumn")}

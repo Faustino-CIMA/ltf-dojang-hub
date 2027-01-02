@@ -196,6 +196,14 @@ class DataExportView(views.APIView):
 
         locale = request.query_params.get("locale") or request.headers.get("Accept-Language")
         missing_club = no_club_label(locale)
+        from licenses.display_status import license_display
+
+        licenses_by_id = {
+            license_record.id: license_record
+            for license_record in License.objects.filter(member=member)
+            .select_related("license_type", "member")
+            .prefetch_related("order_items__order", "holds")
+        }
         license_history = []
         for row in LicenseHistoryEvent.objects.filter(member=member).values(
             "id",
@@ -213,6 +221,28 @@ class DataExportView(views.APIView):
         ):
             if row["club_id"] is None:
                 row["club_name_snapshot"] = missing_club
+            license_record = licenses_by_id.get(row["license_id"])
+            if license_record is not None:
+                shown, day = license_display(license_record)
+                row["license_status"] = license_record.status
+                row["license_start_date"] = (
+                    license_record.start_date.isoformat() if license_record.start_date else None
+                )
+                row["license_end_date"] = (
+                    license_record.end_date.isoformat() if license_record.end_date else None
+                )
+                row["license_issued_at"] = (
+                    license_record.issued_at.isoformat() if license_record.issued_at else None
+                )
+                row["display_status"] = shown
+                row["scheduled_activation_date"] = day.isoformat() if day else None
+            else:
+                row["license_status"] = row["status_after"]
+                row["license_start_date"] = None
+                row["license_end_date"] = None
+                row["license_issued_at"] = None
+                row["display_status"] = row["status_after"]
+                row["scheduled_activation_date"] = None
             license_history.append(row)
         grade_history = GradePromotionHistory.objects.filter(member=member).values(
             "id",

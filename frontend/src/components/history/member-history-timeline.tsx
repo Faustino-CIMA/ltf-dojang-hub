@@ -17,6 +17,8 @@ import { SidePanel } from "@/components/ui/side-panel";
 import { displayClubName } from "@/lib/club-label";
 import { GradeHistoryEntry, LicenseHistoryEvent } from "@/lib/ltf-admin-api";
 import { formatDisplayDate } from "@/lib/date-display";
+import { formatLicenseExpiry, licenseExpiryClass, licenseExpiryHint } from "@/lib/license-expiry";
+import { licenseStatusLabel as formatLicenseStatusLabel, licenseStatusTone } from "@/lib/license-status";
 
 const ROWS_PER_PAGE = 5;
 
@@ -59,6 +61,8 @@ type HistoryTimelineProps = {
   licenseYearLabel: string;
   licenseTypeLabel: string;
   licenseStatusLabel: string;
+  licenseStartLabel: string;
+  licenseExpiresLabel: string;
   licenseIssuedLabel: string;
   gradeDateLabel: string;
   gradeLabel: string;
@@ -92,11 +96,47 @@ type HistoryTimelineProps = {
   visibleSection?: "all" | "licenses" | "grades";
 };
 
-function humanizeStatus(value: string): string {
-  if (!value) {
-    return "-";
+export function currentLicenseStatus(event: LicenseHistoryEvent): string {
+  return (event.license_status || event.status_after || "").trim();
+}
+
+function isActiveLicenseStatus(status: string): boolean {
+  return status.trim().toLowerCase() === "active";
+}
+
+function eventIsNewer(candidate: LicenseHistoryEvent, existing: LicenseHistoryEvent): boolean {
+  const byTime = candidate.event_at.localeCompare(existing.event_at);
+  if (byTime !== 0) {
+    return byTime > 0;
   }
-  return value.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
+  return candidate.id > existing.id;
+}
+
+export function licenseRowsFromHistory(events: LicenseHistoryEvent[]): LicenseHistoryEvent[] {
+  const latestByLicense = new Map<number, LicenseHistoryEvent>();
+  for (const event of events) {
+    const existing = latestByLicense.get(event.license);
+    if (!existing || eventIsNewer(event, existing)) {
+      latestByLicense.set(event.license, event);
+    }
+  }
+  return Array.from(latestByLicense.values());
+}
+
+export function compareLicenseHistoryRows(a: LicenseHistoryEvent, b: LicenseHistoryEvent): number {
+  if (a.license_year !== b.license_year) {
+    return b.license_year - a.license_year;
+  }
+  const aActive = isActiveLicenseStatus(currentLicenseStatus(a));
+  const bActive = isActiveLicenseStatus(currentLicenseStatus(b));
+  if (aActive !== bActive) {
+    return aActive ? -1 : 1;
+  }
+  return b.license - a.license;
+}
+
+function licenseIssuedValue(row: LicenseHistoryEvent): string {
+  return row.license_issued_at || row.event_at;
 }
 
 function parseIssuedBy(createdBy: string): { option: IssuedByOption; otherText: string } {
@@ -125,30 +165,6 @@ function resolveCreatedBy(option: IssuedByOption, otherText: string): string {
 
 function isOfficialGrade(value: string): boolean {
   return (GRADE_OPTIONS as readonly string[]).includes(value);
-}
-
-function isActiveLicenseStatus(status: string): boolean {
-  return status.trim().toLowerCase() === "active";
-}
-
-function compareLicenseEventsForDedup(a: LicenseHistoryEvent, b: LicenseHistoryEvent): number {
-  const aActive = isActiveLicenseStatus(a.status_after);
-  const bActive = isActiveLicenseStatus(b.status_after);
-  if (aActive !== bActive) {
-    return aActive ? -1 : 1;
-  }
-  return b.event_at.localeCompare(a.event_at);
-}
-
-function deduplicateLicenseHistory(events: LicenseHistoryEvent[]): LicenseHistoryEvent[] {
-  const bestByYear = new Map<number, LicenseHistoryEvent>();
-  for (const event of events) {
-    const existing = bestByYear.get(event.license_year);
-    if (!existing || compareLicenseEventsForDedup(event, existing) < 0) {
-      bestByYear.set(event.license_year, event);
-    }
-  }
-  return Array.from(bestByYear.values());
 }
 
 type HistoryTableColumn<T> = {
@@ -370,6 +386,8 @@ export function MemberHistoryTimeline({
   licenseYearLabel,
   licenseTypeLabel,
   licenseStatusLabel,
+  licenseStartLabel,
+  licenseExpiresLabel,
   licenseIssuedLabel,
   gradeDateLabel,
   gradeLabel,
@@ -402,6 +420,7 @@ export function MemberHistoryTimeline({
   visibleSection = "all",
 }: HistoryTimelineProps) {
   const t = useTranslations("LtfAdmin");
+  const common = useTranslations("Common");
   const [licensePage, setLicensePage] = useState(1);
   const [gradePage, setGradePage] = useState(1);
   const [gradeFormOpen, setGradeFormOpen] = useState(false);
@@ -418,10 +437,17 @@ export function MemberHistoryTimeline({
   const gradeOptions = [...GRADE_OPTIONS];
 
   const sortedLicenses = useMemo(
-    () =>
-      deduplicateLicenseHistory(licenseHistory).sort((a, b) => b.license_year - a.license_year),
+    () => licenseRowsFromHistory(licenseHistory).sort(compareLicenseHistoryRows),
     [licenseHistory]
   );
+  const statusLabels = {
+    pending: common("statusPending"),
+    active: common("statusActive"),
+    expired: common("statusExpired"),
+    revoked: common("statusRevoked"),
+    suspended: common("statusSuspended"),
+    cancelled: common("statusCancelled"),
+  };
   const sortedGrades = useMemo(
     () =>
       [...gradeHistory].sort((a, b) => {
@@ -644,28 +670,43 @@ export function MemberHistoryTimeline({
                 {
                   key: "status",
                   header: licenseStatusLabel,
-                  render: (row) => (
-                    <LicenseStatusMark
-                      status={row.status_after}
-                      displayStatus={row.display_status}
-                      scheduledOn={row.scheduled_activation_date}
-                      label={humanizeStatus(row.status_after)}
-                      tone={
-                        row.status_after.trim().toLowerCase() === "active"
-                          ? "success"
-                          : row.status_after.trim().toLowerCase() === "pending"
-                            ? "warning"
-                            : row.status_after.trim().toLowerCase() === "revoked"
-                              ? "danger"
-                              : "neutral"
-                      }
-                    />
-                  ),
+                  render: (row) => {
+                    const status = currentLicenseStatus(row);
+                    return (
+                      <LicenseStatusMark
+                        status={status}
+                        displayStatus={row.display_status}
+                        scheduledOn={row.scheduled_activation_date}
+                        label={formatLicenseStatusLabel(status, statusLabels)}
+                        tone={licenseStatusTone(status)}
+                        underInvestigation={Boolean(row.under_investigation)}
+                        sanctionUntil={row.sanction_until}
+                        sanctionOpenEnded={row.sanction_open_ended}
+                      />
+                    );
+                  },
+                },
+                {
+                  key: "start",
+                  header: licenseStartLabel,
+                  render: (row) => formatDisplayDate(row.license_start_date),
+                },
+                {
+                  key: "expires",
+                  header: licenseExpiresLabel,
+                  render: (row) => {
+                    const hint = licenseExpiryHint(row.license_end_date);
+                    return (
+                      <span className={licenseExpiryClass(hint)}>
+                        {formatLicenseExpiry(row.license_end_date)}
+                      </span>
+                    );
+                  },
                 },
                 {
                   key: "issued",
                   header: licenseIssuedLabel,
-                  render: (row) => formatDisplayDate(row.event_at),
+                  render: (row) => formatDisplayDate(licenseIssuedValue(row)),
                 },
               ]}
               rows={paginatedLicenses}
